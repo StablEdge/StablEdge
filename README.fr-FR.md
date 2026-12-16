@@ -30,7 +30,7 @@
 ## Pourquoi StablEdge Me
 
 **Vos modèles, votre machine.**
-Connectez OpenAI, Anthropic, DeepSeek, Qwen, Kimi et plus d'une douzaine d'autres fournisseurs, ou des modèles locaux via Ollama, vLLM et LM Studio. Le moteur de modèles tourne comme un processus local aux côtés de l'application et envoie les requêtes directement au fournisseur. Les clés API sont stockées dans le trousseau de votre système, et l'agent ne les voit jamais en clair. Chaque clé n'est envoyée qu'à l'adresse pour laquelle elle a été enregistrée ; si cette adresse change, vous devez d'abord confirmer.
+Connectez OpenAI, Anthropic, DeepSeek, Qwen, Kimi et d'autres fournisseurs, toute API compatible OpenAI ou Anthropic, ou des modèles locaux via Ollama, vLLM et LM Studio. Le moteur de modèles tourne comme un processus local aux côtés de l'application et envoie les requêtes directement au fournisseur. Les clés API sont stockées dans le trousseau de votre système, et l'agent ne les voit jamais en clair. Chaque clé n'est envoyée qu'à l'adresse pour laquelle elle a été enregistrée ; si cette adresse change, vous devez d'abord confirmer.
 
 **Il ne se contente pas de discuter. Il fait le travail.**
 L'agent lit et écrit des fichiers, exécute des commandes dans le terminal, pilote un navigateur et modifie des fichiers Word, Excel et PowerPoint. Chaque modification de fichier est enregistrée par conversation et peut être annulée en tout ou en partie. Les actions risquées demandent d'abord votre approbation.
@@ -39,7 +39,7 @@ L'agent lit et écrit des fichiers, exécute des commandes dans le terminal, pil
 Répartissez une grosse tâche entre plusieurs sous-agents qui travaillent en parallèle. Les agents de recherche travaillent en lecture seule et rédigent des rapports. Les agents de développement modifient le code sur leurs propres branches Git isolées, sans jamais s'écraser les uns les autres, et leur travail est fusionné dans votre espace de travail après relecture.
 
 **Il s'étend tout seul.**
-Les Skills, les plugins et les serveurs MCP sont tous pris en charge. L'agent peut vous écrire un nouveau plugin ou un nouveau Skill, ou même l'adaptateur d'un nouveau fournisseur de modèles. Les modifications de code ne sont chargées qu'après votre approbation, et vous pouvez revenir à la version précédente à tout moment.
+Les Skills, les plugins et les serveurs MCP sont tous pris en charge. L'agent peut vous écrire un nouveau plugin ou un nouveau Skill. Les modifications de code ne sont chargées qu'après votre approbation, et vous pouvez revenir à la version précédente à tout moment.
 
 **Il se souvient et il trouve les choses.**
 Une base de connaissances locale indexe vos documents sans les téléverser. La mémoire à long terme conserve vos préférences et les conventions de vos projets. Vous pouvez rechercher dans toutes les conversations, et celles-ci peuvent se lancer selon un planning.
@@ -99,7 +99,7 @@ Tokens et coûts par jour, par modèle et par conversation. Saisissez vous-même
 **Modèles**
 
 - En local : Ollama, LM Studio, vLLM, llama.cpp, Xinference, LocalAI
-- Cloud : OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, plus toute API compatible OpenAI ou Anthropic (y compris les passerelles comme New API)
+- Cloud : OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, OpenRouter, plus toute API compatible OpenAI ou Anthropic (y compris les passerelles comme New API)
 
 - Suivi de l'utilisation et des coûts avec une tarification distincte pour l'entrée, la sortie, le cache et le raisonnement
 
@@ -114,7 +114,6 @@ Tokens et coûts par jour, par modèle et par conversation. Saisissez vous-même
 
 - 15 langues d'interface
 - Plusieurs fenêtres, thèmes clair et sombre
-- Saisie vocale
 
 <a id="get-started-in-three-steps"></a>
 

@@ -30,7 +30,7 @@
 ## 为什么用 StablEdge Me
 
 **你的模型，你的电脑。**
-接 OpenAI、Anthropic、DeepSeek、通义千问、Kimi 等十几家服务商，或者本机的 Ollama、vLLM、LM Studio。模型核心作为本地进程随应用启动，请求直接发给服务商。API Key 存在系统钥匙串里，Agent 拿不到原文；而且一把 Key 只会发往你保存它时的那个地址，地址变了要你点头。
+接 OpenAI、Anthropic、DeepSeek、通义千问、Kimi 等服务商、任何 OpenAI 或 Anthropic 兼容的接口，或者本机的 Ollama、vLLM、LM Studio。模型核心作为本地进程随应用启动，请求直接发给服务商。API Key 存在系统钥匙串里，Agent 拿不到原文；而且一把 Key 只会发往你保存它时的那个地址，地址变了要你点头。
 
 **不只会聊天，真的去做。**
 Agent 能读写文件、跑终端命令、操作浏览器、编辑 Word、Excel、PowerPoint。每一处文件改动都按对话记下来，可以整体或部分撤销。高风险操作先问你。
@@ -39,7 +39,7 @@ Agent 能读写文件、跑终端命令、操作浏览器、编辑 Word、Excel�
 大任务可以拆给子 Agent 并行：调研型的只读、写报告；动手型的在各自独立的 git 分支上改代码，互不覆盖，审过以后再合并回你的工作区。
 
 **自己扩展自己。**
-支持 Skill、插件、MCP 服务器。Agent 可以帮你写一个新的插件或 Skill，甚至为一家新的模型服务商写接入代码。代码类改动要你确认后才加载，随时能回退到上一版。
+支持 Skill、插件、MCP 服务器。Agent 可以帮你写一个新的插件或 Skill。代码类改动要你确认后才加载，随时能回退到上一版。
 
 **记得住，找得到。**
 本地知识库给你的文档建索引，不上传。长期记忆记住你的偏好和项目约定。对话可以全文搜索，也能定时自动执行。
@@ -99,7 +99,7 @@ Agent 能读写文件、跑终端命令、操作浏览器、编辑 Word、Excel�
 **模型**
 
 - 本机：Ollama、LM Studio、vLLM、llama.cpp、Xinference、LocalAI
-- 云端：OpenAI、Anthropic、DeepSeek、通义千问、Kimi、智谱、豆包、MiniMax，以及任何 OpenAI 或 Anthropic 兼容的接口（包括 New API 这类网关）
+- 云端：OpenAI、Anthropic、DeepSeek、通义千问、Kimi、智谱、豆包、MiniMax、OpenRouter，以及任何 OpenAI 或 Anthropic 兼容的接口（包括 New API 这类网关）
 
 - 用量和费用统计，支持输入、输出、缓存、思考等多维计价
 
@@ -114,7 +114,6 @@ Agent 能读写文件、跑终端命令、操作浏览器、编辑 Word、Excel�
 
 - 15 种界面语言
 - 多窗口，浅色和深色主题
-- 语音输入
 
 ## 上手三步
 

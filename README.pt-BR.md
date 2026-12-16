@@ -30,7 +30,7 @@
 ## Por que o StablEdge Me
 
 **Seus modelos, sua máquina.**
-Conecte OpenAI, Anthropic, DeepSeek, Qwen, Kimi e mais de uma dúzia de outros provedores, ou modelos locais via Ollama, vLLM e LM Studio. O núcleo de modelos roda como um processo local junto com o aplicativo e envia as requisições direto ao provedor. As chaves de API ficam no chaveiro do sistema e o agente nunca as vê em texto puro. Cada chave só é enviada para o endereço com que foi salva; se esse endereço mudar, você é consultado antes.
+Conecte OpenAI, Anthropic, DeepSeek, Qwen, Kimi e outros provedores, qualquer API compatível com OpenAI ou Anthropic, ou modelos locais via Ollama, vLLM e LM Studio. O núcleo de modelos roda como um processo local junto com o aplicativo e envia as requisições direto ao provedor. As chaves de API ficam no chaveiro do sistema e o agente nunca as vê em texto puro. Cada chave só é enviada para o endereço com que foi salva; se esse endereço mudar, você é consultado antes.
 
 **Não é só conversa. Ele faz o trabalho.**
 O agente lê e grava arquivos, executa comandos de terminal, controla um navegador e edita arquivos do Word, Excel e PowerPoint. Cada alteração de arquivo é registrada por conversa e pode ser desfeita por inteiro ou em parte. Ações arriscadas pedem sua aprovação primeiro.
@@ -39,7 +39,7 @@ O agente lê e grava arquivos, executa comandos de terminal, controla um navegad
 Divida um trabalho grande entre subagentes rodando em paralelo. Pesquisadores trabalham somente em leitura e escrevem relatórios. Construtores alteram código em seus próprios branches do git isolados, então nunca sobrescrevem o trabalho um do outro, e o trabalho é mesclado de volta ao seu espaço de trabalho após a revisão.
 
 **Ele se expande sozinho.**
-Habilidades, plugins e servidores MCP são todos compatíveis. O agente pode escrever um novo plugin ou habilidade para você, ou até o adaptador para um novo provedor de modelos. Alterações de código só são carregadas depois que você aprova, e você pode voltar à versão anterior a qualquer momento.
+Habilidades, plugins e servidores MCP são todos compatíveis. O agente pode escrever um novo plugin ou habilidade para você. Alterações de código só são carregadas depois que você aprova, e você pode voltar à versão anterior a qualquer momento.
 
 **Ele lembra e encontra coisas.**
 Uma base de conhecimento local indexa seus documentos sem enviá-los. A memória de longo prazo guarda suas preferências e convenções de projeto. As conversas são totalmente pesquisáveis e podem ser executadas de forma agendada.
@@ -99,7 +99,7 @@ Tokens e custo por dia, modelo e conversa. Informe os preços você mesmo ou dei
 **Modelos**
 
 - Locais: Ollama, LM Studio, vLLM, llama.cpp, Xinference, LocalAI
-- Na nuvem: OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, além de qualquer API compatível com OpenAI ou Anthropic (incluindo gateways como o New API)
+- Na nuvem: OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, OpenRouter, além de qualquer API compatível com OpenAI ou Anthropic (incluindo gateways como o New API)
 
 - Acompanhamento de uso e custo com entrada, saída, cache e raciocínio precificados separadamente
 
@@ -114,7 +114,6 @@ Tokens e custo por dia, modelo e conversa. Informe os preços você mesmo ou dei
 
 - 15 idiomas de interface
 - Várias janelas, temas claro e escuro
-- Entrada de voz
 
 <a id="get-started-in-three-steps"></a>
 

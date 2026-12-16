@@ -30,7 +30,7 @@
 ## 為什麼選擇 StablEdge Me
 
 **你的模型，你的電腦。**
-連接 OpenAI、Anthropic、DeepSeek、Qwen、Kimi 等十多個服務商，或透過 Ollama、vLLM、LM Studio 使用本機模型。模型核心與應用程式一同以本機程序執行，請求直接送到服務商。API 金鑰存放在系統鑰匙圈內，代理從不會看到明文。每條金鑰只會送往當初儲存時指定的地址；地址若有變更，會先詢問你。
+連接 OpenAI、Anthropic、DeepSeek、Qwen、Kimi 等服務商、任何相容 OpenAI 或 Anthropic 的 API，或透過 Ollama、vLLM、LM Studio 使用本機模型。模型核心與應用程式一同以本機程序執行，請求直接送到服務商。API 金鑰存放在系統鑰匙圈內，代理從不會看到明文。每條金鑰只會送往當初儲存時指定的地址；地址若有變更，會先詢問你。
 
 **它不只會聊天，還會把工作做完。**
 代理會讀寫檔案、執行終端機指令、操作瀏覽器，亦可編輯 Word、Excel 和 PowerPoint 檔案。每次檔案變更都按對話記錄，可以整項還原，也可以只還原一部分。有風險的操作會先請你批准。
@@ -39,7 +39,7 @@
 把大型工作分給並行運作的子代理。研究子代理只讀不寫，負責撰寫報告；開發子代理在各自獨立的 git 分支上修改程式碼，彼此不會互相覆蓋，審查後再合併回你的工作區。
 
 **它可以自我擴充。**
-支援技能、外掛程式和 MCP 伺服器。代理可以為你編寫新的外掛程式或技能，甚至新模型服務商的轉接器。程式改動要你批准後才會載入，隨時可以退回上一個版本。
+支援技能、外掛程式和 MCP 伺服器。代理可以為你編寫新的外掛程式或技能。程式改動要你批准後才會載入，隨時可以退回上一個版本。
 
 **會記住，也找得到。**
 本機知識庫為你的文件建立索引，不會上載。長期記憶記住你的偏好和項目慣例。對話可以完整搜尋，亦可排定時間執行。
@@ -99,7 +99,7 @@
 **模型**
 
 - 本機：Ollama、LM Studio、vLLM、llama.cpp、Xinference、LocalAI
-- 雲端：OpenAI、Anthropic、DeepSeek、Qwen、Kimi、Zhipu、Doubao、MiniMax，以及任何相容 OpenAI 或 Anthropic 的 API（包括 New API 這類閘道）
+- 雲端：OpenAI、Anthropic、DeepSeek、Qwen、Kimi、Zhipu、Doubao、MiniMax、OpenRouter，以及任何相容 OpenAI 或 Anthropic 的 API（包括 New API 這類閘道）
 
 - 追蹤用量與費用，輸入、輸出、快取和推理分開計價
 
@@ -114,7 +114,6 @@
 
 - 15 種介面語言
 - 多視窗、淺色與深色主題
-- 語音輸入
 
 <a id="get-started-in-three-steps"></a>
 

@@ -30,7 +30,7 @@
 ## Kenapa StablEdge Me
 
 **Model anda, mesin anda.**
-Sambungkan OpenAI, Anthropic, DeepSeek, Qwen, Kimi dan lebih sedozen penyedia lain, atau model tempatan melalui Ollama, vLLM dan LM Studio. Teras model berjalan sebagai proses tempatan bersama aplikasi dan menghantar permintaan terus kepada penyedia. Kunci API disimpan dalam keychain sistem anda dan ejen tidak pernah melihatnya dalam teks biasa. Setiap kunci hanya dihantar ke alamat ia disimpan; jika alamat itu berubah, anda akan ditanya dahulu.
+Sambungkan OpenAI, Anthropic, DeepSeek, Qwen, Kimi dan penyedia lain, mana-mana API serasi OpenAI atau Anthropic, atau model tempatan melalui Ollama, vLLM dan LM Studio. Teras model berjalan sebagai proses tempatan bersama aplikasi dan menghantar permintaan terus kepada penyedia. Kunci API disimpan dalam keychain sistem anda dan ejen tidak pernah melihatnya dalam teks biasa. Setiap kunci hanya dihantar ke alamat ia disimpan; jika alamat itu berubah, anda akan ditanya dahulu.
 
 **Ia bukan sekadar bersembang. Ia buat kerja.**
 Ejen membaca dan menulis fail, menjalankan arahan terminal, mengendalikan pelayar, dan menyunting fail Word, Excel dan PowerPoint. Setiap perubahan fail direkodkan mengikut perbualan dan boleh dibatalkan sepenuhnya atau sebahagiannya. Tindakan berisiko meminta kebenaran anda dahulu.
@@ -39,7 +39,7 @@ Ejen membaca dan menulis fail, menjalankan arahan terminal, mengendalikan pelaya
 Bahagikan kerja besar kepada sub-ejen yang berjalan serentak. Penyelidik bekerja secara baca sahaja dan menulis laporan. Pembina mengubah kod pada cabang git terasing mereka sendiri, jadi mereka tidak pernah menimpa satu sama lain, dan kerja mereka digabungkan kembali ke ruang kerja anda selepas semakan.
 
 **Ia memanjangkan dirinya sendiri.**
-Skill, pemalam dan pelayan MCP semuanya disokong. Ejen boleh menulis pemalam atau skill baharu untuk anda, malah penyesuai untuk penyedia model baharu. Perubahan kod hanya dimuatkan selepas anda meluluskannya, dan anda boleh kembali ke versi sebelumnya pada bila-bila masa.
+Skill, pemalam dan pelayan MCP semuanya disokong. Ejen boleh menulis pemalam atau skill baharu untuk anda. Perubahan kod hanya dimuatkan selepas anda meluluskannya, dan anda boleh kembali ke versi sebelumnya pada bila-bila masa.
 
 **Ia ingat, dan ia mencari.**
 Pangkalan pengetahuan tempatan mengindeks dokumen anda tanpa memuat naiknya. Memori jangka panjang menyimpan pilihan dan konvensyen projek anda. Perbualan boleh dicari sepenuhnya dan boleh berjalan mengikut jadual.
@@ -99,7 +99,7 @@ Token dan kos mengikut hari, model dan perbualan. Masukkan harga sendiri, atau b
 **Model**
 
 - Tempatan: Ollama, LM Studio, vLLM, llama.cpp, Xinference, LocalAI
-- Awan: OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, serta mana-mana API serasi OpenAI atau Anthropic (termasuk gerbang seperti New API)
+- Awan: OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, OpenRouter, serta mana-mana API serasi OpenAI atau Anthropic (termasuk gerbang seperti New API)
 
 - Penjejakan penggunaan dan kos dengan harga input, output, cache dan penaakulan dikira berasingan
 
@@ -114,7 +114,6 @@ Token dan kos mengikut hari, model dan perbualan. Masukkan harga sendiri, atau b
 
 - 15 bahasa UI
 - Berbilang tetingkap, tema cerah dan gelap
-- Input suara
 
 <a id="get-started-in-three-steps"></a>
 

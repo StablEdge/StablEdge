@@ -30,7 +30,7 @@
 ## Why StablEdge Me
 
 **Your models, your machine.**
-Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and more than a dozen other providers, or local models through Ollama, vLLM and LM Studio. The model core runs as a local process alongside the app and sends requests straight to the provider. API keys live in your system keychain and the agent never sees them in plain text. Each key is only ever sent to the address it was saved for; if that address changes, you are asked first.
+Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local models through Ollama, vLLM and LM Studio. The model core runs as a local process alongside the app and sends requests straight to the provider. API keys live in your system keychain and the agent never sees them in plain text. Each key is only ever sent to the address it was saved for; if that address changes, you are asked first.
 
 **It doesn't just chat. It does the work.**
 The agent reads and writes files, runs terminal commands, drives a browser, and edits Word, Excel and PowerPoint files. Every file change is recorded per conversation and can be undone in whole or in part. Risky actions ask for your approval first.
@@ -39,7 +39,7 @@ The agent reads and writes files, runs terminal commands, drives a browser, and 
 Split a big job across sub-agents running in parallel. Researchers work read-only and write reports. Builders change code on their own isolated git branches, so they never overwrite each other, and their work is merged back into your workspace after review.
 
 **It extends itself.**
-Skills, plugins and MCP servers are all supported. The agent can write a new plugin or skill for you, or even the adapter for a new model provider. Code changes only load after you approve them, and you can roll back to the previous version at any time.
+Skills, plugins and MCP servers are all supported. The agent can write a new plugin or skill for you. Code changes only load after you approve them, and you can roll back to the previous version at any time.
 
 **It remembers, and it finds things.**
 A local knowledge base indexes your documents without uploading them. Long-term memory keeps your preferences and project conventions. Conversations are fully searchable and can run on a schedule.
@@ -99,7 +99,7 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 **Models**
 
 - Local: Ollama, LM Studio, vLLM, llama.cpp, Xinference, LocalAI
-- Cloud: OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, plus any OpenAI- or Anthropic-compatible API (including gateways such as New API)
+- Cloud: OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, OpenRouter, plus any OpenAI- or Anthropic-compatible API (including gateways such as New API)
 
 - Usage and cost tracking with input, output, cache and reasoning priced separately
 
@@ -114,7 +114,6 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 
 - 15 UI languages
 - Multiple windows, light and dark themes
-- Voice input
 
 ## Get started in three steps
 
