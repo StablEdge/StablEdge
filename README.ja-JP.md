@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-en.png" alt="StablEdge Me：左はエージェントが作った Excel シート、右はそれを作った会話" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>公式サイト</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>ダウンロード</b></a> ·
   <a href="#get-started-in-three-steps">はじめる</a> ·

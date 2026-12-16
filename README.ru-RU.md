@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-en.png" alt="StablEdge Me: слева таблица Excel, созданная агентом, справа диалог, в котором она появилась" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>Сайт</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>Скачать</b></a> ·
   <a href="#get-started-in-three-steps">Начало работы</a> ·

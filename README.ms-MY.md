@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-en.png" alt="StablEdge Me: di kiri, helaian Excel yang dibuat oleh ejen; di kanan, perbualan yang menghasilkannya" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>Laman web</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>Muat turun</b></a> ·
   <a href="#get-started-in-three-steps">Mula guna</a> ·

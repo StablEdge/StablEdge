@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-en.png" alt="StablEdge Me: ซ้ายคือแผ่นงาน Excel ที่เอเจนต์สร้าง ขวาคือบทสนทนาที่สร้างมันขึ้นมา" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>เว็บไซต์</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>ดาวน์โหลด</b></a> ·
   <a href="#get-started-in-three-steps">เริ่มต้นใช้งาน</a> ·

@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-en.png" alt="StablEdge Me : à gauche la feuille Excel créée par l'agent, à droite la conversation qui l'a produite" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>Site web</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>Télécharger</b></a> ·
   <a href="#get-started-in-three-steps">Commencer</a> ·

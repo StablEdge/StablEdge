@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-zh.png" alt="StablEdge Me：左邊是 Agent 做好的 Excel 表，右邊是產生這張表的對話" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>官網</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>下載</b></a> ·
   <a href="#get-started-in-three-steps">開始使用</a> ·

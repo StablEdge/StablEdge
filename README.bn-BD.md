@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-en.png" alt="StablEdge Me: বাঁয়ে এজেন্টের তৈরি Excel শিট, ডানে যে কথোপকথনে সেটি তৈরি হয়েছে" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>ওয়েবসাইট</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>ডাউনলোড</b></a> ·
   <a href="#get-started-in-three-steps">শুরু করুন</a> ·

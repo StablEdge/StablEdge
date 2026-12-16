@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/hero-en.png" alt="StablEdge Me: 왼쪽은 에이전트가 만든 Excel 시트, 오른쪽은 그 시트를 만든 대화" width="880" />
+</p>
+
+<p align="center">
   <a href="https://www.stabledge.com/en/"><b>웹사이트</b></a> ·
   <a href="https://github.com/stabledge/stabledge/releases/latest"><b>다운로드</b></a> ·
   <a href="#get-started-in-three-steps">시작하기</a> ·
