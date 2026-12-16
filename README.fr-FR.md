@@ -45,7 +45,7 @@ Les Skills, les plugins et les serveurs MCP sont tous pris en charge. L'agent pe
 Une base de connaissances locale indexe vos documents sans les téléverser. La mémoire à long terme conserve vos préférences et les conventions de vos projets. Vous pouvez rechercher dans toutes les conversations, et celles-ci peuvent se lancer selon un planning.
 
 **Même loin de votre bureau.**
-Pilotez votre ordinateur à la maison via des canaux de messagerie instantanée, ou suivez l'avancement et approuvez les actions depuis votre téléphone avec l'application mobile compagnon.
+Pilotez votre ordinateur à la maison via des canaux de messagerie instantanée.
 
 **Sachez ce que vous dépensez.**
 Tokens et coûts par jour, par modèle et par conversation. Saisissez vous-même les prix, ou laissez l'agent les remplir à partir de la grille tarifaire officielle du fournisseur.
@@ -172,13 +172,13 @@ Me n'a pas besoin de compte. Vos conversations, fichiers, base de connaissances 
 
 Me se connecte uniquement à :
 
-| Destination                                     | Quand                                                                                                                        | Ce qui est envoyé                                                                                                 |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Les fournisseurs de modèles que vous configurez | À chaque appel de modèle                                                                                                     | Cette requête, envoyée directement au fournisseur                                                                 |
-| `github.com`                                    | Vérifications de mise à jour et téléchargements                                                                              | Rien sur vous ; seuls le manifeste de mise à jour, l'avis de mise à jour et l'installateur signé sont téléchargés |
-| `stats.stabledge.com`                           | Pas dans la 0.4.6. À partir de la prochaine version : au plus une fois par jour                                              | Statistiques d'utilisation anonymes, voir ci-dessous                                                              |
-| `stats.stabledge.com`                           | Pas dans la 0.4.6. À partir de la prochaine version : uniquement lorsque vous envoyez un commentaire                         | Le commentaire que vous rédigez, voir [PRIVACY.md](PRIVACY.md#feedback-window-notice)                             |
-| `relay.stabledge.com`                           | Uniquement lorsque vous associez un téléphone à l'application mobile compagnon, et tant qu'un téléphone associé est connecté | Messages entre votre téléphone et votre ordinateur, via un relais chiffré qui ne conserve aucune donnée           |
+| Destination                                     | Quand                                                                                                                                                                                                                                        | Ce qui est envoyé                                                                                                 |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Les fournisseurs de modèles que vous configurez | À chaque appel de modèle                                                                                                                                                                                                                     | Cette requête, envoyée directement au fournisseur                                                                 |
+| `github.com`                                    | Vérifications de mise à jour et téléchargements                                                                                                                                                                                              | Rien sur vous ; seuls le manifeste de mise à jour, l'avis de mise à jour et l'installateur signé sont téléchargés |
+| `stats.stabledge.com`                           | Pas dans la 0.4.6. À partir de la prochaine version : au plus une fois par jour                                                                                                                                                              | Statistiques d'utilisation anonymes, voir ci-dessous                                                              |
+| `stats.stabledge.com`                           | Pas dans la 0.4.6. À partir de la prochaine version : uniquement lorsque vous envoyez un commentaire                                                                                                                                         | Le commentaire que vous rédigez, voir [PRIVACY.md](PRIVACY.md#feedback-window-notice)                             |
+| `relay.stabledge.com`                           | Pas encore en service (dans la 0.4.6, l'association d'un téléphone ne fonctionne que sur le même réseau local). Uniquement lorsque vous associez un téléphone à l'application mobile compagnon, et tant qu'un téléphone associé est connecté | Messages entre votre téléphone et votre ordinateur, via un relais chiffré qui ne conserve aucune donnée           |
 
 Si l'un de ces services est inaccessible (hors ligne, réseau isolé), Me continue de fonctionner et n'affiche pas d'erreur.
 
@@ -199,6 +199,7 @@ Noms des champs du protocole et exemples, durée de conservation, et traitement 
 - [ ] Transcription vocale, génération d'images et de vidéos avec vos propres fournisseurs (0.4.7)
 - [ ] Outil en ligne de commande `seme`
 - [ ] TUI en terminal uniquement
+- [ ] Application mobile compagnon (prévue)
 
 Quelque chose vous manque ? Dites-le-nous dans une [issue](https://github.com/stabledge/stabledge/issues).
 

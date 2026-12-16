@@ -45,7 +45,7 @@ Skills, Plugins und MCP-Server werden alle unterstützt. Der Agent kann dir ein 
 Eine lokale Wissensbasis indexiert deine Dokumente, ohne sie hochzuladen. Das Langzeitgedächtnis speichert deine Vorlieben und Projektkonventionen. Unterhaltungen sind vollständig durchsuchbar und können nach Zeitplan laufen.
 
 **Auch außerhalb deines Schreibtischs.**
-Steuere deinen Computer zu Hause über IM-Kanäle oder verfolge den Fortschritt und genehmige Aktionen von unterwegs mit der mobilen Begleit-App.
+Steuere deinen Computer zu Hause über IM-Kanäle.
 
 **Wisse, was du ausgibst.**
 Tokens und Kosten nach Tag, Modell und Unterhaltung. Gib die Preise selbst ein oder lass den Agenten sie aus der offiziellen Preisliste des Anbieters übernehmen.
@@ -172,13 +172,13 @@ Me braucht kein Konto. Deine Unterhaltungen, Dateien, Wissensbasis und API-Schl�
 
 Me verbindet sich nur mit:
 
-| Wohin                                     | Wann                                                                                                            | Was gesendet wird                                                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Die von dir konfigurierten Modellanbieter | Bei jedem Modellaufruf                                                                                          | Diese Anfrage, direkt an den Anbieter gesendet                                                                      |
-| `github.com`                              | Update-Prüfungen und Downloads                                                                                  | Nichts über dich; es werden nur das Update-Manifest, der Update-Hinweis und der signierte Installer heruntergeladen |
-| `stats.stabledge.com`                     | Nicht in 0.4.6. Ab der nächsten Version: höchstens einmal pro Tag                                               | Anonyme Nutzungsstatistiken, siehe unten                                                                            |
-| `stats.stabledge.com`                     | Nicht in 0.4.6. Ab der nächsten Version: nur wenn du Feedback sendest                                           | Das Feedback, das du schreibst, siehe [PRIVACY.md](PRIVACY.md#feedback-window-notice)                               |
-| `relay.stabledge.com`                     | Nur wenn du ein Telefon mit der mobilen Begleit-App koppelst, und solange ein gekoppeltes Telefon verbunden ist | Nachrichten zwischen deinem Telefon und deinem Computer, über ein verschlüsseltes Relay, das keine Daten speichert  |
+| Wohin                                     | Wann                                                                                                                                                                                                            | Was gesendet wird                                                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Die von dir konfigurierten Modellanbieter | Bei jedem Modellaufruf                                                                                                                                                                                          | Diese Anfrage, direkt an den Anbieter gesendet                                                                      |
+| `github.com`                              | Update-Prüfungen und Downloads                                                                                                                                                                                  | Nichts über dich; es werden nur das Update-Manifest, der Update-Hinweis und der signierte Installer heruntergeladen |
+| `stats.stabledge.com`                     | Nicht in 0.4.6. Ab der nächsten Version: höchstens einmal pro Tag                                                                                                                                               | Anonyme Nutzungsstatistiken, siehe unten                                                                            |
+| `stats.stabledge.com`                     | Nicht in 0.4.6. Ab der nächsten Version: nur wenn du Feedback sendest                                                                                                                                           | Das Feedback, das du schreibst, siehe [PRIVACY.md](PRIVACY.md#feedback-window-notice)                               |
+| `relay.stabledge.com`                     | Noch nicht in Betrieb (in 0.4.6 lässt sich ein Telefon nur im selben lokalen Netzwerk koppeln). Nur wenn du ein Telefon mit der mobilen Begleit-App koppelst, und solange ein gekoppeltes Telefon verbunden ist | Nachrichten zwischen deinem Telefon und deinem Computer, über ein verschlüsseltes Relay, das keine Daten speichert  |
 
 Wenn einer dieser Dienste nicht erreichbar ist (offline, abgeschottetes Netzwerk), arbeitet Me weiter und zeigt keine Fehler an.
 
@@ -199,6 +199,7 @@ Protokoll-Feldnamen und Beispiele, Aufbewahrung und wie die Server innerhalb und
 - [ ] Sprachtranskription, Bild- und Videoerzeugung mit deinen eigenen Anbietern (0.4.7)
 - [ ] Kommandozeilenwerkzeug `seme`
 - [ ] Reine Terminal-TUI
+- [ ] Mobile Begleit-App (geplant)
 
 Dir fehlt etwas? Sag es uns in einem [Issue](https://github.com/stabledge/stabledge/issues).
 

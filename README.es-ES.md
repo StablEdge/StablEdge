@@ -45,7 +45,7 @@ Habilidades, plugins y servidores MCP: todo es compatible. El agente puede escri
 Una base de conocimiento local indexa tus documentos sin subirlos. La memoria a largo plazo guarda tus preferencias y las convenciones de tu proyecto. Las conversaciones son totalmente buscables y se pueden programar para que se ejecuten solas.
 
 **También fuera de tu escritorio.**
-Controla tu ordenador de casa a través de canales de IM, o sigue el progreso y aprueba acciones desde el móvil con la aplicación móvil complementaria.
+Controla tu ordenador de casa a través de canales de IM.
 
 **Sabe lo que gastas.**
 Tokens y coste por día, modelo y conversación. Introduce los precios tú mismo o deja que el agente los rellene con la lista oficial de precios del proveedor.
@@ -172,13 +172,13 @@ Me no necesita cuenta. Tus conversaciones, archivos, base de conocimiento y clav
 
 Me solo se conecta a:
 
-| Dónde                                     | Cuándo                                                                                                               | Qué se envía                                                                                                     |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Los proveedores de modelos que configures | En cada llamada al modelo                                                                                            | Esa solicitud, enviada directamente al proveedor                                                                 |
-| `github.com`                              | Comprobación y descarga de actualizaciones                                                                           | Nada sobre ti; solo descarga el manifiesto de actualizaciones, el aviso de actualización y el instalador firmado |
-| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: como máximo una vez al día                                           | Estadísticas de uso anónimas, consulta más abajo                                                                 |
-| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: solo cuando envías comentarios                                       | Los comentarios que escribas, consulta [PRIVACY.md](PRIVACY.md#feedback-window-notice)                           |
-| `relay.stabledge.com`                     | Solo cuando emparejas un móvil con la aplicación móvil complementaria, y mientras un móvil emparejado está conectado | Mensajes entre tu móvil y tu ordenador, a través de un relé cifrado que no guarda datos                          |
+| Dónde                                     | Cuándo                                                                                                                                                                                                              | Qué se envía                                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Los proveedores de modelos que configures | En cada llamada al modelo                                                                                                                                                                                           | Esa solicitud, enviada directamente al proveedor                                                                 |
+| `github.com`                              | Comprobación y descarga de actualizaciones                                                                                                                                                                          | Nada sobre ti; solo descarga el manifiesto de actualizaciones, el aviso de actualización y el instalador firmado |
+| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: como máximo una vez al día                                                                                                                                          | Estadísticas de uso anónimas, consulta más abajo                                                                 |
+| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: solo cuando envías comentarios                                                                                                                                      | Los comentarios que escribas, consulta [PRIVACY.md](PRIVACY.md#feedback-window-notice)                           |
+| `relay.stabledge.com`                     | Aún no está en servicio (en la 0.4.6, el móvil solo se puede emparejar en la misma red local). Solo cuando emparejas un móvil con la aplicación móvil complementaria, y mientras un móvil emparejado está conectado | Mensajes entre tu móvil y tu ordenador, a través de un relé cifrado que no guarda datos                          |
 
 Si alguno de estos servicios no está disponible (sin conexión, red aislada), Me sigue funcionando y no muestra errores.
 
@@ -199,6 +199,7 @@ Nombres y ejemplos de los campos del protocolo, periodo de conservación y cómo
 - [ ] Voz a texto, generación de imágenes y vídeo con tus propios proveedores (0.4.7)
 - [ ] Herramienta de línea de comandos `seme`
 - [ ] TUI solo para terminal
+- [ ] Aplicación móvil complementaria (prevista)
 
 ¿Falta algo? Cuéntanoslo abriendo una [issue](https://github.com/stabledge/stabledge/issues).
 

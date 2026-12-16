@@ -45,7 +45,7 @@ Skill, pemalam dan pelayan MCP semuanya disokong. Ejen boleh menulis pemalam ata
 Pangkalan pengetahuan tempatan mengindeks dokumen anda tanpa memuat naiknya. Memori jangka panjang menyimpan pilihan dan konvensyen projek anda. Perbualan boleh dicari sepenuhnya dan boleh berjalan mengikut jadual.
 
 **Di luar meja pun boleh.**
-Kawal komputer anda di rumah melalui saluran IM, atau ikut kemajuan dan luluskan tindakan dari telefon dengan rakan mudah alih.
+Kawal komputer anda di rumah melalui saluran IM.
 
 **Tahu berapa anda belanja.**
 Token dan kos mengikut hari, model dan perbualan. Masukkan harga sendiri, atau biarkan ejen mengisinya daripada senarai harga rasmi penyedia.
@@ -172,13 +172,13 @@ Me tidak perlukan akaun. Perbualan, fail, pangkalan pengetahuan dan kunci API an
 
 Me hanya menyambung kepada:
 
-| Di mana                                 | Bila                                                                                                        | Apa yang dihantar                                                                                                  |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Penyedia model yang anda konfigurasikan | Setiap panggilan model                                                                                      | Permintaan itu, dihantar terus kepada penyedia                                                                     |
-| `github.com`                            | Semakan dan muat turun kemas kini                                                                           | Tiada apa-apa tentang anda; ia hanya memuat turun manifes kemas kini, notis kemas kini dan pemasang bertandatangan |
-| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: paling banyak sekali sehari                                       | Statistik penggunaan tanpa nama, lihat di bawah                                                                    |
-| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: hanya apabila anda menghantar maklum balas                        | Maklum balas yang anda tulis, lihat [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                |
-| `relay.stabledge.com`                   | Hanya apabila anda memasangkan telefon dengan rakan mudah alih, dan semasa telefon berpasangan disambungkan | Mesej antara telefon dan komputer anda, melalui relay tersulit yang tidak menyimpan data                           |
+| Di mana                                 | Bila                                                                                                                                                                                                            | Apa yang dihantar                                                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Penyedia model yang anda konfigurasikan | Setiap panggilan model                                                                                                                                                                                          | Permintaan itu, dihantar terus kepada penyedia                                                                     |
+| `github.com`                            | Semakan dan muat turun kemas kini                                                                                                                                                                               | Tiada apa-apa tentang anda; ia hanya memuat turun manifes kemas kini, notis kemas kini dan pemasang bertandatangan |
+| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: paling banyak sekali sehari                                                                                                                                           | Statistik penggunaan tanpa nama, lihat di bawah                                                                    |
+| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: hanya apabila anda menghantar maklum balas                                                                                                                            | Maklum balas yang anda tulis, lihat [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                |
+| `relay.stabledge.com`                   | Belum beroperasi (dalam 0.4.6, telefon hanya boleh dipasangkan dalam rangkaian setempat yang sama). Hanya apabila anda memasangkan telefon dengan rakan mudah alih, dan semasa telefon berpasangan disambungkan | Mesej antara telefon dan komputer anda, melalui relay tersulit yang tidak menyimpan data                           |
 
 Jika mana-mana perkhidmatan ini tidak dapat dicapai (luar talian, rangkaian terasing), Me terus berfungsi dan tidak menunjukkan ralat.
 
@@ -199,6 +199,7 @@ Nama medan protokol dan contoh, tempoh simpanan, dan cara pelayan di dalam dan d
 - [ ] Pertuturan ke teks, penjanaan imej dan video dengan penyedia anda sendiri (0.4.7)
 - [ ] Alat baris arahan `seme`
 - [ ] TUI khusus terminal
+- [ ] Aplikasi rakan mudah alih (dirancang)
 
 Ada yang tiada? Beritahu kami dalam [issue](https://github.com/stabledge/stabledge/issues).
 

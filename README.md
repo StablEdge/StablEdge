@@ -45,7 +45,7 @@ Skills, plugins and MCP servers are all supported. The agent can write a new plu
 A local knowledge base indexes your documents without uploading them. Long-term memory keeps your preferences and project conventions. Conversations are fully searchable and can run on a schedule.
 
 **Away from your desk, too.**
-Control your computer at home through IM channels, or follow progress and approve actions from your phone with the mobile companion.
+Control your computer at home through IM channels.
 
 **Know what you spend.**
 Tokens and cost by day, model and conversation. Enter prices yourself, or let the agent fill them in from the provider's official price list.
@@ -168,13 +168,13 @@ Me needs no account. Your conversations, files, knowledge base and API keys stay
 
 Me only connects to:
 
-| Where                             | When                                                                                        | What is sent                                                                                         |
-| --------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| The model providers you configure | Every model call                                                                            | That request, sent directly to the provider                                                          |
-| `github.com`                      | Update checks and downloads                                                                 | Nothing about you; it only downloads the update manifest, the update notice and the signed installer |
-| `stats.stabledge.com`             | Not in 0.4.6. From the next version: at most once a day                                     | Anonymous usage statistics, see below                                                                |
-| `stats.stabledge.com`             | Not in 0.4.6. From the next version: only when you submit feedback                          | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice)                          |
-| `relay.stabledge.com`             | Only when you pair a phone with the mobile companion, and while a paired phone is connected | Messages between your phone and your computer, through an encrypted relay that keeps no data         |
+| Where                             | When                                                                                                                                                                 | What is sent                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| The model providers you configure | Every model call                                                                                                                                                     | That request, sent directly to the provider                                                          |
+| `github.com`                      | Update checks and downloads                                                                                                                                          | Nothing about you; it only downloads the update manifest, the update notice and the signed installer |
+| `stats.stabledge.com`             | Not in 0.4.6. From the next version: at most once a day                                                                                                              | Anonymous usage statistics, see below                                                                |
+| `stats.stabledge.com`             | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                   | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice)                          |
+| `relay.stabledge.com`             | Not live yet (in 0.4.6, phones can only pair on the same local network). Only when you pair a phone with the mobile companion, and while a paired phone is connected | Messages between your phone and your computer, through an encrypted relay that keeps no data         |
 
 If any of these services is unreachable (offline, isolated network), Me keeps working and does not show errors.
 
@@ -195,6 +195,7 @@ Protocol field names and examples, retention, and how the servers inside and out
 - [ ] Speech-to-text, image and video generation with your own providers (0.4.7)
 - [ ] Command-line tool `seme`
 - [ ] Terminal-only TUI
+- [ ] Mobile companion app (planned)
 
 Missing something? Tell us in an [issue](https://github.com/stabledge/stabledge/issues).
 
