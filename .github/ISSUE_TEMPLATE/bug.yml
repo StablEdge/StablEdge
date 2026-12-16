@@ -1,0 +1,72 @@
+name: Bug report / 问题报告
+description: Something does not work as expected / 功能不正常
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste API keys, tokens or private conversations. Security issues: see SECURITY.md.
+        请不要贴 API Key、令牌或私人对话。安全问题请看 SECURITY.md，不要在这里提。
+  - type: input
+    id: version
+    attributes:
+      label: StablEdge Me version / 版本号
+      description: Settings → About / 设置 → 关于
+      placeholder: "0.4.6"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system / 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Linux (deb)
+        - Linux (rpm)
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: os-detail
+    attributes:
+      label: OS version detail / 系统版本细节
+      placeholder: "e.g. Windows 11 23H2 build 22631 / Ubuntu 24.04"
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build source / 安装包来源
+      options:
+        - Official release from this repository / 本仓库 Releases 官方包
+        - Built from source / 自行编译
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Model provider and model (if relevant) / 用的模型服务商和模型（相关时填）
+      placeholder: "e.g. OpenAI-compatible endpoint, model xxx"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual / 期望结果和实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots / 日志或截图
+      description: Remove keys, paths with your user name and conversation content first. / 先删掉密钥、带用户名的路径和对话内容。
+      render: text
