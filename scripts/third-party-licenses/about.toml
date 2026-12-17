@@ -1,0 +1,30 @@
+# cargo-about 配置：scripts/gen-third-party-licenses.mjs 生成 StablEdge Me 随包的 THIRD_PARTY_LICENSES 时用。
+# accepted 是 Me 随包分发的 Rust 依赖允许的许可（SPDX）；依赖写「A OR B」时按这里的先后挑第一个接受的。
+# 新依赖带来没列的许可时 cargo about 报错、生成失败：先审许可，再加到这里。
+accepted = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "BSL-1.0",
+    "CC0-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+    "OpenSSL",
+]
+# 只算进包的：构建期、测试期依赖不随包分发。
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+# 本仓库自己的 crate（publish = false）不算第三方。
+private = { ignore = true }
+# 不联网（出包机可能不通外网）由生成脚本传 --offline 管，只用本机 cargo 缓存里的许可原文；先 cargo fetch。
+# 这两个 crate 的许可文件写法 cargo about 认不全，用它内置的修正。
+workarounds = ["ring", "rustls"]

@@ -1,0 +1,40 @@
+/* 名称需与 constants.ts 的 HIGHLIGHT_NAME_PREFIX / HIGHLIGHT_FLASH_NAME 一致。
+   *-border 在亮色是实色浅底、暗色是 30% 透明底，两种主题下都能看清文字。 */
+::highlight(sd-annotation-yellow) {
+  background-color: var(--warning-border);
+}
+::highlight(sd-annotation-green) {
+  background-color: var(--success-border);
+}
+::highlight(sd-annotation-blue) {
+  background-color: var(--info-border);
+}
+::highlight(sd-annotation-red) {
+  background-color: var(--danger-border);
+}
+/* 已有 Agent 回复：底部一条主色线。被挑选：主色底，比颜色高亮更醒目。 */
+::highlight(sd-annotation-replied) {
+  text-decoration: underline 2px var(--brand-500);
+  text-underline-offset: 3px;
+}
+::highlight(sd-annotation-picked) {
+  background-color: var(--brand-500);
+  color: var(--on-accent);
+}
+/* 定位闪现（编辑器跳行 / 点备注回跳）：品牌蓝淡底、文字不换色，深浅两套主题下正文对比度都 ≥ 7:1。 */
+::highlight(sd-annotation-flash) {
+  background-color: color-mix(in srgb, var(--wna-primary) 35%, transparent);
+}
+
+.sd-annotation-swatch[data-color="yellow"] {
+  background-color: var(--warning);
+}
+.sd-annotation-swatch[data-color="green"] {
+  background-color: var(--success);
+}
+.sd-annotation-swatch[data-color="blue"] {
+  background-color: var(--info);
+}
+.sd-annotation-swatch[data-color="red"] {
+  background-color: var(--danger);
+}

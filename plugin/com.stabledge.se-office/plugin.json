@@ -1,0 +1,925 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.se-office",
+  "name": "SE Office",
+  "display_name": "SE Office",
+  "description": "WPS 风格模板中心：中英日韩的 Word、Excel、PPT 模板，预览后放进输入框交给 Agent 生成；支持我的模板和固定示例卡。",
+  "plugin_type": "workspace",
+  "icon": {
+    "resource_id": "icon"
+  },
+  "i18n": {
+    "default_locale": "zh-CN",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "简体中文",
+        "display_name": "SE Office",
+        "description": "WPS 风格模板中心：中英日韩的 Word、Excel、PPT 模板，预览后放进输入框交给 Agent 生成；支持我的模板和固定示例卡。",
+        "workspaces": {
+          "main": {
+            "title": "SE Office 模板中心"
+          }
+        },
+        "ui_catalog": "payload/i18n/zh-CN.json",
+        "starter_cards": {
+          "gallery": {
+            "label": "打开 SE Office 模板中心"
+          }
+        },
+        "chat_chips": {
+          "excel": {
+            "title": "Excel 模板 · SE Office",
+            "description": "SE Office 的 Excel 表格模板，随附模板原件。双击打开模板中心。"
+          },
+          "import-mine": {
+            "title": "加入我的模板",
+            "description": "在这条消息里附上 .docx / .xlsx / .pptx 文件，Agent 会把它登记到「我的模板」。"
+          },
+          "mine": {
+            "title": "我的模板 · SE Office",
+            "description": "你加入 SE Office 的自有模板（文件在你的电脑上）。双击打开模板中心。"
+          },
+          "ppt": {
+            "title": "PPT 模板 · SE Office",
+            "description": "SE Office 的 PPT 演示模板，随附模板原件。双击打开模板中心。"
+          },
+          "word": {
+            "title": "Word 模板 · SE Office",
+            "description": "SE Office 的 Word 文档模板，随附模板原件。双击打开模板中心。"
+          }
+        }
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "SE Office",
+        "description": "A WPS-style template center: Word, Excel and PPT templates in Chinese, English, Japanese and Korean. Preview, drop one into the chat and let the Agent build it.",
+        "workspaces": {
+          "main": {
+            "title": "SE Office Templates"
+          }
+        },
+        "ui_catalog": "payload/i18n/en-US.json",
+        "starter_cards": {
+          "gallery": {
+            "label": "Open SE Office templates"
+          }
+        },
+        "chat_chips": {
+          "excel": {
+            "title": "Excel template · SE Office",
+            "description": "An SE Office Excel template; the original file is attached. Double-click to open the template center."
+          },
+          "import-mine": {
+            "title": "Add to My templates",
+            "description": "Attach a .docx / .xlsx / .pptx file to this message and the Agent will register it under My templates."
+          },
+          "mine": {
+            "title": "My template · SE Office",
+            "description": "A template you added to SE Office (the file stays on your computer). Double-click to open the template center."
+          },
+          "ppt": {
+            "title": "PPT template · SE Office",
+            "description": "An SE Office PowerPoint template; the original file is attached. Double-click to open the template center."
+          },
+          "word": {
+            "title": "Word template · SE Office",
+            "description": "An SE Office Word template; the original file is attached. Double-click to open the template center."
+          }
+        }
+      },
+      {
+        "locale": "ja-JP",
+        "label": "日本語",
+        "display_name": "SE Office",
+        "description": "WPS 風テンプレートセンター。中英日韓の Word・Excel・PPT テンプレートをプレビューし、入力欄に入れて Agent に作成させます。",
+        "workspaces": {
+          "main": {
+            "title": "SE Office テンプレート"
+          }
+        },
+        "ui_catalog": "payload/i18n/ja-JP.json",
+        "starter_cards": {
+          "gallery": {
+            "label": "SE Office テンプレートを開く"
+          }
+        },
+        "chat_chips": {
+          "excel": {
+            "title": "Excel テンプレート · SE Office",
+            "description": "SE Office の Excel テンプレート（原本を添付）。ダブルクリックでテンプレートセンターを開きます。"
+          },
+          "import-mine": {
+            "title": "マイテンプレートに追加",
+            "description": "このメッセージに .docx / .xlsx / .pptx を添付すると、Agent がマイテンプレートに登録します。"
+          },
+          "mine": {
+            "title": "マイテンプレート · SE Office",
+            "description": "SE Office に追加した自分のテンプレート（ファイルは PC 上）。ダブルクリックでテンプレートセンターを開きます。"
+          },
+          "ppt": {
+            "title": "PPT テンプレート · SE Office",
+            "description": "SE Office の PowerPoint テンプレート（原本を添付）。ダブルクリックでテンプレートセンターを開きます。"
+          },
+          "word": {
+            "title": "Word テンプレート · SE Office",
+            "description": "SE Office の Word テンプレート（原本を添付）。ダブルクリックでテンプレートセンターを開きます。"
+          }
+        }
+      },
+      {
+        "locale": "ko-KR",
+        "label": "한국어",
+        "display_name": "SE Office",
+        "description": "WPS 스타일 템플릿 센터. 한중영일 Word·Excel·PPT 템플릿을 미리 보고 입력창에 넣어 Agent가 만들게 합니다.",
+        "workspaces": {
+          "main": {
+            "title": "SE Office 템플릿"
+          }
+        },
+        "ui_catalog": "payload/i18n/ko-KR.json",
+        "starter_cards": {
+          "gallery": {
+            "label": "SE Office 템플릿 센터 열기"
+          }
+        },
+        "chat_chips": {
+          "excel": {
+            "title": "Excel 템플릿 · SE Office",
+            "description": "SE Office Excel 템플릿（원본 첨부）. 두 번 클릭하면 템플릿 센터가 열립니다."
+          },
+          "import-mine": {
+            "title": "내 템플릿에 추가",
+            "description": "이 메시지에 .docx / .xlsx / .pptx 파일을 첨부하면 Agent가 내 템플릿에 등록합니다."
+          },
+          "mine": {
+            "title": "내 템플릿 · SE Office",
+            "description": "SE Office에 추가한 내 템플릿（파일은 내 PC에 있음）. 두 번 클릭하면 템플릿 센터가 열립니다."
+          },
+          "ppt": {
+            "title": "PPT 템플릿 · SE Office",
+            "description": "SE Office PowerPoint 템플릿（원본 첨부）. 두 번 클릭하면 템플릿 센터가 열립니다."
+          },
+          "word": {
+            "title": "Word 템플릿 · SE Office",
+            "description": "SE Office Word 템플릿（원본 첨부）. 두 번 클릭하면 템플릿 센터가 열립니다."
+          }
+        }
+      }
+    ]
+  },
+  "version": "0.2.0",
+  "minimum_app_version": "0.4.6",
+  "network_domains": [],
+  "contributions": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "SE Office 模板中心",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "allowed_placements": [
+          "replace_files",
+          "replace_editor",
+          "replace_both"
+        ],
+        "default_placement": "replace_files",
+        "worker": "main"
+      }
+    ],
+    "skills": [
+      {
+        "id": "agent",
+        "entrypoint": "payload/agent/SKILL.md"
+      }
+    ],
+    "resources": [
+      {
+        "id": "icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      }
+    ],
+    "windows": [
+      {
+        "id": "gallery",
+        "title": "模板中心",
+        "workspace": "main",
+        "chrome": "app",
+        "resizable": true,
+        "taskbar": true,
+        "always_on_top": false,
+        "transparent": false,
+        "shadow": true,
+        "size": {
+          "width": 1120,
+          "height": 760
+        },
+        "min_size": {
+          "width": 720,
+          "height": 520
+        },
+        "position": "center",
+        "remember_bounds": true,
+        "single_instance": true,
+        "open_on_startup": false,
+        "launch": "window"
+      }
+    ],
+    "starter_cards": [
+      {
+        "id": "gallery",
+        "label": "打开 SE Office 模板中心",
+        "action": "invoke",
+        "worker": "main",
+        "method": "starter.open_gallery",
+        "priority": 10,
+        "background": {
+          "light": {
+            "image": "payload/resources/cards/gallery-light.webp"
+          },
+          "dark": {
+            "image": "payload/resources/cards/gallery-dark.webp"
+          },
+          "position": "right"
+        }
+      }
+    ],
+    "starter_provider": {
+      "worker": "main",
+      "method": "starter.list",
+      "refresh_seconds": 300
+    },
+    "chat_chips": [
+      {
+        "id": "word",
+        "title": "Word 模板 · SE Office",
+        "description": "SE Office 的 Word 文档模板，随附模板原件。双击打开模板中心。",
+        "icon": "payload/resources/chips/word.png",
+        "content": {
+          "text": "【引用 SE Office 模板】Word 模板。请加载技能 plugin.com.stabledge.se-office，按消息里的 ref 和随附文件使用模板。"
+        },
+        "open": {
+          "kind": "window",
+          "id": "gallery"
+        }
+      },
+      {
+        "id": "excel",
+        "title": "Excel 模板 · SE Office",
+        "description": "SE Office 的 Excel 表格模板，随附模板原件。双击打开模板中心。",
+        "icon": "payload/resources/chips/excel.png",
+        "content": {
+          "text": "【引用 SE Office 模板】Excel 模板。请加载技能 plugin.com.stabledge.se-office，按消息里的 ref 和随附文件使用模板。"
+        },
+        "open": {
+          "kind": "window",
+          "id": "gallery"
+        }
+      },
+      {
+        "id": "ppt",
+        "title": "PPT 模板 · SE Office",
+        "description": "SE Office 的 PPT 演示模板，随附模板原件。双击打开模板中心。",
+        "icon": "payload/resources/chips/ppt.png",
+        "content": {
+          "text": "【引用 SE Office 模板】PPT 模板。请加载技能 plugin.com.stabledge.se-office，按消息里的 ref 和随附文件使用模板。"
+        },
+        "open": {
+          "kind": "window",
+          "id": "gallery"
+        }
+      },
+      {
+        "id": "mine",
+        "title": "我的模板 · SE Office",
+        "description": "你加入 SE Office 的自有模板（文件在你的电脑上）。双击打开模板中心。",
+        "icon": "payload/resources/chips/mine.png",
+        "content": {
+          "text": "【引用 我的模板】请加载技能 plugin.com.stabledge.se-office，按消息里的 ref（se-office:mine:<mine_id>）用 mine.list 找到文件路径后使用。"
+        },
+        "open": {
+          "kind": "window",
+          "id": "gallery"
+        }
+      },
+      {
+        "id": "import-mine",
+        "title": "加入我的模板",
+        "description": "在这条消息里附上 .docx / .xlsx / .pptx 文件，Agent 会把它登记到「我的模板」。",
+        "icon": "payload/resources/chips/import-mine.png",
+        "content": {
+          "text": "【加入 SE Office 我的模板】用户想把这条消息里附上的 .docx / .xlsx / .pptx 文件加入 SE Office 的「我的模板」。请加载技能 plugin.com.stabledge.se-office，按「加入我的模板」流程：把附件复制到项目 office/my-templates/ 下，用 Worker 方法 mine.add 登记（name、path 绝对路径、lang、scene、description、kw），然后告诉用户已加入、在模板中心「我的模板」里可以看到。消息里没有附件时，提醒用户把文件拖进输入框再发送。"
+        },
+        "open": {
+          "kind": "window",
+          "id": "gallery"
+        }
+      }
+    ]
+  },
+  "workers": [
+    {
+      "id": "main",
+      "entrypoint": "payload/worker/main.mjs",
+      "protocol_version": "2.0",
+      "isolation": "sandboxed_plugin",
+      "activation": "on_startup",
+      "resource_limits": {
+        "memory_mb": 128,
+        "cpu_percent": 25,
+        "max_inflight": 1
+      },
+      "execution_policy": "sandbox",
+      "host_only_methods": [
+        "starter.open_gallery",
+        "starter.list",
+        "starter.insert"
+      ]
+    }
+  ],
+  "requested_permissions": [
+    {
+      "permission": "agent.context",
+      "worker": "host",
+      "optional": false
+    },
+    {
+      "permission": "ui.window",
+      "worker": "host",
+      "optional": false
+    },
+    {
+      "permission": "storage.blob",
+      "worker": "host",
+      "optional": true
+    },
+    {
+      "permission": "files.dialog",
+      "worker": "host",
+      "optional": true
+    }
+  ],
+  "platforms": [
+    "windows-x86_64",
+    "macos-aarch64",
+    "macos-x86_64"
+  ],
+  "files": {
+    "payload/NOTICE.md": "b1173e314a5b4cd69b2a82fdad0cc7014299a9d907227b92a0bcf401baf49e4c",
+    "payload/agent/SKILL.md": "5fbf38a2f1a64f49931792bfbf341c75a02565c5c91bd924db6a4eabfe19a1cb",
+    "payload/i18n/en-US.json": "3917afe19200c7f162654aa294377d5f3c69dbd2dfa19993cb74fc1b48db029c",
+    "payload/i18n/ja-JP.json": "ae0edfb29ce388443f18b4b0d88fa41d4c978e6e21b52c1ee176c6c1de7552b3",
+    "payload/i18n/ko-KR.json": "c1b749f7659cf609daa74dbe73c4b8f52ab3c5191e0ccd65ecb15c09cc713ecf",
+    "payload/i18n/zh-CN.json": "44e0ddf8bdd1ccd298f58e9bc7ec0f5babf311160f517a44c72c3f878030c1fe",
+    "payload/resources/cards/en-budget-dark.webp": "c9f5a9a93998092091784c1be445622104e4293ea7085be304ae935a9aab6ada",
+    "payload/resources/cards/en-budget-light.webp": "13a6f5ef29cda965fdd267351229d5d17b6dcb6e4604c474175f3570653b43f3",
+    "payload/resources/cards/en-cover-letter-dark.webp": "702b43995221f8f6b761b5a8eb84155b37433881d8730b428403a5a7f45d42ac",
+    "payload/resources/cards/en-cover-letter-light.webp": "c9ef7d7e57437aeb8e7f1a20da3675635f2fe6638822cc88495407825fe5f1c4",
+    "payload/resources/cards/en-expense-report-dark.webp": "0b68fcb4e6f01b025ef1234284736b6a794e97abbf26c7cdd6e87151a306277c",
+    "payload/resources/cards/en-expense-report-light.webp": "10eb8a3492b84ccf0f5dd72b2b701c1ce535f73f6e5cc91452c540646a6f20c1",
+    "payload/resources/cards/en-gradebook-dark.webp": "76d2d02269aa38105d94ff4b44c4853bb0b0e9fdde7838293a46af5e8b66e34c",
+    "payload/resources/cards/en-gradebook-light.webp": "f32f81fdc448e29f2a2a83778cb4c1d8d5723bf93cb94033546906dd82d63ff5",
+    "payload/resources/cards/en-induction-dark.webp": "b2732e2d8c97bc440dc4d81d9710a27773ba71c73506a5c7dbff971a7f3750bf",
+    "payload/resources/cards/en-induction-light.webp": "237b58f17d94074b6086e45c1780fa4dbda93dc197e1135f7641f9fe445fcf03",
+    "payload/resources/cards/en-invoice-dark.webp": "621a42605207a255c58d8c2031b53a653cfb0cf3258219130369d5ac8ba9a93f",
+    "payload/resources/cards/en-invoice-light.webp": "c36e5e96ded368b6028cb2327f7d504b7bdd66154254b02d64d3ae3e16099b92",
+    "payload/resources/cards/en-job-application-dark.webp": "428a3f4b9b8d4daaf0bbbec5cdb1b43a58dd89f6abd2ea2a3a998cdf5c1a72ff",
+    "payload/resources/cards/en-job-application-light.webp": "9960cf9c84a96fefff95726974ee420f70a5cb3b6a269b7aaa7485c3e4a67d60",
+    "payload/resources/cards/en-job-description-dark.webp": "4178537ee6ca03353725cedcdf4ba28f2c433fb26987135883dbf8ae860c08c3",
+    "payload/resources/cards/en-job-description-light.webp": "a4e0b0e3e47bb0fba2442afe0767fba976235a2dad0274074142bc8c33508958",
+    "payload/resources/cards/en-lesson-dark.webp": "47cf7f9640978be38185a62e3c83559315717f335a765ec2643b49cfe7cfccbe",
+    "payload/resources/cards/en-lesson-light.webp": "bf018ee493eb66fa1a60d066ad77d5f1e9d140b2f7766ec2302f400be5bbf51a",
+    "payload/resources/cards/en-letter-dark.webp": "e118707040d7dd564faaa2329cd94a887bcee6f005548a247f8c070e5c94877c",
+    "payload/resources/cards/en-letter-light.webp": "6956abfc6f2458542e8391b0c6e1c78e283718d7552ad3cdc3453b38a1ca76b9",
+    "payload/resources/cards/en-memo-dark.webp": "063963201621d697d525ab60b26d1c523c6d3ac67dff3641d66a3b0ad678938b",
+    "payload/resources/cards/en-memo-light.webp": "1661fde2334594d264f2fb2b94a7665960f5da1f97aa52ade7b70d28cd58386d",
+    "payload/resources/cards/en-minutes-dark.webp": "3d8000739bf07a95c9c8016a594abce5a768a80cb8894a70ce7b16fcccdd4beb",
+    "payload/resources/cards/en-minutes-light.webp": "90c8e56aa1ab269d3d69861a938fc9332be9864748e3c88f9602a38ebe6f53c5",
+    "payload/resources/cards/en-offer-letter-dark.webp": "91a83c228a7ac8ecc544f95a31cc453c47f18aee3fc55da9990c0190ce246936",
+    "payload/resources/cards/en-offer-letter-light.webp": "d5aff7e386ead0b4deaf7646d4dbef9ac1d9a8093075cff0d3bbc282ca691c18",
+    "payload/resources/cards/en-parent-letter-dark.webp": "4484374a469605237e9fd67938c9b6b766c064d5ac883c57dc8a0a5af91897ba",
+    "payload/resources/cards/en-parent-letter-light.webp": "b1f39f1c135035d387bf05fb760580df98cbf6873a26b8d2fee3c9aaef8decd4",
+    "payload/resources/cards/en-pitch-dark.webp": "30b6037c0df186d8e33af9d7a8af3a14c4a66d0aab23cd8e8890c7459944377e",
+    "payload/resources/cards/en-pitch-light.webp": "01f5d83d0002c9456d4b032a3a5f25208e2843a5e9a01d94a2dfb5ba22bc9237",
+    "payload/resources/cards/en-project-plan-dark.webp": "0487ef32ed185dceb14b43b8d6bde7258d8f40851528f0b6227e4c7f16d8b25f",
+    "payload/resources/cards/en-project-plan-light.webp": "95745c8539960e218b8f9a91df328ca1216af3c6eedda75982bcb706e59f8366",
+    "payload/resources/cards/en-recruitment-checklist-dark.webp": "41f62de4582c79c77a61150de6d26b11fa8fbafb4b00580730acef509a153ffa",
+    "payload/resources/cards/en-recruitment-checklist-light.webp": "43c9d6669a565f1725aa9b43fa22872886911f6ba48851a904f0e1ba42180cbb",
+    "payload/resources/cards/en-resignation-dark.webp": "e04562a17975e0ea37bea4b2b249cf5a8d6bc7a3e658b48e22b9c022f2952b0e",
+    "payload/resources/cards/en-resignation-light.webp": "266aa643bb372241c73865c833822d8d310b5ddd1914cf3a0cd4ec750d7d4ed5",
+    "payload/resources/cards/en-resume-dark.webp": "5dca9e528237fab32ca0d2e457895042041ecef574693f68ea2d33f620b15a0e",
+    "payload/resources/cards/en-resume-light.webp": "7de3b88ca3d4ccde0c5237dae28b4f4d2b104055eff454f3d8ef0807b337542b",
+    "payload/resources/cards/en-risk-assessment-dark.webp": "d2c4e2ca2d11bc2dc6e056d49f93676c40391dab788c51b480b81bcad4631c57",
+    "payload/resources/cards/en-risk-assessment-light.webp": "ea56c798f847505e46bb2626d989f5a315a5c3208b511336a3041bd084b0865c",
+    "payload/resources/cards/en-timesheet-dark.webp": "ecea45295764f625a5eed3d3f5756d911b5f1ec0fdf7aa921f68cfb840572b5e",
+    "payload/resources/cards/en-timesheet-light.webp": "6082c21c4bf3fdca5e0c74b5dea8358e8d08750d888db113475cc68d7bad40db",
+    "payload/resources/cards/gallery-dark.webp": "188de5783ad8af4abc0652983bdd54ca8982496d39c7883b907232ea735b37fa",
+    "payload/resources/cards/gallery-light.webp": "d5525913be0b2c72f89b4303207b6072119a7a10047b41d53d10fd03ec93ad2e",
+    "payload/resources/cards/ja-attendance-dark.webp": "6685ab2effe4f3f497b37d6d18940fc82982d153bc360251fd26fd20d0accdc7",
+    "payload/resources/cards/ja-attendance-light.webp": "327735ac25b176abde2abba2bdf198c5c210fd218c1570e2ca23ad99d92d37d0",
+    "payload/resources/cards/ja-cover-dark.webp": "a65c864e0a2e68159f83215bda66836ec904edad786830f56d919f3d568c21ef",
+    "payload/resources/cards/ja-cover-light.webp": "c257cec14f2528ff5312707fcdcfe59c54769a48175e694f3d92849cf8259183",
+    "payload/resources/cards/ja-expense-dark.webp": "fb69095d4808654f42b43db0d83cbf0c15bccba2eedba3e24153ff51749cc1f4",
+    "payload/resources/cards/ja-expense-light.webp": "10df1c882f7f293382694e6c9da51e50594c44b6c307fa06c1180077c1735ed0",
+    "payload/resources/cards/ja-gakkyu-dark.webp": "cc24cbe45738af19f04856c9334a00d5497fc28317ef2c2cb757173fa71124f2",
+    "payload/resources/cards/ja-gakkyu-light.webp": "c573c4401bda056a2f9ff446d2cdccf8f2175f40ff186cc9bd9f98eb31f55786",
+    "payload/resources/cards/ja-invoice-dark.webp": "74ad14f9821d4dbac69a70203a94e1df9f31e46e2b4d87559d5755ee918c568f",
+    "payload/resources/cards/ja-invoice-light.webp": "d042af41c9ec715327be1c6650ba16e4a6f4061dffc22aa14fde75a733816cab",
+    "payload/resources/cards/ja-kakeibo-dark.webp": "92121e2d3e2b3b7b67f9535025e61cd1a987e11855d64937f3bb21b01a311223",
+    "payload/resources/cards/ja-kakeibo-light.webp": "e8e7db11f1e2e1e7f074ec67d2978d92f25352b4640d338d7df773020b60942e",
+    "payload/resources/cards/ja-kenshu-dark.webp": "215d89975e0b5449d10cdf2e6c403fc8c8bf5e1fd8b13f223bec7f8f99412cae",
+    "payload/resources/cards/ja-kenshu-light.webp": "033af750320a25abc3b393fd5d54b375148e16461774a16d79e6feae85802ca3",
+    "payload/resources/cards/ja-leave-dark.webp": "eb50d8d0ca77e19a99915b650a8f1f312cef95c9f0c2199024d38214f9449d1a",
+    "payload/resources/cards/ja-leave-light.webp": "3212334056e370820c9798c3c08d64d695360ed594c1f6a19517719b2b4d84cf",
+    "payload/resources/cards/ja-minutes-dark.webp": "5e961ad62bbdd259db6cc797ee93e583f4fc6d6a58ee8ea0af51e979400a9e40",
+    "payload/resources/cards/ja-minutes-light.webp": "1b692a234f9dad19e3b96ef9996ac9df63b36b711adbc24aa22eeb4a083a4fe7",
+    "payload/resources/cards/ja-notice-dark.webp": "a1c3d8bbcd67caa645d25bbc9e560595eeff1b1fca56029d0859edcff42d3577",
+    "payload/resources/cards/ja-notice-light.webp": "ee2ed16292d78a5dace1f9ec40ff520e4706882af5b4a68acbd89e3442b96960",
+    "payload/resources/cards/ja-proposal-dark.webp": "5cf62212733de673c59f4bbbba7c9b6f9065f3d4f3914cf03bd6b69ffda8972e",
+    "payload/resources/cards/ja-proposal-light.webp": "2c814712fdb234ce17a24399504399c448af1c5f4f7a46ac16589f05a2344e2b",
+    "payload/resources/cards/ja-quote-dark.webp": "ba915286ef9cbf09ebaca716f8cd60fd5ffed0e0be8b5730cb4adc0aee7400b1",
+    "payload/resources/cards/ja-quote-light.webp": "5460b581bfe155584fd54b038d2b584e33e88ff622e2958c4d397496e271b8cb",
+    "payload/resources/cards/ja-ringi-dark.webp": "9fa3437597ee30d43ca0259501de8b7c749517370f5aa9cac80580dcadc4ca9b",
+    "payload/resources/cards/ja-ringi-light.webp": "971368dca03ea3f24365a3e07991a854d96d50792c85c52a7a24f7628c9e9849",
+    "payload/resources/cards/ja-rireki-dark.webp": "4625928291d6073667d4b5ffa214f28d7bc80137aa18b42d023141e7549534ce",
+    "payload/resources/cards/ja-rireki-light.webp": "0fd9242f9b78ea8efd30628ea52fe09f648ef00b33b5eddb5d481a23fbbe515f",
+    "payload/resources/cards/ja-rireki-mhlw-dark.webp": "92539a62ebea355d5fe528d22ff8b754fee140bdd944a9b64b2367fc87f2e7d1",
+    "payload/resources/cards/ja-rireki-mhlw-light.webp": "f7473669f8d48b96b8a38017d134c1b52463d087fd21b10d33252d31220c239c",
+    "payload/resources/cards/ja-shokumu-dark.webp": "41a43b58d3fb7cd800ef897232e30b9ee820c9ec7abc3239370aae1927b4ab94",
+    "payload/resources/cards/ja-shokumu-light.webp": "a9bac5e07cfd2cee4374459ae15a984ae55fed7a06ea09049426e51ce15af816",
+    "payload/resources/cards/ja-tsuchi-dark.webp": "90158dd83313057661a70a1d812e7b7004e7116246b9f13ae76ab20d7cb23e88",
+    "payload/resources/cards/ja-tsuchi-light.webp": "5a10c861172bcbe78bc186a24b2a91322f47d61bceee33f2a16a7bbaea7a766a",
+    "payload/resources/cards/ko-bizplan-dark.webp": "52a72ec6d40862b9a47cce8225dc48af55579546f5037f13eb019ec1cbe7f078",
+    "payload/resources/cards/ko-bizplan-light.webp": "43b39fc49b3b8fda6b18c923e2d6a47989ed2434e933b0f2323212557464f452",
+    "payload/resources/cards/ko-employment-cert-dark.webp": "53109bbac79560be19a463f17441c9b78144ce9da18ec671be43c5faae3588c5",
+    "payload/resources/cards/ko-employment-cert-light.webp": "a393e83da5a07e0e8ce81ad6372a020cd82e60ec669278b287fe512a4a712306",
+    "payload/resources/cards/ko-expense-dark.webp": "0c9819db218c812d87ebdc942a77253c4a86bb25120e4bc34a9a404b54ec3cee",
+    "payload/resources/cards/ko-expense-light.webp": "5d0df8e2a3786b467887e69491b270531389e9bfa32c84ab6e012fe7ac86da71",
+    "payload/resources/cards/ko-gagyebu-dark.webp": "e21234c96fe1bd7b917d187cdb61d5139bc54f55cb593e1637a27221eeb733f9",
+    "payload/resources/cards/ko-gagyebu-light.webp": "bc61d7b825875d2128c7f29827fb069d99e601cd6154b859569d44879ec6ac93",
+    "payload/resources/cards/ko-gian-dark.webp": "27389a0978d1002ee532fc059d96e4ea2396ec9e905600c566bcc468735a660c",
+    "payload/resources/cards/ko-gian-light.webp": "88f55e9d64ed66b455798af1b69178987779746b32d459a1422317479df665f6",
+    "payload/resources/cards/ko-grades-dark.webp": "0a339f53a9aea77bbcd339a2d56092b55e83d04848392803610db3649de5b074",
+    "payload/resources/cards/ko-grades-light.webp": "1560569ed5daafa9a410d3cf2d9c957eebc79cdee3d549268b53de4f85d91ba8",
+    "payload/resources/cards/ko-leave-dark.webp": "2c8f999cb127a69310b82475ac3fe59cc0f013b7d45c047cce968248097ddd94",
+    "payload/resources/cards/ko-leave-light.webp": "654f7dee0dc6445f8c9f734b0650a42f1d3ad3f33ad24d2cabf08f7bb92dc374",
+    "payload/resources/cards/ko-lecture-dark.webp": "05a328862f0614854cecdeb094f27a29a6f116db6e3afa1ffc1f144a6b5ce120",
+    "payload/resources/cards/ko-lecture-light.webp": "53318794d831a6037307b78353dfc97545f8024ba82aafe9c9cc615adc44ce81",
+    "payload/resources/cards/ko-minutes-dark.webp": "9b89e003db26a18e41e927370243301bb7bee8cb38cba5669fe6709f4cbceb43",
+    "payload/resources/cards/ko-minutes-light.webp": "c5ab4a1b974817480557636319fbe7ce8383387c7a93b82ffa63a3ac416cccf6",
+    "payload/resources/cards/ko-newsletter-dark.webp": "571d05e8c1022329884e6aa18a582704d79b1a1a9eb884bd91f89765f9354bc3",
+    "payload/resources/cards/ko-newsletter-light.webp": "f8050ca824f5cfdd9f23d1e0cc936df84dbad701b657090fbb67de30062ce9c1",
+    "payload/resources/cards/ko-payroll-dark.webp": "56328f9528578043a091d470f668e333bb13b1dccac795fed0b7c6f117281764",
+    "payload/resources/cards/ko-payroll-light.webp": "cc650b94ae0586efe778a49363228216aedf716c9846b079b2af6899b62db277",
+    "payload/resources/cards/ko-press-dark.webp": "25d453128c1810f3f72e2daa2675a296c22f84c0cbc30660ab4821380d685be9",
+    "payload/resources/cards/ko-press-light.webp": "a306dd99c4cf13fc1e72114147c6181901c9e121475540de1f954cd227e98434",
+    "payload/resources/cards/ko-quote-dark.webp": "0514d2499d7bfe62ff8d9c35ca49fca349b8d716102734170aa6bbedf09d0cc3",
+    "payload/resources/cards/ko-quote-light.webp": "72d63b79e2c6d4012b9cc8cd65eac17f9825d6fd029ab81ab0e974dbe7597d48",
+    "payload/resources/cards/ko-report-dark.webp": "c05fe7b3568dd817fa015b71c775872c857552738f677baad5b81be4309fdb57",
+    "payload/resources/cards/ko-report-light.webp": "969bf87b4028de39623398238be309e7addb9d73761cb77fe018006ba3746d4d",
+    "payload/resources/cards/ko-resume-dark.webp": "91c8496ce9d49500ab814a7fa94ac6c447d0f528de0da7ffbdf5b4280c03ea78",
+    "payload/resources/cards/ko-resume-light.webp": "16fbebc6e138ebf8e102d6796ead6d4b5c20a891c404a4c7b5ce6cf3abacfb62",
+    "payload/resources/cards/ko-self-intro-dark.webp": "8b6b00a3fefd918ee04b11238381bf0b9f949e2720a9c46339339d50d40b6241",
+    "payload/resources/cards/ko-self-intro-light.webp": "ccc1fe92bef3c909375aee482966acca54dc45cafc10d656024ec22f4fe4e50a",
+    "payload/resources/cards/meeting-minutes-dark.webp": "4dbc911d8377faab400d839d36d21fe17519a8bf55dddd5b6e88d8c321c4947b",
+    "payload/resources/cards/meeting-minutes-light.webp": "75c209fe79e317d0b04b1972c65cbe21e3651b2a4ad886dd718ffb0d51094ffd",
+    "payload/resources/cards/tech-design-dark.webp": "fc69bc090719567016ecd2a4b34eda0a392e88318af4556bb33b9dbb768ab890",
+    "payload/resources/cards/tech-design-light.webp": "cf72c276b74b6ecb6f8f6a1787625a26dcd676558feb0e287c28a90ad1448f5a",
+    "payload/resources/cards/work-report-dark.webp": "537893ef7a2227c7839959fb42e0a35dfe267be695fa86345b0cba6929472798",
+    "payload/resources/cards/work-report-light.webp": "d4c054509d3b01a1c21da229c3d4e1d844b0397c60792b02bd7fc5cdc0838957",
+    "payload/resources/cards/zh-attendance-dark.webp": "00527ed562920e7a9e59041306fbf87890489378e3e216354e2e9975088752bb",
+    "payload/resources/cards/zh-attendance-light.webp": "4879fda49f54b6c900a81b118a604a98e56d158a4dd1e4325be542a4ef4183c5",
+    "payload/resources/cards/zh-budget-dark.webp": "7424c9ac603c734c9367f5276f1d73b93c867d95aedb42a30bad8ede27a27fb5",
+    "payload/resources/cards/zh-budget-light.webp": "22db5897ef7b650361d9449116d1cd5e4e5098c30fb38411d227c2e85295e5ae",
+    "payload/resources/cards/zh-debrief-dark.webp": "81fd076ad3e510dabdd1bda0f0897e9023767c2217cb50e553181c3f8d96b219",
+    "payload/resources/cards/zh-debrief-light.webp": "936b7c4774db254ed4907bc4bb0f4cd9f92619e6b77a30ebde753bdcf65aba26",
+    "payload/resources/cards/zh-expense-dark.webp": "99e0eb14c306487bd6b6ac75578eb29b7b6d6c0296a1c6a795a651baec198b63",
+    "payload/resources/cards/zh-expense-light.webp": "dc23f045f517980b9837bb82187d8a1cb69d5b30a21a02a2a7510c6b5e205808",
+    "payload/resources/cards/zh-grades-dark.webp": "fba454778572a9546863459fe2e14814a3c8bdecb385f64adaf4ed5076285195",
+    "payload/resources/cards/zh-grades-light.webp": "ee6053ffa3ccb1dea4a1f28bbb2a19a7d1b984b49098edf129933bc13e43d0a9",
+    "payload/resources/cards/zh-handover-dark.webp": "4a21a6344b6f425dd49695a327ef96a9164fb702946b0292b498f8c1c94bd63d",
+    "payload/resources/cards/zh-handover-light.webp": "edc8507b872507851c0e657bc5ec499c9aa698507496445c25356b90b6353c9e",
+    "payload/resources/cards/zh-leave-dark.webp": "6b28c658e8e9788b1cf69883df3cbbbe7511906feb29913b471094eaf867f642",
+    "payload/resources/cards/zh-leave-light.webp": "1f557a9f2d706c92a96df85c8e089ae5cc813eafb52892e1334f0da3018583ba",
+    "payload/resources/cards/zh-ledger-dark.webp": "1d33843455ac0d644f8a45eef65b421821bdc74a1695686c05f430e1d2b33e61",
+    "payload/resources/cards/zh-ledger-light.webp": "0377e0dd7dc3d3ecf9c9ffd50cdfdb061ba33483835b347d1a16aeeaae9170a8",
+    "payload/resources/cards/zh-lesson-dark.webp": "b2fb03d6e22edcd20ddfbc6adca900e09b402528ee5f18d8bfaeea64a814f3aa",
+    "payload/resources/cards/zh-lesson-light.webp": "2671e3c2a0b493ddcc1f3c18144e4319b0cddcb9be14507790a3ff5774905db2",
+    "payload/resources/cards/zh-notice-dark.webp": "d97e62e7c44202e5f4acb27ad26336ea768557b86652bd576ef8ac0ef66e123d",
+    "payload/resources/cards/zh-notice-light.webp": "a04e667811e7e9b0d9f31e7c536638c363358714dc000faf5e6f8c60424620db",
+    "payload/resources/cards/zh-parent-meeting-dark.webp": "24f9eed88faa95b32af03e9cacdb174b96f2ebf4ef14000dff484ef448e3701c",
+    "payload/resources/cards/zh-parent-meeting-light.webp": "8e5955a5bf585778019c61fce9529a6e2798eaf704e37bbd4a66bcfc23f01753",
+    "payload/resources/cards/zh-quote-dark.webp": "45091ca2c22b04d545e111b6f59ff5708402e6f7ef92874e5858a9aea3ba6e90",
+    "payload/resources/cards/zh-quote-light.webp": "c1d5bcb78c7225dce1e63cb0de08690400d317b1540fa59a31174061d399d3ac",
+    "payload/resources/cards/zh-request-dark.webp": "bfece8086a32b87a698ccf0f94a17cb1606c30949a21f608bc5b34ee7a966b87",
+    "payload/resources/cards/zh-request-light.webp": "ff20f7b78778c83c3eea37ff78a29938c7367333fe8bb1df3fd481423113cd64",
+    "payload/resources/cards/zh-resume-dark.webp": "9721d00bede439e8c398ed7608b97b1ae0d30640562d0e9df8eb5979c3d20d75",
+    "payload/resources/cards/zh-resume-light.webp": "311f962ea467ce09f919cc4ca1624534fb9418c827b4d123af2fa00bb0f2bb98",
+    "payload/resources/cards/zh-review-dark.webp": "11adaa6327eded1344f478cf8d000cfb6d9179e898f7dce0c6a2f36c0b57ee74",
+    "payload/resources/cards/zh-review-light.webp": "1ee8c11daa8c475d11a2da20ebd0c110f7e81a9b7a15464fd9fa28c0d327aac3",
+    "payload/resources/chips/excel.png": "6b8121a76a5d54d1bfc0efeb8c7f0024daa1ede80dd95ed2df369c5560d4d81f",
+    "payload/resources/chips/import-mine.png": "490c496df6031138e075bb47a99e1edaecd10590f910f39b0690f93e97680ceb",
+    "payload/resources/chips/mine.png": "cd52b7eb8b353ed14efb109f41443a3a968b0979cd17b8f6ad177682311f7f5b",
+    "payload/resources/chips/ppt.png": "8908c2339cc66b220b51374de032a6e9999de1f2d1f14b262560bdcb93f44c59",
+    "payload/resources/chips/word.png": "5cc757088ba1c45b120bfc8ae7dae2a37ce86579e7cec7789e45f9f0c4310a09",
+    "payload/resources/icon.png": "de109b11beccd37214072895c1163c268fb3fc1297b135b24f28ab2f4b0843f4",
+    "payload/templates/en-budget.xlsx": "4c4b5eaf16a54ed05d48229e7b070eef3fd288fbe62423596a00a8f532dd6523",
+    "payload/templates/en-cover-letter.docx": "a26d873c20dcdf59faead799c34751d41059a22ecd5946ae68e7ffd7b7de6dfa",
+    "payload/templates/en-expense-report.xlsx": "0932176494d965e009ff5cdde958e670dc5fbbf8eefdedd2e8c8f1107413fc66",
+    "payload/templates/en-gradebook.xlsx": "94c0d62ca116b76ba122977a6991f610ccebbc255d3e37f0c57929e097954ac2",
+    "payload/templates/en-induction.docx": "f8356695624d6fbf452028e7889fd95c4247a070e8aa4ee316919454e7ac473d",
+    "payload/templates/en-invoice.xlsx": "5a218ca0240737a7cdacba956cca1f1b6db1bf0fc70a9a7d58106a3d2ea484bc",
+    "payload/templates/en-job-application.docx": "b0ae99f434ffcb23ad45844260f36de470500cf9bac39c34267db04fe94b0fe6",
+    "payload/templates/en-job-description.docx": "532ba25e1832019a086ab58885f7672f9623ee865d4c8acc698ef1a678866f0c",
+    "payload/templates/en-lesson.pptx": "235b86aae1289544985f377b4e020a9785b1d3c62b0d821d01a7cb33e8eb7cc0",
+    "payload/templates/en-letter.docx": "5123e4d3ad4b9f1658d87597c7bec4ad8e154b24d48ce41119247bf471c98847",
+    "payload/templates/en-memo.docx": "6a0ba83f2ee933bb059f4c6cd91389d1d36f4ee427ecfbde106dc5a905f363d5",
+    "payload/templates/en-minutes.docx": "b810aba22201a92b3d9ab51188885c25db08e7f30ed6fd4dd0b159de4080bd72",
+    "payload/templates/en-offer-letter.docx": "52eefdf8d1fa60bc34745aefa37e935ca302bb79a28d4e783bd969359ca4e3b7",
+    "payload/templates/en-parent-letter.docx": "5e541a6e9802ebd418b9ea071a71c9f0a4784fb1ffe48fcf8a5f388872624a01",
+    "payload/templates/en-pitch.pptx": "3fe02ead8b49a6411b03374935db94875245e069750501eaf4ffb7f655b7f50a",
+    "payload/templates/en-project-plan.xlsx": "dd2447c29f5e264e2e106e62aca2d7d2981e6d6b05309b4a523e0bee26b9b3ef",
+    "payload/templates/en-recruitment-checklist.docx": "4a19b73e840397d0c7e3e74af0b7942bc8336080bc2817372784968c836a4d29",
+    "payload/templates/en-resignation.docx": "2514a7a0db133171e98dc9c1c64abae1e2c75dfcc8366f4485d7def2a70b34f6",
+    "payload/templates/en-resume.docx": "a21c70df7b3df0108a16c28876e3e356f154d1eaa2ac83055afbbf868d147565",
+    "payload/templates/en-risk-assessment.docx": "e6e2e0ba1ae39ae2225fd3e9eba7a55251dab51d7d083424f1331058c930ea82",
+    "payload/templates/en-timesheet.xlsx": "73b8b427ce261a5fdf69d36f0af310fc19e4fcc4460f39e4ce0f0721924a92cb",
+    "payload/templates/ja-attendance.xlsx": "883623dbf51ba8bab6fa432dd0d2f8a6e8cc5a87064a4bea02e2e5b57075c3ee",
+    "payload/templates/ja-cover.docx": "60f0cf7de14020f4beacc7b41735e9ceca93c9b46687dd04961098d7c87878df",
+    "payload/templates/ja-expense.xlsx": "a96c950a9483854fa3d41120f3f0ac1f7afcdd52132d15fbe6afbc2a8e394289",
+    "payload/templates/ja-gakkyu.docx": "be294a1ceab8aff4665acf0fc867e9f1d6e8c6010bfd3bba615e01382dd54af3",
+    "payload/templates/ja-invoice.xlsx": "1d8f9282ccb364613be4d44b5ed2dec389a92eab317edb356b3e9ed8451b2d0c",
+    "payload/templates/ja-kakeibo.xlsx": "5bd495429a62944fb70beab18cc3410b52a5db522bf4eccba95b93400c4006b5",
+    "payload/templates/ja-kenshu.pptx": "15d0742c8a1bbb2446e9590543655f880325a6326a057c621f854caf2f64b69d",
+    "payload/templates/ja-leave.docx": "ce346e99af38327c8a8d9e866000e68a2d325d2c4b524d54b6b93342219be390",
+    "payload/templates/ja-minutes.docx": "af76ea1b68dd9a85c580d9321fbd1eadaedc1a1274e43abeed7eb538828ca931",
+    "payload/templates/ja-notice.docx": "87b86a86e597b9a2f1a25f18211a61f838f8d069fe302d6fc46fbdc50ae414d7",
+    "payload/templates/ja-proposal.pptx": "9dc9417acb7458b660262311a19bc2369857306dc1dc873cf23b311643045351",
+    "payload/templates/ja-quote.xlsx": "509567e193c226e6c3859ef8dc03b94b3064b6214fa4a492885cedc0eca6a29c",
+    "payload/templates/ja-ringi.docx": "7ae340d934e964d625b83c1cc0f758b0baddd89a5b34767ef601f2ebb6c07908",
+    "payload/templates/ja-rireki-mhlw.xlsx": "13e9a9c6476c57c32a879b923302436a6553cfdff9b127174025bf5a861ca82b",
+    "payload/templates/ja-rireki.docx": "425d7261565f9a0eb6e278d6480c8fe4a30cac7e94d1d5f517f6fc7302ce1139",
+    "payload/templates/ja-shokumu.docx": "49203191967ad7b0840c41af96233e8deb734504d1d4fbdbe92e24ab6ab0c84b",
+    "payload/templates/ja-tsuchi.docx": "914f5223a8b55c9a3b0f9624b499b470177d37d74fa098e4a6521e5367b87319",
+    "payload/templates/ko-bizplan.pptx": "90756ae5ca091721331945f2ba06d4e6260963fa49d392b7222957e94c52fec1",
+    "payload/templates/ko-employment-cert.docx": "be14293a0d6320872dd57dbaffff0e59f39e02fa56e54a06498830053a47abee",
+    "payload/templates/ko-expense.xlsx": "5cc829ac39f29eb5c5f62d78d0016f1c45cea03ba10ec8fd4a55c725bc4a4a27",
+    "payload/templates/ko-gagyebu.xlsx": "ca10e4011cb8b8b05fd0065c3e757644170e319dccc795d0d932e147313e7300",
+    "payload/templates/ko-gian.docx": "00a97780b4a734b02a19bbece7177e36f49eabdfb09e0c105a6d7bbe67368f6e",
+    "payload/templates/ko-grades.xlsx": "07f6592b02ccefbea763677b59d71ef8ff55ed713e14a5f55b0749b856dcbe1f",
+    "payload/templates/ko-leave.docx": "b4e1641a11d20225c0263ed8f2d51094be0c777d9629e4f5beef7d10620c72f6",
+    "payload/templates/ko-lecture.pptx": "726b82410daed8556f3f796acc611f142c4f3cc62c2f1042d97e91174e30e867",
+    "payload/templates/ko-minutes.docx": "a4976f5296adfd915503c2892c842213bbe95e4c07d0626b5d36ed4965562845",
+    "payload/templates/ko-newsletter.docx": "74f2e5ee44230802dc13048e4be411db3a899af6d464bf2b064008cc15b14009",
+    "payload/templates/ko-payroll.xlsx": "1fdeb1ddf48ea0b2baa9adf5630a7b71c2dcef2de51a2b426af407412400082c",
+    "payload/templates/ko-press.docx": "a7fbf599bed94574d67ccab3881be8452af2c38870367eb923074787018e1f1c",
+    "payload/templates/ko-quote.xlsx": "04fd665ad0a5dcb2f566f5ea292020643feb70ffe10b7a58dd6da3cff7ab2ec9",
+    "payload/templates/ko-report.docx": "d85d54c77a1b93f685d19fbeb8f4cf1ae353fa45d99d32af869b0356e9e18af2",
+    "payload/templates/ko-resume.docx": "ae59a369858b251756904827f7fb8b29c1ba54fb622e2fc12acdba0ad2cc7519",
+    "payload/templates/ko-self-intro.docx": "75bc95842e382516444ba0d194e656c59ef8ad9342bf8c752b1b707572399be8",
+    "payload/templates/meeting-minutes.docx": "dcce113e4cc9cb6865e3cc59f9aac5d74e85e75a84fd8c668be83d55410cbe8c",
+    "payload/templates/tech-design.docx": "175a5ac2dadea417d98be465bdd99e2bfb509c71342eb885bb29e90467ca09ee",
+    "payload/templates/work-report.docx": "3ea76c7be8dfa6a6d924af0d7b5f0465c742929403f8d8f3b1307e8358156855",
+    "payload/templates/zh-attendance.xlsx": "7ef6ad8a40218620504bb9599251e5b4b08a2da18671d44bde43265c9456b6d8",
+    "payload/templates/zh-budget.xlsx": "602833c11149c06d7d8be0d8b7b281c11ca2568e12d14c861744b6acc63567e7",
+    "payload/templates/zh-debrief.pptx": "4d26da0318c37d5160fd726bb3e3d311b8e2a404c04fc8279da73d7ecfca32a2",
+    "payload/templates/zh-expense.xlsx": "c6041cd2bd2a883c696e03042d45e85b887493755630f2aee15a6a295d68e406",
+    "payload/templates/zh-grades.xlsx": "7bc0c51a7d851203bdcd8f76a8801714fefd6cb5d38ce6190502dd46c754e40f",
+    "payload/templates/zh-handover.docx": "849e0994dfd81152bfacce23f4f214afb96c48aefb9ac7b1151041fb638d9da7",
+    "payload/templates/zh-leave.xlsx": "d200c2d00e5a0ffd8ca63f928724c6d03d73e2ba82026419bf6c67914685490d",
+    "payload/templates/zh-ledger.xlsx": "28cc1cbcde68224916a8118f2f29e867161db29fdd479a38cb0b613f44b098de",
+    "payload/templates/zh-lesson.docx": "1f632145425012e0d9d999a34717771393b22ae82aa8a4af599f41fcdb3bdf18",
+    "payload/templates/zh-notice.docx": "b2664d1d1baa6d53b59448deb52b789ded9fba4573e8b37d555dceebe33cab7a",
+    "payload/templates/zh-parent-meeting.pptx": "1e8388d13797135e74e64fe04b3b02ec4645ce27774b22250a7f6f8c0e5684a7",
+    "payload/templates/zh-quote.xlsx": "7e382cd554055daaf356de893781292238cf9acc644d8b7a5f00c6ca1a1e9973",
+    "payload/templates/zh-request.docx": "1f27e8b1403183aadcce2206e1e0ece6ae26a50b4ec31ba098ee778fe55f8fec",
+    "payload/templates/zh-resume.docx": "c7e1533b75c3486f0693f66b410cbe8ee74f923f99a6bbdcecd37ae9a2769fd7",
+    "payload/templates/zh-review.pptx": "cf4d8c0b8d3ef9d0e9da4985c6874a0dffc243f4a6c43402aa59a62881d10790",
+    "payload/ui/app.js": "576ee476007f09c1fdc767c958db96d91c8a084547e6ca7ab0628c6c69901fcf",
+    "payload/ui/icons/all.png": "64747baa1cb3e8da907a8b42d23b5a5e1448f3714f16340b03423f509ae098b1",
+    "payload/ui/icons/excel.png": "b66605435c0511027ee78e2b694c9990a8f5fb808dcddc45b80f004b06c59c6e",
+    "payload/ui/icons/logo.png": "5b324416efe81dcb77e5daf5e64966f0702247e582330ef7d723e1c61bdba6bb",
+    "payload/ui/icons/mine.png": "a45b05d5c9a563d2be75cc5f913e6b649ecc54c1e937c0ed4b9b864228f30b7b",
+    "payload/ui/icons/ppt.png": "64abc82112857b2ad61baa854f53e60d4da606cd923b4fb99a12a2ac61bdf949",
+    "payload/ui/icons/word.png": "98c6b0dbdd72ea358a0fd3f5a386381174d7a2a80b9bd43185378c0d6f0b6da5",
+    "payload/ui/index.html": "7bb57a92f08b70a8efadc5f46d05467c4dcd43786bafc0930c5ba40d1498c336",
+    "payload/ui/previews.js": "99b6eaf2bd0d0c8a6b17418a4c8a08f38b40593b7ae3f314e0e148bf7ca54c3b",
+    "payload/ui/previews/en-budget-p1.webp": "175eb3806f3d26aa9426fa8cedb4f213321bcd7d2f5e3c3a1f9646a0629de38d",
+    "payload/ui/previews/en-budget-t1.webp": "f3a94d776cdccc85a4113e1b80edbe612499b639e6a8e73c05808612f8dd3721",
+    "payload/ui/previews/en-budget-t2.webp": "ce6edb4564693703e43b94124f49c8e6e0b2ab3031776cea1fd5c46bc31297c4",
+    "payload/ui/previews/en-cover-letter-p1.webp": "0a9d4efad8981c5d97d96b602472d729f337169c1896cc340216358ea391e577",
+    "payload/ui/previews/en-cover-letter-t1.webp": "04ee3d6bfc61c719431455a5d33c3f94d2d15fa4c7cfb5bf721878230a909041",
+    "payload/ui/previews/en-cover-letter-t2.webp": "16e53b26041324b2798e5fd65794dd625171372e4379d8627c1311209d83fddd",
+    "payload/ui/previews/en-expense-report-p1.webp": "4b74e38fa0a383f852b111e54cdff8739a2247c331da3daad9f11512060047e3",
+    "payload/ui/previews/en-expense-report-t1.webp": "bf110a868607ac478b1e1facb0a5c6feb9381e72699cb86a7c49cf50484b59cf",
+    "payload/ui/previews/en-expense-report-t2.webp": "85824154f7c739e73db11a951856875141ff1378f9bfd1e1709e98018b5bd983",
+    "payload/ui/previews/en-gradebook-p1.webp": "b83995ff4cc7471ed5397ab312c3228c00c2d6c9b6b6eddb543b075598c76a4f",
+    "payload/ui/previews/en-gradebook-t1.webp": "2cfc40f5919392e558458c8a7717a3c155b0a88e5a650fd4dbf4638d31594d33",
+    "payload/ui/previews/en-gradebook-t2.webp": "cf8734fcef7e5b67f383ec7c6b1ffb58eca1b63b0fffe5e786c402606b32a032",
+    "payload/ui/previews/en-induction-p1.webp": "b36ace89fd8251e476e99881fd8e82f725f5795d7f647abfa120f80bfaf79bbb",
+    "payload/ui/previews/en-induction-p2.webp": "860eef98ec15da9b6ae1ec0ba0272587013d76115d3ddabab3f1dba5e64cb6fc",
+    "payload/ui/previews/en-induction-t1.webp": "7d9bb7c308893fb34c7b0aa0e0c19f0ad117836c95083d95bb36d2294ee675ab",
+    "payload/ui/previews/en-induction-t2.webp": "64d6a4c5dd41b53bc974a57411624d865be04a988b68784e1579fe5994145f68",
+    "payload/ui/previews/en-invoice-p1.webp": "a2903a76508dc55cd0840d2fabe4c2b78d8e7e7aa0135ca5fb5243b06d79a230",
+    "payload/ui/previews/en-invoice-t1.webp": "2a8c3f3b46ac60b701af5435138afc41f8b3d51935e83f2efcb6f2efcfbf62a2",
+    "payload/ui/previews/en-invoice-t2.webp": "9c369d0fb271a6054b6295acfe6906cf4489a7840c75fe84347b10f4cfbcef63",
+    "payload/ui/previews/en-job-application-p1.webp": "8bf994fff914a30f9808b843ea781a78be38c429051ebdcf34bd13fd97c0b73e",
+    "payload/ui/previews/en-job-application-p2.webp": "7418c0738e4a859e0f9b0bb34847b2733781b270de6dbc28dc01c6775e761e85",
+    "payload/ui/previews/en-job-application-p3.webp": "c30b52555e400605bc55cfbafe8d2263c51ba4949a81f76e835fdc64e0816bd9",
+    "payload/ui/previews/en-job-application-p4.webp": "473fd20fdc265a4ea6a993d09253b2f5efe0fb787492a42fa562dcdf8f47f355",
+    "payload/ui/previews/en-job-application-p5.webp": "4e04ea29161910e03186353ce27b71971cc486d17ed9b7648a7f379686d457da",
+    "payload/ui/previews/en-job-application-t1.webp": "97acd35cd51e7c9b7abe0399df92ff69515f04fd72d07c7e76d9dcdc920aae47",
+    "payload/ui/previews/en-job-application-t2.webp": "ecbd6e09c6a1a0c4b903ef34d4b44d2baa5d27dc512bc075ba5297798c468d19",
+    "payload/ui/previews/en-job-description-p1.webp": "bd867096de7d608a1d06267ea8e661d0ccdb77754f617c0adfd9905dd8816def",
+    "payload/ui/previews/en-job-description-t1.webp": "344eb35b03b91b22b6454a3a87464933e490cbdbef279fb5c34c442374c6ee06",
+    "payload/ui/previews/en-job-description-t2.webp": "e41fb0678196850c2d8e93dcc6226e9641ba8a95ebb8299bfc124e6a6983ef04",
+    "payload/ui/previews/en-lesson-p1.webp": "c28e74480d98e9a8e7398a1db68e94a73f82ad3e4e6898a4a61ca4c5224a1d44",
+    "payload/ui/previews/en-lesson-p2.webp": "6efc9aba9d86bb0295e774a337b489d5ebad3aad78791a20014bf0fa372ba25f",
+    "payload/ui/previews/en-lesson-p3.webp": "54afc74678c2bb45fcd01e3fd0be814368bcc5be9e45f65260e5906bf2f76fdf",
+    "payload/ui/previews/en-lesson-p4.webp": "853d67330788a1203a81ebd39c2dcbd9bc3cbe96017d863207ea888b83a4811e",
+    "payload/ui/previews/en-lesson-p5.webp": "395a45ac7f2334387a17867d946a9885c7cb8bcb1871459c5e9714f56a8427c3",
+    "payload/ui/previews/en-lesson-p6.webp": "70a196f016a8d6fb8eabb85dd0a8e3871a985d49f5548db3cd3bd604f9951ad9",
+    "payload/ui/previews/en-lesson-p7.webp": "6bb47de725b7b6c62f16b05c388de56038f494adb8d47abdbaac7233e24e68bb",
+    "payload/ui/previews/en-lesson-p8.webp": "21f8988a1b578f3455e36e5efe608e60d4dc08cd13bd79af94cc01ae8c30a5c1",
+    "payload/ui/previews/en-lesson-p9.webp": "e6aa727ae04f13a5aba1ec488bc6dbc2ebcec31b43b61a795bdbdc99f2314b9b",
+    "payload/ui/previews/en-lesson-t1.webp": "1186036045b40efa96c2044307478c5b1f20c46ca504cc234cda8a2186dede35",
+    "payload/ui/previews/en-lesson-t2.webp": "1717f25232dd8046088d77fd0f69be8401b0f11d319053d5bbddb66036c9841c",
+    "payload/ui/previews/en-letter-p1.webp": "fd959f259777ae4199f679c5128b77bcc1ca4360390eb539c03aa6f304f7415c",
+    "payload/ui/previews/en-letter-t1.webp": "4fb09a5f6c0b871f0e1e6e58aa3616f0f042d1153265da4746bd9cb0737e337f",
+    "payload/ui/previews/en-letter-t2.webp": "40ee37384a53d6690dcc83dcf5099ec20f66efaf17be655cb2238df8b0e1ec3e",
+    "payload/ui/previews/en-memo-p1.webp": "cfb6f3320fdb2de8d0252e04a274cc22065fddb1bb31d05dbc8d8b532c8b250d",
+    "payload/ui/previews/en-memo-t1.webp": "dba21bd9a98183920ea599cfa2283671ef786230cf8cbd1d050945f55fc8fa00",
+    "payload/ui/previews/en-memo-t2.webp": "040c4375e0e2f9a8158428225c2310d11f245a75364fad0c2a919d8093ac7cc2",
+    "payload/ui/previews/en-minutes-p1.webp": "022c317db68a822ad30a072dab2096483e5ae347cdccb3f4949241734e73df5c",
+    "payload/ui/previews/en-minutes-t1.webp": "06aa9982671e0fbce701fbb309909f1c3fcfee4d75d8dc74043e003b63c63668",
+    "payload/ui/previews/en-minutes-t2.webp": "2b74a71915fae7e4063d5dd610523b9cdbfd89af625a6126a48a9c1c9a444a6e",
+    "payload/ui/previews/en-offer-letter-p1.webp": "e7b6f632c521bc4da1fdd53bc259ff72cbc82b80bb0748d9523f338a52aac29a",
+    "payload/ui/previews/en-offer-letter-p2.webp": "2e216341b892b6443ddc93a5271100ea653e9cb1e4730b5f88d2f9bd90f4b227",
+    "payload/ui/previews/en-offer-letter-t1.webp": "e3e48b952be9c2cf68896b8d4b885d22406fb9b71f18b8d35276eaf82efa38b9",
+    "payload/ui/previews/en-offer-letter-t2.webp": "970b3e3e9288cf4374cb12831d68f2bd6b72838a4abbf6816905833eda6d6466",
+    "payload/ui/previews/en-parent-letter-p1.webp": "b4b396cfd569789499504a1f968880e7229eced4939de5cb2ce96da70318892c",
+    "payload/ui/previews/en-parent-letter-t1.webp": "7a552cdf3130ef6f2314bf79af3b04bb50f6689a284ce4e112f4c83bfe50e818",
+    "payload/ui/previews/en-parent-letter-t2.webp": "332dfb65c68a53b8d12fb3adcd06de996a9f7a1ea510c3c293446154b1cce076",
+    "payload/ui/previews/en-pitch-p1.webp": "7d3d948c624642199ef41ae6097456ab1a2cedf425bc77b637de36a7586ab889",
+    "payload/ui/previews/en-pitch-p10.webp": "fafecb7ad183bf2b19d14193b4ad44f9866775d65a7a11220fe81eaeba0cad33",
+    "payload/ui/previews/en-pitch-p2.webp": "22a237c56af94bc1676969dbd658fc96f1d86149137aee642ea4dbbd58610fb7",
+    "payload/ui/previews/en-pitch-p3.webp": "be5cf5896aedd7d3d01fe9e0bd876fc511fbb0282783a5e8308a96188f9da326",
+    "payload/ui/previews/en-pitch-p4.webp": "a09771892e58fb931346d3ab0f8cd51a4c959a4d78235d8135dacd2b30af7499",
+    "payload/ui/previews/en-pitch-p5.webp": "e34fb19c1d61fda5c7981efdf229954b761c6ebd46abe6cb7f6ffa12b933b6fc",
+    "payload/ui/previews/en-pitch-p6.webp": "effb8b848289a00600fec13f34e38fe509a80f999b0ecd8e4800d4b4ac957db3",
+    "payload/ui/previews/en-pitch-p7.webp": "c5280048bc289c5afc6c91a120c4714a126c1241ba839c1e898c18deda55e048",
+    "payload/ui/previews/en-pitch-p8.webp": "cc50b0187abdbedc3a759fc8c71fd84c41f747ee8f20095045c4f32b487a8082",
+    "payload/ui/previews/en-pitch-p9.webp": "fed2d874ccbad9bc56b74ba96035ebac035667b896fb29f9b5f8f88ca274b1a5",
+    "payload/ui/previews/en-pitch-t1.webp": "ed2496bd84868e3e6afba5a94872dc3baa5963e51364117f0a4b62819727bfdc",
+    "payload/ui/previews/en-pitch-t2.webp": "fbc31e6d997fc14cbe481f634aee1b0d35a1176fa2512d22c8a7d5d5d6f2aedb",
+    "payload/ui/previews/en-project-plan-p1.webp": "207ea0a88c376c2aae2549e0cd4f53012f76850dcd985c0f7aa7a61871f8a70d",
+    "payload/ui/previews/en-project-plan-t1.webp": "908c1d3cbe314aa9335532e6efc0f68b6acf9cb71224654db46718ca3526863e",
+    "payload/ui/previews/en-project-plan-t2.webp": "f2b10bf4aeac5b305d18ee1d0f7c0af64c98be4bbd0a9159072ff565b238d13e",
+    "payload/ui/previews/en-recruitment-checklist-p1.webp": "d6833e72fc5e564f63fe7e3172cb853c7959092f741698d3ad340e8a949a92af",
+    "payload/ui/previews/en-recruitment-checklist-p2.webp": "c80556a421383cf7caefe10d3ca954ab0ec1417490b947962b355cff2f2d5c4a",
+    "payload/ui/previews/en-recruitment-checklist-p3.webp": "3b77726a925fb3a2e40a613dc1b3c33487ead24c7d7be8d0b5355283fe4677c9",
+    "payload/ui/previews/en-recruitment-checklist-t1.webp": "64b2ff0d7d25536ba651f790f1855b163d26b434a4b12fbe2e7f7aaacf63ae9c",
+    "payload/ui/previews/en-recruitment-checklist-t2.webp": "8859f8f1ed9ac402fb4401d8a679ac7dcf2022d22cb9f29638154e533671a12f",
+    "payload/ui/previews/en-resignation-p1.webp": "4878224b04c8220d1d52da7111a7df9b6a310a59c82d38f4fa979ff784e8f9ea",
+    "payload/ui/previews/en-resignation-t1.webp": "904908cf2890e67b5bda8816c9156b76645be46b473d1540713a2f9cde1bd0de",
+    "payload/ui/previews/en-resignation-t2.webp": "6efe3bc5e273dd6d9fe6098610fc3653b80fec4af3765d15428952cf47659b23",
+    "payload/ui/previews/en-resume-p1.webp": "23f8382b89d456f5749296af94d0f552d54cb8b9e09864fb1000115a620cd745",
+    "payload/ui/previews/en-resume-t1.webp": "30f749aaef25076c28df305ce0e51751aa19abf48ab67c1789c0a2bd233bcc5a",
+    "payload/ui/previews/en-resume-t2.webp": "f966ece6df42399492351466e942aa7d61db97535f7830e6cf13beca84dea8cd",
+    "payload/ui/previews/en-risk-assessment-p1.webp": "2766b50e77dd47c813db071291a88ba0ad0813b2dc5bae4853c87fdc7a705f5a",
+    "payload/ui/previews/en-risk-assessment-t1.webp": "6323f96d0be4847fba467bcbc0cbadc1c07f06edabe776b7e5af3a57b6bb86ef",
+    "payload/ui/previews/en-risk-assessment-t2.webp": "138fa0c89754d89e8d93e0f0ccf97f8a3bb4567b3814a7f8df0440c7513de2a3",
+    "payload/ui/previews/en-timesheet-p1.webp": "a07dc61bd7dd29baaaace55de9cb1a3519b682abd6b2e04195f86b1e62975409",
+    "payload/ui/previews/en-timesheet-t1.webp": "890d38414f7467caf58004723c16d76d11c4e4849dcd9b82d8479d923aea5f2b",
+    "payload/ui/previews/en-timesheet-t2.webp": "67a0fa60ce554ee208ecf32f0d19a0c9feef338176be247c3fa95654da5f9594",
+    "payload/ui/previews/ja-attendance-p1.webp": "cf687d9c7053bef0bad8e54889f0965b2f9e2df01a267e634b12a94cc81c49f1",
+    "payload/ui/previews/ja-attendance-t1.webp": "fed3e103bd788a908d95cec09c4fd7731a779e0f9e8a2090072faf05b3a006fa",
+    "payload/ui/previews/ja-attendance-t2.webp": "736c75c0732d3a7a3a5828e0dc251bb9506383e1a7fb5fa6a9379572300e909f",
+    "payload/ui/previews/ja-cover-p1.webp": "e5c16439fa23c06a58f75dc438313ed5129f9753a98ce2a1998858e8fb9d35b5",
+    "payload/ui/previews/ja-cover-t1.webp": "7361981c32b2854176391dd82239ecfa9558d535647dd1d300363a9fe70bee81",
+    "payload/ui/previews/ja-cover-t2.webp": "17017ab3526232a494d95ec1d8241197e6b419dcd6536d80f1ada869feee1525",
+    "payload/ui/previews/ja-expense-p1.webp": "cf2fb350fa840ea0b94b3e78dfffd0fcab351fb86360b57b91dde4e467b1becf",
+    "payload/ui/previews/ja-expense-t1.webp": "d27e88f451232fe18cadfe14bac7e357e19305caf2e13426ba46655b47dc6ce8",
+    "payload/ui/previews/ja-expense-t2.webp": "f7457429bd2f884e7069aefa891067c5820b6054d499c51f47eb94598138f7dd",
+    "payload/ui/previews/ja-gakkyu-p1.webp": "5626892a06c689338ef25743f0c9e5e86246fd7a5837a68fe4fb477d26ef9b53",
+    "payload/ui/previews/ja-gakkyu-t1.webp": "43d7b5791c295eab62e135e21396da1a79f90c633fc7355fd21e718f94c5213b",
+    "payload/ui/previews/ja-gakkyu-t2.webp": "f9bcd18d0da150ed2381b78343dc2f4dccd7d3bf6317acf16e267d03ea289413",
+    "payload/ui/previews/ja-invoice-p1.webp": "2c0b0b80b0e29dee3915cce9e9fa9af7dbd45ba591174fe12f13fb2aa759e432",
+    "payload/ui/previews/ja-invoice-t1.webp": "b33e83fe6b6c062d390f8950ca372eb4cd819de4f9a539dd551cd2460de7f03f",
+    "payload/ui/previews/ja-invoice-t2.webp": "4c32e43828228c6fbb3445993a1293a33aa76bee1df6a8c5cef303c356ea5b51",
+    "payload/ui/previews/ja-kakeibo-p1.webp": "9d1c059ae111d74320cd2dba83e1813a3569b702b5cd69aec579f62faea70514",
+    "payload/ui/previews/ja-kakeibo-t1.webp": "2f9744a7a2edcba1ef273d0f59d6d90eb938c63e20620c8ddebe78551a1761aa",
+    "payload/ui/previews/ja-kakeibo-t2.webp": "46fdd644882f8a6217b65b6f7e8d9f8b7597bc309b58d8d738c3edaaec8686f3",
+    "payload/ui/previews/ja-kenshu-p1.webp": "cba43fedd62537be4d90bf884312f2928ed4ad73e116d8e7ebbf707e6f956d83",
+    "payload/ui/previews/ja-kenshu-p2.webp": "b0d7fd9ed72a942e1bdafc3dde04dfb145e08cd46f1ad463b56b0cab4e90ddd1",
+    "payload/ui/previews/ja-kenshu-p3.webp": "c2d7c9abeb7980e331ae8898aa5d6cc8db8fb6ea7b6ad4992aa1381c664b3ce2",
+    "payload/ui/previews/ja-kenshu-p4.webp": "03f73a2597775a4f9fcde68062e53262aec0cc002a809acfa777146a463f15bb",
+    "payload/ui/previews/ja-kenshu-p5.webp": "5c94184ea862399117729d281fba43148d599c2642676c85b443f99bfc79a799",
+    "payload/ui/previews/ja-kenshu-p6.webp": "f5a7fbd3c2c2184d7eac62fa580e10d312a4cc2eeae8af0821a3fda5aab878a0",
+    "payload/ui/previews/ja-kenshu-p7.webp": "70d63fd89db81276e63ee31dfc06c9e14922f1da79afabd265b3ab41a01eca1c",
+    "payload/ui/previews/ja-kenshu-p8.webp": "08ab5e6d5edf1e1870aed913019b58ac75ba3be5ebde301ba337ee35acd5bb5b",
+    "payload/ui/previews/ja-kenshu-t1.webp": "9a5ef6395ef129fd094d3d2b54dde62836b2be7aec6794d94222b6f5e5eea778",
+    "payload/ui/previews/ja-kenshu-t2.webp": "bbad0abd45e2411059d1241cb2e94d904f04dc16c6111fbe79f1148b2b693a57",
+    "payload/ui/previews/ja-leave-p1.webp": "0499ea23ab382d6031386a8f7cb3cd6a801c152532f55b6380bd6d866386a8cc",
+    "payload/ui/previews/ja-leave-t1.webp": "ee8c14eaceb1bc21c8847c633fb0d78ca3e5d26383c93fa879bf212f8962a267",
+    "payload/ui/previews/ja-leave-t2.webp": "14aa4315b13b0c8e0699279ebee81f71bb4ddd76c42d2cb569e775ef68cc0afd",
+    "payload/ui/previews/ja-minutes-p1.webp": "b03a7f02cde00115a678df3c9c19b9a905275c10cbe69a0d178da1a724f4856b",
+    "payload/ui/previews/ja-minutes-t1.webp": "15e06b24b7ba271a55d3452ee4617dbe504482110be77a63ee4307f489724223",
+    "payload/ui/previews/ja-minutes-t2.webp": "3363faf000fbf0bc6ce8c6b226a3c40d6dadb9a6bb02f616cc3c62df8c6684bb",
+    "payload/ui/previews/ja-notice-p1.webp": "3af47532d0707ebacb34f41c9208d790df05e026ca530c3faea31501885df8a4",
+    "payload/ui/previews/ja-notice-t1.webp": "025f9c1de9fc735a951dc419ba5d3fe5ae9dc4c1870e857619e6a62f4a9572de",
+    "payload/ui/previews/ja-notice-t2.webp": "d28bd4864bf961489b341214bb8efeaccdd581124c02a7aea7b8bb506ab68a32",
+    "payload/ui/previews/ja-proposal-p1.webp": "26d48299d8e48288d4721088b39fa261eb310a5dc48f532b04c30235f7c0d534",
+    "payload/ui/previews/ja-proposal-p2.webp": "61252d6ca5291ea7564991a708f415c04eb900cab9deefb52cc09f746fe5f332",
+    "payload/ui/previews/ja-proposal-p3.webp": "ef358a63d16d97b746e5c51a42a4b9fea754f2aff9bf202948c89b41241bef68",
+    "payload/ui/previews/ja-proposal-p4.webp": "79d09813ec3a7cf5ae6a3a79ba0d6b10c4fb1618908c71060d57ee9d69cdddaa",
+    "payload/ui/previews/ja-proposal-p5.webp": "a2673b20e9b72ed0b49157bc7d37cbd26ad9675b067e1bcaa691d00bdfa3ec34",
+    "payload/ui/previews/ja-proposal-p6.webp": "e0c15c9e2d280a7aa1ce535d0202e945518507219cc124e15f4954478771b641",
+    "payload/ui/previews/ja-proposal-p7.webp": "242dad85b152e31de177203e110fbfd8ed54c4ce43860825d32c01b6bc0f5f67",
+    "payload/ui/previews/ja-proposal-p8.webp": "0a101b2fa6b755eb8612366d4d8c44f64cda01ed78337afa98ffcebda39f8b07",
+    "payload/ui/previews/ja-proposal-p9.webp": "7b72237d3f8db14ad306c22b608a324baaaa739d0c654c5f360102ffa2a776a9",
+    "payload/ui/previews/ja-proposal-t1.webp": "0a054362ba6f3b070cee4d14f6d436436f5c85a21067aefa8596e88d1ba12339",
+    "payload/ui/previews/ja-proposal-t2.webp": "e58d9b73031b5ea92a00283b2a2bfd35a3ca778ea1159f7c44a6a70bee639e07",
+    "payload/ui/previews/ja-quote-p1.webp": "aa903f033f7bd8cc6d1d7f8fc2bd1e83970b6dd39ec342ee28258e1ea926db8b",
+    "payload/ui/previews/ja-quote-t1.webp": "7c64ff34388cd00ad3e30dcc0af152e0eb0273026c0387c6851bbe72028fc1a1",
+    "payload/ui/previews/ja-quote-t2.webp": "c59a8fad6d43af27792b47bb3f5bf11720d3381d4a5bd5ff2f503eda931a3c98",
+    "payload/ui/previews/ja-ringi-p1.webp": "3972ffee79ee16483bd37d3db776e72d18bb4c8b6968f48675a54ff430fd85a2",
+    "payload/ui/previews/ja-ringi-t1.webp": "b03b6b1f1196bb70a090dfdf326a4353d3d480f6ab73c569bd1f0911dbdc6efe",
+    "payload/ui/previews/ja-ringi-t2.webp": "5cf25f52d311bb17fb5af2a25009c1f384419db1fbe5cba331a27ff434c6c80a",
+    "payload/ui/previews/ja-rireki-mhlw-p1.webp": "13c538f6db45eba846abe6946de5d7c11100567d1f4031471cc07180fc0c3a58",
+    "payload/ui/previews/ja-rireki-mhlw-p2.webp": "71b6dd5c68631836a254e891b8c0aa2f57547e6ce4e07cbac6e1a8c0c94fbf09",
+    "payload/ui/previews/ja-rireki-mhlw-t1.webp": "bcff543b6125cafa6f576de055bfd0aad6573a87a1dea4f2bf721025b8f4828b",
+    "payload/ui/previews/ja-rireki-mhlw-t2.webp": "bdb1b7323f1625e88c7c66db33f38e1785a7f199b03fce49041faa6e7406b639",
+    "payload/ui/previews/ja-rireki-p1.webp": "b35f23355dd238d9ef97f3aecff52e03f0b2190e2152b48f8cde459bbeafaa33",
+    "payload/ui/previews/ja-rireki-p2.webp": "0400a73c9b1367592cb03a7057e49be25d7f18e93cbe00937ebba14c9e980872",
+    "payload/ui/previews/ja-rireki-t1.webp": "6a670a1f089ea99a43e49a9243786b2edb58ce006742a90cc7e8430730fddb5e",
+    "payload/ui/previews/ja-rireki-t2.webp": "423b6a0d58844c40f8f6cafe53ab0c3017d25a2c0085b234c0849d753a3c546c",
+    "payload/ui/previews/ja-shokumu-p1.webp": "05f263a97c9185d2908f4e2c944c3b12cbf816398edc909afb8a00daa1b1403d",
+    "payload/ui/previews/ja-shokumu-p2.webp": "4f42278c4269da9f51ba018b058ba78455108088f9ff0499582119eb302360eb",
+    "payload/ui/previews/ja-shokumu-t1.webp": "bcf056f4f81c585ea4fd091e6963c0122366201272e44e0608b9a5d002691c32",
+    "payload/ui/previews/ja-shokumu-t2.webp": "120531e6d1a1cca9405fa8217462e5f07a173420c83a4b47d6df16c621ca2a4c",
+    "payload/ui/previews/ja-tsuchi-p1.webp": "5cb88d610573bdd43423ac6da3ad55dbf4215930e6b24043554731114c1e173a",
+    "payload/ui/previews/ja-tsuchi-t1.webp": "ac56d44c4ff8fa48c8957bda81324e8b5b431995faf092243cd8455e796f2c87",
+    "payload/ui/previews/ja-tsuchi-t2.webp": "2491e538ea4e34719390fd2311b0999872e303119c2480e0ec2440d5857589ac",
+    "payload/ui/previews/ko-bizplan-p1.webp": "a93b958a3576349bcc582971dad47d7af039fd432df2283fe2e4d7e900df14c1",
+    "payload/ui/previews/ko-bizplan-p10.webp": "33e5c3d763d855e1889e7e70e5c24f0919c174f97e881bfc22c61602b9846d4b",
+    "payload/ui/previews/ko-bizplan-p2.webp": "d03a2ba1a3f8a42ef1873d292bdb09e320c5adad2f6f8e7e11dd48921d40df4d",
+    "payload/ui/previews/ko-bizplan-p3.webp": "bbbcf476443332d231824ca35c9273a94de79a22255bc011fb2b897d197ce8c4",
+    "payload/ui/previews/ko-bizplan-p4.webp": "047776622695f358db746e14c96d057020d5f8f6e70fffcf166ca20b5c496472",
+    "payload/ui/previews/ko-bizplan-p5.webp": "e1cad534b0e9b6d6c3a9243bd2619e17176b622c0cfd0a2aa88e491f2bcd561f",
+    "payload/ui/previews/ko-bizplan-p6.webp": "3f6b967a34f018f941e660ade08576ddce0a3897ffa21d8f8016c403c93a04ca",
+    "payload/ui/previews/ko-bizplan-p7.webp": "896e3595ccac5ac7fa5bdd8d6faa89354aacbf917662001b3a0569e21c90121c",
+    "payload/ui/previews/ko-bizplan-p8.webp": "a9d0c021c0cf1b91c5c0799921626d948722ebeacf6b3fb362e2ccd6cd393faa",
+    "payload/ui/previews/ko-bizplan-p9.webp": "78cc55adf03967f03391dc9f7aac7de01f78339c0a73ec77b2602d73f9c578e7",
+    "payload/ui/previews/ko-bizplan-t1.webp": "bc8381904335ee7bd8dddfa7e6e67a73b02ae219fd3f700ddc65570c28186c80",
+    "payload/ui/previews/ko-bizplan-t2.webp": "b5405f7c0328d3815893b665a90dc8e78e6c36d98f70c39f789e9b73c4178ad7",
+    "payload/ui/previews/ko-employment-cert-p1.webp": "f8c1968b0227a3e5d05c8397ee4f372e3b23c315ce0ec43849725e4dc451b1c8",
+    "payload/ui/previews/ko-employment-cert-t1.webp": "ae733d69019d380ea9224e1428de94b7351d3822e7673043edd302885997da64",
+    "payload/ui/previews/ko-employment-cert-t2.webp": "884fdd123cf0c86f1e72e88edb48fa69ee8bab790c71a036945d4e20c68bde0a",
+    "payload/ui/previews/ko-expense-p1.webp": "dedb873c94e06bdb4f7014b8e4662ebfe7210345c9e2ae24ee60ed77ff80b50b",
+    "payload/ui/previews/ko-expense-t1.webp": "8b052d1873de34bdc0699473964aa760c119716e93169054996b2d6edb8d25d3",
+    "payload/ui/previews/ko-expense-t2.webp": "b3772d82f8507b3ab47a19f37eab224a2f60d6a61179cd84e72637b7e1927401",
+    "payload/ui/previews/ko-gagyebu-p1.webp": "dcbaa9129bef957e152654d544a4fc7423a26d4443e89ce9fa454abab701b72b",
+    "payload/ui/previews/ko-gagyebu-t1.webp": "6ec26adb173081e6c29b96d088652c36a89c0381358fc95dfc4f2024d4fcba89",
+    "payload/ui/previews/ko-gagyebu-t2.webp": "5f8a49ed889cc8ff2c1c7c3bb97a6366b1d5d0fd2296cc60fd924c1b0462e5a7",
+    "payload/ui/previews/ko-gian-p1.webp": "7f69f00729d450d54e3961c93a061c7337a4fa030a68c63d226f94049a5541a2",
+    "payload/ui/previews/ko-gian-t1.webp": "add85e7f69baaea4d1bdbdfb13fe0fa546c6a523aac8b875d3fd8a118001a338",
+    "payload/ui/previews/ko-gian-t2.webp": "e27b610476a115ba2d939fd00cb47750102f2a44b1424fbec7d4e407ce14f2f7",
+    "payload/ui/previews/ko-grades-p1.webp": "cbca2023d11ea40047792326d90fce1374063bb9075a7f05c55e3a94092b22b1",
+    "payload/ui/previews/ko-grades-t1.webp": "f2ab1d15994df42453bcdcb9669e83feac5ffd47a6436ae74cbc0004ba6e9a3c",
+    "payload/ui/previews/ko-grades-t2.webp": "b07c1408695200a2077a0b4e75796f962abb8dac26405d240ee9de4516f7dbe3",
+    "payload/ui/previews/ko-leave-p1.webp": "29e435441dad12dd7ae91208e61f1869bbce6e02658a0b7ef1f2eed58d71110a",
+    "payload/ui/previews/ko-leave-t1.webp": "2c6780da4f7192fdfe80216f4dc1912eb37449c35e29c636772f73011cd36308",
+    "payload/ui/previews/ko-leave-t2.webp": "87eb91dec24bbfe90ba37574c71f874c1205785674be08659d2337d0d8200674",
+    "payload/ui/previews/ko-lecture-p1.webp": "92ce01b32510329242dae95c7c43a5b21e2d05cfc4423a86c6415faf0f360124",
+    "payload/ui/previews/ko-lecture-p2.webp": "abc9450094bc74228675914757da6dd58e732d6d0ec4e253a8a79b80a3cc4e29",
+    "payload/ui/previews/ko-lecture-p3.webp": "1b96c723ad76231e3601234e4e95f5f44308982e1642d083a68479d1bb5c706b",
+    "payload/ui/previews/ko-lecture-p4.webp": "69319aca9e1dbe48d6f3971d248a8f09d69b84a68b73c6b99d05fd6e916c8f8b",
+    "payload/ui/previews/ko-lecture-p5.webp": "ecce80df79dadfc3366da7ae9a8deac247cc7988cce87835f0765b0bb2872e92",
+    "payload/ui/previews/ko-lecture-p6.webp": "0a40b09f5d95580b13438e9f85510cac03c7180adc21b4e6eefaa90225113441",
+    "payload/ui/previews/ko-lecture-p7.webp": "6daca7c1f02667606615d0c22af801be42ae4254295f79e9f5bb9fbbf366f6e4",
+    "payload/ui/previews/ko-lecture-p8.webp": "492a7c25e9a0e6ba1fb6a919b2e9a65d839d1a2f8548891b6c1969d18c444012",
+    "payload/ui/previews/ko-lecture-t1.webp": "ada392df505204d9d48b091d91239602f9abe58e2aaa29a4d7fac722e6305634",
+    "payload/ui/previews/ko-lecture-t2.webp": "d1554d095512e58caa80ec2b671baed85811012655579294b62fddbdcf4de52b",
+    "payload/ui/previews/ko-minutes-p1.webp": "b08f4ef01633383a4cd7eec2cda9b57c5b011abac083f788cb331b78f69f239d",
+    "payload/ui/previews/ko-minutes-t1.webp": "955f6fdcd3ab5172ff63666b78256394d0a73dc1fd5580887447fac36a457052",
+    "payload/ui/previews/ko-minutes-t2.webp": "3af38faeca17bb9964ef719c4e729723047ca8ec94f02058245430db28ee0c0b",
+    "payload/ui/previews/ko-newsletter-p1.webp": "6222a493d85d8cb8fe6aa11ce939f035c058d5594b834397b06764205c77f57f",
+    "payload/ui/previews/ko-newsletter-t1.webp": "fce967f1ca3b4a4774b28e4b627d3934d26a1bfb69ec3ad9bedfa2052c3ddc4f",
+    "payload/ui/previews/ko-newsletter-t2.webp": "cca3656262fa0f6b16fac82bd8f00c26ff75abd26b8024ac21d3be9a7cf72f69",
+    "payload/ui/previews/ko-payroll-p1.webp": "978ed52acdaba246693d6e4ffc130a6992d2d46dccd84e7b359584a66d4a24e9",
+    "payload/ui/previews/ko-payroll-t1.webp": "1ca742974299a624ca8f7343a8b7e33bacf9c4c14216d6d926069b4b6bac9f22",
+    "payload/ui/previews/ko-payroll-t2.webp": "74b3ec9d043695cb316beb1737537a09f4c9627ea6815dfd7871fcb006bd36d6",
+    "payload/ui/previews/ko-press-p1.webp": "3eac92f61116d8c3f559240a77cecbf0d56ca393a593c6df505cd8dcdd39f2cb",
+    "payload/ui/previews/ko-press-t1.webp": "10900118bd80109fe9eb8d3e2d9f07a139fa55d077490d3528473b610f8a532d",
+    "payload/ui/previews/ko-press-t2.webp": "d9e19cccb0788eef1536f9efb8682e9d60eae69d73027038187c1a4cf242572e",
+    "payload/ui/previews/ko-quote-p1.webp": "585698f0840e9f9efc48cd9fea4f25a2e809e7444dc02383a5f0d8bf6c9e8eb6",
+    "payload/ui/previews/ko-quote-t1.webp": "c5448dd20bc76504e6f65ba0c417f4da6a509a376bfd5453dc772c6c023b7bc4",
+    "payload/ui/previews/ko-quote-t2.webp": "f8686428490db3109ab617ff474a07837a44651fbe4213208ec95d4ee8603a71",
+    "payload/ui/previews/ko-report-p1.webp": "9c9e332cfc46c32a1b21f307709b384f8f2f77376cec1d2cfb2b1eeb640458d4",
+    "payload/ui/previews/ko-report-t1.webp": "407f4a15ef0ee76bece874936b202922d24efe80dcbba00834201de8229baca2",
+    "payload/ui/previews/ko-report-t2.webp": "920fe88cabff2981b5257a1842561235df403ec1d25247e9685bbda92ca6b9f2",
+    "payload/ui/previews/ko-resume-p1.webp": "b8c58ad9f1739ec8bc55dd6bfadd7e3e15092e90ec0a094c9b175adeaf1368a5",
+    "payload/ui/previews/ko-resume-t1.webp": "5ab3be58de8bfd6c2f307d84c46be012e728d2c7681b38f99a7d167887e63823",
+    "payload/ui/previews/ko-resume-t2.webp": "5f780564b948e6d9cf37ece0b9b045479de5bebf3c87ed6339eae0e1bf8ada50",
+    "payload/ui/previews/ko-self-intro-p1.webp": "275a30cfe7fbae895f086bb0e858cf6d7b244f209c41f2ac3d7c4af7ca98a57e",
+    "payload/ui/previews/ko-self-intro-p2.webp": "356eb35defd5ca510b237fe6c759a2be2c4a80657e0a5346b38408114960892c",
+    "payload/ui/previews/ko-self-intro-t1.webp": "24c663717594c386cbfb40fd928e4e1debe8ed9e47b241a3897c3de7afb6078b",
+    "payload/ui/previews/ko-self-intro-t2.webp": "81dda6f48d38c85bc05460a2231a2f67c36c9206eb7826df3037652e2d311c4a",
+    "payload/ui/previews/meeting-minutes-p1.webp": "30442eff951a3eec18fe3b7313dfd814740c137a2c92c2aea75b363355f3aea4",
+    "payload/ui/previews/meeting-minutes-p2.webp": "cfc0b04cf4020047ff2c81cad155162542c9033257bd6d17ca662af812ec17ad",
+    "payload/ui/previews/meeting-minutes-t1.webp": "e690f010c06b18f7b91a2867d02d9d37b63511f58bc3e8ee3ce9aa3db8786aa0",
+    "payload/ui/previews/meeting-minutes-t2.webp": "04533afef4fe494e02c650ee04c27aa8eae8f26e3453f3f05ad4cdf88b19295e",
+    "payload/ui/previews/tech-design-p1.webp": "b421717c6ea1ac927ecedafdc412cf0ae1713f07b77ab3a1fa3248c1426cbe56",
+    "payload/ui/previews/tech-design-p2.webp": "e72b0b77a104d1e824dc01d3f4862fc99ef0252ff9025ff9340ea2abc1aac890",
+    "payload/ui/previews/tech-design-p3.webp": "ed837c60a8c2b089c0d01f991908d3cf18360ad4165790166dea3e686e89c2f1",
+    "payload/ui/previews/tech-design-p4.webp": "a890e30dad4bfffbbab41f0ef6ab93e6238fe99fa99cee107cdb93902ca371f8",
+    "payload/ui/previews/tech-design-t1.webp": "9bc2731a3fb98835c6a0f5b58d9981b5cfc5ef645247d60d16bc2f35b56ffbdc",
+    "payload/ui/previews/tech-design-t2.webp": "e119b6c5b598ec7d85cbd5f465402cccac4dda9d2413ff4ce1096560cf99fbfd",
+    "payload/ui/previews/work-report-p1.webp": "dcee3dbebf0e3be5b46dcaac46267d719524e8cba6eae275b0eaa1a5fe4c2d59",
+    "payload/ui/previews/work-report-t1.webp": "324ef7479ef73ba8374f5ec5a292a106036a19d1cd8e54916d6806a9c011f54c",
+    "payload/ui/previews/work-report-t2.webp": "cac8747423cd1e5c6b076fd29fdb02b407f3e1b4ddf9d3ed029db8e8851affae",
+    "payload/ui/previews/zh-attendance-p1.webp": "82c4b52686d5b11bc3ca6841e2132d74030cf8318c8b45c35c9ecdfd89173df6",
+    "payload/ui/previews/zh-attendance-t1.webp": "94ecfdea5d0d2ccac3cc03484da2d6e8525a99a3cea48967ad9844fe4ae45267",
+    "payload/ui/previews/zh-attendance-t2.webp": "4fd96cfb8298a5fdba3a3f26789dcd19b2ba462bc2ab9a37b6ae2973d2b6c96a",
+    "payload/ui/previews/zh-budget-p1.webp": "55acb369234a6a7c8f44628689bb66cb3e729cf5e08fb3b8e6b994bc139369f4",
+    "payload/ui/previews/zh-budget-t1.webp": "f977d1ce91647f4ebb76a7d3298e91e7d59825b5e71e9fb6b0ebaefcc030f31b",
+    "payload/ui/previews/zh-budget-t2.webp": "8d15b87e41c9795f2092bf727b07d9bd720c9b05c92366726ea59efcdfaac924",
+    "payload/ui/previews/zh-debrief-p1.webp": "70014f8f2781f1c90d9bac56eccc6209602d2660b86366c5f299228ca19cfce3",
+    "payload/ui/previews/zh-debrief-p10.webp": "45000009b59d167ba64b353bd28e95c68742d7821905ee276f9e564bac54c44f",
+    "payload/ui/previews/zh-debrief-p2.webp": "6d20561d8641cc60599b5e60874074459c02798a510453e53c639f922aedf766",
+    "payload/ui/previews/zh-debrief-p3.webp": "2636aea356a1f23929c7f66e4c45c876fd554a3d7b433b11de6e0f83c2ffb776",
+    "payload/ui/previews/zh-debrief-p4.webp": "105c6b4ba4f61974b0bdddc702237ffe72eed2477203047747423d455f173bcd",
+    "payload/ui/previews/zh-debrief-p5.webp": "fb29d65d58e210ba0b437d16b965c0dc7e48c1e43242b17516752b212ead9166",
+    "payload/ui/previews/zh-debrief-p6.webp": "92b625bc6d595c84e9153a9302ba40b1d2a15e2f9ec460458e348fb4dbb480f3",
+    "payload/ui/previews/zh-debrief-p7.webp": "568624f2bbae07263b9b59da0fbbe92dd8d753e43cce9849204c24ffc151636c",
+    "payload/ui/previews/zh-debrief-p8.webp": "b9747915567dfeedccc2050fa46e48c6f53743636c5adccac7090d7e41a53280",
+    "payload/ui/previews/zh-debrief-p9.webp": "2745ca8e52606ec0dc96aecd9718130ac060541aa499031023e902a94da8a01d",
+    "payload/ui/previews/zh-debrief-t1.webp": "b51ea18b74a9b82e8e6193882165bb860969e596fc7d3ec02bfcd93b7161ebcc",
+    "payload/ui/previews/zh-debrief-t2.webp": "c6f55ce470d8457967414fd6460d35275eccaba94f46bea334b42c5ea4089ed7",
+    "payload/ui/previews/zh-expense-p1.webp": "13655191ae674dd3733666687b237f79ab9f61cd9c67561e20e6b3ffe0cc2023",
+    "payload/ui/previews/zh-expense-t1.webp": "12114a71c34bdcd36bd30821e42fd2909dc2a12acf4abb3de4c58fb413a5a595",
+    "payload/ui/previews/zh-expense-t2.webp": "ed51d7c51fc94d53ada9cfaa66e09702af1c7e66f14e8bccda1bdb1b0dba10c2",
+    "payload/ui/previews/zh-grades-p1.webp": "df63ee32febc9b3d35a4f27cf944cca3b8703e7b5f440a9d7e6d8fa898f6eea9",
+    "payload/ui/previews/zh-grades-t1.webp": "11effcbef010778126c6bd51cd3d4d4f38e299433fc2b8c97c613ea6aed8db41",
+    "payload/ui/previews/zh-grades-t2.webp": "158acbf89edbadfc42093c53d246388b7432764fe6cdee6ad8964a30b001464e",
+    "payload/ui/previews/zh-handover-p1.webp": "6ea4944dc217affe88b1719db99b00bf21550a58f138920aa0fe904f5db7d348",
+    "payload/ui/previews/zh-handover-p2.webp": "b0630ae03423003c95df7b2ab989fb0bdf13ecd77479354824f5d5f588558f31",
+    "payload/ui/previews/zh-handover-t1.webp": "1bca17e64851499abd5b96aa8ec465f231619ee286eeb164ef0aedce263da6e1",
+    "payload/ui/previews/zh-handover-t2.webp": "5dae7b1a1672c81f76dd5c1cb8d66332b99993b660b3ec4c3f8781637b9328e5",
+    "payload/ui/previews/zh-leave-p1.webp": "20e6c21f4c58a1918ac15d65533e917fa0d215ab2026c9c952c5c6cc40c91b9b",
+    "payload/ui/previews/zh-leave-t1.webp": "38aabeb0afd38876112f8ccaac0c825995876ad15bb684d342d0c4b36155b4d8",
+    "payload/ui/previews/zh-leave-t2.webp": "cdcc9ef7f7c442cc609f9c9a2ca3734b4d8776ddd4d345e503dd69e52af124d4",
+    "payload/ui/previews/zh-ledger-p1.webp": "1278559b072bcd3ace3214b35b5097f6f015ff10caaa10b1c8edf4b3cc5f4909",
+    "payload/ui/previews/zh-ledger-p2.webp": "d4dabd7e0a2531cb1f2ea5eb2ae8dc479fe73bcf817eac9983d048df274ec67f",
+    "payload/ui/previews/zh-ledger-p3.webp": "290b5c7d4be91e3dfa6d399059d2a891b10a863854af160856fde8d51fe7ee9f",
+    "payload/ui/previews/zh-ledger-t1.webp": "4f936a9c5b2ac1aedc090e3971fb1f300bacdd3a9f35c316190cf29e00841795",
+    "payload/ui/previews/zh-ledger-t2.webp": "41f03a4a815d89aed853bba28c6b5948d2ba2ce92ca363d5a4bb526fad00e8eb",
+    "payload/ui/previews/zh-lesson-p1.webp": "6658404c3406cc87b2f747d5fcdaa90d213072a7d67ede76354481220368ac57",
+    "payload/ui/previews/zh-lesson-p2.webp": "7c1884539757aaef497fd4fc9f231880c4a7942939b6011a7c349019099099e5",
+    "payload/ui/previews/zh-lesson-t1.webp": "9878042ada1d4937870c983de879bc6386d9a1685b32a730343b1002f8dd814d",
+    "payload/ui/previews/zh-lesson-t2.webp": "eb5dd8a2beebbe587eda3ed25e737956c42715236cd341c28059d640fc66d1b3",
+    "payload/ui/previews/zh-notice-p1.webp": "895fc46b5cb259c25da2f16721c5d2087b75939b10805ee40196f98c068769a5",
+    "payload/ui/previews/zh-notice-p2.webp": "0e10805bf5b2c88b6df1cdf936dc2bdb9f2c794febf4c013f5f047f625944c51",
+    "payload/ui/previews/zh-notice-t1.webp": "5a182ad61830befc68f6b376ebb7c111c45d1374137edb61ba4189cdeb365cd4",
+    "payload/ui/previews/zh-notice-t2.webp": "4fc8022c20a93b59647d8a75f6cf70ceafbe0f26b22b144decc415652bdd3267",
+    "payload/ui/previews/zh-parent-meeting-p1.webp": "8adbec0b67c14fb9a6fb45ed470068fdb24d7d0f63a0ea9ec5566e3e44f80c8c",
+    "payload/ui/previews/zh-parent-meeting-p2.webp": "47c09207c2fc9cfd9698490d2c58e54761828ee0a69b17461ba05b57ecf1eec2",
+    "payload/ui/previews/zh-parent-meeting-p3.webp": "9638e635603cb7c1237c65637538526bdaaa2d9fb3beb8d7365c53737da242d5",
+    "payload/ui/previews/zh-parent-meeting-p4.webp": "1d24ec4b49e5cf875d929d493ec2a755bd8a5e845ca20c509fd5bf09546de404",
+    "payload/ui/previews/zh-parent-meeting-p5.webp": "32cd1ef9071375446e47a12340bd934d9b7c27f7f49f8cd448f1c47d18f36ad5",
+    "payload/ui/previews/zh-parent-meeting-p6.webp": "c5fe59b97ad79da750793fbfe9651b33b73d6acfaf41ccf459aff25daefc8707",
+    "payload/ui/previews/zh-parent-meeting-p7.webp": "76bf6089d7a9141ca22517a3cbaa5e3f24a4408795b2702eb4f66ca1eaceeb08",
+    "payload/ui/previews/zh-parent-meeting-t1.webp": "4ed7b557f57e2f429e48416911058285994ca1fa4dc8249773846e93769b7ac9",
+    "payload/ui/previews/zh-parent-meeting-t2.webp": "449aee1d8ffa88324193cd8909e41cc28d3906bae743e3b2a83b49b086c4ccda",
+    "payload/ui/previews/zh-quote-p1.webp": "24439936292bc23fb37d6149eebb6f0861a0540b3767f53a67f9712e927d8f26",
+    "payload/ui/previews/zh-quote-t1.webp": "a77e097888b44fd0100bd204650c7fa2691bf72592e08263fbb99bfba90d899c",
+    "payload/ui/previews/zh-quote-t2.webp": "1894043814ee80d655ec66940c0916099fdd245e9a093293cb0a5abf0d70cb8b",
+    "payload/ui/previews/zh-request-p1.webp": "98b2ea750c9323d294bd0021871a13e66072b0ed8829c79911cc5bd1c63d332a",
+    "payload/ui/previews/zh-request-p2.webp": "a555c4ff8d9453f94481d93e5867ff9468cf1b926149b8e2a86d214fd861cb89",
+    "payload/ui/previews/zh-request-t1.webp": "148e7a85726ff9c761558ee061fbc35e56b2df5d80fc921f37e175233b788fd7",
+    "payload/ui/previews/zh-request-t2.webp": "aa7c555872a234cee71d64340df9d96de9eeb8ca299090a2c16f17ed6100c5f4",
+    "payload/ui/previews/zh-resume-p1.webp": "7169f7bc104afd8c068b6199a476c2221fc273e1f2966c3564b8f670c71147d2",
+    "payload/ui/previews/zh-resume-t1.webp": "6ef6047c6bf33f8f720b9b4021b2af7d758d5d71fb1decd58723e2add2936cce",
+    "payload/ui/previews/zh-resume-t2.webp": "d221735137069f1c8226fab6d593a084ee9b66efff660ee6071ddc155944d73b",
+    "payload/ui/previews/zh-review-p1.webp": "1172698f70c16e03a76672caf77e179a60c655d5bf259c486786c585768a2039",
+    "payload/ui/previews/zh-review-p2.webp": "bf2c2a57e10fed289d23de8d64c9be247cd927d3e091dc01b8c6be097488a858",
+    "payload/ui/previews/zh-review-p3.webp": "d255202098458b3b0c369400bb25e855cf7925276ef55d442494f07f37d34ee0",
+    "payload/ui/previews/zh-review-p4.webp": "bd84ea89609b1afefa5a2da4d5bd251d6d6ee4b5e7b69989c21fd93b5445f7d4",
+    "payload/ui/previews/zh-review-p5.webp": "9a4d6c64a843b86118d59a444503fc1b2e2febdbc1541a9acab4ffba6a2d2644",
+    "payload/ui/previews/zh-review-p6.webp": "6fad77105e612a63e7c7db8acc97e83bd36e140076e0845a01f5742046c9c0aa",
+    "payload/ui/previews/zh-review-p7.webp": "870caea9143314e177baa84528219509dc3241026ed89239a9c779ac629bf223",
+    "payload/ui/previews/zh-review-p8.webp": "5ddfa12e02ca56ce1cd6cab779a9c826ae0bc104f22d4202947674a980c573ea",
+    "payload/ui/previews/zh-review-t1.webp": "5e6fc6cc60a3edd73f42ca6760f267f4db9ee3046875916d1608b02341f39737",
+    "payload/ui/previews/zh-review-t2.webp": "e5007e2032eeb588b75849570aaeb647df8af7d6144640359d3de9ca55a90aeb",
+    "payload/ui/styles.css": "29193534ea222e043b9bade4989f04a691f7fa707eca2a64cbc4155bbb20d6f4",
+    "payload/worker/builders/docx_builder.py": "4ee18fe42589ac7258dec964c21b805488eaa580836cb19c529ae8dd1f6f4fed",
+    "payload/worker/builders/pptx_builder.py": "ea92b32635445cb25995efb3d66fb49b72024041e72a26632e9819cfdd764b67",
+    "payload/worker/builders/xlsx_builder.py": "788dce8ea3d18b2a9a40158c4f99058b79826c550a61cc158f9ad301500168d0",
+    "payload/worker/catalog.json": "bccde6e6c3b87cf3a2b6316f84b0f21cb660545f3cba5a25ba8e8ab72b8254ca",
+    "payload/worker/main.mjs": "b3599efe3236644242939f82eb32713d78730d288f4b81af1c0c59bf301990a3"
+  },
+  "publisher": "StablEdge"
+}

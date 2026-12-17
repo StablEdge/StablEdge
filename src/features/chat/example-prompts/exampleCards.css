@@ -1,0 +1,205 @@
+/* 新对话示例卡 v2：渐进模糊、「还有 N 张」胶囊、折叠态的卡片，以及展开时对话视图根节点变成可滚动。 */
+
+/* 展开中 / 已展开：空白新对话的视图根节点可以滚动，滚动条隐藏（和消息列表一致，不让居中的输入框左右跳）。 */
+[data-thread-view-active="true"]:has([data-example-reveal]) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+[data-thread-view-active="true"]:has([data-example-reveal])::-webkit-scrollbar {
+  display: none;
+}
+
+/* 被盖住的几排先变淡，展开时淡回 1（0.45 = motionConstants.ts 的 FOLDED_CARD_OPACITY）。 */
+.sd-example-rest[data-folded] [data-example-card] {
+  opacity: 0.45;
+}
+
+/* 渐进模糊：越往下越糊（2 / 6 / 14px），最后用底色收住。 */
+.sd-example-fog {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.sd-example-fog > .sd-example-fog-layer {
+  position: absolute;
+  inset: 0;
+}
+.sd-example-fog > .sd-example-fog-b1 {
+  backdrop-filter: blur(2px);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 25%);
+}
+.sd-example-fog > .sd-example-fog-b2 {
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to bottom, transparent 25%, #000 55%);
+}
+.sd-example-fog > .sd-example-fog-b3 {
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(to bottom, transparent 50%, #000 85%);
+}
+.sd-example-fog > .sd-example-fog-tint {
+  background: linear-gradient(
+    to bottom,
+    transparent 20%,
+    color-mix(in srgb, var(--surface) 55%, transparent) 70%,
+    var(--surface) 100%
+  );
+}
+
+/* 胶囊里的箭头轻轻往下点一点，提示可以往下滑。 */
+.sd-example-pill > svg {
+  animation: sd-example-nudge 1.6s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+@keyframes sd-example-nudge {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(2px);
+  }
+}
+
+/*
+ * 待办卡与它的堆叠层：品牌浅底叠在不透明的卡面上（--wna-primary-bg 在深色下是半透明的，
+ * 直接用会透出后面的层），描边用品牌浅边。明暗由 token 自己切换。
+ */
+.sd-example-todo,
+.sd-example-todo-layer {
+  border: 1px solid var(--wna-primary-border);
+  background:
+    linear-gradient(var(--wna-primary-bg), var(--wna-primary-bg)), var(--surface-elevated);
+}
+.sd-example-todo:hover {
+  background: linear-gradient(var(--wna-primary-bg), var(--wna-primary-bg)), var(--surface-hover);
+}
+
+/* 待办摞展开：堆叠层 220ms 上移淡出（方案 §12）；收起时原路回来。 */
+.sd-example-todo-stack [data-testid="stacked-card-layer"] {
+  transition:
+    opacity 220ms cubic-bezier(0.05, 0.7, 0.1, 1),
+    transform 220ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+.sd-example-todo-stack[data-expanded] [data-testid="stacked-card-layer"] {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-example-todo-stack [data-testid="stacked-card-layer"] {
+    transition: opacity 150ms linear;
+  }
+  :where(html:not([data-motion-forced]))
+    .sd-example-todo-stack[data-expanded]
+    [data-testid="stacked-card-layer"] {
+    transform: none;
+  }
+}
+
+/*
+ * 带背景的插件卡（方案 §4.5，稿子见 示例卡v2-插件背景稿.html）：
+ * 背景铺满、裁在圆角里；上面盖一层和卡面同色的遮罩（文字区浓、底部淡），标题在任意图上对比度都≥ 5:1；
+ * 底部小字单独垫半透明底板。遮罩浓度是按对比度公式算的，改它要重算。
+ */
+.sd-plugin-card {
+  --sd-plugin-scrim-top: 56%;
+  --sd-plugin-scrim-bottom: 30%;
+  --sd-plugin-pill: 88%;
+  --sd-plugin-pill-size: 22px;
+  isolation: isolate;
+}
+html[data-theme="dark"] .sd-plugin-card,
+.dark .sd-plugin-card {
+  --sd-plugin-scrim-top: 76%;
+  --sd-plugin-scrim-bottom: 52%;
+}
+.sd-plugin-card-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.sd-plugin-card-layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: cover;
+  transition: transform 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* 深色下插件没给深色图，就把浅色图压暗。 */
+.sd-plugin-card-layer[data-dimmed] {
+  filter: brightness(0.5) saturate(0.9);
+}
+.sd-plugin-card:hover .sd-plugin-card-layer {
+  transform: scale(1.04);
+}
+.sd-plugin-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--surface-elevated) var(--sd-plugin-scrim-top), transparent) 0%,
+    color-mix(in srgb, var(--surface-elevated) var(--sd-plugin-scrim-top), transparent) 52%,
+    color-mix(in srgb, var(--surface-elevated) var(--sd-plugin-scrim-bottom), transparent) 100%
+  );
+}
+.sd-plugin-card-pill {
+  height: var(--sd-plugin-pill-size);
+  background: color-mix(in srgb, var(--surface-elevated) var(--sd-plugin-pill), transparent);
+  backdrop-filter: blur(8px);
+}
+.sd-plugin-card-action {
+  width: var(--sd-plugin-pill-size);
+}
+.sd-plugin-card [aria-haspopup] {
+  background: color-mix(in srgb, var(--surface-elevated) var(--sd-plugin-pill), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-plugin-card:hover .sd-plugin-card-layer {
+    transform: none;
+  }
+}
+html[data-low-graphics] .sd-plugin-card-pill {
+  backdrop-filter: none;
+}
+html[data-low-graphics] .sd-plugin-card:hover .sd-plugin-card-layer {
+  transform: none;
+}
+
+/* 低图形模式：不叠 backdrop-filter，只留底色渐变。 */
+html[data-low-graphics] .sd-example-fog > .sd-example-fog-b1,
+html[data-low-graphics] .sd-example-fog > .sd-example-fog-b2,
+html[data-low-graphics] .sd-example-fog > .sd-example-fog-b3 {
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-example-pill > svg {
+    animation: none;
+  }
+}
+html[data-low-graphics] .sd-example-pill > svg {
+  animation: none;
+}
+
+/* Windows 高对比度：不画模糊和渐变，卡片保持原样可读。 */
+@media (forced-colors: active) {
+  .sd-example-fog > .sd-example-fog-layer {
+    backdrop-filter: none;
+    background: none;
+  }
+  .sd-example-rest[data-folded] [data-example-card] {
+    opacity: 1;
+  }
+  .sd-plugin-card-bg {
+    display: none;
+  }
+  .sd-plugin-card-pill {
+    backdrop-filter: none;
+    background: none;
+  }
+}

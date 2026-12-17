@@ -1,0 +1,14 @@
+{
+  "name": "HTTP 409 is conflict with the server message",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 409,
+      "json": { "code": 409, "message": "名称已存在", "data": null }
+    }
+  ],
+  "ack": { "ok": false, "code": "conflict", "message": "名称已存在" },
+  "hit_count": 1
+}

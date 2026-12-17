@@ -1,0 +1,13 @@
+/*
+ * AI 回复底板：类名见 shared/theme/constants.ts 的 ASSISTANT_MESSAGE_CLASS，只挂在助手轮 TurnBlock 根上。
+ * 外沿就是对话列原来的内容盒（右边紧贴分栏手柄，不许外扩），内容在底板里向内收一个内边距；
+ * 描边用 inset 阴影不占布局。默认值（透明、内边距 0）下与不挂这个类逐像素一致。
+ * 只许 background-color / inset box-shadow / border-radius / padding，见 assistantMessagePanel.test.ts。
+ * backdrop-filter 不写在这里：值为 0 也会给每一轮建合成层，由 themeTokenCss 在 blur > 0 时按明暗模式生成。
+ */
+.se-assistant-message {
+  background-color: var(--assistant-message-bg);
+  box-shadow: inset 0 0 0 1px var(--assistant-message-border);
+  border-radius: var(--radius-assistant-message);
+  padding: var(--space-assistant-message-padding);
+}

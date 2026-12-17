@@ -1,0 +1,25 @@
+{
+  "identifier": "default",
+  "description": "Default capability for StablEdge (P2-2 minimized)",
+  "webviews": ["main", "workspace-*"],
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "dialog:allow-open",
+    "shell:allow-open",
+    "core:window:allow-set-min-size",
+    "core:window:allow-set-size",
+    "window-state:default",
+    "notification:default",
+    "updater:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://stabledge.com" },
+        { "url": "https://stabledge.com:*" },
+        { "url": "http://127.0.0.1:*" },
+        { "url": "http://localhost:*" }
+      ]
+    }
+  ]
+}

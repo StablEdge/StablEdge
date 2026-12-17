@@ -1,0 +1,173 @@
+{
+
+  "activeProfileId": "frontend",
+  "profileRegistered": false,
+  "profiles": [
+
+    {
+
+      "id": "general",
+
+      "pinnedSites": [
+
+        { "id": "github", "title": "GitHub", "url": "https://github.com" },
+
+        { "id": "npm", "title": "npm", "url": "https://www.npmjs.com" },
+
+        { "id": "mdn", "title": "MDN", "url": "https://developer.mozilla.org" },
+
+        { "id": "stackoverflow", "title": "Stack Overflow", "url": "https://stackoverflow.com" },
+
+        { "id": "tauri", "title": "Tauri", "url": "https://tauri.app" }
+
+      ],
+
+      "hiddenSiteKeys": [],
+
+      "mixGlobalStats": true
+
+    },
+
+    {
+
+      "id": "frontend",
+
+      "pinnedSites": [
+
+        { "id": "github", "title": "GitHub", "url": "https://github.com" },
+
+        { "id": "npm", "title": "npm", "url": "https://www.npmjs.com" },
+
+        { "id": "mdn", "title": "MDN", "url": "https://developer.mozilla.org" },
+
+        { "id": "stackoverflow", "title": "Stack Overflow", "url": "https://stackoverflow.com" },
+
+        { "id": "rust", "title": "Rust 文档", "url": "https://doc.rust-lang.org" },
+
+        { "id": "tauri", "title": "Tauri", "url": "https://tauri.app" }
+
+      ],
+
+      "hiddenSiteKeys": [],
+
+      "mixGlobalStats": true
+
+    },
+
+    {
+
+      "id": "designer",
+
+      "pinnedSites": [
+
+        { "id": "figma", "title": "Figma", "url": "https://www.figma.com" },
+
+        { "id": "dribbble", "title": "Dribbble", "url": "https://dribbble.com" },
+
+        { "id": "behance", "title": "Behance", "url": "https://www.behance.net" },
+
+        { "id": "unsplash", "title": "Unsplash", "url": "https://unsplash.com" }
+
+      ],
+
+      "hiddenSiteKeys": [],
+
+      "mixGlobalStats": true
+
+    },
+
+    {
+
+      "id": "data",
+
+      "pinnedSites": [
+
+        { "id": "kaggle", "title": "Kaggle", "url": "https://www.kaggle.com" },
+
+        { "id": "huggingface", "title": "Hugging Face", "url": "https://huggingface.co" },
+
+        { "id": "colab", "title": "Google Colab", "url": "https://colab.research.google.com" }
+
+      ],
+
+      "hiddenSiteKeys": [],
+
+      "mixGlobalStats": true
+
+    },
+
+    {
+
+      "id": "planner",
+
+      "pinnedSites": [
+
+        { "id": "notion", "title": "Notion", "url": "https://www.notion.so" },
+
+        { "id": "miro", "title": "Miro", "url": "https://miro.com" },
+
+        { "id": "yuque", "title": "语雀", "url": "https://www.yuque.com" }
+
+      ],
+
+      "hiddenSiteKeys": [],
+
+      "mixGlobalStats": true
+
+    }
+
+  ],
+
+  "fileShortcuts": [
+
+    {
+
+      "id": "markdown-note",
+
+      "label": "Markdown 笔记",
+
+      "fileName": "note.md",
+
+      "content": "# 新笔记\n\n"
+
+    },
+
+    {
+
+      "id": "typescript-file",
+
+      "label": "TypeScript 文件",
+
+      "fileName": "index.ts",
+
+      "content": "export {};\n"
+
+    },
+
+    {
+
+      "id": "text-file",
+
+      "label": "文本文件",
+
+      "fileName": "scratch.txt",
+
+      "content": ""
+
+    }
+
+  ],
+
+  "tabShortcuts": [
+
+    { "id": "blank", "label": "空白网页标签", "url": "about:blank" },
+
+    { "id": "github", "label": "GitHub 标签", "url": "https://github.com" },
+
+    { "id": "docs", "label": "MDN 标签", "url": "https://developer.mozilla.org" }
+
+  ]
+
+}
+
+

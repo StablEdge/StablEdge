@@ -1,0 +1,33 @@
+{
+  "$schemaNote": "P7-7 PR-W2：>=500 行文件例外清单单点真源。修改本文件等同 hard gate 解锁，必须 PR 评审登记。规则口径见 scripts/check-structure.ts checkLocHardLimits。",
+  "generatedBy": "human",
+  "category_allowed": [
+    "registry",
+    "generated",
+    "single_visual",
+    "single_tool",
+    "static_gate",
+    "prompt_collection",
+    "tightly_coupled"
+  ],
+  "exceptions": [
+    {
+      "path": "src/platform/commands.ts",
+      "lines_at_registration": 1331,
+      "category": "registry",
+      "reason": "命令名注册表（CMD 真源 + Tauri 强类型签名 + invokeCommand 包装），单一职责；后续走生成化（P1-5）取代手工拆分。"
+    },
+    {
+      "path": "src/platform/errorCodes.ts",
+      "lines_at_registration": 506,
+      "category": "registry",
+      "reason": "前端错误码单点登记表（ERROR_CODES 常量 + 每个码的来源 / 处理说明注释），属映射集中文件（上限 650）；0.4.4 闪退修复新增 FS_FILE_TOO_LARGE 后越过 500 行。后续若继续增长，按领域拆分或随错误码生成化收口。"
+    },
+    {
+      "path": "src-tauri/src/security/server/mod.rs",
+      "lines_at_registration": 507,
+      "category": "registry",
+      "reason": "Security Gateway HTTP 路由单点注册表：`build_router` 按模块纪律集中全部 path/method 字面量，明确禁止子模块自建 Router 再 merge（避免路径漂移）。agent 独立浏览器新增 tabs/switch_tab/close_tab/login_sharing/login/fill_generated_password 六条路由后越过 500 行。后续若路由继续增长，考虑把 `.route(...)` 表迁到生成化（与 command-policy.json 同源）。"
+    }
+  ]
+}

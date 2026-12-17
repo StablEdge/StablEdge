@@ -1,0 +1,136 @@
+{
+  "name": "kb.search without an entry searches every entry, skips a broken one and honours kb_uuid",
+  "frame": { "type": "kb.search", "body": { "query": "预算", "kb_uuid": "k1" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/folders",
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "uuid": "entry", "name": "我的", "sort_order": 1 },
+            { "uuid": "broken", "name": "团队", "sort_order": 2 }
+          ]
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "broken" },
+      "status": 403,
+      "json": { "code": 403, "message": "forbidden", "data": null }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "entry", "object_kind": "folder", "name": "文本知识库" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "c", "name": "文本知识库", "object_kind": "folder", "is_dir": true }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "c", "object_kind": "folder" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "uuid": "k1", "name": "A", "object_kind": "folder", "is_dir": true },
+            { "uuid": "k2", "name": "B", "object_kind": "folder", "is_dir": true }
+          ],
+          "total": 2
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "k1" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "d1", "name": "笔记", "object_kind": "doc", "is_dir": false }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "k2" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "d3", "name": "别的库", "object_kind": "doc", "is_dir": false }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree" },
+      "status": 200,
+      "json": { "code": 0, "message": "ok", "data": { "items": [] } }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "search", "q": "预算", "page": 1, "page_size": 20 },
+      "body_lacks": ["folder_uuid"],
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "object_uuid": "d1", "highlight": "<mark>预算</mark>表" },
+            { "object_uuid": "d3", "highlight": "<mark>预算</mark>草稿" }
+          ],
+          "total": 25
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "search_blocks", "q": "预算" },
+      "body_lacks": ["folder_uuid"],
+      "status": 200,
+      "json": { "code": 0, "message": "ok", "data": { "items": [], "total": 0 } }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "items": [
+        {
+          "object_uuid": "d1",
+          "doc_name": "笔记",
+          "kb_uuid": "k1",
+          "kb_name": "A",
+          "path": "",
+          "snippet": "预算表"
+        }
+      ],
+      "has_more": true
+    }
+  }
+}

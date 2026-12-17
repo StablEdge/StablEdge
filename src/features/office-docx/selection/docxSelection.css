@@ -1,0 +1,24 @@
+/* Word 跨段选区（CSS Custom Highlight）。名称与 docxSelectionTypes / docxSelectionConstants 一致；
+   颜色读 index.css 的 --docx-selection*。纸面里的原生选区（段内）用同一个颜色，段内拖到跨段时不跳色。 */
+::highlight(docx-selection) {
+  background-color: var(--docx-selection);
+}
+::highlight(docx-selection-inactive) {
+  background-color: var(--docx-selection-inactive);
+}
+/* 选区工具栏的标注高亮（docxAnnotationPaint），与 Markdown 预览标注同色。 */
+::highlight(docx-annotation-yellow) {
+  background-color: var(--warning-border);
+}
+::highlight(docx-annotation-green) {
+  background-color: var(--success-border);
+}
+::highlight(docx-annotation-blue) {
+  background-color: var(--info-border);
+}
+::highlight(docx-annotation-red) {
+  background-color: var(--danger-border);
+}
+[data-docx-page] ::selection {
+  background-color: var(--docx-selection);
+}

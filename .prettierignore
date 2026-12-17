@@ -1,0 +1,25 @@
+# P8-1：Prettier 仅治理前端源码与关键配置；以下目录由各自工具链负责。
+node_modules/
+dist/
+build/
+target-agent-check/
+installer/target/
+installer/gen/
+.cargo-target-files-dialog/
+src-tauri/
+python/
+office-worker/
+docs/
+plugin/
+
+# 生成产物：由 codegen 脚本控制，不再走 Prettier 二次格式化。
+src/generated/
+# 字符动画读取端样本：tools/ascii-anim/make_fixtures.py 用 json.dumps(indent=2) 生成，重新生成后要原样一致。
+tools/ascii-anim/fixtures/
+# 宿主嵌入键清单：gen-tui-host-i18n-keys.mjs --check 按逐字节比对。
+tui/host-i18n-keys.json
+# check:brand 的合并快照：按 JSON.stringify 逐字节比对，不能被 Prettier 改排版。
+scripts/fixtures/brand-baseline/
+
+# 插件清单由 package-plugin.mjs 规范化、签名并保持 ASCII-safe Unicode 转义。
+plugin/**/plugin.json

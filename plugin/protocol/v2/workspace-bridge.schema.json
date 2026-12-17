@@ -1,0 +1,1060 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/plugin/protocol/v2/workspace-bridge.schema.json",
+  "title": "StablEdge Plugin Workspace Bridge 1.0",
+  "$defs": {
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol_version", "instance_id", "nonce", "request_id", "method", "params"],
+      "properties": {
+        "protocol_version": { "const": "1.0" },
+        "instance_id": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "nonce": { "type": "string", "minLength": 32, "maxLength": 256 },
+        "request_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "method": {
+          "enum": [
+            "bridge.ready",
+            "context.publish",
+            "events.emit",
+            "storage.get",
+            "storage.set",
+            "storage.delete",
+            "storage.usage",
+            "storage.blob_begin",
+            "storage.blob_chunk",
+            "storage.blob_commit",
+            "storage.blob_abort",
+            "storage.blob_delete",
+            "storage.blob_list",
+            "storage.blob_resolve",
+            "files.export_blob",
+            "files.open_file",
+            "worker.invoke",
+            "worker.status",
+            "worker.cancel",
+            "host.service.invoke",
+            "ui.set_title",
+            "ui.set_dirty",
+            "ui.request_placement",
+            "ui.report_crash",
+            "ui.open_external",
+            "ui.capture_complete",
+            "agent.trigger",
+            "ui.close",
+            "window.open",
+            "window.close",
+            "window.focus",
+            "window.set_title",
+            "window.set_layout",
+            "window.start_drag",
+            "window.capabilities",
+            "window.set_position",
+            "window.displays",
+            "profile.set_status",
+            "surface.post_message",
+            "editor.read_document",
+            "editor.save_document",
+            "agent.lite.send",
+            "agent.lite.stop",
+            "agent.lite.threads.list",
+            "agent.lite.threads.get",
+            "agent.lite.models.list",
+            "agent.lite.projects.list",
+            "agent.lite.reveal",
+            "chat.insert_chip",
+            "account.balance.get",
+            "account.usage.by_model",
+            "account.usage.get",
+            "chat.chip_drag",
+            "starter_view.apply"
+          ]
+        },
+        "params": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "method": { "const": "ui.open_external" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["url", "user_activated"],
+                "properties": {
+                  "url": { "type": "string", "minLength": 1, "maxLength": 2048 },
+                  "user_activated": { "const": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "agent.trigger" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                  "message": { "type": "string", "minLength": 1 },
+                  "capture_provider_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9._-]{0,47}$"
+                  },
+                  "capture_blob_id": { "$ref": "#/$defs/blobId" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "comment": "只按 Agent Lite 跑这一轮；不设字数上限，受 bridge 单条 1 MiB 约束。capture_* 同 agent.trigger，需要 agent.capture。",
+          "if": {
+            "properties": { "method": { "const": "agent.lite.send" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                  "message": { "type": "string", "minLength": 1 },
+                  "thread": { "$ref": "#/$defs/agentLiteThreadTarget" },
+                  "model_key": { "$ref": "#/$defs/agentLiteId" },
+                  "summon": { "$ref": "#/$defs/agentLiteSummon" },
+                  "capture_provider_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9._-]{0,47}$"
+                  },
+                  "capture_blob_id": { "$ref": "#/$defs/blobId" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "comment": "agent.lite.stop 只能停本插件发起、正在跑或排队中的那一轮。",
+          "if": {
+            "properties": { "method": { "const": "agent.lite.stop" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["thread_id"],
+                "properties": {
+                  "thread_id": { "$ref": "#/$defs/agentLiteId" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "comment": "只能读本插件建的对话；before 是上一页最早一条消息的 id。",
+          "if": {
+            "properties": { "method": { "const": "agent.lite.threads.get" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["thread_id"],
+                "properties": {
+                  "thread_id": { "$ref": "#/$defs/agentLiteId" },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
+                  "before": { "$ref": "#/$defs/agentLiteId" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "comment": "把主窗口切到这条对话并带到前台；须在用户手势内经 SDK 调用，判法同 window.open。",
+          "if": {
+            "properties": { "method": { "const": "agent.lite.reveal" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["thread_id", "user_activated"],
+                "properties": {
+                  "thread_id": { "$ref": "#/$defs/agentLiteId" },
+                  "user_activated": { "const": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "comment": "把插件已声明的对话包裹（contributions.chat_chips[]）放进输入框，不发送。不要权限；须在用户手势内经 SDK 调用，判法同 window.open。超限拒绝不截断。成功结果见 chatInsertChipResult。",
+          "if": {
+            "properties": { "method": { "const": "chat.insert_chip" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["chip", "user_activated"],
+                "properties": {
+                  "chip": {
+                    "description": "contributions.chat_chips[].id，必须已声明。",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "description": "覆盖显示文字；省略用声明的 title。",
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "ref": {
+                    "description": "插件自己的引用值，模型和插件 Worker 能看到。",
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "text": {
+                    "description": "覆盖声明里的 content.text，模型能看到。",
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "files": {
+                    "description": "包内路径（payload/ 下、在 files 哈希表里），随包裹作为普通附件放入。",
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": { "type": "string", "minLength": 1 }
+                  },
+                  "user_activated": { "const": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "comment": "0.4.6 插件包裹拖拽（主窗口内）。start 须在用户手势内经 SDK 发出；move / end / cancel 核对宿主拖拽会话（同一界面、同一 drag_id、未过期未取消）。x / y 是 iframe 内坐标。包裹字段的长度与清洗由宿主 resolve 时裁决。",
+          "if": {
+            "properties": { "method": { "const": "chat.chip_drag" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["phase", "drag_id"],
+                "properties": {
+                  "phase": { "enum": ["start", "move", "end", "cancel"] },
+                  "drag_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "chip": { "type": "string", "minLength": 1 },
+                  "label": { "type": "string" },
+                  "ref": { "type": "string" },
+                  "text": { "type": "string" },
+                  "files": { "type": "array", "items": { "type": "string" } },
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "reason": { "type": "string" },
+                  "user_activated": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "comment": "0.4.6 示例卡「查看」浮层里确认执行这张卡的主动作：只有 surface_kind=starter_view 的会话能调，其余界面一律 PLUGIN_WORKSPACE_PERMISSION_DENIED。卡片由宿主按会话绑定取（即打开浮层时那张卡），页面不能指定；须在用户手势内经 SDK 调用，缺激活报 PLUGIN_WINDOW_USER_ACTIVATION_REQUIRED。同一浮层只能 apply 一次，执行完宿主关浮层。成功结果见 starterViewApplyResult；浮层打开时的上下文见 starterViewContext（bridge.ready 的 initial_context.starter_view）。",
+          "if": {
+            "properties": { "method": { "const": "starter_view.apply" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["user_activated"],
+                "properties": {
+                  "user_activated": { "const": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "enum": [
+                  "agent.lite.threads.list",
+                  "agent.lite.models.list",
+                  "agent.lite.projects.list",
+                  "account.balance.get",
+                  "account.usage.by_model",
+                  "account.usage.get"
+                ]
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": { "type": "object", "additionalProperties": false }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "ui.capture_complete" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["request_id", "provider_id", "blob_id", "width", "height"],
+                "properties": {
+                  "request_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+                  "provider_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9._-]{0,47}$"
+                  },
+                  "blob_id": { "$ref": "#/$defs/blobId" },
+                  "width": { "type": "integer", "minimum": 1, "maximum": 8192 },
+                  "height": { "type": "integer", "minimum": 1, "maximum": 8192 },
+                  "thread_id": { "type": "string", "minLength": 1, "maxLength": 128 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "host.service.invoke" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["service_id", "method", "params"],
+                "properties": {
+                  "service_id": {
+                    "type": "string",
+                    "pattern": "^host\\.[a-z][a-z0-9._-]{1,119}$"
+                  },
+                  "method": {
+                    "type": "string",
+                    "pattern": "^[a-z][A-Za-z0-9._-]{0,79}$"
+                  },
+                  "params": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "context.publish" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["snapshot"],
+                "properties": {
+                  "snapshot": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "worker.invoke" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["worker_id", "operation", "input"],
+                "properties": {
+                  "worker_id": { "type": "string", "minLength": 1, "maxLength": 48 },
+                  "service_id": { "type": "string", "minLength": 3, "maxLength": 128 },
+                  "client_request_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+                  "operation": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "input": {},
+                  "policy": { "enum": ["sandbox", "trusted", "unrestricted"] },
+                  "timeout_ms": { "type": "integer", "minimum": 100, "maximum": 120000 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "enum": ["worker.status", "worker.cancel"] } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["request_id"],
+                "properties": {
+                  "request_id": { "type": "string", "minLength": 8, "maxLength": 128 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "storage.blob_begin" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["media_type", "total_bytes"],
+                "properties": {
+                  "media_type": { "$ref": "#/$defs/blobMediaType" },
+                  "total_bytes": { "type": "integer", "minimum": 1, "maximum": 67108864 },
+                  "filename": { "type": "string", "maxLength": 255 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "storage.blob_chunk" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["upload_id", "data_base64"],
+                "properties": {
+                  "upload_id": { "type": "string", "minLength": 16, "maxLength": 128 },
+                  "data_base64": { "type": "string", "minLength": 1, "maxLength": 196608 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": { "enum": ["storage.blob_commit", "storage.blob_abort"] }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["upload_id"],
+                "properties": {
+                  "upload_id": { "type": "string", "minLength": 16, "maxLength": 128 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": { "enum": ["storage.blob_delete", "storage.blob_resolve"] }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["blob_id"],
+                "properties": {
+                  "blob_id": { "$ref": "#/$defs/blobId" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "storage.blob_list" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": { "type": "object", "additionalProperties": false }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "files.export_blob" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["blob_id"],
+                "properties": {
+                  "blob_id": { "$ref": "#/$defs/blobId" },
+                  "suggested_filename": { "type": "string", "minLength": 1, "maxLength": 255 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "files.open_file" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["extensions"],
+                "properties": {
+                  "extensions": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 16,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]{1,16}$"
+                    }
+                  },
+                  "max_bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 67108864
+                  },
+                  "title": { "type": "string", "maxLength": 120 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "window.open" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["window_id", "user_activated"],
+                "properties": {
+                  "window_id": { "$ref": "#/$defs/surfaceLocalId" },
+                  "user_activated": { "const": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "window.close" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "window_handle": { "$ref": "#/$defs/windowHandle" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "window.focus" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["window_handle", "user_activated"],
+                "properties": {
+                  "window_handle": { "$ref": "#/$defs/windowHandle" },
+                  "user_activated": { "const": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "window.set_title" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title"],
+                "properties": {
+                  "title": {
+                    "description": "标题后半段；宿主强制加「插件名 · 」前缀，插件无法去掉。",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "window.set_layout" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["layout_id"],
+                "properties": {
+                  "layout_id": { "$ref": "#/$defs/surfaceLocalId" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "enum": ["window.start_drag", "window.capabilities", "window.displays"]
+              }
+            },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": { "type": "object", "additionalProperties": false }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "window.set_position" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["x", "y", "display"],
+                "properties": {
+                  "x": {
+                    "description": "相对该显示器工作区左上角的逻辑像素；宿主夹紧到可见工作区。需要 ui.window.position。",
+                    "type": "integer",
+                    "minimum": -3840,
+                    "maximum": 7680
+                  },
+                  "y": { "type": "integer", "minimum": -3840, "maximum": 7680 },
+                  "display": {
+                    "description": "window.displays 返回的显示器序号。",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "user_activated": {
+                    "description": "用户拖动窗口后 30 秒内改坐标必须为 true。",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "profile.set_status" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["item_id", "text"],
+                "properties": {
+                  "item_id": { "$ref": "#/$defs/surfaceLocalId" },
+                  "text": { "type": "string", "maxLength": 48 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "surface.post_message" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["target", "data"],
+                "properties": {
+                  "target": {
+                    "description": "all = 同插件全部其他 surface；其余按 surface 种类过滤。只发给同一插件，不回送给发送方自己。",
+                    "enum": ["all", "workspace", "window", "page", "topbar", "editor"]
+                  },
+                  "window_handle": {
+                    "description": "只在 target = window 时允许：只发给这一个窗口；窗口不存在或已关闭时静默丢弃。",
+                    "$ref": "#/$defs/windowHandle"
+                  },
+                  "data": {
+                    "description": "任意 JSON 值（null / 布尔 / 有限数字 / 字符串 / 数组 / 普通对象）；序列化后不超过 65536 字节。发送方身份由宿主填写。"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "method": { "const": "editor.read_document" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": { "type": "object", "additionalProperties": false }
+            }
+          }
+        },
+        {
+          "comment": "写回分片上传：实例内按顺序累积，last=true 时宿主校验 mtime/sha256 后原子写入绑定文件。插件不能指定路径。",
+          "if": {
+            "properties": { "method": { "const": "editor.save_document" } },
+            "required": ["method"]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["chunk_base64", "last"],
+                "properties": {
+                  "chunk_base64": { "type": "string", "maxLength": 196608 },
+                  "last": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "surfaceLocalId": {
+      "comment": "与 manifest v3 localId 一致：windows[].id、layouts[].id、profile_items[].id。",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+    },
+    "agentLiteId": {
+      "comment": "Agent Lite 的 thread_id / project_id / model_key / 消息 id 等不透明标识。",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "agentLiteThreadTarget": {
+      "comment": "agent.lite.send 的目标对话；省略等于 {kind: current}。new 省略 project_id 即落在全局。",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "const": "new" },
+            "project_id": { "$ref": "#/$defs/agentLiteId" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 80 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "current" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "thread_id"],
+          "properties": {
+            "kind": { "const": "id" },
+            "thread_id": { "$ref": "#/$defs/agentLiteId" }
+          }
+        }
+      ]
+    },
+    "agentLiteSummon": {
+      "comment": "透传到 explicit_skills / explicit_capabilities。点名 Skill 不会让任何工具比没有这个 Skill 的普通轮次更容易通过审批；Skill 原本加的限制照旧生效；审批沿用用户自己的设置，插件不能代批。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skills": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+        },
+        "capabilities": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "target"],
+            "properties": {
+              "kind": { "enum": ["plugin", "mcp_server", "mcp_tool", "cli"] },
+              "target": { "type": "string", "minLength": 1, "maxLength": 256 }
+            }
+          }
+        }
+      }
+    },
+    "windowHandle": {
+      "comment": "宿主签发的不透明窗口句柄（plugin_window_open 返回的 window_handle）。",
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "blobMediaType": {
+      "comment": "Blob 字节会由宿主以该 Content-Type 从插件同源回吐。图片/音频/PDF/压缩包须过魔数；application/json、text/plain、text/markdown、text/csv 须过 UTF-8（及 JSON 解析）校验，声明为这几种且校验通过时按声明走，不再被魔数误判。禁止 SVG/HTML 等可执行类型。",
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/avif",
+        "image/bmp",
+        "audio/wav",
+        "audio/mpeg",
+        "audio/flac",
+        "audio/ogg",
+        "audio/mp4",
+        "application/pdf",
+        "application/zip",
+        "application/gzip",
+        "application/json",
+        "text/plain",
+        "text/markdown",
+        "text/csv"
+      ]
+    },
+    "blobId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "pluginWorkspaceBlobRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blob_id", "src", "media_type", "size_bytes", "filename", "created_at"],
+      "properties": {
+        "blob_id": { "$ref": "#/$defs/blobId" },
+        "src": {
+          "type": "string",
+          "pattern": "^/secure/plugin-ui/[0-9a-f]{32}/__blob/[0-9a-f]{32}$"
+        },
+        "media_type": { "$ref": "#/$defs/blobMediaType" },
+        "size_bytes": { "type": "integer", "minimum": 1, "maximum": 67108864 },
+        "filename": {
+          "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 255 }, { "type": "null" }]
+        },
+        "created_at": { "type": "integer" }
+      }
+    },
+    "filesExportBlobResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cancelled"],
+          "properties": { "cancelled": { "const": true } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cancelled", "bytes_written"],
+          "properties": {
+            "cancelled": { "const": false },
+            "bytes_written": { "type": "integer", "minimum": 1, "maximum": 67108864 }
+          }
+        }
+      ]
+    },
+    "chatInsertChipResult": {
+      "comment": "chat.insert_chip 的成功结果：包裹已放进输入框（未发送）。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inserted"],
+      "properties": { "inserted": { "const": true } }
+    },
+    "starterViewApplyResult": {
+      "comment": "starter_view.apply 的成功结果：宿主按这张卡当前的动作执行了哪一种（与点卡片同一入口），随后关浮层。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": { "action": { "enum": ["fill", "send", "invoke", "insert"] } }
+    },
+    "starterViewContext": {
+      "comment": "示例卡「查看」浮层的 bridge.ready initial_context.starter_view：由宿主从当前卡片列表取，页面不能伪造。ref 是清单或 starter.list 里 view.ref 的原值，没写时为 null；locale 是宿主当前界面语言。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card_id", "source", "ref", "locale"],
+      "properties": {
+        "card_id": { "type": "string", "minLength": 1 },
+        "source": { "enum": ["static", "dynamic"] },
+        "ref": { "type": ["string", "null"], "maxLength": 256 },
+        "locale": { "type": "string" }
+      }
+    },
+    "filesOpenFileResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cancelled"],
+          "properties": { "cancelled": { "const": true } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cancelled", "file"],
+          "properties": {
+            "cancelled": { "const": false },
+            "file": { "$ref": "#/$defs/pluginWorkspaceBlobRef" }
+          }
+        }
+      ]
+    },
+    "surfaceMessageEvent": {
+      "comment": "bridge 事件 surface.message 的载荷：from 由宿主填写，插件无法伪造。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "data"],
+      "properties": {
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["surface_kind"],
+          "properties": {
+            "surface_kind": { "enum": ["workspace", "window", "page", "topbar", "editor"] },
+            "window_handle": { "$ref": "#/$defs/windowHandle" }
+          }
+        },
+        "data": {}
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol_version", "instance_id", "request_id", "ok"],
+      "properties": {
+        "protocol_version": { "const": "1.0" },
+        "instance_id": { "type": "string" },
+        "request_id": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "result": {},
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "retryable"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "retryable": { "type": "boolean" },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": { "type": "string" },
+                "actualBytes": { "type": "integer", "minimum": 0 },
+                "limitBytes": { "type": "integer", "minimum": 0 },
+                "usedBytes": { "type": "integer", "minimum": 0 },
+                "projectedBytes": { "type": "integer", "minimum": 0 },
+                "reason": {
+                  "description": "PLUGIN_AGENT_LITE_REJECTED 时带宿主原因码。",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "filesExportBlobResponse": {
+      "allOf": [
+        { "$ref": "#/$defs/response" },
+        {
+          "required": ["result"],
+          "properties": {
+            "ok": { "const": true },
+            "result": { "$ref": "#/$defs/filesExportBlobResult" }
+          }
+        }
+      ]
+    },
+    "filesOpenFileResponse": {
+      "allOf": [
+        { "$ref": "#/$defs/response" },
+        {
+          "required": ["result"],
+          "properties": {
+            "ok": { "const": true },
+            "result": { "$ref": "#/$defs/filesOpenFileResult" }
+          }
+        }
+      ]
+    }
+  }
+}

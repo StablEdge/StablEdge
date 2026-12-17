@@ -1,0 +1,29 @@
+{
+  "comment": "插件网页窗口用的内置公共后缀表（多级后缀与共享托管后缀）。单级顶级域一律视为公共后缀，不在此列。Rust plugin::window::web::policy 与 scripts/plugin-manifest-window-web.mjs 共用；表不完整属已知风险（见 docs/mode/插件窗口能力方案.md §3.1）。",
+  "multi_label": [
+    "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "ltd.uk", "plc.uk", "net.uk", "sch.uk",
+    "com.cn", "net.cn", "org.cn", "gov.cn", "edu.cn", "ac.cn", "mil.cn",
+    "com.hk", "org.hk", "net.hk", "edu.hk", "gov.hk", "idv.hk",
+    "com.tw", "org.tw", "net.tw", "edu.tw", "gov.tw", "idv.tw",
+    "com.mo", "org.mo", "net.mo", "edu.mo", "gov.mo",
+    "co.jp", "ne.jp", "or.jp", "ac.jp", "go.jp", "gr.jp", "ad.jp", "ed.jp", "lg.jp",
+    "co.kr", "or.kr", "ne.kr", "ac.kr", "go.kr", "re.kr",
+    "com.au", "net.au", "org.au", "edu.au", "gov.au", "id.au", "asn.au",
+    "co.nz", "org.nz", "net.nz", "ac.nz", "govt.nz",
+    "com.sg", "net.sg", "org.sg", "edu.sg", "gov.sg",
+    "com.my", "net.my", "org.my", "edu.my", "gov.my",
+    "co.in", "net.in", "org.in", "gov.in", "ac.in", "firm.in", "gen.in", "ind.in",
+    "co.id", "or.id", "ac.id", "go.id", "web.id",
+    "co.th", "in.th", "ac.th", "go.th", "or.th",
+    "com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn",
+    "com.ph", "net.ph", "org.ph", "edu.ph", "gov.ph",
+    "com.br", "net.br", "org.br", "gov.br", "edu.br",
+    "com.mx", "org.mx", "gob.mx", "edu.mx",
+    "com.ar", "org.ar", "gob.ar", "com.tr", "org.tr", "gov.tr",
+    "co.za", "org.za", "gov.za", "com.sa", "com.eg", "com.pk", "com.ua",
+    "github.io", "gitlab.io", "vercel.app", "netlify.app", "pages.dev", "workers.dev",
+    "web.app", "firebaseapp.com", "appspot.com", "herokuapp.com", "azurewebsites.net",
+    "cloudfront.net", "blogspot.com", "onrender.com", "glitch.me", "ngrok.io",
+    "ngrok-free.app", "trycloudflare.com", "s3.amazonaws.com", "fly.dev", "deno.dev"
+  ]
+}

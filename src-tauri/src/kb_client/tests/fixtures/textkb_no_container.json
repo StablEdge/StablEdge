@@ -1,0 +1,22 @@
+{
+  "name": "kb.textkb without an exact container returns null and no kbs",
+  "frame": { "type": "kb.textkb", "body": { "entry_uuid": "entry" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "entry", "object_kind": "folder" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "decoy", "name": "文本知识库备份", "object_kind": "folder", "is_dir": true }],
+          "total": 1
+        }
+      }
+    }
+  ],
+  "ack": { "ok": true, "body": { "container_uuid": null, "kbs": [] } },
+  "hit_count": 1
+}

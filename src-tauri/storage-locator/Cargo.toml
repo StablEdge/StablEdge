@@ -1,0 +1,32 @@
+[package]
+name = "stabledge-storage-locator"
+version = "0.4.3"
+edition = "2021"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "宿主与安装器外壳共用的本地数据定位：数据根、账号目录推导、数据版本只读探测"
+
+# 不依赖 Tauri；安装器外壳会把它编进对外的 setup.exe，依赖保持最少。
+[features]
+default = ["sqlite"]
+# 读 system.db / user.db（账号目录、当前账号、数据版本）。宿主与安装器外壳用默认 feature，
+# 依赖不变；终端客户端只要数据根与宿主锁，用 default-features = false 不编 SQLite。
+sqlite = ["dep:rusqlite"]
+# 个人版 StablEdge Me：数据根目录名换成 `StablEdge Me`（宿主 `me` feature 连带打开）。
+me = []
+
+[dependencies]
+dirs = "6"
+rusqlite = { version = "0.31", features = ["bundled"], optional = true }
+
+# 宿主锁（src/host_runtime/lock_windows.rs）：LockFileEx / UnlockFileEx 与清继承标志。
+# 版本与宿主、安装器外壳锁里已有的 windows-sys 0.61.2 相同，不新增包。
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+] }
+
+[dev-dependencies]
+tempfile = "3"

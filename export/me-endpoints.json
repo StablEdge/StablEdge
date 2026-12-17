@@ -1,0 +1,60 @@
+{
+  "_说明": "Me 公开导出树的地址白名单（用户 12-17 22:09「必要的 api 还是要留」）。导出时 scripts/me-endpoint-gate.mjs 按它核：①自家域名下的主机必须在 hosts 里，否则拦（团队版 UB/DAB/管理接口、测试机都不在表里）；testOnly 的只许出现在测试文件里；②blockedPaths 在非测试文件里出现就拦；③required 的地址在非测试文件里必须还在（防止把必要接口剥掉）；④privacy 为 true 的主机必须写进 PRIVACY.md，PRIVACY.md 地址表里写的主机也必须在这里。第三方主机（模型厂商 API、文档链接）不逐个拦，PRIVACY 表里列出的第三方主机记在这里供核对。内网 IP、测试机、SSH 主机名另由 export/me-rewrite.mjs 的 FORBIDDEN 和 scripts/me-secret-scan.mjs 拦。",
+  "ownDomains": ["stabledge.com", "stabledge.cn", "stabledge.com", "stabledge.com"],
+  "reservedSuffixes": [".example", ".invalid", ".test", ".local", ".localhost"],
+  "hosts": [
+    {
+      "host": "github.com",
+      "use": "检查更新、下载更新（先 GitHub）；Git 仓库功能、设备码登录",
+      "privacy": true,
+      "required": true
+    },
+    { "host": "api.github.com", "use": "Git 仓库功能", "privacy": true },
+    {
+      "host": "stabledge.cn",
+      "use": "检查更新、下载更新的国内备用地址（GitHub 连不上时）",
+      "privacy": true,
+      "required": true
+    },
+    { "host": "www.stabledge.cn", "use": "官网中文页链接（README、下载页）", "privacy": false },
+    { "host": "stats.stabledge.com", "use": "统计上报（0.4.6 不连，下一版起）", "privacy": true },
+    {
+      "host": "relay.stabledge.com",
+      "use": "手机中转（0.4.6 未上线）",
+      "privacy": true,
+      "required": true
+    },
+    {
+      "host": "stabledge.com",
+      "use": "官网、下载页、条款链接；团队版后端同域在 /api/ 下，Me 不连（见 blockedPaths）",
+      "privacy": false
+    },
+    { "host": "www.stabledge.com", "use": "官网链接", "privacy": false },
+    { "host": "dl.stabledge.com", "use": "仅测试反例（域名不存在，NXDOMAIN）", "testOnly": true },
+    { "host": "www.baidu.com", "use": "联网搜索工具", "privacy": true, "thirdParty": true },
+    { "host": "www.google.com", "use": "联网搜索工具", "privacy": true, "thirdParty": true },
+    { "host": "ilinkai.weixin.qq.com", "use": "微信渠道", "privacy": true, "thirdParty": true },
+    {
+      "host": "huggingface.co",
+      "use": "本地模型插件下载模型",
+      "privacy": true,
+      "thirdParty": true
+    },
+    { "host": "hf-mirror.com", "use": "本地模型插件下载模型", "privacy": true, "thirdParty": true },
+    { "host": "modelscope.cn", "use": "本地模型插件下载模型", "privacy": true, "thirdParty": true },
+    { "host": "docs.qq.com", "use": "腾讯文档插件", "privacy": true, "thirdParty": true },
+    { "host": "skills.sh", "use": "浏览、安装第三方技能", "privacy": true, "thirdParty": true },
+    {
+      "host": "mcp.linear.app",
+      "use": "MCP 目录里启用 Linear",
+      "privacy": true,
+      "thirdParty": true
+    }
+  ],
+  "blockedPaths": [
+    {
+      "re": "stabledge\\.com(?::\\d+)?/api/",
+      "why": "团队版后端接口（导出时 stableisland 域名改写成 stabledge.com 后的样子）"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+[
+  {
+    "name": "append",
+    "tool_input": {
+      "action": "append",
+      "scope": "project",
+      "note": "项目必须按 thread 隔离",
+      "tags": ["architecture", "memory"]
+    },
+    "sha256": "00a622c99f11313ea08b6185a276aecfb952d1d968ee1a05d46fdc3accc72c9d"
+  },
+  {
+    "name": "append_experience",
+    "tool_input": {
+      "action": "append",
+      "scope": "project",
+      "kind": "experience",
+      "title": "多画板 pasteboard 踩坑",
+      "note": "先在 pasteboard 上排好，再移入画板",
+      "tags": ["poster"]
+    },
+    "sha256": "708994b068eaf47ff753433dc3e18b4a61a5700926189321b6ea3a3ea5a7949f"
+  },
+  {
+    "name": "append_deep",
+    "tool_input": {
+      "action": "append",
+      "scope": "user",
+      "kind": "deep",
+      "note": "回复一律用简体中文",
+      "tags": []
+    },
+    "sha256": "e9b48b8a96a90f8a337c6c8cbf6a2b7e0a2721529f6f3fb4cd484604bd3c9107"
+  },
+  {
+    "name": "update",
+    "tool_input": {
+      "action": "update",
+      "memory_id": "mem-1",
+      "expected_revision": 2,
+      "note": "replacement / 纠正",
+      "tags": ["stable"]
+    },
+    "sha256": "c31771d5e9849599ea085b138431894a9e41470308a67e714583aae3ddb49f56"
+  },
+  {
+    "name": "update_promote",
+    "tool_input": {
+      "action": "update",
+      "memory_id": "mem-1",
+      "expected_revision": 3,
+      "kind": "deep",
+      "note": "接口统一走 MH",
+      "tags": []
+    },
+    "sha256": "3d407abeccd9bdd3fb724840965e282280a345ed9a046650be6bfdb208eff54e"
+  },
+  {
+    "name": "forget",
+    "tool_input": {
+      "action": "forget",
+      "memory_id": "mem-1",
+      "expected_revision": 3
+    },
+    "sha256": "07ba26dcbccf5e8c8523bd09d7e777d8641be13b73554e2c97a84a405f2b9020"
+  }
+]

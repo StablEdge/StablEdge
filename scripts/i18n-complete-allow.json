@@ -1,0 +1,91 @@
+{
+  "$comment": "i18n 汉字类例外表：check-i18n-complete 的 C 规则（cjk-residue）与 check-i18n-cjk（汉字残留）都只读这一份，只登记合法的「含中文字符」。规则 B（same-as-zh-CN / same-as-en-US，与源相同）不在这里登记，只能逐条登记到保留原文登记册 i18n-keep-original.json；tokens 已停用，必须为空数组。缺 key、空值不可登记。每条须写 rule、locales、key（ns:key）、完整 value、reason（至少 6 个字符，开头写类别，如「语言自称」）、approvedBy、date；按「rule + key + 完整 value + 语种」匹配，不按子串、不通配 key。locales 按语种逐条列出当前实际命中的语种，不用 [\"*\"]（Q-53：一类都不放、全部逐条过）。失效条目（key 已删、值已变、某语种不再被命中）同样报错。白名单改动与对应文案同一笔提交；批量登记须经用户确认。约定见 docs/i18n-手写语言包约定.md「完整性门禁」。",
+  "tokens": [],
+  "entries": [
+    {
+      "rule": "cjk-residue",
+      "locales": [
+        "en-US",
+        "es-ES",
+        "fr-FR",
+        "pt-BR",
+        "de-DE",
+        "ru-RU",
+        "ar-EG",
+        "ko-KR",
+        "ja-JP",
+        "bn-BD",
+        "ms-MY",
+        "th-TH"
+      ],
+      "key": "settings:general.language.option.zh-CN",
+      "value": "简体中文",
+      "reason": "语言自称（language-endonym）：语言选择器里每个选项都用该语言自身的名称（Deutsch、Español、한국어…），便于不懂当前界面语言的用户找到自己的语言；简体中文的自称就是这四个汉字。",
+      "approvedBy": "总负责（迁移自 i18n-cjk-allow.json）",
+      "date": "2026-11-12"
+    },
+    {
+      "rule": "cjk-residue",
+      "locales": [
+        "en-US",
+        "es-ES",
+        "fr-FR",
+        "pt-BR",
+        "de-DE",
+        "ru-RU",
+        "ar-EG",
+        "ko-KR",
+        "bn-BD",
+        "ms-MY",
+        "th-TH"
+      ],
+      "key": "settings:general.language.option.zh-TW",
+      "value": "繁體中文",
+      "reason": "语言自称（language-endonym）：繁体中文选项用其自称「繁體中文」，与其他语言选项保留自身名称的规则一致。",
+      "approvedBy": "总负责（迁移自 i18n-cjk-allow.json）",
+      "date": "2026-11-12"
+    },
+    {
+      "rule": "cjk-residue",
+      "locales": [
+        "en-US",
+        "es-ES",
+        "fr-FR",
+        "pt-BR",
+        "de-DE",
+        "ru-RU",
+        "ar-EG",
+        "ko-KR",
+        "bn-BD",
+        "ms-MY",
+        "th-TH"
+      ],
+      "key": "settings:general.language.option.zh-HK",
+      "value": "香港繁體",
+      "reason": "语言自称（language-endonym）：香港繁体选项用其自称「香港繁體」，与其他语言选项保留自身名称的规则一致。",
+      "approvedBy": "总负责（迁移自 i18n-cjk-allow.json）",
+      "date": "2026-11-12"
+    },
+    {
+      "rule": "cjk-residue",
+      "locales": [
+        "en-US",
+        "es-ES",
+        "fr-FR",
+        "pt-BR",
+        "de-DE",
+        "ru-RU",
+        "ar-EG",
+        "ko-KR",
+        "bn-BD",
+        "ms-MY",
+        "th-TH"
+      ],
+      "key": "settings:general.language.option.ja-JP",
+      "value": "日本語",
+      "reason": "语言自称（language-endonym）：日语选项用其自称「日本語」，与其他语言选项保留自身名称的规则一致。",
+      "approvedBy": "总负责（迁移自 i18n-cjk-allow.json）",
+      "date": "2026-11-12"
+    }
+  ]
+}

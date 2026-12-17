@@ -1,0 +1,193 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.mail-assistant",
+  "name": "Mail Assistant",
+  "display_name": "邮件助手",
+  "description": "收发 QQ、腾讯企业邮、163、Gmail 等邮箱。新邮件会在新对话页显示带数量的卡片，支持 Agent 起草回信、关键词自动回复和屏蔽发件人。",
+  "plugin_type": "workspace",
+  "icon": {
+    "resource_id": "icon"
+  },
+  "i18n": {
+    "default_locale": "zh-CN",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "简体中文",
+        "display_name": "邮件助手",
+        "description": "收发 QQ、腾讯企业邮、163、Gmail 等邮箱。新邮件会在新对话页显示带数量的卡片，支持 Agent 起草回信、关键词自动回复和屏蔽发件人。",
+        "workspaces": {
+          "main": {
+            "title": "邮件助手"
+          }
+        },
+        "ui_catalog": "payload/i18n/zh-CN.json"
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "Mail Assistant",
+        "description": "Send and receive mail with QQ, Tencent Exmail, 163, Gmail and more. Shows a new-mail count card on the new chat page; Agent replies, keyword auto-replies and sender blocking.",
+        "workspaces": {
+          "main": {
+            "title": "Mail Assistant"
+          }
+        },
+        "ui_catalog": "payload/i18n/en-US.json"
+      }
+    ]
+  },
+  "version": "0.1.1",
+  "minimum_app_version": "0.4.5",
+  "network_domains": [],
+  "contributions": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "邮件助手",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "allowed_placements": [
+          "replace_files",
+          "replace_editor",
+          "replace_both"
+        ],
+        "default_placement": "replace_editor",
+        "worker": "mail"
+      }
+    ],
+    "skills": [
+      {
+        "id": "agent",
+        "entrypoint": "payload/agent/SKILL.md"
+      }
+    ],
+    "resources": [
+      {
+        "id": "icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      }
+    ],
+    "windows": [
+      {
+        "id": "mail_window",
+        "title": "收件箱",
+        "workspace": "main",
+        "chrome": "app",
+        "resizable": true,
+        "taskbar": true,
+        "always_on_top": false,
+        "transparent": false,
+        "shadow": true,
+        "size": {
+          "width": 980,
+          "height": 720
+        },
+        "min_size": {
+          "width": 640,
+          "height": 480
+        },
+        "position": "center",
+        "remember_bounds": true,
+        "single_instance": true,
+        "open_on_startup": false,
+        "launch": "window"
+      }
+    ],
+    "starter_provider": {
+      "worker": "mail",
+      "method": "starter.list",
+      "refresh_seconds": 300
+    }
+  },
+  "workers": [
+    {
+      "id": "mail",
+      "entrypoint": "payload/worker/main.mjs",
+      "protocol_version": "2.0",
+      "isolation": "dev_unrestricted",
+      "activation": "on_demand",
+      "resource_limits": {
+        "memory_mb": 256,
+        "cpu_percent": 50,
+        "max_inflight": 1
+      },
+      "execution_policy": "sandbox"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "poll",
+      "kind": "interval",
+      "worker": "mail",
+      "operation": "mail.sync",
+      "minimum_interval_seconds": 60,
+      "default_enabled": true,
+      "catch_up": "once"
+    },
+    {
+      "id": "boot",
+      "kind": "startup",
+      "worker": "mail",
+      "operation": "mail.sync",
+      "default_enabled": false,
+      "catch_up": "skip"
+    },
+    {
+      "id": "wake",
+      "kind": "resume",
+      "worker": "mail",
+      "operation": "mail.sync",
+      "default_enabled": false,
+      "catch_up": "once"
+    }
+  ],
+  "requested_permissions": [
+    {
+      "permission": "agent.context",
+      "worker": "host",
+      "optional": false
+    },
+    {
+      "permission": "ui.window",
+      "worker": "host",
+      "optional": false
+    },
+    {
+      "permission": "agent.lite",
+      "worker": "host",
+      "optional": true
+    },
+    {
+      "permission": "ui.open_external",
+      "worker": "host",
+      "optional": true
+    }
+  ],
+  "platforms": [
+    "windows-x86_64"
+  ],
+  "files": {
+    "payload/agent/SKILL.md": "aa039307165c69a2a57d0d6b2433c030806d238369c5fdfa9c4998a036af618f",
+    "payload/i18n/en-US.json": "2e283bc7e88c5a7fa3f81a92eaa567fa95531c82c6d808a3d9596ab40f41da63",
+    "payload/i18n/zh-CN.json": "72a596046e650dfc0126d87a3526034cb99d347077c94396c4056856000cf1b5",
+    "payload/resources/icon.png": "772e53a799f56a1df468d48ff6c16dd2c877a229e1473d5642a126b6dd7e2fca",
+    "payload/ui/app.js": "0aaa32b32da24ad95a3c7d11020bcfcb81f345ba343937325e86e6ae2d890fdd",
+    "payload/ui/index.html": "c5ef08472f135a7b7ffc1e44b2698a1984996cf258df2cc52eb70ddc91ff5920",
+    "payload/ui/styles.css": "ced5bfe6fac34b7fb9b1451a449497fed43b67fc76ef3cc458dd0cbdd6c961de",
+    "payload/worker/conn.mjs": "1d9b971e9529daa1aeb5031f7271219d8d217f312ea80a612609daf2890489c6",
+    "payload/worker/errors.mjs": "3ab8f018d86272ee08a8ae88332df09c97c402edf5c8134995f1b53104f02c14",
+    "payload/worker/imap.mjs": "2170be957a42af4ca01a715e331b6f4060113d874b6cf2b379cb55cc76f2e15c",
+    "payload/worker/main.mjs": "870f92a860876e781dd0c9b9750a95f7a35c4d4914e977ddbce9ca0a925573c2",
+    "payload/worker/mime.mjs": "8aaeffc6464de96152fdbdddf018aa9615b04db42267f5687d0fec508061e78f",
+    "payload/worker/ops.mjs": "9ba3062cc1f03e10d484decfbbc268a6168a87c1b308186852e1522a06d4828f",
+    "payload/worker/providers.mjs": "3840efc2231177c906cc4ebcada9731e5e4bbdc8c9af93b1327a2a5c7b0c1f03",
+    "payload/worker/rules.mjs": "84d20adb9bfc89b3597414a64e48d1e4c0344acb67e6d1ae2731eace69d9f43d",
+    "payload/worker/service.mjs": "b23ed71eb382fc14a12de5f9719603ce6ddbd4c81f6f05cf17033f43795d5a08",
+    "payload/worker/smtp.mjs": "685bf5e30b01edc8e8eaedee11f9e43e1c9c4fd90d8a6d6fd539421950de8268",
+    "payload/worker/store.mjs": "b4e2fdb441d658778567e8ad48632eb29e1265c7dbfed27a9add29ee4a013da9",
+    "payload/worker/sync.mjs": "9f1a4565912f09da0e978267ceb61772b1ca47e18ddbac581e72eb38c89a8a2d"
+  },
+  "publisher": "StablEdge"
+}

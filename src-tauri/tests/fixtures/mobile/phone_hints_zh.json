@@ -1,0 +1,365 @@
+{
+  "name": "phone_hints_zh",
+  "covers": [
+    "没有呈现提示时宿主现算（纯终端宿主没有前端给 hint），宿主语言 zh-CN：系统提示 notice、提问历史的回答摘要与来源、Agent 正文里的图表降级、审批卡详情 approval",
+    "系统提示（bridgeNotices.ts noticeOf）：子代理唤醒（跨行标题压成一行、终端条目、收尾语不进正文）；跨对话来信（标题去空白、缺标题记「其他对话」、预览去 Markdown 标记、回信标 reply）；问题表回答（题号用顿号连）；边界：没有正文也没有附件的用户段按 generic 发、不带 body，且不算对话摘要里的 ask",
+    "提问历史（bridgeQuestionHistory.ts questionHistoryOf）：JSON 答案 + 补充说明（空白折叠）、按题目顺序、缺 id 的题按 q<序号>；旧格式「, 」分隔的答案；来源名为空白时退回 workerId（两边都先去首尾空白）",
+    "图表（chartFallbackText.ts degradeChartFences）：合法图表换成 Markdown 表格（标题加粗、单位、`|` 转义、4.50 按 JS 写成 4.5、行对象按列序取值）；边界：文本里带 URL 属安全类拒绝原样保留，未闭合的 ~~~ 围栏原样保留",
+    "审批详情（bridgeApproval.ts approvalDetail）：改文件给差异；记忆更新（kind 变化写成 旧→新、标题空白退回原标题、非字符串 tag 丢弃、summary_truncated 标整卡 truncated、子代理来源）；MCP（action_name 优先、compact JSON 去掉 action_name、自报的危险标注记高风险）；边界：安装来源不合法 → 只能拒绝（allow false、给紧凑 JSON）；Skill 安装（零宽字符可见化、风险码去重、外部会话无标题时用通用文案）"
+  ],
+  "notes": [
+    "数字：两边都按 JS 写法输出（4.50 → 4.5、1.0 → 1）；超出 f64 的字面量（如 1e400）JSON.parse 得 Infinity，serde_json 解析失败，宿主从库里读出的 metadata 不会出现，不做夹具",
+    "嵌套深度：serde_json 默认递归上限 128 层，JSON.parse 没有这个上限；图表块与审批载荷都远浅于此，超过时宿主把图表块原样保留、TS 照常解析，不做夹具",
+    "落单代理项：JS 字符串可以带落单的代理项，Rust String 装不下（解析即报错）；按 UTF-16 码元裁剪（审批卡上限）时 JS 的 slice 可能把代理对切成两半，宿主按码元数找不切开代理对的最长前缀，裁剪点落在代理对中间时两边差一个码元，不做夹具",
+    "文案：chat / common 两个命名空间都走宿主编译期嵌入的同一份 src/i18n/locales，缺键回落链与前端只在某语言缺键 / 空值时分岔（见 status_i18n.json）；带数量的文案（changes.files）各语言目前只有不带复数后缀的一条，两边都取它；宿主的 tf_in 不认 i18next 的 _one/_other 复数后缀，将来补了复数形式两边会分岔，mobile_fixtures 的文案完整性测试守住键齐且没有复数后缀",
+    "原型链：TS 的 RUNTIME_BY_EXTENSION / STATUS_BY_LABEL 是普通对象，`map[\"constructor\"]` 取到继承的函数；宿主用 &[(&str, &str)] 精确匹配，扩展名 / 状态词恰好是 Object.prototype 上的名字时 TS 会取到函数（运行时显示异常），宿主按查不到处理；图表行对象缺这些键时 TS 取到函数、校验判安全类失败，宿主按名单模拟成同样结果",
+    "大小写：图表的安全正则是 JS /i（非 unicode 模式只折叠 ASCII），宿主先做 ASCII 小写再匹配，非 ASCII 字母（如 ＪＡＶＡＳＣＲＩＰＴ 全角）两边都不折叠"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Phone",
+      "updated_at": 100,
+      "status": "done",
+      "now": "",
+      "ask": "看看",
+      "last": "好了",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "t2_conv": {
+      "$merge": [{ "$def": "conv" }, { "id": "t2", "title": "Approvals", "updated_at": 50, "ask": "改吧", "last": "", "waiting": true }]
+    },
+    "t1_segments": [
+      { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "看看" },
+      {
+        "id": "n1", "turnId": "r2", "seqNo": 2, "createdAt": 20, "role": "user", "segType": "user",
+        "content": "【后台子代理结论送达】\n\n### 测试员「修\n测试」· 完成 · 用时 1:05\nworker_id: w1\n全部通过。\n\n### terminal「构建」· 超时 · 用时 10:00\n\n请结合这些结论继续。",
+        "metadata": { "systemOrigin": "subagent_results" }
+      },
+      {
+        "id": "n2", "turnId": "r3", "seqNo": 3, "createdAt": 30, "role": "user", "segType": "user",
+        "content": "来信原文",
+        "metadata": {
+          "peerMessages": [
+            { "id": "pm1", "from_thread_id": "t9", "from_title": "  规划\n会话 ", "body": "\n# 进度\n第一步完成", "in_reply_to": "pm0" },
+            { "id": "pm2", "from_thread_id": "t8", "body": "- 收到", "in_reply_to": null }
+          ]
+        }
+      },
+      {
+        "id": "n3", "turnId": "r4", "seqNo": 4, "createdAt": 40, "role": "user", "segType": "user",
+        "content": "第 1 题：红色\n第 2 题：无",
+        "metadata": { "systemOrigin": "question_answer", "questionAnswers": [{ "no": "1" }, { "no": "2" }] }
+      },
+      { "id": "n4", "turnId": "r5", "seqNo": 5, "createdAt": 50, "role": "user", "segType": "user", "content": "" },
+      {
+        "id": "s-q1", "turnId": "r5", "seqNo": 6, "createdAt": 60, "role": "assistant", "segType": "ask_question", "content": "",
+        "metadata": {
+          "questionId": "qa",
+          "questions": [
+            { "id": "c", "question": "颜色？", "options": [{ "label": "红" }, { "label": "蓝" }], "allowMultiple": true },
+            { "question": "备注？" }
+          ],
+          "answer": "{\"answers\":[{\"question_id\":\"c\",\"selected\":[\"红\",\"蓝\"],\"free_text\":\"  要\\n  亮一点 \"},{\"question_id\":\"q2\",\"selected\":[],\"free_text\":\"无\"}]}",
+          "questionSource": { "workerId": " w7 ", "name": "  ", "kind": "subagent" }
+        }
+      },
+      {
+        "id": "s-q2", "turnId": "r5", "seqNo": 7, "createdAt": 70, "role": "assistant", "segType": "ask_question", "content": "",
+        "metadata": {
+          "questionId": "qb",
+          "question": "继续？",
+          "options": ["是", { "label": "否" }],
+          "answer": "是, 否",
+          "questionSource": { "workerId": "w8", "name": " 审阅员 ", "kind": "team_member" }
+        }
+      },
+      {
+        "id": "a1", "turnId": "r5", "seqNo": 8, "createdAt": 80, "role": "assistant", "segType": "assistant_final",
+        "content": "结果如下：\n\n```stabledge-chart\n{\"v\":1,\"type\":\"bar\",\"title\":\"销量\",\"unit\":\"件\",\"columns\":[{\"key\":\"m\",\"label\":\"月份\"},{\"key\":\"n\",\"label\":\"数|量\",\"unit\":\"件\"}],\"rows\":[[\"1月\",3],{\"m\":\"2月\",\"n\":4.50}],\"x\":\"m\",\"y\":\"n\"}\n```\n\n完毕"
+      },
+      {
+        "id": "a2", "turnId": "r6", "seqNo": 9, "createdAt": 90, "role": "assistant", "segType": "assistant_final",
+        "content": { "$def": "a2_text" }
+      },
+      { "id": "a3", "turnId": "r6", "seqNo": 10, "createdAt": 100, "role": "assistant", "segType": "assistant_final", "content": "好了" }
+    ],
+    "a2_text": "```stabledge-chart\n{\"v\":1,\"type\":\"bar\",\"title\":\"见 https://x.io\",\"columns\":[\"a\",\"b\"],\"rows\":[[\"x\",1]],\"x\":\"a\",\"y\":\"b\"}\n```\n\n~~~stabledge-chart\n{\"v\":1",
+    "permission": { "turnId": "r8", "role": "assistant", "segType": "tool_permission", "content": "" },
+    "t2_segments": [
+      { "id": "u2", "turnId": "r7", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "改吧" },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap1", "seqNo": 2, "createdAt": 200,
+            "metadata": {
+              "approvalId": "ap1", "kind": "file_edit", "toolName": "text_file", "status": "pending",
+              "toolInput": { "action": "modify", "path": "src/a.ts", "old_text": "a\nb\nc\n", "new_text": "a\nB\nc\n" }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap2", "seqNo": 3, "createdAt": 300,
+            "metadata": {
+              "approvalId": "ap2", "toolName": "memory", "status": "pending", "subagentLabel": "  记录员 ",
+              "toolInput": {
+                "action": "update", "scope": "project", "kind": "deep", "current_kind": "experience", "title": " ",
+                "current_title": "偏好", "summary": "回答用中文", "tags": ["lang", 3, "zh"], "text_chars": 5, "summary_truncated": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap3", "seqNo": 4, "createdAt": 400,
+            "metadata": {
+              "approvalId": "ap3", "kind": "mcp_tool", "toolName": "mcp__fs__delete", "status": "pending",
+              "mcp": {
+                "server": "fs", "tool": "delete", "title": "删除文件", "destination": "D:/x",
+                "annotations": { "destructive": true, "read_only": false }, "annotations_self_reported": true
+              },
+              "toolInput": { "path": "D:/x", "action_name": "清理" }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap4", "seqNo": 5, "createdAt": 500,
+            "metadata": {
+              "approvalId": "ap4", "kind": "ability_install", "toolName": "ability_install", "status": "pending",
+              "toolInput": { "subject": "mcp", "preview_token": "tok", "items": [{ "name": "x", "command": "npx", "source": "curl" }] }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap5", "seqNo": 6, "createdAt": 600,
+            "metadata": {
+              "approvalId": "ap5", "kind": "skill_install", "toolName": "skill_install", "status": "pending",
+              "toolInput": {
+                "source": "github:a/b", "source_trust": "untrusted",
+                "risks": ["network"],
+                "candidates": [
+                  { "id": "s1", "name": "PDF\u200b工具", "file_count": 3, "risks": [{ "code": "script", "level": "high", "message": "含可执行脚本" }] },
+                  { "id": "s2", "risks": ["network"] }
+                ],
+                "session_origin": { "external": true, "issue_title": "  " }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "approval_need": {
+      "conversation_id": "t2",
+      "conversation_title": "Approvals",
+      "kind": "approval",
+      "answerable": true,
+      "expires_at": null,
+      "untimed": false
+    },
+    "text": { "is_user": false, "thinking": null }
+  },
+  "inputs": {
+    "base": {
+      "threads": [
+        { "meta": { "id": "t1", "title": "Phone", "updated_at": 100 }, "segments": { "$def": "t1_segments" } },
+        { "meta": { "id": "t2", "title": "Approvals", "updated_at": 50 }, "segments": { "$def": "t2_segments" } }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [{ "$def": "conv" }, { "$def": "t2_conv" }],
+            "needs": [
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap1", "created_at": 200, "title": "src/a.ts", "command": "src/a.ts", "reason": "text_file",
+                    "tool_name": "text_file", "timeout_category": "file_edit",
+                    "approval": {
+                      "kind": "file", "action": "修改文件", "target": "src/a.ts",
+                      "diff": { "add": 1, "del": 1, "preview": "- b\n+ B" }, "scope": "standard", "allow": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap2", "created_at": 300, "title": "memory", "command": "", "reason": "  记录员  · memory",
+                    "tool_name": "memory", "timeout_category": "other",
+                    "approval": {
+                      "kind": "memory", "action": "更新记忆", "target": "project/experience→deep/偏好",
+                      "detail": "回答用中文\n#lang #zh", "origin": { "subagent": "记录员" }, "scope": "standard", "allow": true,
+                      "truncated": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap3", "created_at": 400, "title": "D:/x", "command": "D:/x", "reason": "mcp__fs__delete",
+                    "tool_name": "mcp__fs__delete", "timeout_category": "other",
+                    "approval": {
+                      "kind": "mcp", "action": "清理", "target": "fs/delete → D:/x", "detail": "{\"path\":\"D:/x\"}",
+                      "risk": { "level": "high", "codes": ["destructive", "self_reported"] }, "scope": "standard", "allow": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap4", "created_at": 500, "title": "ability_install", "command": "", "reason": "ability_install",
+                    "tool_name": "ability_install", "timeout_category": "install",
+                    "approval": {
+                      "kind": "ability_install", "action": "ability_install",
+                      "detail": "{\"subject\":\"mcp\",\"preview_token\":\"tok\",\"items\":[{\"name\":\"x\",\"command\":\"npx\",\"source\":\"curl\"}]}",
+                      "scope": "standard", "allow": false
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap5", "created_at": 600, "title": "skill_install", "command": "", "reason": "skill_install",
+                    "tool_name": "skill_install", "timeout_category": "install",
+                    "approval": {
+                      "kind": "skill_install", "action": "安装 Skill", "target": "skill: PDF\\u200B工具, s2",
+                      "items": [
+                        { "name": "PDF\\u200B工具", "cmd": "github:a/b（3 个文件）", "risk": ["script"] },
+                        { "name": "s2", "cmd": "github:a/b", "risk": ["network"] }
+                      ],
+                      "risk": { "level": "high", "codes": ["source_trust:untrusted", "network", "script"], "reason": "含可执行脚本" },
+                      "origin": { "external_issue": "外部任务会话" }, "scope": "standard", "allow": true
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1100,
+      "device": "p1",
+      "conversation_id": "t1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 2,
+            "conversation_id": "t1",
+            "conversation": { "$def": "conv" },
+            "messages": [
+              { "id": "u1", "is_user": true, "text": "看看" },
+              {
+                "id": "n1", "is_user": false, "kind": "notice", "text": "子代理完成：测试员「修 测试」；终端等待超时：terminal「构建」",
+                "notice": {
+                  "source": "subagent",
+                  "entries": [
+                    { "name": "测试员", "title": "修 测试", "status": "done", "elapsed": "1:05", "terminal": false, "body": "全部通过。" },
+                    { "name": "terminal", "title": "构建", "status": "timeout", "elapsed": "10:00", "terminal": true }
+                  ]
+                }
+              },
+              {
+                "id": "n2", "is_user": false, "kind": "notice", "text": "来自 Agent：规划 会话、其他对话",
+                "notice": {
+                  "source": "peer",
+                  "peers": [
+                    { "from_thread_id": "t9", "from_title": "规划 会话", "reply": true, "preview": "进度", "body": "# 进度\n第一步完成" },
+                    { "from_thread_id": "t8", "reply": false, "preview": "收到", "body": "- 收到" }
+                  ]
+                }
+              },
+              {
+                "id": "n3", "is_user": false, "kind": "notice", "text": "待确定回答 1、2",
+                "notice": { "source": "answer", "body": "第 1 题：红色\n第 2 题：无" }
+              },
+              { "id": "n4", "is_user": false, "kind": "notice", "text": "系统消息", "notice": { "source": "generic" } },
+              {
+                "id": "qh:qa", "is_user": false, "kind": "question", "text": "",
+                "question": {
+                  "state": "answered",
+                  "items": [
+                    { "question": "颜色？", "options": ["红", "蓝"] },
+                    { "question": "备注？", "options": [] }
+                  ],
+                  "answer": "红、蓝；补充：要 亮一点；无", "source": "w7", "secret": false
+                }
+              },
+              {
+                "id": "qh:qb", "is_user": false, "kind": "question", "text": "",
+                "question": {
+                  "state": "answered", "items": [{ "question": "继续？", "options": ["是", "否"] }], "answer": "是、否",
+                  "source": "审阅员", "secret": false
+                }
+              },
+              {
+                "$merge": [
+                  { "$def": "text" },
+                  {
+                    "id": "a1",
+                    "text": "结果如下：\n\n**销量** (件)\n\n| 月份 | 数\\|量 (件) |\n| --- | --- |\n| 1月 | 3 |\n| 2月 | 4.5 |\n\n完毕"
+                  }
+                ]
+              },
+              { "$merge": [{ "$def": "text" }, { "id": "a2", "text": { "$def": "a2_text" } }] },
+              { "$merge": [{ "$def": "text" }, { "id": "a3", "text": "好了" }] }
+            ],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    }
+  ]
+}

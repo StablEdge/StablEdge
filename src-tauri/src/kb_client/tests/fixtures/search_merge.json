@@ -1,0 +1,125 @@
+{
+  "name": "kb.search merges doc and block hits, drops docs outside text kbs and cleans snippets",
+  "frame": { "type": "kb.search", "body": { "query": " 预算 ", "entry_uuid": "entry" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "entry", "object_kind": "folder", "name": "文本知识库" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "c", "name": "文本知识库", "object_kind": "folder", "is_dir": true }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "c", "object_kind": "folder" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "k1", "name": "A", "object_kind": "folder", "is_dir": true }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "k1" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "uuid": "d1", "name": "笔记", "object_kind": "doc", "is_dir": false },
+            { "uuid": "d2", "name": "b.pdf", "object_kind": "file", "is_dir": false }
+          ],
+          "total": 2
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree" },
+      "status": 200,
+      "json": { "code": 0, "message": "ok", "data": { "items": [] } }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "search", "q": "预算", "folder_uuid": "entry", "page": 1, "page_size": 20 },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "object_uuid": "d1", "highlight": "年度<mark>预算</mark>&amp;计划" },
+            { "object_uuid": "zz", "highlight": "不在文本知识库里的<mark>预算</mark>" }
+          ],
+          "total": 2
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": {
+        "op": "search_blocks",
+        "q": "预算",
+        "folder_uuid": "entry",
+        "node_types": ["section", "paragraph", "list_item", "code"]
+      },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "object_uuid": "d2",
+              "highlight": " <mark>预算</mark> \n 明细 ",
+              "heading_path": ["第一章", "1.1"]
+            }
+          ],
+          "total": 1
+        }
+      }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "items": [
+        {
+          "object_uuid": "d1",
+          "doc_name": "笔记",
+          "kb_uuid": "k1",
+          "kb_name": "A",
+          "path": "",
+          "snippet": "年度预算&计划"
+        },
+        {
+          "object_uuid": "d2",
+          "doc_name": "b.pdf",
+          "kb_uuid": "k1",
+          "kb_name": "A",
+          "path": "第一章 / 1.1",
+          "snippet": "预算 明细"
+        }
+      ],
+      "has_more": false
+    }
+  },
+  "hit_count": 7
+}

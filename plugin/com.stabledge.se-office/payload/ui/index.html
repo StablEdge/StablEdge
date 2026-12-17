@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SE Office</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./previews.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header class="top">
+        <div class="brand">
+          <img class="brand-logo" src="./icons/logo.png" alt="" />
+          <span class="wordmark"><b>SE</b> Office</span>
+        </div>
+        <div class="search-wrap">
+          <form class="search" id="search-form" role="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input id="q" type="search" autocomplete="off" data-i18n-placeholder="search.placeholder" />
+            <button class="search-btn" type="submit" data-i18n="search.button">搜索</button>
+          </form>
+          <div class="search-tags" id="hot"></div>
+        </div>
+        <div class="top-right"></div>
+      </header>
+
+      <div class="main">
+        <nav class="side" id="side">
+          <h3 data-i18n="nav.type">类型</h3>
+          <div id="nav-type"></div>
+          <h3 data-i18n="nav.scene">场景</h3>
+          <div id="nav-scene"></div>
+          <h3 data-i18n="nav.mine">我的</h3>
+          <div id="nav-mine"></div>
+        </nav>
+
+        <main class="content" id="content">
+          <div class="toolbar">
+            <h2 id="title"></h2>
+            <span class="total" id="total"></span>
+            <div class="chips" id="langs" role="group"></div>
+          </div>
+          <p class="status" id="status" role="status"></p>
+          <div id="sections"></div>
+        </main>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="m-name">
+        <div class="viewer">
+          <div class="stage" id="m-stage">
+            <button class="nav prev" id="m-prev" type="button">‹</button>
+            <img class="page" id="m-page" alt="" />
+            <div class="mine-cover" id="m-mine" hidden></div>
+            <button class="nav next" id="m-next" type="button">›</button>
+          </div>
+          <p class="page-no" id="m-page-no"></p>
+          <div class="strip" id="m-strip"></div>
+        </div>
+        <aside class="info">
+          <button class="close" id="m-close" type="button">×</button>
+          <div class="info-badges"><img class="type-ico" id="m-type-ico" alt="" /><span class="se-badge se-badge--accent" id="m-scene"></span><span class="se-badge" id="m-lang"></span></div>
+          <h2 id="m-name"></h2>
+          <p class="desc" id="m-desc"></p>
+          <dl class="meta" id="m-meta"></dl>
+          <div class="actions">
+            <button class="se-btn se-btn--primary" id="m-insert" type="button" data-i18n="modal.insert">放入输入框</button>
+            <p class="drag-hint" id="m-drag-hint" data-i18n="modal.drag_hint"></p>
+            <button class="se-btn se-btn--secondary" id="m-pin" type="button"></button>
+            <button class="se-btn se-btn--secondary" id="m-save" type="button" data-i18n="modal.save" hidden>保存副本…</button>
+          </div>
+          <p class="modal-status" id="m-status" role="status"></p>
+        </aside>
+      </section>
+    </div>
+
+    <!-- 新对话示例卡「预览」浮层（宿主按 view 加载，只显示一个模板） -->
+    <section class="peek" id="peek" hidden aria-labelledby="p-name">
+      <header class="peek-head">
+        <img class="type-ico" id="p-type-ico" alt="" />
+        <h1 id="p-name">SE Office</h1>
+      </header>
+      <div class="stage peek-stage">
+        <button class="nav prev" id="p-prev" type="button">‹</button>
+        <img class="page" id="p-page" alt="" />
+        <div class="mine-cover" id="p-mine" hidden></div>
+        <button class="nav next" id="p-next" type="button">›</button>
+      </div>
+      <p class="page-no" id="p-page-no"></p>
+      <p class="peek-meta" id="p-meta"></p>
+      <button class="se-btn se-btn--primary peek-apply" id="p-apply" type="button" data-i18n="peek.apply">就用这个模板</button>
+      <p class="peek-hint" data-i18n="peek.hint"></p>
+      <p class="modal-status" id="p-status" role="status"></p>
+    </section>
+  </body>
+</html>

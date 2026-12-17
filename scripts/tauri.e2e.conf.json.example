@@ -1,0 +1,22 @@
+{
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://asset.localhost asset://localhost; media-src 'self' data: blob: https://asset.localhost asset://localhost http://stabledge-cloud-preview.localhost stabledge-cloud-preview://localhost; font-src 'self' data:; connect-src 'self' https://stabledge.com http://localhost:* http://127.0.0.1:* https://tauri.localhost https://asset.localhost ipc: http://ipc.localhost http://<TEST_SERVER_HOST>:*; frame-src 'self' blob: http://127.0.0.1:* http://stabledge-cloud-preview.localhost stabledge-cloud-preview://localhost",
+      "capabilities": [
+        "default",
+        "plugin-window",
+        {
+          "identifier": "e2e-test-server",
+          "description": "E2E-only HTTP allow for the test server. Copy to src-tauri/tauri.e2e.conf.json and replace <TEST_SERVER_HOST>.",
+          "webviews": ["main", "workspace-*"],
+          "permissions": [
+            {
+              "identifier": "http:default",
+              "allow": [{ "url": "http://<TEST_SERVER_HOST>:*" }]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

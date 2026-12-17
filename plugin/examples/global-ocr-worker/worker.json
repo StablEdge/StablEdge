@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "service_id": "com.stabledge.ocr",
+  "name": "Minimal OCR Service Example",
+  "version": "1.0.0",
+  "api_version": "1.0.0",
+  "protocol_version": "2.0",
+  "entrypoint": "worker.py",
+  "runtime": "python",
+  "methods": ["ocr.recognize"],
+  "permissions": [],
+  "resource_limits": {
+    "memory_mb": 128,
+    "cpu_percent": 25,
+    "max_concurrency": 1
+  },
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64"],
+  "files": {
+    "worker.py": "3f276c3fcf2bda5fa364bd8c9fc81c647c752fcd64f679347bbe80ea5ffa735f"
+  },
+  "publisher": "Local developer",
+  "publisher_key_id": "3da8674e9b8764fbb867692427eb8a65e095aa23e14cc1166d21d49315661fa3",
+  "signature": "sHIN8TtlSK+v54UWKalB3FwXpwnpVZLDe7e6Fp+5+CLIYeuy9si4jTasmtx+exVYAxAMYt9UDKHRNc/m5/7CBA==",
+  "singleton": false
+}

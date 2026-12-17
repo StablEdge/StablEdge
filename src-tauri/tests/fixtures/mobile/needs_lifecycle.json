@@ -1,0 +1,388 @@
+{
+  "name": "needs_lifecycle",
+  "covers": [
+    "need.opened：新出现的提问（旧版单题 question 字段）与待确定项",
+    "need.closed：审批 allowed、提问 answered、待确定 answered（已回答名单）各由 desktop 关闭，按旧顺序",
+    "限时：timeoutSeconds 算 expires_at、next_deadline = 截止 + 1 秒；过期的审批不算 waiting、不再推，关闭为 expired / timeout",
+    "手机「不处理」的提问关闭为 declined / phone；手机处理的待确定关闭为 answered / phone（rust_only）",
+    "提问选项只取 {label} 对象，字符串选项丢弃；缺 id 的题按下标编号"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Ops",
+      "updated_at": 100,
+      "status": "done",
+      "now": "",
+      "ask": "check disk",
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "t2_conv": {
+      "$merge": [{ "$def": "conv" }, { "id": "t2", "title": "Side", "updated_at": 50, "ask": null }]
+    },
+    "u1": {
+      "id": "u1",
+      "turnId": "r1",
+      "seqNo": 1,
+      "createdAt": 900,
+      "role": "user",
+      "segType": "user",
+      "content": "check disk"
+    },
+    "ap1": {
+      "id": "s-ap1",
+      "turnId": "r2",
+      "seqNo": 2,
+      "createdAt": 1000,
+      "role": "assistant",
+      "segType": "tool_permission",
+      "content": "",
+      "metadata": {
+        "approvalId": "ap1",
+        "toolName": "terminal",
+        "toolInput": { "action": "execute", "command": "df -h" },
+        "timeoutSeconds": 60,
+        "status": "pending"
+      }
+    },
+    "ap1_approved": {
+      "$merge": [
+        { "$def": "ap1" },
+        {
+          "metadata": {
+            "approvalId": "ap1",
+            "toolName": "terminal",
+            "toolInput": { "action": "execute", "command": "df -h" },
+            "timeoutSeconds": 60,
+            "status": "approved"
+          }
+        }
+      ]
+    },
+    "qq1": {
+      "id": "s-qq1",
+      "turnId": "r2",
+      "seqNo": 3,
+      "createdAt": 2500,
+      "role": "assistant",
+      "segType": "ask_question",
+      "content": "",
+      "metadata": { "questionId": "qq1", "question": "Clean tmp?" }
+    },
+    "qq1_answered": {
+      "$merge": [
+        { "$def": "qq1" },
+        { "metadata": { "questionId": "qq1", "question": "Clean tmp?", "answer": "yes" } }
+      ]
+    },
+    "ap2": {
+      "id": "s-ap2",
+      "turnId": "r2",
+      "seqNo": 4,
+      "createdAt": 5000,
+      "role": "assistant",
+      "segType": "tool_permission",
+      "content": "",
+      "metadata": {
+        "approvalId": "ap2",
+        "toolName": "terminal",
+        "toolInput": { "action": "execute", "command": "du -sh /var" },
+        "timeoutSeconds": 10,
+        "status": "pending"
+      }
+    },
+    "qq2_meta": { "questionId": "qq2", "questions": [{ "question": "Why?", "options": ["a", { "label": "b" }] }] },
+    "qq2": {
+      "id": "s-qq2",
+      "turnId": "r2",
+      "seqNo": 5,
+      "createdAt": 5100,
+      "role": "assistant",
+      "segType": "ask_question",
+      "content": "",
+      "metadata": { "$def": "qq2_meta" }
+    },
+    "qq2_answered": {
+      "$merge": [
+        { "$def": "qq2" },
+        { "metadata": { "$merge": [{ "$def": "qq2_meta" }, { "answer": "(declined)" }] } }
+      ]
+    },
+    "dq1": {
+      "id": "d:dq1",
+      "conversation_id": "t2",
+      "conversation_title": "Side",
+      "created_at": 2600,
+      "title": "Ship it?",
+      "kind": "question",
+      "questions": [{ "id": "q1", "question": "Ship it?", "options": ["yes", "no"], "allow_multiple": false }],
+      "options": ["yes", "no"],
+      "answerable": true,
+      "decision": { "no": 1 }
+    },
+    "dq2": {
+      "id": "d:dq2",
+      "conversation_id": "t2",
+      "conversation_title": "Side",
+      "created_at": 5200,
+      "title": "Rename?",
+      "kind": "question",
+      "questions": [{ "id": "q1", "question": "Rename?", "options": [], "allow_multiple": false }],
+      "options": [],
+      "answerable": true,
+      "decision": { "no": 2 }
+    },
+    "t2": { "meta": { "id": "t2", "title": "Side", "updated_at": 50 }, "segments": [] },
+    "t1_meta": { "id": "t1", "title": "Ops", "updated_at": 100 },
+    "timeouts": { "loaded": true },
+    "after_first": [{ "$def": "u1" }, { "$def": "ap1_approved" }, { "$def": "qq1_answered" }]
+  },
+  "inputs": {
+    "s1": {
+      "card_timeouts": { "$def": "timeouts" },
+      "threads": [
+        { "meta": { "$def": "t1_meta" }, "segments": [{ "$def": "u1" }, { "$def": "ap1" }] },
+        { "$def": "t2" }
+      ]
+    },
+    "s2": {
+      "card_timeouts": { "$def": "timeouts" },
+      "threads": [
+        { "meta": { "$def": "t1_meta" }, "segments": [{ "$def": "u1" }, { "$def": "ap1" }, { "$def": "qq1" }] },
+        { "$def": "t2" }
+      ],
+      "needs": [{ "$def": "dq1" }]
+    },
+    "s3": {
+      "card_timeouts": { "$def": "timeouts" },
+      "threads": [{ "meta": { "$def": "t1_meta" }, "segments": { "$def": "after_first" } }, { "$def": "t2" }],
+      "answered_decisions": ["d:dq1"]
+    },
+    "s4": {
+      "card_timeouts": { "$def": "timeouts" },
+      "threads": [
+        {
+          "meta": { "$def": "t1_meta" },
+          "segments": { "$concat": [{ "$def": "after_first" }, [{ "$def": "ap2" }, { "$def": "qq2" }]] }
+        },
+        { "$def": "t2" }
+      ],
+      "needs": [{ "$def": "dq2" }]
+    },
+    "s6": {
+      "card_timeouts": { "$def": "timeouts" },
+      "threads": [
+        {
+          "meta": { "$def": "t1_meta" },
+          "segments": { "$concat": [{ "$def": "after_first" }, [{ "$def": "ap2" }, { "$def": "qq2_answered" }]] }
+        },
+        { "$def": "t2" }
+      ],
+      "needs": [{ "$def": "dq2" }]
+    },
+    "s8": {
+      "card_timeouts": { "$def": "timeouts" },
+      "threads": [
+        {
+          "meta": { "$def": "t1_meta" },
+          "segments": { "$concat": [{ "$def": "after_first" }, [{ "$def": "ap2" }, { "$def": "qq2_answered" }]] }
+        },
+        { "$def": "t2" }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 2000,
+      "devices": ["p1"],
+      "input": "s1",
+      "next_deadline": 62000,
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [{ "$merge": [{ "$def": "conv" }, { "waiting": true }] }, { "$def": "t2_conv" }],
+            "needs": [
+              {
+                "conversation_id": "t1",
+                "conversation_title": "Ops",
+                "created_at": 1000,
+                "id": "a:ap1",
+                "kind": "approval",
+                "title": "df -h",
+                "command": "df -h",
+                "reason": "terminal",
+                "tool_name": "terminal",
+                "answerable": true,
+                "approval": { "kind": "shell", "action": "执行命令", "detail": "df -h", "scope": "standard", "allow": true },
+                "timeout_category": "shell",
+                "expires_at": 61000,
+                "untimed": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 3000,
+      "input": "s2",
+      "expect": [
+        {
+          "device": null,
+          "type": "need.opened",
+          "body": {
+            "cursor": 2,
+            "need": {
+              "conversation_id": "t1",
+              "conversation_title": "Ops",
+              "created_at": 2500,
+              "id": "q:qq1",
+              "kind": "question",
+              "title": "Clean tmp?",
+              "questions": [{ "id": "q1", "question": "Clean tmp?", "options": [], "allow_multiple": false }],
+              "options": [],
+              "answerable": true,
+              "timeout_category": "ask_user",
+              "expires_at": null,
+              "untimed": false
+            }
+          }
+        },
+        { "device": null, "type": "need.opened", "body": { "cursor": 3, "need": { "$def": "dq1" } } }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 4000,
+      "input": "s3",
+      "expect": [
+        { "device": null, "type": "conversation.delta", "body": { "cursor": 4, "conversation": { "$def": "conv" } } },
+        {
+          "device": null,
+          "type": "need.closed",
+          "body": { "cursor": 5, "need_id": "a:ap1", "resolution": "allowed", "by": "desktop" }
+        },
+        {
+          "device": null,
+          "type": "need.closed",
+          "body": { "cursor": 6, "need_id": "q:qq1", "resolution": "answered", "by": "desktop" }
+        },
+        {
+          "device": null,
+          "type": "need.closed",
+          "body": { "cursor": 7, "need_id": "d:dq1", "resolution": "answered", "by": "desktop" }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 6000,
+      "input": "s4",
+      "next_deadline": 16000,
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": { "cursor": 8, "conversation": { "$merge": [{ "$def": "conv" }, { "waiting": true }] } }
+        },
+        {
+          "device": null,
+          "type": "need.opened",
+          "body": {
+            "cursor": 9,
+            "need": {
+              "conversation_id": "t1",
+              "conversation_title": "Ops",
+              "created_at": 5000,
+              "id": "a:ap2",
+              "kind": "approval",
+              "title": "du -sh /var",
+              "command": "du -sh /var",
+              "reason": "terminal",
+              "tool_name": "terminal",
+              "answerable": true,
+              "approval": { "kind": "shell", "action": "执行命令", "detail": "du -sh /var", "scope": "standard", "allow": true },
+              "timeout_category": "shell",
+              "expires_at": 15000,
+              "untimed": false
+            }
+          }
+        },
+        {
+          "device": null,
+          "type": "need.opened",
+          "body": {
+            "cursor": 10,
+            "need": {
+              "conversation_id": "t1",
+              "conversation_title": "Ops",
+              "created_at": 5100,
+              "id": "q:qq2",
+              "kind": "question",
+              "title": "Why?",
+              "questions": [{ "id": "q1", "question": "Why?", "options": ["b"], "allow_multiple": false }],
+              "options": ["b"],
+              "answerable": true,
+              "timeout_category": "ask_user",
+              "expires_at": null,
+              "untimed": false
+            }
+          }
+        },
+        { "device": null, "type": "need.opened", "body": { "cursor": 11, "need": { "$def": "dq2" } } }
+      ]
+    },
+    { "op": "mark_declined", "need_id": "q:qq2", "expect": [] },
+    {
+      "op": "project",
+      "at": 17000,
+      "input": "s6",
+      "next_deadline": null,
+      "expect": [
+        { "device": null, "type": "conversation.delta", "body": { "cursor": 12, "conversation": { "$def": "conv" } } },
+        {
+          "device": null,
+          "type": "need.closed",
+          "body": { "cursor": 13, "need_id": "a:ap2", "resolution": "expired", "by": "timeout" }
+        },
+        {
+          "device": null,
+          "type": "need.closed",
+          "body": { "cursor": 14, "need_id": "q:qq2", "resolution": "declined", "by": "phone" }
+        }
+      ]
+    },
+    { "op": "mark_resolved", "rust_only": true, "need_id": "d:dq2", "expect": [] },
+    {
+      "op": "project",
+      "rust_only": true,
+      "at": 18000,
+      "input": "s8",
+      "expect": [
+        {
+          "device": null,
+          "type": "need.closed",
+          "body": { "cursor": 15, "need_id": "d:dq2", "resolution": "answered", "by": "phone" }
+        }
+      ]
+    }
+  ]
+}

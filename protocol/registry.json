@@ -1,0 +1,210 @@
+{
+  "format_version": 1,
+  "contracts": [
+    {
+      "id": "prompt-v1",
+      "protocol_version": "1.0",
+      "schema": "prompt-v1/prompt-override.schema.json",
+      "type_name": "PromptOverride",
+      "outputs": {
+        "typescript": "src/generated/promptProtocol.ts",
+        "rust": "src-tauri/src/prompt/generated_contract.rs",
+        "python": "python/app/agent/prompts/generated_contract.py"
+      }
+    },
+    {
+      "id": "studio-v1",
+      "protocol_version": "1.0",
+      "schema": "studio-v1/studio-grant.schema.json",
+      "type_name": "StudioGrant",
+      "outputs": {
+        "rust": "src-tauri/src/plugin_studio/generated_contract.rs",
+        "python": "python/app/studio/generated_contract.py"
+      }
+    },
+    {
+      "id": "recall-v1",
+      "protocol_version": "1.0",
+      "schema": "recall-v1/conversation-search-hit.schema.json",
+      "type_name": "ConversationSearchHit",
+      "outputs": {
+        "rust": "src-tauri/src/recall/generated_contract.rs",
+        "python": "python/app/recall/generated_contract.py"
+      }
+    },
+    {
+      "id": "node-v1",
+      "protocol_version": "1.0",
+      "schema": "node-v1/node-spec.schema.json",
+      "type_name": "NodeSpec",
+      "outputs": {
+        "rust": "src-tauri/src/node/generated_contract.rs",
+        "python": "python/app/nodes/generated_contract.py"
+      }
+    },
+    {
+      "id": "recall-memory-v1",
+      "protocol_version": "1.0",
+      "schema": "recall-v1/memory-entry.schema.json",
+      "type_name": "MemoryEntry",
+      "outputs": {
+        "typescript": "src/generated/memoryProtocol.ts",
+        "rust": "src-tauri/src/recall/generated_memory_contract.rs",
+        "python": "python/app/recall/generated_memory_contract.py"
+      }
+    },
+    {
+      "id": "governance-quota-settlement-v1",
+      "protocol_version": "1.0",
+      "schema": "governance-v1/quota-settlement.schema.json",
+      "type_name": "QuotaSettlement",
+      "outputs": {
+        "rust": "src-tauri/src/governance/generated_settlement.rs",
+        "python": "python/app/quota/generated_settlement.py"
+      }
+    },
+    {
+      "id": "channel-inbound-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/inbound-event.schema.json",
+      "type_name": "ChannelInboundEvent",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_inbound.rs",
+        "python": "python/connector_app/generated_inbound.py"
+      }
+    },
+    {
+      "id": "channel-outbound-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/outbound-request.schema.json",
+      "type_name": "ChannelOutboundRequest",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_outbound.rs",
+        "python": "python/connector_app/generated_outbound.py"
+      }
+    },
+    {
+      "id": "channel-ack-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/outbound-ack.schema.json",
+      "type_name": "ChannelOutboundAck",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_ack.rs",
+        "python": "python/connector_app/generated_ack.py"
+      }
+    },
+    {
+      "id": "connector-status-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/connector-status.schema.json",
+      "type_name": "ConnectorStatus",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_status.rs",
+        "python": "python/connector_app/generated_status.py"
+      }
+    },
+    {
+      "id": "connector-frame-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/connector-frame.schema.json",
+      "type_name": "ConnectorFrame",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_frame.rs",
+        "python": "python/connector_app/generated_frame.py"
+      }
+    },
+    {
+      "id": "connector-control-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/connector-control.schema.json",
+      "type_name": "ConnectorControl",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_control.rs",
+        "python": "python/connector_app/generated_control.py"
+      }
+    },
+    {
+      "id": "channel-provider-state-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/provider-state.schema.json",
+      "type_name": "ChannelProviderState",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_provider_state.rs",
+        "python": "python/connector_app/generated_provider_state.py"
+      }
+    },
+    {
+      "id": "channel-attachment-chunk-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/attachment-chunk.schema.json",
+      "type_name": "ChannelAttachmentChunk",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_attachment.rs",
+        "python": "python/connector_app/generated_attachment.py"
+      }
+    },
+    {
+      "id": "channel-backfill-request-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/backfill-request.schema.json",
+      "type_name": "ChannelBackfillRequest",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_backfill_request.rs",
+        "python": "python/connector_app/generated_backfill_request.py"
+      }
+    },
+    {
+      "id": "channel-backfill-result-v1",
+      "protocol_version": "1.0",
+      "schema": "channel-v1/backfill-result.schema.json",
+      "type_name": "ChannelBackfillResult",
+      "outputs": {
+        "rust": "src-tauri/src/channel/generated_backfill_result.rs",
+        "python": "python/connector_app/generated_backfill_result.py"
+      }
+    },
+    {
+      "id": "html-annotation-v1",
+      "protocol_version": "1.0",
+      "schema": "html-annotation-v1/html-annotation.schema.json",
+      "type_name": "HtmlAnnotation",
+      "outputs": {
+        "typescript": "src/generated/htmlAnnotationProtocol.ts",
+        "rust": "src-tauri/src/html_annotation/generated_contract.rs",
+        "python": "python/app/api/agent/generated_html_annotation.py"
+      }
+    },
+    {
+      "id": "agent-midround-delivery-v1",
+      "protocol_version": "1.0",
+      "schema": "agent-v1/midround-delivery.schema.json",
+      "type_name": "MidRoundDelivery",
+      "outputs": {
+        "typescript": "src/generated/midRoundDeliveryProtocol.ts",
+        "rust": "src-tauri/src/commands/agent/generated_midround_delivery.rs",
+        "python": "python/app/agent/generated_midround_delivery.py"
+      }
+    },
+    {
+      "id": "skill-script-v1",
+      "protocol_version": "1.0",
+      "schema": "skill-script-v1/time-budget.schema.json",
+      "type_name": "SkillScriptTimeBudget",
+      "outputs": {
+        "rust": "src-tauri/src/security/skill_script/generated_contract.rs",
+        "python": "python/app/skills/generated_skill_script.py"
+      }
+    },
+    {
+      "id": "secret-env-v1",
+      "protocol_version": "1.0",
+      "schema": "secret-env-v1/secret-env-group.schema.json",
+      "type_name": "SecretEnvGroupSpec",
+      "outputs": {
+        "typescript": "src/generated/secretEnvProtocol.ts",
+        "rust": "src-tauri/src/security/secret_env/generated_contract.rs",
+        "python": "python/app/tools/generated_secret_env_contract.py"
+      }
+    }
+  ]
+}

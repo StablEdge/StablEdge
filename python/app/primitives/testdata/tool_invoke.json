@@ -1,0 +1,1013 @@
+{
+  "source": {
+    "langchain_core": "1.7.0",
+    "schema": "lc-golden/1"
+  },
+  "schemas": [
+    {
+      "name": "echo",
+      "class": "StructuredTool",
+      "fingerprint": "a0c9d89947f094ca",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "echo",
+          "description": "把 text 重复 count 次。\n\n        Args:\n            text: 要重复的文本\n            count: 次数",
+          "parameters": {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "count": {
+                "default": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "config_probe",
+      "class": "StructuredTool",
+      "fingerprint": "6c5890a37d7d9ed7",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "config_probe",
+          "description": "读取调用方传入的 config（参数名不叫 config 也要注入）。",
+          "parameters": {
+            "properties": {
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "sync_tags",
+      "class": "StructuredTool",
+      "fingerprint": "bfbfdd4c0fb44fc3",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "sync_tags",
+          "description": "同步工具：返回入参、调用方的上下文值、是否在主线程。",
+          "parameters": {
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "tags": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "set_probe",
+      "class": "StructuredTool",
+      "fingerprint": "db4fae007c0cf506",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "set_probe",
+          "description": "在工具里改上下文变量，调用方不应看到。",
+          "parameters": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "fail_value",
+      "class": "StructuredTool",
+      "fingerprint": "b67812b2306e805e",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "fail_value",
+          "description": "抛普通异常。",
+          "parameters": {
+            "properties": {
+              "x": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "fail_tool_exception",
+      "class": "StructuredTool",
+      "fingerprint": "90fb7a9acaf02f16",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "fail_tool_exception",
+          "description": "抛 ToolException。",
+          "parameters": {
+            "properties": {
+              "x": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "struct_search",
+      "class": "StructuredTool",
+      "fingerprint": "7e3177488cebad7e",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "struct_search",
+          "description": "按词检索，返回列表。",
+          "parameters": {
+            "properties": {
+              "query": {
+                "description": "检索词",
+                "type": "string"
+              },
+              "limit": {
+                "default": 5,
+                "description": "最多返回几条",
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "mode": {
+                "default": "fast",
+                "enum": [
+                  "fast",
+                  "deep"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "struct_kwargs",
+      "class": "StructuredTool",
+      "fingerprint": "7d914ab873d69b20",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "struct_kwargs",
+          "description": "用 **kwargs 收参数的结构化工具。",
+          "parameters": {
+            "properties": {
+              "action": {
+                "description": "动作",
+                "enum": [
+                  "read",
+                  "write"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "路径；read 时必填"
+              },
+              "options": {
+                "additionalProperties": true,
+                "description": "附加选项",
+                "type": "object"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "struct_inferred",
+      "class": "StructuredTool",
+      "fingerprint": "85fd2bca629fa988",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "struct_inferred",
+          "description": "推断 schema 的结构化工具。",
+          "parameters": {
+            "properties": {
+              "a": {
+                "type": "integer"
+              },
+              "b": {
+                "default": "x",
+                "type": "string"
+              },
+              "flags": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "a"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "action_tool",
+      "class": "ActionTool",
+      "fingerprint": "b02de88c8609db73",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "action_tool",
+          "description": "按动作操作（BaseTool 子类，pydantic 参数模型）。",
+          "parameters": {
+            "properties": {
+              "action": {
+                "description": "动作",
+                "enum": [
+                  "read",
+                  "write"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "路径；read 时必填"
+              },
+              "options": {
+                "additionalProperties": true,
+                "description": "附加选项",
+                "type": "object"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "dict_schema_tool",
+      "class": "DictSchemaTool",
+      "fingerprint": "8e3e891a75fee88a",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "dict_schema_tool",
+          "description": "参数 schema 是 dict，原样透传。",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "server": {
+                "type": "string",
+                "description": "服务器名"
+              },
+              "arguments": {
+                "type": "object",
+                "description": "原样透传的参数"
+              }
+            },
+            "required": [
+              "server"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "invoke": [
+    {
+      "name": "echo_ok",
+      "tool": "echo",
+      "input": {
+        "text": "ab",
+        "count": 2
+      },
+      "config": null,
+      "expect": {
+        "result": "abab",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "echo_default",
+      "tool": "echo",
+      "input": {
+        "text": "ab"
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": "ab",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "echo_extra_key",
+      "tool": "echo",
+      "input": {
+        "text": "ab",
+        "zzz": 1
+      },
+      "config": null,
+      "expect": {
+        "result": "ab",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "echo_missing",
+      "tool": "echo",
+      "input": {},
+      "config": null,
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for echo\ntext\n  Field required [type=missing, input_value={}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "echo_wrong_type",
+      "tool": "echo",
+      "input": {
+        "text": "ab",
+        "count": "many"
+      },
+      "config": null,
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for echo\ncount\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='many', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "echo_str_to_int",
+      "tool": "echo",
+      "input": {
+        "text": "ab",
+        "count": "3"
+      },
+      "config": null,
+      "expect": {
+        "result": "ababab",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "echo_str_input",
+      "tool": "echo",
+      "input": "abc",
+      "config": null,
+      "expect": {
+        "result": "abc",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "echo_none_input",
+      "tool": "echo",
+      "input": null,
+      "config": null,
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for echo\n  Input should be a valid dictionary or instance of echo [type=model_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.14/v/model_type",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "config_probe",
+      "tool": "config_probe",
+      "input": {
+        "key": "k"
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": {
+          "key": "k",
+          "config": {
+            "keys": [
+              "callbacks",
+              "configurable",
+              "metadata",
+              "recursion_limit",
+              "tags"
+            ],
+            "metadata": {
+              "thread_id": "t1",
+              "turn_id": "u1"
+            },
+            "configurable": {
+              "k": "v"
+            }
+          }
+        },
+        "result_type": "dict",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "config_probe_no_config",
+      "tool": "config_probe",
+      "input": {
+        "key": "k"
+      },
+      "config": null,
+      "expect": {
+        "result": {
+          "key": "k",
+          "config": {
+            "keys": [
+              "callbacks",
+              "configurable",
+              "metadata",
+              "recursion_limit",
+              "tags"
+            ],
+            "metadata": {},
+            "configurable": {}
+          }
+        },
+        "result_type": "dict",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "config_probe_arg_given",
+      "tool": "config_probe",
+      "input": {
+        "key": "k",
+        "run_config": {
+          "x": 1
+        }
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": {
+          "key": "k",
+          "config": {
+            "keys": [
+              "callbacks",
+              "configurable",
+              "metadata",
+              "recursion_limit",
+              "tags"
+            ],
+            "metadata": {
+              "thread_id": "t1",
+              "turn_id": "u1"
+            },
+            "configurable": {
+              "k": "v"
+            }
+          }
+        },
+        "result_type": "dict",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "sync_tags",
+      "tool": "sync_tags",
+      "input": {
+        "name": "n",
+        "tags": [
+          "a"
+        ]
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": {
+          "name": "n",
+          "tags": [
+            "a"
+          ],
+          "probe": "outer",
+          "main_thread": false
+        },
+        "result_type": "dict",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "sync_tags_null",
+      "tool": "sync_tags",
+      "input": {
+        "name": "n",
+        "tags": null
+      },
+      "config": null,
+      "expect": {
+        "result": {
+          "name": "n",
+          "tags": null,
+          "probe": "outer",
+          "main_thread": false
+        },
+        "result_type": "dict",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "set_probe",
+      "tool": "set_probe",
+      "input": {
+        "value": "inner"
+      },
+      "config": null,
+      "expect": {
+        "result": "inner",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "fail_value",
+      "tool": "fail_value",
+      "input": {
+        "x": 1
+      },
+      "config": null,
+      "expect": {
+        "error": "ValueError",
+        "message": "坏参数 x=1",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "fail_tool_exception",
+      "tool": "fail_tool_exception",
+      "input": {
+        "x": 1
+      },
+      "config": null,
+      "expect": {
+        "error": "ToolException",
+        "message": "工具失败 x=1",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_search_min",
+      "tool": "struct_search",
+      "input": {
+        "query": "q"
+      },
+      "config": null,
+      "expect": {
+        "result": [
+          "q",
+          5,
+          "fast"
+        ],
+        "result_type": "list",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_search_full",
+      "tool": "struct_search",
+      "input": {
+        "query": "q",
+        "limit": 9,
+        "mode": "deep"
+      },
+      "config": null,
+      "expect": {
+        "result": [
+          "q",
+          9,
+          "deep"
+        ],
+        "result_type": "list",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_search_out_of_range",
+      "tool": "struct_search",
+      "input": {
+        "query": "q",
+        "limit": 99
+      },
+      "config": null,
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for SearchInput\nlimit\n  Input should be less than or equal to 50 [type=less_than_equal, input_value=99, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/less_than_equal",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_search_bad_literal",
+      "tool": "struct_search",
+      "input": {
+        "query": "q",
+        "mode": "slow"
+      },
+      "config": null,
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for SearchInput\nmode\n  Input should be 'fast' or 'deep' [type=literal_error, input_value='slow', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_kwargs",
+      "tool": "struct_kwargs",
+      "input": {
+        "action": "read",
+        "path": "a"
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": "{\"config\": {\"configurable\": {\"k\": \"v\"}, \"keys\": [\"callbacks\", \"configurable\", \"metadata\", \"recursion_limit\", \"tags\"], \"metadata\": {\"thread_id\": \"t1\", \"turn_id\": \"u1\"}}, \"fields\": {\"action\": \"read\", \"options\": {}, \"path\": \"a\"}}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_kwargs_min",
+      "tool": "struct_kwargs",
+      "input": {
+        "action": "write"
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": "{\"config\": {\"configurable\": {\"k\": \"v\"}, \"keys\": [\"callbacks\", \"configurable\", \"metadata\", \"recursion_limit\", \"tags\"], \"metadata\": {\"thread_id\": \"t1\", \"turn_id\": \"u1\"}}, \"fields\": {\"action\": \"write\", \"options\": {}, \"path\": null}}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_kwargs_extra",
+      "tool": "struct_kwargs",
+      "input": {
+        "action": "write",
+        "zzz": 1
+      },
+      "config": null,
+      "expect": {
+        "result": "{\"config\": {\"configurable\": {}, \"keys\": [\"callbacks\", \"configurable\", \"metadata\", \"recursion_limit\", \"tags\"], \"metadata\": {}}, \"fields\": {\"action\": \"write\", \"options\": {}, \"path\": null}}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_inferred",
+      "tool": "struct_inferred",
+      "input": {
+        "a": 1,
+        "flags": [
+          1,
+          2
+        ]
+      },
+      "config": null,
+      "expect": {
+        "result": "1|x|[1, 2]",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "struct_inferred_min",
+      "tool": "struct_inferred",
+      "input": {
+        "a": "7"
+      },
+      "config": null,
+      "expect": {
+        "result": "7|x|None",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "action_tool",
+      "tool": "action_tool",
+      "input": {
+        "action": "read",
+        "path": "p",
+        "options": {
+          "o": 1
+        }
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": "{\"action\": \"read\", \"config\": {\"configurable\": {\"k\": \"v\"}, \"keys\": [\"callbacks\", \"configurable\", \"metadata\", \"recursion_limit\", \"tags\"], \"metadata\": {\"thread_id\": \"t1\", \"turn_id\": \"u1\"}}, \"options\": {\"o\": 1}, \"path\": \"p\"}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "action_tool_min",
+      "tool": "action_tool",
+      "input": {
+        "action": "write"
+      },
+      "config": {
+        "metadata": {
+          "thread_id": "t1",
+          "turn_id": "u1"
+        },
+        "configurable": {
+          "k": "v"
+        },
+        "tags": [
+          "golden"
+        ]
+      },
+      "expect": {
+        "result": "{\"action\": \"write\", \"config\": {\"configurable\": {\"k\": \"v\"}, \"keys\": [\"callbacks\", \"configurable\", \"metadata\", \"recursion_limit\", \"tags\"], \"metadata\": {\"thread_id\": \"t1\", \"turn_id\": \"u1\"}}, \"options\": {}, \"path\": null}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "action_tool_null_path",
+      "tool": "action_tool",
+      "input": {
+        "action": "read",
+        "path": null
+      },
+      "config": null,
+      "expect": {
+        "result": "{\"action\": \"read\", \"config\": {\"configurable\": {}, \"keys\": [\"callbacks\", \"configurable\", \"metadata\", \"recursion_limit\", \"tags\"], \"metadata\": {}}, \"options\": {}, \"path\": null}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "action_tool_bad_action",
+      "tool": "action_tool",
+      "input": {
+        "action": "delete"
+      },
+      "config": null,
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for ActionInput\naction\n  Input should be 'read' or 'write' [type=literal_error, input_value='delete', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "dict_schema_tool",
+      "tool": "dict_schema_tool",
+      "input": {
+        "server": "s",
+        "arguments": {
+          "a": 1
+        },
+        "extra": true
+      },
+      "config": null,
+      "expect": {
+        "result": "{\"args\": [], \"kwargs\": {\"arguments\": {\"a\": 1}, \"extra\": true, \"server\": \"s\"}}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "dict_schema_tool_missing",
+      "tool": "dict_schema_tool",
+      "input": {},
+      "config": null,
+      "expect": {
+        "result": "{\"args\": [], \"kwargs\": {}}",
+        "result_type": "str",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "tool_call_input",
+      "tool": "echo",
+      "input": {
+        "type": "tool_call",
+        "name": "echo",
+        "args": {
+          "text": "x"
+        },
+        "id": "tc1"
+      },
+      "config": null,
+      "expect": {
+        "result": {
+          "message": {
+            "type": "tool",
+            "data": {
+              "content": "x",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "echo",
+              "id": null,
+              "tool_call_id": "tc1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        },
+        "result_type": "ToolMessage",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "tool_call_input_error",
+      "tool": "fail_value",
+      "input": {
+        "type": "tool_call",
+        "name": "fail_value",
+        "args": {
+          "x": 2
+        },
+        "id": "tc2"
+      },
+      "config": null,
+      "expect": {
+        "error": "ValueError",
+        "message": "坏参数 x=2",
+        "probe_after": "outer"
+      }
+    },
+    {
+      "name": "tool_call_input_bad_args",
+      "tool": "echo",
+      "input": {
+        "type": "tool_call",
+        "name": "echo",
+        "args": {},
+        "id": "tc3"
+      },
+      "config": null,
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for echo\ntext\n  Field required [type=missing, input_value={}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing",
+        "probe_after": "outer"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+[
+  {
+    "_synthetic": true,
+    "_note": "合成样本：叠加集合（ops.pull_overlay，approved_by_ids[]=本人）的输出，只用到 /id。9199 不在主列表里（应忽略）。",
+    "id": 9102,
+    "iid": 6,
+    "project_id": 42,
+    "title": "升级依赖",
+    "state": "opened",
+    "author": { "id": 6, "username": "bob" }
+  },
+  {
+    "_synthetic": true,
+    "id": 9199,
+    "iid": 9,
+    "project_id": 43,
+    "title": "别的项目、已批准但不在这一页",
+    "state": "opened",
+    "author": { "id": 6, "username": "bob" }
+  }
+]

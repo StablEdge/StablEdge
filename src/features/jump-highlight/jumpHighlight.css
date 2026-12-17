@@ -1,0 +1,40 @@
+/* 跳转落点高亮：只把底色闪一下再淡回原色，不描边、不画线、不加阴影，尺寸与位置都不变。
+   标记与时长由 jumpHighlight.ts 写入（JUMP_HIGHLIGHT_ATTR / JUMP_HIGHLIGHT_DURATION_VAR），到时摘掉；
+   颜色、外扩内边距、圆角读 index.css 的 --jump-highlight-* token。
+   关键帧只写起点：终点就是元素原本的底色（气泡面板）或透明（block 底色层）。 */
+@keyframes sd-jump-highlight-out {
+  from {
+    background-color: var(--jump-highlight-bg);
+  }
+}
+
+/* 自带圆角底色的面板（用户气泡、模型切换分割线）：直接闪它的底色。 */
+[data-jump-highlight="surface"] {
+  animation: sd-jump-highlight-out var(--jump-highlight-duration) ease-in forwards;
+}
+
+/* 没有气泡的正文（Agent 回复等）：底色画在 ::before 层上，左右各外扩 --jump-highlight-pad-x、
+   上下外扩 --jump-highlight-pad-y，内容的位置与宽度不动。isolation 让 z-index: -1 的底色层
+   落在本元素内容之下、又不掉到外层背景后面。 */
+[data-jump-highlight="block"] {
+  position: relative;
+  isolation: isolate;
+}
+[data-jump-highlight="block"]::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--jump-highlight-pad-y) * -1);
+  inset-inline: calc(var(--jump-highlight-pad-x) * -1);
+  z-index: -1;
+  border-radius: var(--jump-highlight-radius);
+  pointer-events: none;
+  animation: sd-jump-highlight-out var(--jump-highlight-duration) ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) [data-jump-highlight="surface"],
+  :where(html:not([data-motion-forced])) [data-jump-highlight="block"]::before {
+    animation: none;
+    background-color: var(--jump-highlight-bg);
+  }
+}

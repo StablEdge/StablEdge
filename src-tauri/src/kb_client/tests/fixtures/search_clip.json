@@ -1,0 +1,97 @@
+{
+  "name": "kb.search clips snippets at 200 UTF-16 units and backs off before a split surrogate pair",
+  "frame": { "type": "kb.search", "body": { "query": "a", "entry_uuid": "entry" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "entry", "object_kind": "folder", "name": "文本知识库" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "c", "name": "文本知识库", "object_kind": "folder", "is_dir": true }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "c", "object_kind": "folder" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "k1", "name": "A", "object_kind": "folder", "is_dir": true }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "k1" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [{ "uuid": "d1", "name": "长文", "object_kind": "doc", "is_dir": false }],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree" },
+      "status": 200,
+      "json": { "code": 0, "message": "ok", "data": { "items": [] } }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "search" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "object_uuid": "d1",
+              "highlight": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00b"
+            }
+          ],
+          "total": 1
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "search_blocks" },
+      "status": 200,
+      "json": { "code": 0, "message": "ok", "data": { "items": [], "total": 0 } }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "items": [
+        {
+          "object_uuid": "d1",
+          "doc_name": "长文",
+          "kb_uuid": "k1",
+          "kb_name": "A",
+          "path": "",
+          "snippet": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…"
+        }
+      ],
+      "has_more": false
+    }
+  }
+}

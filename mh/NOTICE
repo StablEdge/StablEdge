@@ -1,0 +1,49 @@
+stabledge-mh
+Copyright 2026 Hangzhou Wainao Zhineng Technology Co., Ltd (杭州外脑知能科技有限公司)
+
+Licensed under the Functional Source License, Version 1.1, ALv2 Future License (FSL-1.1-ALv2); see LICENSE.
+
+This distribution contains no third-party code. It runs with the packages
+below, which are installed separately (see requirements/) and are licensed
+by their authors under their own terms:
+
+annotated-doc==0.0.7       MIT                         https://pypi.org/project/annotated-doc/0.0.7/
+annotated-types==0.8.0     MIT                         https://pypi.org/project/annotated-types/0.8.0/
+anyio==4.16.0              MIT                         https://pypi.org/project/anyio/4.16.0/
+certifi==2026.11.20        MPL-2.0                     https://pypi.org/project/certifi/2026.11.20/
+cffi==2.1.1                MIT-0                       https://pypi.org/project/cffi/2.1.1/
+charset-normalizer==3.5.3  MIT                         https://pypi.org/project/charset-normalizer/3.5.3/
+colorama==0.4.6            BSD-3-Clause                https://pypi.org/project/colorama/0.4.6/
+cryptography==51.0.1       Apache-2.0 OR BSD-3-Clause  https://pypi.org/project/cryptography/51.0.1/
+distro==1.9.0              Apache-2.0                  https://pypi.org/project/distro/1.9.0/
+fastapi==0.165.2           MIT                         https://pypi.org/project/fastapi/0.165.2/
+google-auth==2.63.7        Apache-2.0                  https://pypi.org/project/google-auth/2.63.7/
+google-genai==1.75.0       Apache-2.0                  https://pypi.org/project/google-genai/1.75.0/
+h11==0.16.0                MIT                         https://pypi.org/project/h11/0.16.0/
+httpcore==1.0.9            BSD-3-Clause                https://pypi.org/project/httpcore/1.0.9/
+httpx==0.29.0              BSD-3-Clause                https://pypi.org/project/httpx/0.29.0/
+idna==3.21                 BSD-3-Clause                https://pypi.org/project/idna/3.21/
+jiter==0.19.0              MIT                         https://pypi.org/project/jiter/0.19.0/
+openai==2.54.0             Apache-2.0                  https://pypi.org/project/openai/2.54.0/
+opentelemetry-api==1.46.1  Apache-2.0                  https://pypi.org/project/opentelemetry-api/1.46.1/
+pillow==13.0.0             MIT-CMU                     https://pypi.org/project/pillow/13.0.0/
+pyasn1==0.6.5              BSD-2-Clause                https://pypi.org/project/pyasn1/0.6.5/
+pyasn1-modules==0.4.2      BSD-2-Clause                https://pypi.org/project/pyasn1-modules/0.4.2/
+pycparser==3.12            BSD-3-Clause                https://pypi.org/project/pycparser/3.12/
+pydantic==2.14.4           MIT                         https://pypi.org/project/pydantic/2.14.4/
+pydantic-core==2.50.5      MIT                         https://pypi.org/project/pydantic-core/2.50.5/
+pydantic-settings==2.16.4  MIT                         https://pypi.org/project/pydantic-settings/2.16.4/
+python-dotenv==1.2.4       BSD-3-Clause                https://pypi.org/project/python-dotenv/1.2.4/
+python-multipart==0.0.34   Apache-2.0                  https://pypi.org/project/python-multipart/0.0.34/
+pyyaml==6.0.4              MIT                         https://pypi.org/project/pyyaml/6.0.4/
+requests==2.34.2           Apache-2.0                  https://pypi.org/project/requests/2.34.2/
+sniffio==1.3.1             MIT OR Apache-2.0           https://pypi.org/project/sniffio/1.3.1/
+starlette==1.10.0          BSD-3-Clause                https://pypi.org/project/starlette/1.10.0/
+tenacity==9.1.4            Apache-2.0                  https://pypi.org/project/tenacity/9.1.4/
+tinytag==2.3.3             MIT                         https://pypi.org/project/tinytag/2.3.3/
+tqdm==4.70.2               MPL-2.0 AND MIT             https://pypi.org/project/tqdm/4.70.2/
+typing-extensions==4.16.0  PSF-2.0                     https://pypi.org/project/typing-extensions/4.16.0/
+typing-inspection==0.4.5   MIT                         https://pypi.org/project/typing-inspection/0.4.5/
+tzdata==2026.6             Apache-2.0                  https://pypi.org/project/tzdata/2026.6/
+urllib3==2.8.0             MIT                         https://pypi.org/project/urllib3/2.8.0/
+websockets==15.0.1         BSD-3-Clause                https://pypi.org/project/websockets/15.0.1/

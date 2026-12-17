@@ -1,0 +1,68 @@
+schema_version: 1
+model_id: doubao-seedance-2-0-260128
+provider: seedance
+provider_model: doubao-seedance-2-0-260128
+domain: video
+status: active
+effective_from: "2026-06-24"
+currency: CNY
+amount_unit: yuan
+pricing_source: official_seedance_2_resource_package
+pricing_source_checked_at: "2026-06-24"
+pricing_table:
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 28
+    conditions:
+      has_reference_video: true
+      resolution:
+        - 480p
+        - 720p
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 46
+    conditions:
+      has_reference_video: false
+      resolution:
+        - 480p
+        - 720p
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 31
+    conditions:
+      has_reference_video: true
+      resolution:
+        - 1080p
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 51
+    conditions:
+      has_reference_video: false
+      resolution:
+        - 1080p
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 16
+    conditions:
+      has_reference_video: true
+      resolution:
+        - 4k
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 26
+    conditions:
+      has_reference_video: false
+      resolution:
+        - 4k
+notes: |
+  Pricing is the official Seedance 2.0 online-inference token rate.
+  Select the row using the native request content (whether it includes
+  video_url) and the task query's actual resolution. Resource-package
+  deduction ratios are not an additional monetary charge. No standalone
+  web_search price is declared because the official source does not provide one.

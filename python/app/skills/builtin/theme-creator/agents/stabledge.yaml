@@ -1,0 +1,17 @@
+interface:
+  display_name: "Theme Creator"
+  short_description: "Design a StablEdge theme package (.sdt) by chatting"
+  default_prompt: "Help me make a StablEdge theme. First ask me about the style, light or dark, accent color and background, then build the package and open the preview."
+i18n:
+  zh-CN:
+    display_name: "主题制作"
+    short_description: "用对话制作 StablEdge 主题包（.sdt）"
+    default_prompt: "帮我做一套 StablEdge 主题。先问我想要的风格、偏亮还是偏暗、主色和背景，然后打包并打开预览给我看。"
+  zh-TW:
+    display_name: "主題製作"
+    short_description: "用對話製作 StablEdge 主題包（.sdt）"
+    default_prompt: "幫我做一套 StablEdge 主題。先問我想要的風格、偏亮還是偏暗、主色和背景，然後打包並打開預覽給我看。"
+  en:
+    display_name: "Theme Creator"
+    short_description: "Design a StablEdge theme package (.sdt) by chatting"
+    default_prompt: "Help me make a StablEdge theme. First ask me about the style, light or dark, accent color and background, then build the package and open the preview."

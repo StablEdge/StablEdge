@@ -1,0 +1,6 @@
+{
+  "identifier": "plugin-window",
+  "description": "Plugin window shell pages (Q140): no core:default / event plugin; host events go through the plugin_window_listen app command. Each permission's source is noted in src-tauri/src/plugin/window/capability_tests.rs.",
+  "webviews": ["plugin-window-*"],
+  "permissions": ["dialog:allow-open", "dialog:allow-save"]
+}

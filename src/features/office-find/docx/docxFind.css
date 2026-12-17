@@ -1,0 +1,5 @@
+/* 当前查找命中所在的批注卡：描边换成品牌蓝（卡片组件本身不改，只认查找加上的 data 属性）。 */
+[data-office-find-current-card] {
+  border-color: var(--wna-primary);
+  box-shadow: 0 0 0 1px var(--wna-primary);
+}

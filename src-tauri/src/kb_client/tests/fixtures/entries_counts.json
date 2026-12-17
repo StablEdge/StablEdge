@@ -1,0 +1,96 @@
+{
+  "name": "kb.entries sorts by sort_order, counts non-empty items and kbs, a failed tree gives nulls",
+  "frame": { "type": "kb.entries", "body": {} },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/folders",
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "uuid": "b", "name": "团队", "folder_code": "team", "folder_scope": "team", "sort_order": 2 },
+            { "uuid": "a", "name": "我的", "folder_code": "personal", "folder_scope": "personal", "sort_order": 1 }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree", "folder_uuid": "a" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "folder_uuid": "a",
+              "children": [
+                {
+                  "object_uuid": "c",
+                  "name": "文本知识库",
+                  "is_dir": true,
+                  "children": [
+                    {
+                      "object_uuid": "k1",
+                      "name": "A",
+                      "is_dir": true,
+                      "children": [{ "object_uuid": "d1", "name": "x", "is_dir": false }]
+                    },
+                    { "object_uuid": "k2", "name": "B", "is_dir": true, "children": [] }
+                  ]
+                },
+                { "object_uuid": "e", "name": "空目录", "is_dir": true, "children": [] },
+                { "object_uuid": "f", "name": "a.pdf", "is_dir": false },
+                {
+                  "object_uuid": "g",
+                  "name": "资料",
+                  "is_dir": true,
+                  "children": [{ "object_uuid": "h", "name": "b.pdf", "is_dir": false }]
+                }
+              ]
+            }
+          ],
+          "truncated": true
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree", "folder_uuid": "b" },
+      "status": 403,
+      "json": { "code": 403, "message": "forbidden", "data": null }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "entries": [
+        {
+          "uuid": "a",
+          "name": "我的",
+          "folder_code": "personal",
+          "folder_scope": "personal",
+          "item_count": 3,
+          "textkb_count": 1,
+          "count_truncated": true
+        },
+        {
+          "uuid": "b",
+          "name": "团队",
+          "folder_code": "team",
+          "folder_scope": "team",
+          "item_count": null,
+          "textkb_count": null,
+          "count_truncated": false
+        }
+      ]
+    }
+  },
+  "hit_count": 3
+}

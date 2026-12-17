@@ -1,0 +1,8 @@
+{
+  "name": "unknown frame kind is rejected before the login check",
+  "signed_in": false,
+  "frame": { "type": "kb.nope", "body": {} },
+  "storage": [],
+  "ack": { "ok": false, "code": "bad_request", "message": "unsupported" },
+  "hit_count": 0
+}

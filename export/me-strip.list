@@ -1,0 +1,439 @@
+# StablEdge Me 剥离清单（总对齐稿 v0.3 §8「整块剥离团队版客户端」，D12）。
+#
+# me 分支上不删这些文件（否则每次合 domode 都冲突）；开源导出时按本清单删除 / 替换，
+# 并由 scripts/check-me-strip.mjs 保证：被剥路径只在 [registry] 登记点被引用。
+# 登记点之外现存的引用记在 export/me-strip.baseline.json，只许减少（D12b 起逐块迁到登记点）。
+#
+# 写法：一行一条，路径相对仓库根，用 /；目录以 / 结尾；文件名段可带一个 *（如 drive*.py）。
+# 同目录的 x.test.ts(x) / test_x.py 自动随 x 一起剥；名字对不上的测试单独列出。
+
+[strip]
+# 账号登录、实名、设备信任（§2 第 2 项；宿主命令在 me 档没会话时返回未登录）
+src/features/auth/
+src/components/Auth/
+# 宿主 commands/auth 只剩团队版会话存取与身份切换（Me 下 cfg 挡掉）；设备号、网关端口、作用域 token、
+# app_relaunch 和错误码常量在 commands/app_identity.rs，留在公开树（Q-604 乙，12-17）。
+src-tauri/src/commands/auth.rs
+src-tauri/src/commands/auth/
+src-tauri/src/commands/device_trust.rs
+# 从各家官网 favicon 转出的 13 个应用图标没有许可依据（许可证审查 P1-5）：公开树不带。
+# appBrandIcons.ts 按 glob 取图，取不到就用宿主从 exe 提取的系统图标，不用改代码。
+src/assets/app-brand-icons/*.png
+# 前端引用改走登记点 flavor/teamAuth、flavor/teamAuthPages；只测实名、会话失效接管登出、改密的单测一起剥（Me 没有这些功能）。
+src/components/Chat/ChatErrorNotice.realName.test.tsx
+src/components/Chat/chatCards/ToolCallBlock.creativeRefusal.test.tsx
+src/components/KnowledgeBase/CloudKnowledgeView.realName.test.tsx
+src/features/chat/queue/queueDispatch.sessionInvalid.test.ts
+src/stores/authStore.passwordChanged.test.ts
+src/stores/authStore.passwordChangeHost.test.ts
+src/stores/chatActions/sendFailure.sessionInvalid.test.ts
+src/stores/streamHandlers/streamEnd.sessionInvalid.test.ts
+# 余额、充值、额度、结算（第 4 项）
+src/features/billing/
+src/features/quota-extension/
+src/features/plugin-account/
+src/api/usageSettlement.ts
+src/api/budget*.ts
+# llm/proxy/quota.py 在下面 [replace] 换成 Me 空实现（stream_events 要 import 它）
+# 准入快照 store 与接口改成 [replace] 换 .me 实现（保留下来的发送拦截、主壳、流收尾都在读）；这里只剥它们的测试。
+src/api/entitlement.test.ts
+src/stores/enterpriseEntitlementStore*.test.ts
+src/stores/authStore.logoutEntitlement.test.tsx
+src/stores/streamHandlers/streamEnterpriseQuota.test.ts
+# 充值、额度追加相关的界面测试（被测的入口在 Me 走 flavor/teamAccountMenu、teamBilling 的空实现）
+src/components/Chat/ChatErrorNotice.recharge.test.tsx
+src/features/account-menu/AccountMenu.test.tsx
+python/app/llm/proxy/test_quota_settlement.py
+# 企业 Skill（第 5 项）
+src/features/enterprise-skills/
+src-tauri/src/enterprise_skills/
+# 只测企业 Skill 的用例拆出来的测试文件（保留下来的调用方经 flavor/teamSkills、teamSkillUi 取）
+src/features/chat/ThreadComposerNotice.skillSkipped.test.tsx
+src/stores/resetUserStores.skillSkipped.test.ts
+src/stores/streamHandlers/streamEndSkillWithdrawn.test.ts
+# Skill 市场与同步（第 6 项）
+src-tauri/src/commands/skills/marketplace.rs
+# commands/skills/sync.rs 不剥：能力中心把本机 sidecar 的 Skill 同步进注册表靠它（企业清单对账那一行在 Me 下 cfg 挡掉）。
+# 云知识库与云盘（第 7 项；本地知识库留）。client / drive / drive_client / drive_writing 在 [replace] 换成 Me 存根；
+# drive_constants / drive_inputs / drive_write_constants 只有常量，留在公开树里给保留的代码 import（导出树编译 P0，12-17）。
+python/app/knowledge/drive_download.py
+python/app/knowledge/drive_reading.py
+python/app/knowledge/test_drive*.py
+# 同事与同事转发（第 8 项）
+src/features/collab/colleague-share/
+src-tauri/src/commands/colleague_share.rs
+src-tauri/src/collab/share/
+python/app/api/share_summary_routes.py
+python/app/agent/share_context/
+python/app/tools/share_tool.py
+python/app/tools/share_constants.py
+python/app/tools/share_card_mirror.py
+# 同事转发的宿主核心、转发卡、终端桥同事协作族（D12b R4/R5/R7；登记点 team_cards / team_collab）
+src-tauri/src/commands/colleague_share_core.rs
+src-tauri/src/commands/storage/share_records.rs
+src-tauri/src/commands/storage/share_records_tests.rs
+src-tauri/src/confirm_cards/share.rs
+src-tauri/src/confirm_cards/share_tests.rs
+src-tauri/src/confirm_cards/share_content.rs
+src-tauri/src/confirm_cards/share_exec.rs
+src-tauri/src/confirm_cards/share_exec_tests.rs
+src-tauri/src/confirm_cards/share_recipients.rs
+src-tauri/src/confirm_cards/share_redact.rs
+src-tauri/src/confirm_cards/share_source.rs
+src-tauri/src/confirm_cards/share_source_tests.rs
+src-tauri/src/confirm_cards/share_view.rs
+src-tauri/src/tui_bridge/manage/collab/
+# 同事派任务经 UB 的那一半（Q-604 乙；登记点 commands/team_colleague、issues/colleague/mod、team_cards、
+# command_registry/issue、issues/tests/mod）。映射表、模型、迁移、改回自己 / 改给 Agent 两种形态都留。
+src-tauri/src/commands/issue_colleague_dispatch*.rs
+src-tauri/src/commands/issue_colleague_recall.rs
+src-tauri/src/commands/issue_colleague_relation.rs
+src-tauri/src/commands/issue_colleague_task*.rs
+src-tauri/src/issues/colleague/accept.rs
+src-tauri/src/issues/colleague/act.rs
+src-tauri/src/issues/colleague/recall.rs
+src-tauri/src/confirm_cards/task_action_colleague.rs
+src-tauri/src/issues/tests/colleague_accept_tests.rs
+src-tauri/src/issues/tests/colleague_act_tests.rs
+src-tauri/src/issues/tests/colleague_gone_tests.rs
+src-tauri/src/issues/tests/colleague_recall_tests.rs
+src-tauri/src/issues/tests/colleague_repair_tests.rs
+src-tauri/src/issues/tests/colleague_service_tests.rs
+src-tauri/src/issues/tests/intake_colleague*.rs
+src-tauri/src/issues/tests/intake_handoff_tests.rs
+src-tauri/src/issues/tests/readonly_action_guard_tests.rs
+src-tauri/src/issues/tests/ext_sync_host_void_tests.rs
+src-tauri/src/issues/tests/sync_route_default_tests.rs
+# 手机替同事执行（D12b R6；手机随行本身留；登记点 team_cards / team_phone_exec）
+src-tauri/src/confirm_cards/phone_exec.rs
+src-tauri/src/confirm_cards/phone_exec_tests.rs
+src-tauri/src/confirm_cards/phone_dispatch.rs
+src-tauri/src/confirm_cards/phone_dispatch_tests.rs
+src-tauri/src/confirm_cards/phone_form.rs
+src-tauri/src/mobile/colleague_phone_exec.rs
+src-tauri/src/mobile/colleague_phone_exec_tests.rs
+# 前端一侧（D12b F7；登记点 flavor/teamPhoneColleague；同事卡锁 colleagueCardLock 还被桌面卡片用，随 D12c 处理）
+src/features/mobile-companion/bridgeColleague.ts
+src/features/mobile-companion/colleaguePhoneRun.ts
+# 登记点的团队版单测（导出树里 team_hooks 已换成空实现）
+python/app/agent/test_team_hooks.py
+# 团队任务同步（第 9 项）
+src-tauri/src/issues/sync/
+# 任务同步的命令与终端桥入口（Q-604 乙；登记点 command_registry/issue.rs、tui_bridge/manage/sync.rs）
+src-tauri/src/commands/issue_sync.rs
+src-tauri/src/commands/issue_sync_core.rs
+src-tauri/src/commands/issue_sync_route.rs
+src-tauri/src/tui_bridge/manage/sync/issue_sync.rs
+src-tauri/src/tui_bridge/manage/sync/binding_options.rs
+src-tauri/src/tui_bridge/manage/sync/binding_options_tests.rs
+# 只测任务同步 / UB 待办上云 / 平台凭据的单测（Q-604 乙；登记点 issues/tests/mod.rs 的 cfg(not(me))）
+src-tauri/src/issues/tests/connect_hub_keyring_tests.rs
+src-tauri/src/issues/tests/connect_hub_legacy_token_tests.rs
+src-tauri/src/issues/tests/connect_hub_tests.rs
+src-tauri/src/issues/tests/forge_credential_account_tests.rs
+src-tauri/src/issues/tests/forge_credential_tests.rs
+src-tauri/src/issues/tests/forge_credential_view_tests.rs
+src-tauri/src/issues/tests/sync_cred_tests.rs
+src-tauri/src/issues/tests/sync_route_migration_tests.rs
+src-tauri/src/issues/tests/writeback_cred_tests.rs
+# 外部任务平台的接入面（Q-604 乙：接入、比对、回写、审批、审计上传、查人与 CLI 来源调度建在任务同步之上）。
+# 登记点 issues/platform/mod.rs、issues/platform/adapters/mod.rs、issues/team_platform.rs、commands/mod.rs、
+# command_registry/issue.rs、tui_bridge/manage/sync.rs、security/server/routes/mod.rs、confirm_cards/team_cards.rs、
+# issues/tests/mod.rs。规格表、v12 建表、准入常量、内置平台常量（adapters/native_constants）与审批事件形状两种形态都留。
+src-tauri/src/issues/platform/adapters/cli_mappers.rs
+src-tauri/src/issues/platform/adapters/connect_task_view.rs
+src-tauri/src/issues/platform/adapters/native.rs
+src-tauri/src/issues/platform/adapters/remote_refs.rs
+src-tauri/src/issues/platform/cli_adapter/
+src-tauri/src/issues/platform/cli_exec/
+src-tauri/src/issues/platform/cli_spec/
+src-tauri/src/issues/platform/specs/
+src-tauri/src/issues/platform/ext_absorb.rs
+src-tauri/src/issues/platform/ext_accept.rs
+src-tauri/src/issues/platform/ext_audit.rs
+src-tauri/src/issues/platform/ext_audit_client.rs
+src-tauri/src/issues/platform/ext_audit_constants.rs
+src-tauri/src/issues/platform/ext_audit_queue.rs
+src-tauri/src/issues/platform/ext_audit_retry.rs
+src-tauri/src/issues/platform/ext_audit_runner.rs
+src-tauri/src/issues/platform/ext_audit_upload.rs
+src-tauri/src/issues/platform/ext_binding.rs
+src-tauri/src/issues/platform/ext_compare.rs
+src-tauri/src/issues/platform/ext_context_files.rs
+src-tauri/src/issues/platform/ext_context_prepare.rs
+src-tauri/src/issues/platform/ext_context_store.rs
+src-tauri/src/issues/platform/ext_context_trim.rs
+src-tauri/src/issues/platform/ext_context_upload.rs
+src-tauri/src/issues/platform/ext_decide.rs
+src-tauri/src/issues/platform/ext_decide_constants.rs
+src-tauri/src/issues/platform/ext_decide_finish.rs
+src-tauri/src/issues/platform/ext_decide_gate.rs
+src-tauri/src/issues/platform/ext_decide_host.rs
+src-tauri/src/issues/platform/ext_decide_store.rs
+src-tauri/src/issues/platform/ext_item_store.rs
+src-tauri/src/issues/platform/ext_item_view.rs
+src-tauri/src/issues/platform/ext_locator.rs
+src-tauri/src/issues/platform/ext_reconcile.rs
+src-tauri/src/issues/platform/ext_source.rs
+src-tauri/src/issues/platform/ext_trigger.rs
+src-tauri/src/issues/platform/ext_writeback.rs
+src-tauri/src/issues/platform/item.rs
+src-tauri/src/issues/platform/person.rs
+src-tauri/src/issues/platform/scheduler.rs
+src-tauri/src/issues/platform/task_adapter.rs
+src-tauri/src/commands/issue_ext_decide.rs
+src-tauri/src/commands/issue_ext_source.rs
+src-tauri/src/commands/issue_ext_source_core.rs
+src-tauri/src/confirm_cards/ext_decide.rs
+src-tauri/src/security/server/routes/issue_ext_context.rs
+src-tauri/src/security/server/routes/issue_ext_decide.rs
+src-tauri/src/security/server/routes/issue_person.rs
+src-tauri/src/tui_bridge/manage/sync/ext_source.rs
+src-tauri/src/issues/tests/ext_*.rs
+src-tauri/src/issues/tests/person_lookup_tests.rs
+# 统一同步、消息中心、审批、内容合规（D12b；登记点 team_sync / command_registry/team_sync / team_notify）
+src-tauri/src/sync/
+src-tauri/src/tui_bridge/notifications.rs
+src-tauri/src/tui_bridge/notifications_tests.rs
+src-tauri/src/tui_bridge/notifications_audit.rs
+src-tauri/src/tui_bridge/notifications_audit_tests.rs
+# 前端消息中心、审批、内容合规（D12b F6；登记点 flavor/teamMessages；本机提醒留在 os-notify，条目外观留在 messages/entry-card）
+src/features/messages/message-center/
+src/features/messages/approval/
+src/features/messages/content-audit/
+src/features/notifications/unreadRules.test.ts
+# 服务器表：加密表的生成与发版校验、含内网 / 正式地址的样例表、生成的 UB 源站清单；
+# serverRegistry.ts 换成 .me 空实现（[replace]），它俩的团队版单测一起剥。
+# 宿主 me 档用 credentials/mod.rs 里的空清单；终端桥的服务器表 tui_bridge/servers.rs 随下面「终端版」一节整个剥掉。
+scripts/encrypt-servers.mjs
+scripts/check-release-servers*.mjs
+scripts/check-registered-origins*.mjs
+scripts/servers.*.json.example
+src-tauri/src/credentials/registered_origins.rs
+src/api/auth/serverRegistry.test.ts
+src/api/auth/serverRegistryRetry.test.ts
+# 拿 .me 和团队版对照导出的单测：导出树里 .me 已顶替团队版、自身不再单独存在，没有可对照的。
+src/api/auth/serverRegistry.me.test.ts
+# 终端版 npm 启动器的团队版部分：团队版包 stabledge（命令 stabledge），下载来源 dab（解团队版服务器表、
+# 调 DAB 发布接口）及其单测，打包脚本（要读团队版服务器表）。公共核心 npm/launcher-core/ 的其余部分和
+# Me 包 npm/stabledge-me/ 进导出树（W7）。
+npm/stabledge/
+npm/launcher-core/lib/sources/dab/
+npm/launcher-core/test/dab/
+scripts/npm-pack*.mjs
+# 团队版安装器外壳和团队版更新公告（GitHub 管理 12-16，N6）：Me 用 Tauri 自带 NSIS，公告在 version_content_me/
+installer/
+version_content/
+# 团队版 dev 的更新通道配置（内网地址、公司更新服务器）和正式中继校验；Me 的 dev 用 tauri.me*.conf.json
+scripts/tauri.updater.dev.conf.json
+scripts/check-release-relay*.mjs
+# 导出工具本身和改写规则（规则原文就是要清掉的地址，Q-510）；发行禁用字面量的测试按内网值写，随规则一起剥
+scripts/export-me.mjs
+scripts/export-me.test.mjs
+# 内部 GitLab 取 MH 组件（只给内部仓库用；公开仓库按 pin 从 GitHub Release 下载）
+scripts/me-mh-fetch-internal.mjs
+scripts/me-public-gate*.mjs
+export/me-rewrite.mjs
+# Me 开源仓库的根文件：导出时去掉前缀写到导出树根下，不按原路径写出。
+export/me-root/
+scripts/release-literals.test.mjs
+# 终端版的账号与团队（Me 终端版对齐稿 v1 W3 / W8；登记点见 [registry] 的「终端版」一节）。
+# 客户端：登录、改密、登出跟随、账号服务（额度 / 加入企业 / 知识库）、通知中心与内容合规、派发白名单、同事消息、
+# 转发卡与待办里的同事任务、办公室与团队（W8 起 team/、inbox/ 整目录剥；子代理卡片共用的部分在 workers.rs，
+# 共用代码要用的团队入口在登记点 team_gate.rs）。
+tui/src/account_services/
+tui/src/allowlist_panel.rs
+tui/src/audit_notice.rs
+tui/src/auth_sync.rs
+tui/src/login.rs
+tui/src/login_fields.rs
+tui/src/login_slash.rs
+tui/src/notices/
+tui/src/password_change.rs
+tui/src/password_change/
+tui/src/protocol/services.rs
+tui/src/app/auth_follow.rs
+tui/src/app/logout.rs
+tui/src/inbox/
+tui/src/team/
+tui/src/protocol/team.rs
+tui/src/confirm_cards/share*.rs
+tui/src/issues_panel/colleague.rs
+tui/src/ui/login/
+tui/src/ui/overlays/team_card_view.rs
+tui/src/ui/overlays/audit_notice_view.rs
+tui/src/ui/overlays/team_mention_view.rs
+# 宿主终端桥：登录、登出、改密、企业、额度推送、账号服务、办公室与团队、服务器表（Me 的 auth.status 在 account_gate 里回本机身份）。
+src-tauri/src/tui_bridge/account_billing.rs
+src-tauri/src/tui_bridge/account_join.rs
+src-tauri/src/tui_bridge/auth.rs
+src-tauri/src/tui_bridge/auth_status.rs
+src-tauri/src/tui_bridge/display_name.rs
+src-tauri/src/tui_bridge/auth_watch.rs
+src-tauri/src/tui_bridge/company.rs
+src-tauri/src/tui_bridge/jwt.rs
+src-tauri/src/tui_bridge/kb_read.rs
+src-tauri/src/tui_bridge/login_companies.rs
+src-tauri/src/tui_bridge/login_guard.rs
+src-tauri/src/tui_bridge/login_parse.rs
+src-tauri/src/tui_bridge/login_personal.rs
+src-tauri/src/tui_bridge/logout.rs
+src-tauri/src/tui_bridge/password_change.rs
+src-tauri/src/tui_bridge/password_change_host.rs
+src-tauri/src/tui_bridge/password_change_relay.rs
+src-tauri/src/tui_bridge/protocol_services.rs
+src-tauri/src/tui_bridge/protocol_team.rs
+src-tauri/src/tui_bridge/quota_feed.rs
+src-tauri/src/tui_bridge/servers.rs
+src-tauri/src/tui_bridge/services_dispatch.rs
+src-tauri/src/tui_bridge/session_days.rs
+src-tauri/src/tui_bridge/team/
+# 开发过程留下的本机草稿和演示页（开源前清点第 4 条）
+.scratch-review/
+notes.md
+demo-test.html
+# 测试里带服务器路径，和企业 Skill 标记相关，不进公开树（GitHub 管理复核 R2）
+python/app/skills/test_encryption_marker.py
+# fe-c（Q-604 乙，同事分享整剥）：前端只为同事分享服务的模块和只测它们的测试。保留的代码经登记点
+# flavor/teamShare（逻辑）、flavor/teamShareViews（组件）调用，导出树里换成 .me 空实现。
+# 同事条本身留（还显示待接入与本机提醒），只剥分享条目的测试；party-picker 留常量、partyModel、PartyOptionList。
+src/features/inbox/adapters/share.ts
+src/features/inbox/adapters/share.test.ts
+src/features/issues/agent-dispatch/
+src/features/issues/list/OfferItemModal.tsx
+src/features/issues/list/OfferItemModal.accept.test.tsx
+src/features/issues/list/DeclinedOfferModal.tsx
+src/features/issues/list/DeclinedOfferModal.test.tsx
+src/features/issues/list/useShareDetail.ts
+src/features/issues/list/IssueRowActions.share.test.tsx
+src/features/issues/IssueCreateDialog.colleague.share.test.tsx
+src/features/issues/useIssueNotifyEffects.sentTask.test.ts
+src/features/issues/colleague/declinedOfferActions.ts
+src/features/issues/colleague/dispatchError.share.test.ts
+src/features/issues/colleague/historySentence.share.test.ts
+src/features/issues/colleague/taskActionError.share.test.ts
+src/features/issues/colleague/TaskAssigneeActions.errors.test.tsx
+src/features/issues/colleague/sentTaskNotice.test.ts
+src/features/issues/colleague/sentTaskTestFixtures.ts
+src/features/issues/colleague/pendingOffersStore.test.ts
+src/features/issues/colleague/pendingOffersStore.declined.test.ts
+src/features/collab/party-picker/PartyPicker.tsx
+src/features/collab/party-picker/PartyPicker.test.tsx
+src/features/collab/party-picker/PartyScopeChoice.tsx
+src/features/collab/party-picker/PartyGroupedList.tsx
+src/features/collab/party-picker/PartyGroupedList.test.tsx
+src/features/collab/party-picker/usePartySearch.ts
+src/features/mobile-companion/colleaguePhoneRun.test.ts
+src/features/mobile-companion/bridgeColleague.test.ts
+src/features/chat/colleague-strip/stripShareFixtures.ts
+src/features/chat/colleague-strip/ColleagueStrip.test.tsx
+src/features/chat/colleague-strip/ColleagueStrip.silent.test.tsx
+src/features/chat/colleague-strip/stripItems.test.ts
+
+[replace]
+# 左边在导出树里换成右边的内容（右边随后删除）。
+src/flavor/teamBilling.ts <= src/flavor/teamBilling.me.ts
+src/flavor/teamQuota.ts <= src/flavor/teamQuota.me.ts
+src/flavor/teamPluginAccount.ts <= src/flavor/teamPluginAccount.me.ts
+src/flavor/teamMessages.ts <= src/flavor/teamMessages.me.ts
+src/flavor/teamPhoneColleague.ts <= src/flavor/teamPhoneColleague.me.ts
+src/flavor/teamAuth.ts <= src/flavor/teamAuth.me.ts
+src/flavor/teamAuthPages.ts <= src/flavor/teamAuthPages.me.ts
+src/flavor/teamLoginParts.ts <= src/flavor/teamLoginParts.me.ts
+src/flavor/teamShare.ts <= src/flavor/teamShare.me.ts
+src/flavor/teamShareViews.ts <= src/flavor/teamShareViews.me.ts
+python/app/agent/team_hooks.py <= python/app/agent/team_hooks_me.py
+# Q-494（用户 12-14）：协议 / 隐私链接指向开源仓库里的 LICENSE、PRIVACY.md；下载页指向 GitHub Releases。
+# 只有 legalLinks 和默认品牌不同；brand/default/brand.json 改了别的字段时这里要同步。
+brand/default/brand.json <= export/me-brand/brand.json
+src/api/auth/serverRegistry.ts <= src/api/auth/serverRegistry.me.ts
+# 云知识库 / 云盘 / 额度结算：保留的代码要 import 这些模块，公开树里换成 Me 存根（报不可用 / 不出事件）。
+python/app/knowledge/client.py <= python/app/knowledge/client_me.py
+python/app/knowledge/drive.py <= python/app/knowledge/drive_me.py
+python/app/knowledge/drive_client.py <= python/app/knowledge/drive_client_me.py
+python/app/knowledge/drive_writing.py <= python/app/knowledge/drive_writing_me.py
+python/app/llm/proxy/quota.py <= python/app/llm/proxy/quota_me.py
+src/flavor/teamSkills.ts <= src/flavor/teamSkills.me.ts
+src/flavor/teamSkillUi.ts <= src/flavor/teamSkillUi.me.ts
+src/flavor/teamAccountMenu.ts <= src/flavor/teamAccountMenu.me.ts
+src/stores/enterpriseEntitlementStore.ts <= src/stores/enterpriseEntitlementStore.me.ts
+src/api/entitlement.ts <= src/api/entitlement.me.ts
+
+[registry]
+# 允许引用被剥路径的登记点（扫描跳过；导出时随 [replace] 换掉或本身就是空实现）。
+src/flavor/teamBilling.ts
+src/flavor/teamQuota.ts
+src/flavor/teamPluginAccount.ts
+src/flavor/teamMessages.ts
+src/flavor/teamPhoneColleague.ts
+src/flavor/teamSkills.ts
+src/flavor/teamSkillUi.ts
+src/flavor/teamAccountMenu.ts
+src/stores/enterpriseEntitlementStore.ts
+src/api/entitlement.ts
+src/flavor/teamAuth.ts
+src/flavor/teamAuthPages.ts
+src/flavor/teamLoginParts.ts
+src/flavor/teamShare.ts
+src/flavor/teamShareViews.ts
+src-tauri/src/command_registry/collab.rs
+src-tauri/src/command_registry/team_sync.rs
+src-tauri/src/commands/mod.rs
+src-tauri/src/credentials/mod.rs
+src-tauri/src/commands/storage/team_storage.rs
+src-tauri/src/confirm_cards/team_cards.rs
+src-tauri/src/commands/team_colleague.rs
+src-tauri/src/command_registry/issue.rs
+src-tauri/src/issues/colleague/mod.rs
+src-tauri/src/issues/tests/mod.rs
+src-tauri/src/mobile/team_phone_exec.rs
+src-tauri/src/mobile/team_todo_colleagues.rs
+src-tauri/src/tui_bridge/manage/team_collab.rs
+src-tauri/src/tui_bridge/team_notify.rs
+src-tauri/src/team_sync.rs
+# 任务同步与外部任务平台（Q-604 乙）：模块声明处与两种形态都编的接入点（Me 档为空实现）。
+src-tauri/src/issues/sync_shared/mod.rs
+src-tauri/src/issues/team_platform.rs
+src-tauri/src/issues/platform/mod.rs
+src-tauri/src/issues/platform/adapters/mod.rs
+src-tauri/src/tui_bridge/manage/sync.rs
+src-tauri/src/security/server/routes/mod.rs
+src-tauri/src/command_registry/issue.rs
+src-tauri/src/issues/tests/mod.rs
+python/app/api/team_routes.py
+python/app/agent/team_hooks.py
+# 企业 Skill 清单对账的唯一入口（Me 下空操作）；bundle / install / sync 经它调。
+src-tauri/src/commands/skills/team_inventory.rs
+# 导出时整份换成 drive_me.py 存根（见 [replace]），原件里对被剥云盘模块的 import 不进公开树。
+python/app/knowledge/drive.py
+# 终端版：按形态 cfg 挡掉被剥模块的声明与引用处（导出树里原样保留，me 档不编这些分支）。
+tui/src/lib.rs
+tui/src/protocol.rs
+tui/src/team_gate.rs
+tui/src/app/mod.rs
+tui/src/app/reconnect.rs
+tui/src/app/turn.rs
+tui/src/commands/registry.rs
+tui/src/confirm_cards.rs
+tui/src/confirm_cards/flow.rs
+tui/src/issues_panel/app.rs
+tui/src/issues_panel/mod.rs
+tui/src/protocol/issues.rs
+tui/src/sync_panels/mod.rs
+tui/src/ui/cards/confirm_card.rs
+tui/src/ui/mod.rs
+tui/src/ui/overlays/mod.rs
+src-tauri/src/tui_bridge/mod.rs
+src-tauri/src/tui_bridge/protocol.rs
+src-tauri/src/tui_bridge/account_gate.rs
+
+[symbols]
+# 导出树里不得出现的符号名（导出后扫描，命中即失败）。
+userBackend
+entitlement
+enterprise_skills
+usageSettlement
+colleague_share
+budgetExtension
+# 服务器表的解密密钥赋值（只认真赋值；解析代码里的 "const _K =" 标记不算）
+const _K = "

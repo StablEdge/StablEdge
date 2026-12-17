@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.pc-control",
+  "name": "PC Control",
+  "display_name": "电脑控制",
+  "description": "让 Agent 操作这台电脑的鼠标、键盘、窗口和截屏",
+  "plugin_type": "utility",
+  "i18n": {
+    "default_locale": "en-US",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "简体中文",
+        "display_name": "电脑控制",
+        "description": "让 Agent 操作这台电脑的鼠标、键盘、窗口和截屏"
+      },
+      {
+        "locale": "zh-TW",
+        "label": "繁體中文",
+        "display_name": "電腦控制",
+        "description": "讓 Agent 操作這台電腦的滑鼠、鍵盤、視窗和截圖"
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "PC Control",
+        "description": "Lets the Agent use this computer's mouse, keyboard, windows and screenshots"
+      }
+    ]
+  },
+  "version": "1.2.3",
+  "minimum_app_version": "0.4.5",
+  "contributions": {
+    "skills": [{ "id": "agent", "entrypoint": "payload/agent/SKILL.md" }]
+  },
+  "workers": [
+    {
+      "id": "main",
+      "entrypoint": "payload/worker/main.mjs",
+      "protocol_version": "2.0",
+      "isolation": "dev_unrestricted",
+      "activation": "on_demand",
+      "host_only_methods": ["control.turn_end", "control.resume", "control.status"],
+      "resource_limits": {
+        "memory_mb": 128,
+        "cpu_percent": 25,
+        "max_inflight": 1
+      }
+    }
+  ],
+  "requested_permissions": [],
+  "required_services": [],
+  "platforms": ["windows-x86_64"],
+  "files": {},
+  "publisher": "StablEdge"
+}

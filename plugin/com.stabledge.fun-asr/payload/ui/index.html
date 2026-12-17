@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IndexTTS Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="topbar-text">
+          <h1 data-i18n="app.title">Fun-ASR 语音识别</h1>
+          <p class="subtitle" data-i18n="app.subtitle">
+            由 StablEdge 在本机托管 Fun-ASR-Nano 环境与模型，音频不会上传到云端。
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <span id="runtime-state" class="badge" data-i18n="runtime.checking">检测中…</span>
+          <span id="service-badge" class="badge disconnected" data-i18n="service.disconnected"
+            >未连接</span
+          >
+          <button
+            id="runtime-start"
+            type="button"
+            class="se-btn se-btn--secondary hidden"
+            data-i18n="runtime.start"
+          >
+            启动
+          </button>
+          <button
+            id="runtime-stop"
+            type="button"
+            class="se-btn se-btn--secondary hidden"
+            data-i18n="runtime.stop"
+          >
+            停止
+          </button>
+          <button
+            id="open-setup"
+            type="button"
+            class="se-btn se-btn--secondary icon-button"
+            data-i18n-title="setup.open"
+            title="配置"
+            aria-label="配置"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88L2.77 14.52a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.39 1.05.7 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.58-.24 1.13-.55 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64ZM12 15.5A3.5 3.5 0 1 1 15.5 12A3.5 3.5 0 0 1 12 15.5Z"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <p class="notice" role="note" data-i18n="license.notice">
+        Fun-ASR 源码与官方模型采用 Apache-2.0 许可。请仅转写你有权处理的音频，并遵守隐私及适用法律。
+      </p>
+
+      <!-- ── 启动页：打开插件后自动拉起 IndexTTS ─────────────────── -->
+      <section id="loading-view" class="loading-view hidden" aria-live="polite">
+        <div class="loading-card">
+          <div id="loading-spinner" class="loading-spinner" aria-hidden="true"></div>
+          <h2 id="loading-title" data-i18n="loading.title">正在启动 Fun-ASR</h2>
+          <p id="loading-detail" class="hint" data-i18n="loading.detail">
+            正在加载模型并启动本地服务，首次可能需要数十秒…
+          </p>
+          <p id="loading-error" class="status error hidden"></p>
+          <div id="loading-actions" class="loading-actions hidden">
+            <button
+              id="loading-retry"
+              type="button"
+              class="se-btn se-btn--primary"
+              data-i18n="loading.retry"
+            >
+              重试
+            </button>
+            <button
+              id="loading-open-setup"
+              type="button"
+              class="se-btn se-btn--secondary"
+              data-i18n="loading.openSetup"
+            >
+              打开配置
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 配置页：接入方式选择 + 本地部署 / 远程服务 ───────────── -->
+      <section id="setup-view" class="setup-view hidden">
+        <section class="card setup-card">
+          <div class="setup-heading">
+            <div>
+              <h2 data-i18n="setup.title">接入方式</h2>
+              <p class="hint" data-i18n="setup.description">
+                两种方式任选其一：让 StablEdge 在本机部署运行时，或连接你已经跑起来的 Fun-ASR
+                服务。配置完成后即可进入工作台。
+              </p>
+            </div>
+            <button
+              id="back-to-main"
+              type="button"
+              class="se-btn se-btn--secondary hidden"
+              data-i18n="setup.backToMain"
+            >
+              进入工作台
+            </button>
+          </div>
+
+          <div class="mode-choice" role="radiogroup">
+            <label class="mode-option">
+              <input type="radio" name="runtime-mode" value="local" checked />
+              <span class="mode-body">
+                <b data-i18n="setup.modeLocal">在本机部署</b>
+                <small data-i18n="setup.modeLocalHint"
+                  >StablEdge 自动安装独立 Python 环境与 Fun-ASR 源码，模型由你放入指定文件夹。占用约
+                  6–11 GB，全程离线可用。</small
+                >
+              </span>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="runtime-mode" value="remote" />
+              <span class="mode-body">
+                <b data-i18n="setup.modeRemote">连接已有服务</b>
+                <small data-i18n="setup.modeRemoteHint"
+                  >连接另一台机器上已跑起来的 Fun-ASR
+                  服务（局域网显卡主机、远程服务器或本机其它端口）。本机不装任何依赖。</small
+                >
+              </span>
+            </label>
+          </div>
+
+          <!-- 本地部署 ───────────────────────────────────────── -->
+          <div id="setup-local" class="setup-pane">
+            <div class="hardware-panel">
+              <div class="hardware-head">
+                <span data-i18n="hardware.title">运行设备</span>
+                <button
+                  id="hardware-refresh"
+                  type="button"
+                  class="se-btn se-btn--ghost text-button"
+                  data-i18n="hardware.refresh"
+                >
+                  重新检测
+                </button>
+              </div>
+              <p id="hardware-summary" class="hardware-summary" data-i18n="hardware.detecting">
+                正在检测硬件…
+              </p>
+              <ul id="hardware-reasons" class="hardware-reasons"></ul>
+              <div class="segmented" role="radiogroup">
+                <label>
+                  <input type="radio" name="runtime-device" value="gpu" checked />
+                  <span data-i18n="hardware.gpu">GPU 加速</span>
+                </label>
+                <label>
+                  <input type="radio" name="runtime-device" value="cpu" />
+                  <span data-i18n="hardware.cpu">CPU 运行</span>
+                </label>
+              </div>
+              <p id="device-note" class="hint"></p>
+            </div>
+
+            <div class="runtime-meter" aria-label="runtime storage">
+              <span id="runtime-meter-fill"></span>
+            </div>
+            <div class="runtime-meta">
+              <span
+                ><span data-i18n="runtime.storage">运行时存储</span> ·
+                <b id="runtime-usage">—</b></span
+              >
+              <span id="runtime-phase">—</span>
+            </div>
+            <div class="runtime-actions">
+              <button
+                id="runtime-install"
+                type="button"
+                class="se-btn se-btn--primary"
+                data-i18n="runtime.install"
+              >
+                部署运行时
+              </button>
+              <button
+                id="runtime-cancel"
+                type="button"
+                class="se-btn se-btn--secondary hidden"
+                data-i18n="runtime.cancel"
+              >
+                取消部署
+              </button>
+              <button
+                id="runtime-uninstall"
+                type="button"
+                class="se-btn se-btn--ghost text-button danger hidden"
+                data-i18n="runtime.uninstall"
+              >
+                卸载运行时
+              </button>
+            </div>
+
+            <div id="runtime-readiness" class="runtime-readiness hidden" role="status">
+              <strong id="runtime-readiness-title"></strong>
+              <p id="runtime-readiness-detail"></p>
+            </div>
+
+            <div class="model-panel">
+              <div class="model-head">
+                <span data-i18n="model.title">Fun-ASR-Nano 模型</span>
+                <span id="model-state" class="model-state">—</span>
+              </div>
+              <p class="hint" data-i18n="model.hint">
+                模型约 3.7
+                GB，不随部署下载。从下面任一来源取回后，把文件放进下面的文件夹（浏览器或下载工具都可以，支持断点续传），放好后点「重新检查」。命令行用户可直接复制下载命令。
+              </p>
+              <code id="model-path" class="model-path">—</code>
+              <p id="model-missing" class="model-missing hidden"></p>
+              <div class="model-sources">
+                <span class="model-sources-label" data-i18n="model.sources">下载来源</span>
+                <button
+                  id="model-source-mirror"
+                  type="button"
+                  class="link-button"
+                  data-i18n="model.sourceMirror"
+                >
+                  镜像站（推荐）
+                </button>
+                <button
+                  id="model-source-hf"
+                  type="button"
+                  class="link-button"
+                  data-i18n="model.sourceHf"
+                >
+                  HuggingFace
+                </button>
+                <button
+                  id="model-source-modelscope"
+                  type="button"
+                  class="link-button"
+                  data-i18n="model.sourceModelScope"
+                >
+                  ModelScope
+                </button>
+                <button
+                  id="model-copy-command"
+                  type="button"
+                  class="link-button"
+                  data-i18n="model.copyCommand"
+                >
+                  复制下载命令
+                </button>
+              </div>
+              <div class="model-actions">
+                <button
+                  id="model-open"
+                  type="button"
+                  class="se-btn se-btn--secondary"
+                  data-i18n="model.open"
+                >
+                  打开模型文件夹
+                </button>
+                <button
+                  id="model-recheck"
+                  type="button"
+                  class="se-btn se-btn--ghost text-button"
+                  data-i18n="model.recheck"
+                >
+                  重新检查
+                </button>
+                <button
+                  id="model-download"
+                  type="button"
+                  class="se-btn se-btn--ghost text-button hidden"
+                  data-i18n="model.download"
+                >
+                  尝试自动下载
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 远程服务 ───────────────────────────────────────── -->
+          <div id="setup-remote" class="setup-pane hidden">
+            <label class="field">
+              <span data-i18n="remote.url">服务地址</span>
+              <input
+                id="remote-url"
+                class="se-input"
+                type="url"
+                spellcheck="false"
+                data-i18n-placeholder="remote.urlPlaceholder"
+                placeholder="http://192.168.1.9:7862"
+              />
+              <small data-i18n="remote.urlHint"
+                >填服务根地址，不含 /v1。公网地址必须用
+                https，否则访问令牌会明文传输；本机与局域网地址可用 http。</small
+              >
+            </label>
+            <label class="field">
+              <span data-i18n="remote.token">访问令牌</span>
+              <input
+                id="remote-token"
+                class="se-input"
+                type="password"
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <small id="remote-token-hint" data-i18n="remote.tokenHint"
+                >至少 16 个字符。令牌存入系统凭据库，不写入配置文件，也不会下发给插件。</small
+              >
+            </label>
+            <p class="hint" data-i18n="remote.serverHint">
+              对端需要运行本插件自带的 companion 服务：把 Fun-ASR 环境装好后，以
+              <code>--host 0.0.0.0 --allow-remote --token &lt;令牌&gt;</code> 启动它。
+            </p>
+            <div class="remote-actions">
+              <button
+                id="remote-save"
+                type="button"
+                class="se-btn se-btn--primary"
+                data-i18n="remote.save"
+              >
+                保存并测试连接
+              </button>
+              <button
+                id="remote-clear"
+                type="button"
+                class="se-btn se-btn--ghost text-button danger hidden"
+                data-i18n="remote.clear"
+              >
+                清除远程配置
+              </button>
+            </div>
+          </div>
+
+          <p id="runtime-message" class="status" aria-live="polite"></p>
+          <p id="runtime-stall" class="runtime-stall hidden" role="status"></p>
+          <p id="runtime-progress" class="runtime-progress hidden"></p>
+          <details id="runtime-log" class="runtime-log hidden">
+            <summary>
+              <span data-i18n="runtime.logTitle">安装日志</span>
+              <button
+                id="runtime-log-copy"
+                type="button"
+                class="se-btn se-btn--secondary mini-button"
+                data-i18n="runtime.logCopy"
+              >
+                复制
+              </button>
+            </summary>
+            <pre id="runtime-log-body" class="runtime-log-body" aria-live="off"></pre>
+          </details>
+        </section>
+      </section>
+
+      <!-- ── 主页：沿用 AudioCAC 的全高编辑器结构 ─────────────── -->
+      <div id="main-view" class="audio-cac-wrapper hidden">
+        <div class="main-column">
+          <section class="audio-input-strip">
+            <label class="audio-source-field">
+              <span data-i18n="input.audio">待转写音频</span>
+              <input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg" />
+              <span id="audio-selection" class="saved-selection hidden"></span>
+            </label>
+            <div class="audio-options">
+              <div class="segmented compact" role="radiogroup">
+                <label>
+                  <input type="radio" name="language" value="" checked />
+                  <span data-i18n="input.languageAuto">自动</span>
+                </label>
+                <label>
+                  <input type="radio" name="language" value="中文" />
+                  <span data-i18n="input.languageZh">中文</span>
+                </label>
+                <label>
+                  <input type="radio" name="language" value="英文" />
+                  <span data-i18n="input.languageEn">英文</span>
+                </label>
+                <label>
+                  <input type="radio" name="language" value="日文" />
+                  <span data-i18n="input.languageJa">日文</span>
+                </label>
+              </div>
+              <label class="compact-check">
+                <input id="itn" class="se-checkbox" type="checkbox" checked />
+                <span data-i18n="input.itn">数字与标点规整（ITN）</span>
+              </label>
+              <input
+                id="hotwords"
+                class="se-input hotwords-input"
+                type="text"
+                maxlength="500"
+                data-i18n-placeholder="input.hotwordsPlaceholder"
+                placeholder="热词：开放时间, StablEdge"
+              />
+              <button
+                id="transcribe"
+                type="button"
+                class="se-btn se-btn--primary"
+                data-i18n="action.transcribe"
+              >
+                开始转写
+              </button>
+            </div>
+            <p id="status" class="status" aria-live="polite"></p>
+          </section>
+
+          <div class="content-row">
+            <aside class="middle-panel">
+              <div class="panel-section full-height result-placeholder">
+                <div id="empty-result" class="result-empty">
+                  <span class="empty-result-icon" aria-hidden="true">♪</span>
+                  <p data-i18n="result.empty">尚未转写音频</p>
+                </div>
+                <div id="text-result" class="text-result-display hidden">
+                  <div class="text-toolbar" aria-label="text appearance">
+                    <div class="toolbar-group">
+                      <button
+                        id="format-plain"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button active"
+                        data-i18n-title="result.modePlain"
+                        title="纯文本"
+                      >
+                        文
+                      </button>
+                      <button
+                        id="format-subtitle"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button"
+                        data-i18n-title="result.modeSubtitle"
+                        title="分段字幕"
+                      >
+                        字
+                      </button>
+                      <button
+                        id="format-speaker"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button"
+                        data-i18n-title="result.modeSpeakerUnsupported"
+                        title="当前模型不支持说话人分离"
+                      >
+                        人
+                      </button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-group">
+                      <button
+                        id="font-small"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button"
+                        title="小字号"
+                      >
+                        <span class="toolbar-icon-text toolbar-icon-sm">A</span>
+                      </button>
+                      <button
+                        id="font-medium"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button active"
+                        title="中字号"
+                      >
+                        <span class="toolbar-icon-text toolbar-icon-md">A</span>
+                      </button>
+                      <button
+                        id="font-large"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button"
+                        title="大字号"
+                      >
+                        <span class="toolbar-icon-text toolbar-icon-lg">A</span>
+                      </button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <div class="toolbar-group">
+                      <button
+                        id="weight-normal"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button active"
+                      >
+                        <span class="toolbar-icon-text toolbar-icon-fw-nm">B</span>
+                      </button>
+                      <button
+                        id="weight-bold"
+                        type="button"
+                        class="se-btn se-btn--ghost toolbar-button"
+                      >
+                        <span class="toolbar-icon-text toolbar-icon-fw-bd">B</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="editor-container">
+                    <textarea
+                      id="result-text"
+                      class="asr-result-textarea"
+                      readonly
+                      data-i18n-placeholder="result.empty"
+                      placeholder="尚未转写音频"
+                    ></textarea>
+                  </div>
+
+                  <div class="text-download-btn-container">
+                    <div class="download-btn-group">
+                      <button
+                        id="copy-text"
+                        type="button"
+                        class="se-btn se-btn--primary"
+                        data-i18n="action.copy"
+                      >
+                        复制文本
+                      </button>
+                      <a
+                        id="download-text"
+                        class="se-btn se-btn--secondary button-link"
+                        download="funasr-output.txt"
+                        data-i18n="action.downloadText"
+                        >导出文本</a
+                      >
+                      <button
+                        id="clear-result"
+                        type="button"
+                        class="se-btn se-btn--ghost text-button"
+                        data-i18n="action.clear"
+                      >
+                        清空结果
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="audio-player-bar" class="bottom-bar hidden">
+                <div class="bottom-line"></div>
+                <div class="bottom-header">
+                  <div class="file-name-display">
+                    <span id="audio-file-name" class="file-name">audio</span>
+                    <span id="audio-file-ext" class="file-ext"></span>
+                  </div>
+                  <dl id="result-meta" class="compressed-info-compact"></dl>
+                </div>
+                <audio id="audio-player" controls preload="metadata"></audio>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

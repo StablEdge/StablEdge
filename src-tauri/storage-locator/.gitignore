@@ -1,0 +1,3 @@
+/target/
+# 库 crate：锁文件以宿主与安装器各自的 Cargo.lock 为准
+/Cargo.lock

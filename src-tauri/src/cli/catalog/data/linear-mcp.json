@@ -1,0 +1,17 @@
+{
+  "kind": "remote_mcp",
+  "id": "linear-mcp",
+  "display_name_key": "cli.catalog.linear-mcp.name",
+  "url": "https://mcp.linear.app/mcp",
+  "oauth": { "scopes": ["read", "write"] },
+  "identity_bearing": true,
+  "per_workspace": true,
+  "required_tools": [
+    { "tools": ["list_issues", "list_my_issues"], "args": ["assignee"] },
+    { "tools": ["get_issue"], "args": ["id"] },
+    { "tools": ["list_issue_statuses"], "args": ["team"] },
+    { "tools": ["update_issue", "save_issue"], "args": ["id", "state"] },
+    { "tools": ["create_comment", "save_comment"], "args": ["issueId", "body"] }
+  ],
+  "pending_verification": ["required_tools"]
+}

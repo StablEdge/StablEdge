@@ -1,0 +1,20 @@
+{
+  "menu.title": "Ajuda",
+  "menu.usageGuide": "Tour completo",
+  "menu.pageTour": "Tour desta página",
+  "menu.userManual": "Manual do usuário",
+  "menu.about": "Sobre",
+  "page.title": "Ajuda",
+  "page.intro": "Conheça rapidamente os principais recursos e as ações mais usadas do StablEdge para computador.",
+  "section.workspace.title": "Área de conversa",
+  "section.workspace.body": "A barra superior permite ocultar os arquivos, a conversa e o editor, e o botão “Editar layout” serve para reordenar as três colunas arrastando. Ocultar só muda a exibição: as abas abertas e o conteúdo das conversas continuam lá.",
+  "section.editor.title": "Área de edição",
+  "section.editor.body": "O editor aceita várias abas e divisão de tela: use o botão de divisão ou arraste uma aba até uma borda do painel para dividir para cima, para baixo, à esquerda ou à direita (até 4 painéis).",
+  "section.terminal.title": "Terminal",
+  "section.terminal.body": "Você pode abrir uma aba de terminal na área de edição; o shell padrão é definido em “Configurações > Sistema”. O Agent também pode abrir sessões de shell persistentes.",
+  "section.shortcuts.title": "Atalhos comuns",
+  "shortcut.search": "{{mod}} + Shift + F: buscar em todas as conversas; {{mod}} + F: buscar na área em foco (conversa, arquivos ou editor)",
+  "shortcut.findPane": "{{mod}} + F: buscar na área que está em foco",
+  "shortcut.newFile": "{{mod}} + Shift + N: novo arquivo",
+  "openDocs": "Abrir a documentação de ajuda"
+}

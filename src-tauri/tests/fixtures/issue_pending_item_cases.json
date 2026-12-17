@@ -1,0 +1,584 @@
+{
+  "comment": "「待接受」统一条目的映射金样（0.4.5 同事线，接口.md 第 5 节）。前端 src/features/issues/pending/pendingItem.ts::pendingItemsOf（待办页合并列表）与宿主 issue list_inbox 共用。每个用例：intake 的每一项 = intakeBase 叠上该项；issues 的每一项 = issueBase 叠上 patch，colleague 再叠上 colleaguePatch；offers 是收件箱里还没接受的派任务（已去掉撤回的和不是待接受的）。expected 是按顺序的完整输出，没写的可选字段就是不带。wouldAccept 只在等我处理、且宿主记过「自动模式下会接收」时带 true（intakeBase 默认没记）。时间都是毫秒。",
+  "now": 1795000000000,
+  "autoAcceptedWindowMs": 604800000,
+  "intakeBase": {
+    "id": "in-1",
+    "source": "github",
+    "link": "https://github.com/acme/app/issues/12#issuecomment-1",
+    "externalThreadId": "github:acme/app#12",
+    "actor": "octocat",
+    "actorDisplay": null,
+    "actorIsBot": false,
+    "directed": true,
+    "strength": "inferred",
+    "title": "登录页白屏",
+    "text": "@me 帮忙看下登录页白屏",
+    "note": null,
+    "type": null,
+    "state": "pending",
+    "judgeState": "done",
+    "judgeErrorCode": null,
+    "suggestion": "accept",
+    "suggestedTitle": "修复登录页白屏",
+    "suggestedScope": "前端登录页",
+    "evidence": [],
+    "rules": [],
+    "wouldAccept": false,
+    "capTier": "commit",
+    "issueId": null,
+    "decidedBy": null,
+    "decisionReason": null,
+    "decidedAt": null,
+    "replyState": null,
+    "replyAttempts": 0,
+    "replyEffectId": null,
+    "createdAt": 1794990000000,
+    "updatedAt": 1794990000000,
+    "agent": null,
+    "handoffAllowed": true
+  },
+  "issueBase": {
+    "id": "iss-declined",
+    "title": "修登录",
+    "description": "",
+    "acceptance": "",
+    "priority": 1,
+    "dueAt": null,
+    "source": "manual",
+    "type": null,
+    "sourceLink": null,
+    "intakeId": null,
+    "dispatchedBySelf": true,
+    "assigneeKind": "self",
+    "assigneeThreadId": null,
+    "reviewerKind": "human",
+    "reviewerThreadId": null,
+    "mergeOnAccept": false,
+    "phase": "open",
+    "activity": "idle",
+    "activityAt": 1794980000000,
+    "replyAt": null,
+    "question": null,
+    "escalationTier": null,
+    "escalationDetail": null,
+    "hostRestarted": false,
+    "stopped": false,
+    "endedBy": null,
+    "outcome": null,
+    "endReason": null,
+    "endedAt": null,
+    "deliveredSeq": 0,
+    "createdAt": 1794970000000,
+    "updatedAt": 1794980000000,
+    "status": "idle",
+    "colleague": {
+      "shareUuid": "share-1",
+      "requestId": "req-1",
+      "role": "assigner",
+      "assigneeUserUuid": "u-alice",
+      "assigneeDisplay": "Alice",
+      "status": "declined",
+      "statusAt": 1794980000000,
+      "reason": "这周排不开",
+      "reasonCode": null,
+      "suggestUserUuid": null,
+      "submittedSummary": null,
+      "startedAt": null
+    },
+    "selfStartedAt": null
+  },
+  "cases": [
+    {
+      "name": "同事派来的任务：等我接受，没有自动接收",
+      "offers": [
+        {
+          "shareUuid": "s-1",
+          "title": "整理发版清单",
+          "assignerUuid": "u-chen",
+          "assignerName": "陈思远",
+          "createdAt": 1794990000000
+        }
+      ],
+      "expected": [
+        {
+          "key": "colleague_task:s-1",
+          "source": "colleague_task",
+          "ref": { "shareUuid": "s-1" },
+          "title": "整理发版清单",
+          "from": { "kind": "colleague", "uuid": "u-chen", "display": "陈思远" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "同事来源的待接入：带请求 id 的是请 Agent 做事，不带的是转发加入待办",
+      "intake": [
+        {
+          "id": "in-req",
+          "source": "colleague",
+          "link": "stabledge://share/s-2",
+          "actor": "u-li",
+          "actorDisplay": "李然",
+          "title": "核对报价单",
+          "handoffAllowed": false,
+          "createdAt": 1794990000000
+        },
+        {
+          "id": "in-share",
+          "source": "colleague",
+          "link": "stabledge://share/s-3",
+          "actor": "u-li",
+          "actorDisplay": "李然",
+          "title": "看一下客户反馈",
+          "handoffAllowed": true,
+          "createdAt": 1794991000000
+        }
+      ],
+      "expected": [
+        {
+          "key": "colleague_request:in-req",
+          "source": "colleague_request",
+          "ref": { "intakeId": "in-req" },
+          "title": "核对报价单",
+          "from": { "kind": "colleague", "uuid": "u-li", "display": "李然" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "colleague_share:in-share",
+          "source": "colleague_share",
+          "ref": { "intakeId": "in-share" },
+          "title": "看一下客户反馈",
+          "from": { "kind": "colleague", "uuid": "u-li", "display": "李然" },
+          "createdAt": 1794991000000,
+          "dueAt": null,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "外部来源：GitHub 用登录名，其余来源没有显示名时不带裸 id",
+      "intake": [
+        { "id": "in-gh", "createdAt": 1794990000000 },
+        {
+          "id": "in-fs",
+          "source": "feishu",
+          "link": "feishu:om_1",
+          "actor": "ou_abc",
+          "actorDisplay": null,
+          "title": "导出上月账单",
+          "createdAt": 1794991000000
+        },
+        {
+          "id": "in-fs-named",
+          "source": "feishu",
+          "link": "feishu:om_2",
+          "actor": "ou_def",
+          "actorDisplay": "王敏",
+          "title": "更新值班表",
+          "createdAt": 1794992000000
+        }
+      ],
+      "expected": [
+        {
+          "key": "external:in-gh",
+          "source": "external",
+          "ref": { "intakeId": "in-gh" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "external:in-fs",
+          "source": "external",
+          "ref": { "intakeId": "in-fs" },
+          "title": "导出上月账单",
+          "from": { "kind": "external", "display": "" },
+          "createdAt": 1794991000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "external:in-fs-named",
+          "source": "external",
+          "ref": { "intakeId": "in-fs-named" },
+          "title": "更新值班表",
+          "from": { "kind": "external", "display": "王敏" },
+          "createdAt": 1794992000000,
+          "dueAt": null,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "Agent 提议的待办：带上截止时间",
+      "intake": [
+        {
+          "id": "agt-1",
+          "source": "agent",
+          "link": "t-origin",
+          "externalThreadId": "agent:t-origin",
+          "actor": "t-origin",
+          "title": "补登录页单测",
+          "text": "登录失败分支没覆盖",
+          "suggestedTitle": null,
+          "suggestedScope": null,
+          "wouldAccept": false,
+          "handoffAllowed": false,
+          "createdAt": 1794990000000,
+          "agent": {
+            "originThreadId": "t-origin",
+            "originWorkspaceUuid": "ws-1",
+            "description": "登录失败分支没覆盖",
+            "acceptance": "单测通过",
+            "priority": 2,
+            "dueAt": 1795200000000,
+            "assignee": "existingThread",
+            "assigneeThreadId": "t-peer",
+            "reviewerKind": "human",
+            "reviewerThreadId": null,
+            "syncRoutes": []
+          }
+        }
+      ],
+      "expected": [
+        {
+          "key": "agent_proposal:agt-1",
+          "source": "agent_proposal",
+          "ref": { "intakeId": "agt-1" },
+          "title": "补登录页单测",
+          "from": { "kind": "agent", "display": "" },
+          "createdAt": 1794990000000,
+          "dueAt": 1795200000000,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "我派出去、被拒绝后回到我手上：发起人是拒绝的同事，时间是拒绝的时间",
+      "issues": [
+        {},
+        {
+          "patch": { "id": "iss-still-out", "assigneeKind": "colleague" },
+          "colleaguePatch": { "status": "pending" }
+        }
+      ],
+      "expected": [
+        {
+          "key": "declined_back:iss-declined",
+          "source": "declined_back",
+          "ref": { "issueId": "iss-declined" },
+          "title": "修登录",
+          "from": { "kind": "colleague", "uuid": "u-alice", "display": "Alice" },
+          "createdAt": 1794980000000,
+          "dueAt": null,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "折叠不提醒的外部单不列",
+      "intake": [
+        { "id": "in-quiet", "actor": "stranger", "actorTrust": "external", "notifyQuiet": true }
+      ],
+      "expected": []
+    },
+    {
+      "name": "自动接收：只列规则自动接收、近 7 天内的，带上任务 id；本人接受的、已拒绝的、更早的不列",
+      "intake": [
+        {
+          "id": "in-auto",
+          "state": "accepted",
+          "decidedBy": "auto",
+          "decidedAt": 1794913600000,
+          "issueId": "iss-9",
+          "createdAt": 1794913540000
+        },
+        {
+          "id": "in-auto-edge",
+          "state": "accepted",
+          "decidedBy": "auto",
+          "decidedAt": 1794395200000,
+          "issueId": "iss-8",
+          "createdAt": 1794395140000
+        },
+        {
+          "id": "in-auto-old",
+          "state": "accepted",
+          "decidedBy": "auto",
+          "decidedAt": 1794308800000,
+          "issueId": "iss-7",
+          "createdAt": 1794308740000
+        },
+        {
+          "id": "in-self",
+          "state": "accepted",
+          "decidedBy": "self",
+          "decidedAt": 1794996400000,
+          "issueId": "iss-6",
+          "createdAt": 1794996340000
+        },
+        {
+          "id": "in-rejected",
+          "state": "rejected",
+          "decidedBy": "self",
+          "decidedAt": 1794996400000,
+          "createdAt": 1794996340000
+        }
+      ],
+      "expected": [
+        {
+          "key": "external:in-auto-edge",
+          "source": "external",
+          "ref": { "intakeId": "in-auto-edge" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794395140000,
+          "dueAt": null,
+          "state": "auto_accepted",
+          "autoReason": "intake_rule",
+          "issueId": "iss-8"
+        },
+        {
+          "key": "external:in-auto",
+          "source": "external",
+          "ref": { "intakeId": "in-auto" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794913540000,
+          "dueAt": null,
+          "state": "auto_accepted",
+          "autoReason": "intake_rule",
+          "issueId": "iss-9"
+        }
+      ]
+    },
+    {
+      "name": "派来的任务已有一条待处理的待接入代表它：只列待接入那一条",
+      "offers": [
+        {
+          "shareUuid": "s-4",
+          "title": "整理客户反馈",
+          "assignerUuid": "u-chen",
+          "assignerName": "陈思远",
+          "createdAt": 1794990000000
+        }
+      ],
+      "intake": [
+        {
+          "id": "in-dup",
+          "source": "colleague",
+          "link": "stabledge://share/s-4",
+          "actor": "u-chen",
+          "actorDisplay": "陈思远",
+          "title": "整理客户反馈",
+          "createdAt": 1794991000000
+        }
+      ],
+      "expected": [
+        {
+          "key": "colleague_share:in-dup",
+          "source": "colleague_share",
+          "ref": { "intakeId": "in-dup" },
+          "title": "整理客户反馈",
+          "from": { "kind": "colleague", "uuid": "u-chen", "display": "陈思远" },
+          "createdAt": 1794991000000,
+          "dueAt": null,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "顺序：等我处理的在前，等得久的在前，时间相同按 key；自动接收的排最后",
+      "offers": [
+        {
+          "shareUuid": "s-b",
+          "title": "任务乙",
+          "assignerUuid": "u-chen",
+          "assignerName": "",
+          "createdAt": 1794990000000
+        },
+        {
+          "shareUuid": "s-a",
+          "title": "任务甲",
+          "assignerUuid": "",
+          "assignerName": "陈思远",
+          "createdAt": 1794990000000
+        }
+      ],
+      "intake": [
+        {
+          "id": "in-auto",
+          "state": "accepted",
+          "decidedBy": "auto",
+          "decidedAt": 1794913600000,
+          "issueId": "iss-9",
+          "createdAt": 1794913540000
+        },
+        { "id": "in-new", "createdAt": 1794995000000 }
+      ],
+      "issues": [{}],
+      "expected": [
+        {
+          "key": "declined_back:iss-declined",
+          "source": "declined_back",
+          "ref": { "issueId": "iss-declined" },
+          "title": "修登录",
+          "from": { "kind": "colleague", "uuid": "u-alice", "display": "Alice" },
+          "createdAt": 1794980000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "colleague_task:s-a",
+          "source": "colleague_task",
+          "ref": { "shareUuid": "s-a" },
+          "title": "任务甲",
+          "from": { "kind": "colleague", "display": "陈思远" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "colleague_task:s-b",
+          "source": "colleague_task",
+          "ref": { "shareUuid": "s-b" },
+          "title": "任务乙",
+          "from": { "kind": "colleague", "uuid": "u-chen", "display": "" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "external:in-new",
+          "source": "external",
+          "ref": { "intakeId": "in-new" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794995000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "external:in-auto",
+          "source": "external",
+          "ref": { "intakeId": "in-auto" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794913540000,
+          "dueAt": null,
+          "state": "auto_accepted",
+          "autoReason": "intake_rule",
+          "issueId": "iss-9"
+        }
+      ]
+    },
+    {
+      "name": "观察模式：宿主记了「自动模式下会接收」的推断单仍等我处理，带上 wouldAccept；没记的不带",
+      "intake": [
+        { "id": "in-would", "wouldAccept": true, "createdAt": 1794990000000 },
+        { "id": "in-plain", "suggestion": "unknown", "createdAt": 1794991000000 }
+      ],
+      "expected": [
+        {
+          "key": "external:in-would",
+          "source": "external",
+          "ref": { "intakeId": "in-would" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending",
+          "wouldAccept": true
+        },
+        {
+          "key": "external:in-plain",
+          "source": "external",
+          "ref": { "intakeId": "in-plain" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794991000000,
+          "dueAt": null,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "关闭模式：推断来的触发宿主不入列，列表里只有明确指派的，等我处理，不带 wouldAccept",
+      "intake": [{ "id": "in-explicit", "strength": "explicit", "createdAt": 1794990000000 }],
+      "expected": [
+        {
+          "key": "external:in-explicit",
+          "source": "external",
+          "ref": { "intakeId": "in-explicit" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "name": "自动模式：明确指派和外部人员的单仍等我处理，不带 wouldAccept；已自动接收的即使记过也不带",
+      "intake": [
+        { "id": "in-explicit", "strength": "explicit", "createdAt": 1794990000000 },
+        {
+          "id": "in-ext",
+          "actor": "stranger",
+          "actorTrust": "external",
+          "createdAt": 1794991000000
+        },
+        {
+          "id": "in-auto",
+          "state": "accepted",
+          "decidedBy": "auto",
+          "decidedAt": 1794913600000,
+          "issueId": "iss-9",
+          "wouldAccept": true,
+          "createdAt": 1794913540000
+        }
+      ],
+      "expected": [
+        {
+          "key": "external:in-explicit",
+          "source": "external",
+          "ref": { "intakeId": "in-explicit" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794990000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "external:in-ext",
+          "source": "external",
+          "ref": { "intakeId": "in-ext" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "stranger" },
+          "createdAt": 1794991000000,
+          "dueAt": null,
+          "state": "pending"
+        },
+        {
+          "key": "external:in-auto",
+          "source": "external",
+          "ref": { "intakeId": "in-auto" },
+          "title": "登录页白屏",
+          "from": { "kind": "external", "display": "octocat" },
+          "createdAt": 1794913540000,
+          "dueAt": null,
+          "state": "auto_accepted",
+          "autoReason": "intake_rule",
+          "issueId": "iss-9"
+        }
+      ]
+    }
+  ]
+}

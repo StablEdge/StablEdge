@@ -1,0 +1,15 @@
+{
+  "algorithm": "sha256:utf8:v1",
+  "vectors": [
+    {
+      "name": "unicode_newlines",
+      "content": "StablEdge\n规则\n",
+      "hash": "sha256:d7b8c8558ecd2b6fcc4da916a6d8e873ef03e5e5e184b11a34dc43623c9701db"
+    },
+    {
+      "name": "empty",
+      "content": "",
+      "hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

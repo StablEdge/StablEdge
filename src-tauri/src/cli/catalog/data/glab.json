@@ -1,0 +1,24 @@
+{
+  "kind": "cli",
+  "id": "glab",
+  "display_name_key": "cli.catalog.glab.name",
+  "source": "winget",
+  "package": "GLab.GLab",
+  "version": "1.57.0",
+  "bin": "glab",
+  "install_env": {},
+  "run_env": { "NO_COLOR": "1", "GLAB_NO_PROMPT": "1" },
+  "clear_env": ["GITLAB_TOKEN", "GITLAB_ACCESS_TOKEN", "OAUTH_TOKEN"],
+  "version_probe": ["--version"],
+  "supported": ">=1.57.0 <2.0.0",
+  "login": { "type": "terminal", "argv": ["auth", "login"] },
+  "auth_status": {
+    "argv": ["auth", "status"],
+    "success": { "type": "exit_code" },
+    "account_pointer": null
+  },
+  "identity_bearing": true,
+  "preset_summary_key": "cli.catalog.glab.summary",
+  "preset_summary": "GitLab 官方 CLI：issue、合并请求、流水线、REST API | GitLab official CLI: issues, merge requests, pipelines, REST API",
+  "pending_verification": ["package", "version", "supported", "run_env", "clear_env", "auth_status.success"]
+}

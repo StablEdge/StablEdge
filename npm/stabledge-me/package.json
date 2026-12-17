@@ -1,0 +1,48 @@
+{
+  "name": "stabledge-me",
+  "version": "0.0.0",
+  "description": "StablEdge Me terminal edition launcher: downloads the signed runtime from GitHub Releases on first run and verifies it.",
+  "type": "module",
+  "bin": {
+    "seme": "bin/launcher.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "license": "FSL-1.1-ALv2",
+  "homepage": "https://github.com/stabledge/stabledge",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stabledge/stabledge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/stabledge/stabledge/issues"
+  },
+  "stabledgeLauncher": {
+    "command": "seme",
+    "product": "StablEdge Me",
+    "archiveStem": "stabledge-me-tui",
+    "cacheDir": {
+      "win32": "StablEdge Me",
+      "linux": "stabledge-me"
+    },
+    "source": {
+      "kind": "github",
+      "repository": "stabledge/stabledge"
+    },
+    "guiSameCommand": true
+  }
+}

@@ -1,0 +1,1829 @@
+{
+  "source": {
+    "langchain_core": "1.7.0",
+    "schema": "lc-golden/1"
+  },
+  "merge": [
+    {
+      "name": "text_concat",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "Hel"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "lo"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "！"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "Hello！",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "Hello！",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "Hello！"
+      }
+    },
+    {
+      "name": "id_lc_then_provider",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "a",
+            "id": "lc_run--r1"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "b",
+            "id": "msg_9"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": "msg_9",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "msg_9",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "ab"
+      }
+    },
+    {
+      "name": "id_provider_then_lc",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "a",
+            "id": "msg_9"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "b",
+            "id": "lc_run--r1"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": "msg_9",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "msg_9",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "ab"
+      }
+    },
+    {
+      "name": "id_none_then_lc",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "a"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "b",
+            "id": "lc_run--r1"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "ab"
+      }
+    },
+    {
+      "name": "id_same_lc",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "a",
+            "id": "lc_run--r1"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "b",
+            "id": "lc_run--r1"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "ab",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "ab"
+      }
+    },
+    {
+      "name": "id_two_different_lc",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "id": "lc_run--r1"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "id": "lc_run--r2"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "tool_chunks_single",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "terminal",
+                "args": "",
+                "id": "c1"
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": null,
+                "args": "{\"action\": \"exe",
+                "id": null
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": null,
+                "args": "cute\"}",
+                "id": null
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "terminal",
+                "args": {
+                  "action": "execute"
+                },
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "terminal",
+                "args": "{\"action\": \"execute\"}",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "terminal",
+                "args": {
+                  "action": "execute"
+                },
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "tool_chunks_interleaved",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "a",
+                "args": "{\"x\"",
+                "id": "c1"
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 1,
+                "name": "b",
+                "args": "{}",
+                "id": "c2"
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": null,
+                "args": ": 1}",
+                "id": null
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "a",
+                "args": {
+                  "x": 1
+                },
+                "id": "c1",
+                "type": "tool_call"
+              },
+              {
+                "name": "b",
+                "args": {},
+                "id": "c2",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "a",
+                "args": "{\"x\": 1}",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              },
+              {
+                "name": "b",
+                "args": "{}",
+                "id": "c2",
+                "index": 1,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "a",
+                "args": {
+                  "x": 1
+                },
+                "id": "c1",
+                "type": "tool_call"
+              },
+              {
+                "name": "b",
+                "args": {},
+                "id": "c2",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "tool_chunks_name_repeated",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "file_create",
+                "args": "",
+                "id": "c1"
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "file_create",
+                "args": "{}",
+                "id": "c1"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "file_createfile_create",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "file_createfile_create",
+                "args": "{}",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "file_createfile_create",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "tool_chunks_bad_json",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "f",
+                "args": "{\"a\": ",
+                "id": "c1"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "f",
+                "args": "{\"a\": ",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "tool_chunks_empty_args",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "f",
+                "args": "",
+                "id": "c1"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "f",
+                "args": "",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "tool_chunks_no_index",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "name": "f",
+                "args": "{}",
+                "id": "c1",
+                "index": null
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "f",
+                "args": "{}",
+                "id": "c1",
+                "index": null,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "text_then_tool",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "先查一下"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "f",
+                "args": "{}",
+                "id": "c1"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "先查一下",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "f",
+                "args": "{}",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "先查一下",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "先查一下"
+      }
+    },
+    {
+      "name": "thinking_concat",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "thinking": "想"
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "thinking": "好了"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "thinking": "想好了"
+            },
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "thinking": "想好了"
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "kwargs_nested_and_lists",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "meta": {
+                "a": "x",
+                "n": 1
+              },
+              "items": [
+                {
+                  "k": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "meta": {
+                "a": "y",
+                "b": true
+              },
+              "items": [
+                {
+                  "k": 2
+                }
+              ],
+              "extra": null
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "thinking_blocks": [
+                {
+                  "type": "thinking",
+                  "thinking": "t",
+                  "signature": "s"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "meta": {
+                "a": "xy",
+                "n": 1,
+                "b": true
+              },
+              "items": [
+                {
+                  "k": 1
+                },
+                {
+                  "k": 2
+                }
+              ],
+              "extra": null,
+              "thinking_blocks": [
+                {
+                  "type": "thinking",
+                  "thinking": "t",
+                  "signature": "s"
+                }
+              ]
+            },
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "meta": {
+                "a": "xy",
+                "n": 1,
+                "b": true
+              },
+              "items": [
+                {
+                  "k": 1
+                },
+                {
+                  "k": 2
+                }
+              ],
+              "extra": null,
+              "thinking_blocks": [
+                {
+                  "type": "thinking",
+                  "thinking": "t",
+                  "signature": "s"
+                }
+              ]
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "kwargs_same_int",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "n": 1
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "n": 1
+            }
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "n": 1
+            },
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "n": 1
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "kwargs_conflict_types",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "n": "a"
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "n": 1
+            }
+          }
+        }
+      ],
+      "expect": {
+        "error": "TypeError",
+        "message": "additional_kwargs[\"n\"] already exists in this message, but with a different type."
+      }
+    },
+    {
+      "name": "kwargs_list_index_merge",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "l": [
+                {
+                  "index": 0,
+                  "t": "a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "additional_kwargs": {
+              "l": [
+                {
+                  "index": 0,
+                  "t": "b"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "l": [
+                {
+                  "index": 0,
+                  "t": "ab"
+                }
+              ]
+            },
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {
+              "l": [
+                {
+                  "index": 0,
+                  "t": "ab"
+                }
+              ]
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    },
+    {
+      "name": "response_metadata_usage",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "a",
+            "response_metadata": {
+              "model_name": "m"
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "response_metadata": {
+              "usage": {
+                "input_tokens": 1
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "a",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "model_name": "m",
+              "usage": {
+                "input_tokens": 1
+              }
+            },
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "a",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "model_name": "m",
+              "usage": {
+                "input_tokens": 1
+              }
+            },
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "a"
+      }
+    },
+    {
+      "name": "usage_add",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "usage_metadata": {
+              "input_tokens": 10,
+              "output_tokens": 1,
+              "total_tokens": 11,
+              "input_token_details": {
+                "cache_read": 4
+              }
+            }
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "x"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "usage_metadata": {
+              "input_tokens": 0,
+              "output_tokens": 7,
+              "total_tokens": 7,
+              "output_token_details": {
+                "reasoning": 3
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 10,
+              "output_tokens": 8,
+              "total_tokens": 18,
+              "input_token_details": {
+                "cache_read": 4
+              },
+              "output_token_details": {
+                "reasoning": 3
+              }
+            },
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 10,
+              "output_tokens": 8,
+              "total_tokens": 18,
+              "input_token_details": {
+                "cache_read": 4
+              },
+              "output_token_details": {
+                "reasoning": 3
+              }
+            }
+          }
+        },
+        "text": "x"
+      }
+    },
+    {
+      "name": "content_blocks_index_merge",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": [
+              {
+                "type": "text",
+                "text": "a",
+                "index": 0
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": [
+              {
+                "type": "text",
+                "text": "b",
+                "index": 0
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "t",
+                "index": 1
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": [
+              {
+                "type": "text",
+                "text": "ab",
+                "index": 0
+              },
+              {
+                "type": "thinking",
+                "thinking": "t",
+                "index": 1
+              }
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": [
+              {
+                "type": "text",
+                "text": "ab",
+                "index": 0
+              },
+              {
+                "type": "thinking",
+                "thinking": "t",
+                "index": 1
+              }
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "ab"
+      }
+    },
+    {
+      "name": "str_plus_list",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "a"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": [
+              {
+                "type": "text",
+                "text": "b"
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": [
+              "a",
+              {
+                "type": "text",
+                "text": "b"
+              }
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": [
+              "a",
+              {
+                "type": "text",
+                "text": "b"
+              }
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "ab"
+      }
+    },
+    {
+      "name": "list_plus_str",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": [
+              {
+                "type": "text",
+                "text": "a"
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "b"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": [
+              {
+                "type": "text",
+                "text": "a"
+              },
+              "b"
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": [
+              {
+                "type": "text",
+                "text": "a"
+              },
+              "b"
+            ],
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "ab"
+      }
+    },
+    {
+      "name": "last_chunk_parses_tools",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "答",
+            "id": "lc_run--r1"
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "tool_call_chunks": [
+              {
+                "index": 0,
+                "name": "f",
+                "args": "{\"a\": 1}",
+                "id": "c1"
+              }
+            ]
+          }
+        },
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": "",
+            "chunk_position": "last"
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "答",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {
+                  "a": 1
+                },
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "f",
+                "args": "{\"a\": 1}",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": "last"
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "答",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--r1",
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {
+                  "a": 1
+                },
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": "答"
+      }
+    },
+    {
+      "name": "single_empty",
+      "chunks": [
+        {
+          "cls": "AIMessageChunk",
+          "kwargs": {
+            "content": ""
+          }
+        }
+      ],
+      "expect": {
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "text": ""
+      }
+    }
+  ]
+}

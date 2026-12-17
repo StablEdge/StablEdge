@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Obsidian Notes</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <aside class="sidebar" data-i18n-aria-label="sidebar.label" aria-label="笔记列表">
+        <div class="sidebar-header">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <div>
+              <div class="brand-title">Obsidian Notes</div>
+              <div class="brand-sub" id="status" data-i18n-text="status.initializing">初始化…</div>
+            </div>
+          </div>
+          <div class="sidebar-actions">
+            <button
+              type="button"
+              class="icon-btn"
+              id="import-vault"
+              data-i18n-title="sidebar.importVault"
+              title="导入 Obsidian 库"
+            >
+              ⇪
+            </button>
+            <button
+              type="button"
+              class="icon-btn"
+              id="new-note"
+              data-i18n-title="sidebar.newNote"
+              title="新建笔记"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              class="icon-btn"
+              id="toggle-theme"
+              data-i18n-title="sidebar.toggleTheme"
+              title="切换明暗"
+            >
+              ◐
+            </button>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <input
+            id="search"
+            type="search"
+            data-i18n-placeholder="sidebar.searchPlaceholder"
+            placeholder="搜索笔记…"
+            autocomplete="off"
+          />
+        </div>
+        <nav class="note-list" id="note-list"></nav>
+        <div class="sidebar-footer" id="summary">0 篇笔记</div>
+      </aside>
+
+      <main class="editor-pane">
+        <header class="editor-toolbar">
+          <input
+            id="note-title"
+            class="title-input"
+            type="text"
+            data-i18n-placeholder="editor.titlePlaceholder"
+            placeholder="无标题"
+            maxlength="120"
+          />
+          <div class="toolbar-right">
+            <div
+              class="view-mode"
+              role="group"
+              data-i18n-aria-label="editor.viewModeLabel"
+              aria-label="视图模式"
+            >
+              <button
+                type="button"
+                class="mode-btn"
+                data-mode="edit"
+                data-i18n-text="editor.mode.edit"
+                data-i18n-title="editor.mode.edit"
+                title="编辑"
+              >
+                编辑
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                data-mode="split"
+                data-i18n-text="editor.mode.split"
+                data-i18n-title="editor.mode.split"
+                title="分栏"
+              >
+                分栏
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                data-mode="preview"
+                data-i18n-text="editor.mode.preview"
+                data-i18n-title="editor.mode.preview"
+                title="预览"
+              >
+                预览
+              </button>
+            </div>
+            <span class="meta" id="meta"></span>
+            <button
+              type="button"
+              class="ghost-btn"
+              id="insert-image"
+              data-i18n-text="editor.insertImage"
+            >
+              插入图片
+            </button>
+            <button type="button" class="ghost-btn" id="delete-note" data-i18n-text="editor.delete">
+              删除
+            </button>
+            <button type="button" class="accent-btn" id="save-note" data-i18n-text="editor.save">
+              保存
+            </button>
+          </div>
+        </header>
+        <div class="editor-body" id="editor-body" data-mode="split">
+          <textarea
+            id="note-body"
+            class="editor"
+            data-i18n-placeholder="editor.bodyPlaceholder"
+            placeholder="开始书写 Markdown…"
+            spellcheck="false"
+          ></textarea>
+          <article
+            id="note-preview"
+            class="preview markdown-body"
+            data-i18n-aria-label="editor.previewLabel"
+            aria-label="Markdown 预览"
+          ></article>
+        </div>
+        <footer class="editor-footer">
+          <span id="agent-log" data-i18n-text="footer.agentHint">Agent 操作会显示在这里</span>
+        </footer>
+      </main>
+    </div>
+
+    <!-- 用户显式选择 Obsidian vault 文件夹；只读 .md，跳过 .obsidian -->
+    <input
+      id="vault-picker"
+      type="file"
+      hidden
+      multiple
+      webkitdirectory
+      directory
+      accept=".md,text/markdown,text/plain"
+    />
+    <!-- 图片走宿主 blob 存储；正文里只留 `![](__blob/<id>)` 这种同源相对地址 -->
+    <input
+      id="image-picker"
+      type="file"
+      hidden
+      accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp"
+    />
+    <script src="./marked.min.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

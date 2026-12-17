@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "note": "带本人身份（identity_bearing）的 CLI / 远程 MCP 规则表（0.4.7 P3，方案 §2.2 / §3 / §A7 / §A8）。宿主 cli::identity_gate 以 include_str! 读入；sidecar 镜像在 python/app/cli/identity_rules.py，两边由 test_identity_rules.py 对照。推荐目录（cli/catalog/data）只给 identity_bearing，写 / 禁用规则唯一来源是本表；两边条目按 id 一一对应、CLI 的 bin 在 programs 里（catalog_tests 守着）。status=verified 为方案已查证，inferred 为 P0 待实测。",
+  "entries": [
+    {
+      "id": "lark-cli",
+      "kind": "cli",
+      "identity_bearing": true,
+      "programs": ["lark-cli"],
+      "packages": ["@larksuite/cli"],
+      "identity_env": [],
+      "denied": [
+        {"prefix": ["config", "set"], "status": "verified"},
+        {"prefix": ["auth", "logout"], "status": "verified"},
+        {"prefix": ["event", "consume"], "status": "verified"},
+        {"prefix": [], "with_flags": ["--yes", "-y"], "status": "verified", "note": "不许 Agent 加 --yes 跳过 CLI 自己的高风险确认（退出码 10）"}
+      ],
+      "write": [
+        {"prefix": ["im", "+send"], "status": "verified"},
+        {"prefix": ["task", "+complete"], "status": "verified"},
+        {"prefix": ["task", "+reopen"], "status": "inferred"},
+        {"prefix": ["task", "+update"], "status": "inferred"},
+        {"prefix": ["task", "+comment"], "status": "inferred"},
+        {"prefix": ["task", "+assign"], "status": "inferred"},
+        {"prefix": ["approval", "tasks", "approve"], "status": "verified"},
+        {"prefix": ["approval", "tasks", "reject"], "status": "inferred"},
+        {"prefix": ["approval", "tasks", "transfer"], "status": "inferred"},
+        {"prefix": ["api"], "status": "inferred", "http_api": {
+          "method_flags": ["-X", "--method"],
+          "method_positional": true,
+          "read_methods": ["GET"],
+          "body_flags": ["-d", "--data", "--body", "--file", "--params"],
+          "graphql_endpoints": [],
+          "graphql_write_keyword": "",
+          "identity_flags": ["--as", "--profile"]
+        }}
+      ],
+      "write_verbs": ["create", "update", "patch", "delete", "remove", "send", "reply", "forward", "recall", "approve", "reject", "transfer", "cancel", "withdraw", "complete", "done", "close", "reopen", "comment", "note", "merge", "add", "set", "upload", "revoke", "edit", "move", "rename", "archive", "assign", "invite", "submit", "publish", "post", "put", "write", "import", "accept", "decline", "rollback", "run"]
+    },
+    {
+      "id": "dws",
+      "kind": "cli",
+      "identity_bearing": true,
+      "programs": ["dws"],
+      "packages": ["dingtalk-workspace-cli"],
+      "identity_env": [],
+      "denied": [
+        {"prefix": ["upgrade"], "status": "verified"},
+        {"prefix": ["auth", "export"], "status": "verified"},
+        {"prefix": ["auth", "logout"], "status": "verified"},
+        {"prefix": ["event"], "status": "verified", "note": "event *"},
+        {"prefix": [], "with_flags": ["-y", "--yes"], "status": "verified", "note": "不许 Agent 加 -y 跳过 CLI 自己的高风险确认"}
+      ],
+      "write": [
+        {"prefix": ["todo", "task", "done"], "status": "verified"},
+        {"prefix": ["oa", "approval", "approve"], "status": "verified"},
+        {"prefix": ["oa", "approval", "reject"], "status": "inferred"}
+      ],
+      "write_verbs": ["create", "update", "patch", "delete", "remove", "send", "reply", "forward", "recall", "approve", "reject", "transfer", "cancel", "withdraw", "complete", "done", "close", "reopen", "comment", "note", "merge", "add", "set", "upload", "revoke", "edit", "move", "rename", "archive", "assign", "invite", "submit", "publish", "post", "put", "write", "import", "accept", "decline", "rollback", "run"]
+    },
+    {
+      "id": "glab",
+      "kind": "cli",
+      "identity_bearing": true,
+      "programs": ["glab"],
+      "packages": [],
+      "identity_env": ["GITLAB_HOST", "GITLAB_TOKEN", "GITLAB_ACCESS_TOKEN", "GITLAB_URI"],
+      "denied": [
+        {"prefix": ["auth", "logout"], "status": "verified"},
+        {"prefix": ["config", "set"], "status": "verified"},
+        {"prefix": ["auth", "login"], "with_flags": ["--insecure-storage"], "status": "verified"}
+      ],
+      "write": [
+        {"prefix": ["api"], "status": "verified", "http_api": {
+          "method_flags": ["-X", "--method"],
+          "method_positional": false,
+          "read_methods": ["GET"],
+          "body_flags": ["-f", "-F", "--field", "--raw-field", "--input"],
+          "graphql_endpoints": ["graphql"],
+          "graphql_write_keyword": "mutation",
+          "identity_flags": ["--hostname"]
+        }},
+        {"prefix": ["auth", "login"], "status": "inferred", "note": "登录换身份：本机会话也要确认"},
+        {"prefix": ["mr", "create"], "status": "inferred"},
+        {"prefix": ["mr", "merge"], "status": "inferred"},
+        {"prefix": ["mr", "note"], "status": "inferred"},
+        {"prefix": ["mr", "approve"], "status": "inferred", "note": "0.4.7 P12：待我审查的 MR 只回写评论，批准 / 撤销批准 / 状态变更由本人确认"},
+        {"prefix": ["mr", "unapprove"], "status": "inferred"},
+        {"prefix": ["mr", "revoke"], "status": "inferred"},
+        {"prefix": ["mr", "close"], "status": "inferred"},
+        {"prefix": ["mr", "reopen"], "status": "inferred"},
+        {"prefix": ["mr", "update"], "status": "inferred"},
+        {"prefix": ["mr", "rebase"], "status": "inferred"},
+        {"prefix": ["mr", "delete"], "status": "inferred"},
+        {"prefix": ["mr", "todo"], "status": "inferred"},
+        {"prefix": ["issue", "create"], "status": "inferred"},
+        {"prefix": ["issue", "close"], "status": "inferred"},
+        {"prefix": ["issue", "reopen"], "status": "inferred"},
+        {"prefix": ["issue", "note"], "status": "inferred"},
+        {"prefix": ["issue", "update"], "status": "inferred"}
+      ],
+      "write_verbs": ["create", "update", "patch", "delete", "remove", "send", "reply", "approve", "revoke", "cancel", "close", "reopen", "comment", "note", "merge", "rebase", "add", "set", "upload", "edit", "move", "rename", "archive", "assign", "subscribe", "unsubscribe", "submit", "publish", "post", "put", "write", "import", "accept", "retry", "run", "trigger", "fork", "transfer", "unarchive", "login"]
+    },
+    {
+      "id": "linear-mcp",
+      "kind": "remote_mcp",
+      "identity_bearing": true,
+      "url_prefixes": ["https://mcp.linear.app/"],
+      "write_tools": [
+        {"tool": "update_issue", "status": "inferred"},
+        {"tool": "save_issue", "status": "inferred"},
+        {"tool": "create_issue", "status": "inferred"},
+        {"tool": "create_comment", "status": "inferred"},
+        {"tool": "save_comment", "status": "inferred"}
+      ],
+      "denied_tools": [
+        {"tool": "delete_issue", "status": "inferred"},
+        {"tool": "delete_comment", "status": "inferred"}
+      ],
+      "note": "TODO(P2b)：P2b 给 McpServerDraft 加 catalog_id 后按 catalog_id 判定，URL 前缀只作兜底。"
+    }
+  ]
+}

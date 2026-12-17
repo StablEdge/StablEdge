@@ -1,0 +1,20 @@
+{
+  "menu.title": "Hilfe",
+  "menu.usageGuide": "Gesamttour",
+  "menu.pageTour": "Tour dieser Seite",
+  "menu.userManual": "Bedienungsanleitung",
+  "menu.about": "Über",
+  "page.title": "Hilfe",
+  "page.intro": "Ein kurzer Überblick über die wichtigsten Funktionen und häufigsten Aktionen von StablEdge Desktop.",
+  "section.workspace.title": "Chat-Arbeitsbereich",
+  "section.workspace.body": "In der oberen Leiste können Sie Dateien, Chatbereich und Editor ausblenden und über „Layout bearbeiten“ die Reihenfolge der drei Spalten per Drag & Drop ändern. Das Ausblenden betrifft nur die Anzeige – geöffnete Tabs und Chatinhalte bleiben erhalten.",
+  "section.editor.title": "Editor-Arbeitsbereich",
+  "section.editor.body": "Der Editor unterstützt mehrere Tabs und geteilte Ansichten: Teilen Sie über die Schaltfläche „Teilen“ oder ziehen Sie einen Tab an einen der vier Ränder eines Bereichs, um oben, unten, links oder rechts zu teilen (maximal 4 geteilte Ansichten).",
+  "section.terminal.title": "Terminal",
+  "section.terminal.body": "Im Editor-Arbeitsbereich können Sie neue Terminal-Tabs öffnen; der Standard-Shell-Typ wird unter „Einstellungen > System“ festgelegt. Der Agent kann außerdem persistente Shell-Sitzungen anlegen.",
+  "section.shortcuts.title": "Häufige Tastenkürzel",
+  "shortcut.search": "{{mod}} + Shift + F: Alle Chats durchsuchen; {{mod}} + F: In der aktuellen Spalte suchen (Chat/Dateien/Editor)",
+  "shortcut.findPane": "{{mod}} + F: In der fokussierten Spalte suchen",
+  "shortcut.newFile": "{{mod}} + Shift + N: Neue Datei",
+  "openDocs": "Hilfedokumentation öffnen"
+}

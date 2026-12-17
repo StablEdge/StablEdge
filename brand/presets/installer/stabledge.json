@@ -1,0 +1,10 @@
+{
+  "description": "默认主题：跟随系统明暗，品牌蓝与蓝色品牌球，和品牌化之前的外壳一模一样；不覆盖任何 CSS 变量",
+  "scheme": "system",
+  "colors": null,
+  "onPrimary": null,
+  "orb": null,
+  "showOrb": true,
+  "showLogo": true,
+  "titleGradient": true
+}

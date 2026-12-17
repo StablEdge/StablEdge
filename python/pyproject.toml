@@ -1,0 +1,88 @@
+# P8-3：Python 侧门禁配置中心。沿用 docs/工程化落地标准.md：
+# - §10 Python lint = ruff check / ruff format --check；
+# - §10 Python test = pytest（轻量、不依赖整套 sidecar）；
+# - §2.5 / §7.4 与魔法值/跨进程边界相关的 Python 规则交给 P8-5 结构门禁
+#   通过外部脚本扫描，不在 ruff 里堆一组定制 AST 检查。
+
+[project]
+name = "stabledge-sidecar"
+version = "0.4.6"
+description = "Stabledge desktop Python sidecar (FastAPI + in-house graph runtime)."
+requires-python = ">=3.11"
+license = "FSL-1.1-ALv2"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = [
+    "build",
+    "dist",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "app/skills/builtin/pdf/scripts",
+    # Upstream-pinned OpenAI package; keep byte-for-byte identical so
+    # provenance tests can detect accidental local forks.
+    "app/skills/builtin/skill-creator",
+]
+
+[tool.ruff.lint]
+# P8-3 起步规则集合：
+# - E4 / E7 / E9：纯语法 / 控制流 / 缩进类问题（非格式分歧）；
+# - F：pyflakes 静态分析（未用 import、未定义、shadow 等真实 bug）；
+# - I：import 排序（与 isort 一致），保证模块顶部块结构稳定；
+# - UP：推荐 Python 3.11+ 现代写法（去掉 typing.List 等），不影响运行时；
+# - B：常见 bug pattern（mutable default、循环中默认参数等）。
+# 暂不开启的规则集合（未来迭代）：
+# - D：docstring 形态约束，与现有中文 docstring 风格存在大量历史差异；
+# - ANN：完整注解约束，会要求 sidecar 全量类型化；
+# - TRY / RET / SIM：风格类清理，留待 P6/P7 前再决定是否纳入。
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+ignore = [
+    # B008：函数默认参数里调函数。FastAPI 的 `Depends(...)` / `Query(...)`
+    # 默认值就是这种 pattern，启动严格规则会误伤路由声明。
+    "B008",
+    # B904：`raise X` 出现在 `except` 块里却没带 `from err`，要求显式声明
+    # 异常链。当前 sidecar 内 `except: raise CustomError(msg)` 的写法分布
+    # 较广，集中加 `from err`/`from None` 涉及面太大；先在 P6/P7 错误链路
+    # 收敛切片里统一处理，再开启该规则。注：这与"重抛/不重抛"是两件事，
+    # 不重抛由 sidecar ws/streaming 的 cancel 控制流单独保证。
+    "B904",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# main.py 启动期需要先 `install_logging_redaction()` 再 import 业务模块，
+# 这是日志脱敏不变量（P3-2），不能让 E402 把它打回"全部 import 顶置"。
+"app/main.py" = ["E402"]
+# 测试模块允许使用 `assert` 与重复 fixture import；F401 / E402 对测试代码
+# 几乎只产生噪音。
+"app/test_*.py" = ["F401", "E402"]
+"app/**/test_*.py" = ["F401", "E402"]
+# codegen 与一次性脚本：模块级副作用是产物入口固有形态。
+"app/codegen/*.py" = ["E402"]
+"scripts/*.py" = ["E402", "F401"]
+
+[tool.ruff.format]
+# 与 ruff check 同源，不再额外引入 black / isort 工具链。
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+# sidecar 单测只覆盖 `app/` 目录里的 unit-level 用例；端到端 / 跨进程
+# 矩阵在 P10 单独切片处理，不进 P8。
+testpaths = ["app"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+]
+# 长任务（agent stream cancel）需要 generous timeout；CI 单 job 上限由
+# .gitlab-ci.yml 控制。
+filterwarnings = [
+    "ignore::DeprecationWarning:pydantic.*",
+]

@@ -1,0 +1,61 @@
+:root {
+  font-family: var(--se-font-sans);
+}
+
+body {
+  margin: 0;
+  color: var(--se-fg);
+  background: var(--se-bg);
+}
+
+main {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 24px;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--se-fs-subtitle);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+pre {
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-md);
+  font-family: var(--se-font-mono);
+}
+
+.hint,
+#error {
+  margin: 0;
+}
+
+#error {
+  color: var(--se-danger);
+}

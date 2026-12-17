@@ -1,0 +1,28 @@
+{
+  "name": "kb.doc offset past the end is a bad request",
+  "frame": {
+    "type": "kb.doc",
+    "body": { "object_uuid": "0123456789abcdef0123456789abcdef", "offset": 8 }
+  },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/0123456789abcdef0123456789abcdef",
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": { "uuid": "0123456789abcdef0123456789abcdef", "name": "周报", "object_kind": "doc" }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage",
+      "query_has": { "object_uuid": "0123456789abcdef0123456789abcdef" },
+      "status": 200,
+      "text": "# 标题\n正文"
+    }
+  ],
+  "ack": { "ok": false, "code": "bad_request", "message": "offset out of range" },
+  "hit_count": 2
+}

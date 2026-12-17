@@ -1,0 +1,342 @@
+{
+  "name": "phone_hints_en",
+  "covers": [
+    "没有呈现提示时宿主现算，宿主语言 en-US：英文文案与英文唤醒格式",
+    "系统提示：没记 origin 的旧英文唤醒正文（含 asks 提问条目）；记了 subagent_results 但正文解析不出 → generic 带原文；peerMessages 解析不出 → 退回原文、标题用「其他对话」；问题表回答的题号不是字符串 → 退回 systemTurn.label；插件继续",
+    "提问历史：旧格式「, 」答案（空项丢弃）与来源名；手机上不展开的卡（credential）不发摘要、标 secret；过期未答 → expired",
+    "图表：校验失败（y 列是字符串）退回表格（缺的格为空）；边界：列 key 恰好是 Object.prototype 上的名字、行对象缺这一键 → 安全类拒绝原样保留；JSON 不合法原样保留",
+    "审批详情：浏览器登录共享开关（理由去空白）；新建对话（跨项目、指定项目 / 全局）；知识库改文档（非对象的段跳过、段被截断标 partial）；终端长命令（裁到上限标 truncated、工作目录去空白、非字符串的 secret_env 丢弃）"
+  ],
+  "notes": [
+    "与 phone_hints_zh.json 的 notes 相同：数字按 JS 写法、serde_json 128 层嵌套上限、落单代理项、i18next 复数后缀、原型链名字、/i 只折叠 ASCII，均不做夹具",
+    "英文唤醒正文的标题行用直双引号（\"…\"），标题里带直双引号时 TS 与宿主都按最短匹配取，二者一致；弯引号不认，两边都按解析不出处理"
+  ],
+  "defs": {
+    "conv": {
+      "id": "e1",
+      "project_id": null,
+      "title": "Phone EN",
+      "updated_at": 100,
+      "status": "done",
+      "now": "",
+      "ask": "Hi",
+      "last": "Done",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "e2_conv": {
+      "$merge": [{ "$def": "conv" }, { "id": "e2", "title": "Approvals EN", "updated_at": 50, "ask": "Go", "last": "", "waiting": true }]
+    },
+    "e1_segments": [
+      { "id": "eu1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "Hi" },
+      {
+        "id": "w1", "turnId": "r2", "seqNo": 2, "createdAt": 20, "role": "user", "segType": "user",
+        "content": "[Background subagent results]\n\n### tester \"fix ci\" · failed · took 0:30\nworker_id: w1\nBroke on step 2.\n\n### reviewer \"api\" asks\nWhich version?\n\nContinue with these conclusions."
+      },
+      {
+        "id": "w2", "turnId": "r3", "seqNo": 3, "createdAt": 30, "role": "user", "segType": "user",
+        "content": "[Background task results]\n\nsomething odd",
+        "metadata": { "systemOrigin": "subagent_results" }
+      },
+      {
+        "id": "w3", "turnId": "r4", "seqNo": 4, "createdAt": 40, "role": "user", "segType": "user",
+        "content": "raw letter",
+        "metadata": { "peerMessages": [{ "id": 1 }] }
+      },
+      {
+        "id": "w4", "turnId": "r5", "seqNo": 5, "createdAt": 50, "role": "user", "segType": "user",
+        "content": "Q1: yes",
+        "metadata": { "systemOrigin": "question_answer", "questionAnswers": [{ "no": 1 }] }
+      },
+      {
+        "id": "w5", "turnId": "r6", "seqNo": 6, "createdAt": 60, "role": "user", "segType": "user",
+        "content": "Resume the plugin task",
+        "metadata": { "systemOrigin": "plugin_resume" }
+      },
+      {
+        "id": "s-eq1", "turnId": "r6", "seqNo": 7, "createdAt": 70, "role": "assistant", "segType": "ask_question", "content": "",
+        "metadata": {
+          "questionId": "ea",
+          "questions": [{ "id": "c", "question": "Pick?", "options": [{ "label": "a" }, { "label": "b" }], "allowMultiple": true }],
+          "answer": "a, , b",
+          "questionSource": { "workerId": "w2", "name": "Planner", "kind": "subagent" }
+        }
+      },
+      {
+        "id": "s-eq2", "turnId": "r6", "seqNo": 8, "createdAt": 80, "role": "assistant", "segType": "ask_question", "content": "",
+        "metadata": {
+          "questionId": "eb",
+          "questions": [{ "id": "k", "question": "API key?", "inputKind": "credential" }],
+          "answer": "{\"answers\":[{\"question_id\":\"k\",\"selected\":[],\"free_text\":\"sk-1\"}]}"
+        }
+      },
+      {
+        "id": "s-eq3", "turnId": "r6", "seqNo": 9, "createdAt": 90, "role": "assistant", "segType": "ask_question", "content": "",
+        "metadata": { "questionId": "ec", "question": "Still there?", "answerExpired": true }
+      },
+      {
+        "id": "ea1", "turnId": "r7", "seqNo": 10, "createdAt": 100, "role": "assistant", "segType": "assistant_final",
+        "content": { "$def": "ea1_text" }
+      },
+      { "id": "ea2", "turnId": "r7", "seqNo": 11, "createdAt": 110, "role": "assistant", "segType": "assistant_final", "content": "Done" }
+    ],
+    "ea1_text": "Chart:\n\n```stabledge-chart\n{\"v\":1,\"type\":\"line\",\"columns\":[{\"key\":\"d\",\"label\":\"Day\"},\"v\"],\"rows\":[[\"Mon\",\"high\"],{\"d\":\"Tue\"}],\"x\":\"d\",\"y\":\"v\"}\n```\n\n````stabledge-chart\n{\"v\":1,\"type\":\"bar\",\"columns\":[\"constructor\",\"n\"],\"rows\":[{\"n\":1}],\"x\":\"constructor\",\"y\":\"n\"}\n````\n\n```stabledge-chart\n{not json}\n```",
+    "permission": { "turnId": "r9", "role": "assistant", "segType": "tool_permission", "content": "" },
+    "e2_segments": [
+      { "id": "eu2", "turnId": "r8", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "Go" },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-eb1", "seqNo": 2, "createdAt": 200,
+            "metadata": {
+              "approvalId": "eb1", "toolName": "browser", "status": "pending",
+              "toolInput": { "action": "set_login_sharing", "enabled": true, "reason": "  needs login \n" }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-eb2", "seqNo": 3, "createdAt": 300,
+            "metadata": {
+              "approvalId": "eb2", "kind": "conversation_create", "toolName": "conversation", "status": "pending",
+              "toolInput": {
+                "action": "create", "target_is_global": false, "target_workspace_name": "Docs", "cross_project": true,
+                "title": " Plan ", "message": "Draft the plan"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-eb3", "seqNo": 4, "createdAt": 400,
+            "metadata": {
+              "approvalId": "eb3", "kind": "conversation_create", "toolName": "conversation", "status": "pending",
+              "toolInput": { "action": "create", "target_is_global": true, "message": "Hello" }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-eb4", "seqNo": 5, "createdAt": 500,
+            "metadata": {
+              "approvalId": "eb4", "toolName": "knowledge", "status": "pending",
+              "toolInput": {
+                "action": "update", "name": "Guide", "before_chars": 10, "after_chars": 12.5,
+                "hunks": [{ "before": "old line", "after": "new line", "after_truncated": true }, "skip", { "before": "", "after": "added" }],
+                "omitted_hunks": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-eb5", "seqNo": 6, "createdAt": 600,
+            "metadata": {
+              "approvalId": "eb5", "toolName": "terminal", "status": "pending",
+              "toolInput": {
+                "action": "execute",
+                "command": { "$concat": ["echo ", { "$repeat": ["x", 5000] }] },
+                "working_directory": "  D:/repo ",
+                "secret_env": ["TOKEN", 3]
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "approval_need": {
+      "conversation_id": "e2",
+      "conversation_title": "Approvals EN",
+      "kind": "approval",
+      "answerable": true,
+      "expires_at": null,
+      "untimed": false
+    },
+    "text": { "is_user": false, "thinking": null },
+    "eb5_preview": { "$concat": ["echo ", { "$repeat": ["x", 235] }, "…"] }
+  },
+  "inputs": {
+    "base": {
+      "locale": "en-US",
+      "threads": [
+        { "meta": { "id": "e1", "title": "Phone EN", "updated_at": 100 }, "segments": { "$def": "e1_segments" } },
+        { "meta": { "id": "e2", "title": "Approvals EN", "updated_at": 50 }, "segments": { "$def": "e2_segments" } }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [{ "$def": "conv" }, { "$def": "e2_conv" }],
+            "needs": [
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:eb1", "created_at": 200, "title": "browser", "command": "", "reason": "browser", "tool_name": "browser",
+                    "timeout_category": "other",
+                    "approval": { "kind": "browser", "action": "Share sign-in state", "detail": "On\nneeds login", "scope": "standard", "allow": true }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:eb2", "created_at": 300, "title": "conversation", "command": "", "reason": "conversation",
+                    "tool_name": "conversation", "timeout_category": "other",
+                    "approval": {
+                      "kind": "conversation", "action": "Conversations", "target": "Another project: Docs", "detail": "Plan\n\nDraft the plan",
+                      "risk": { "level": "normal", "codes": ["cross_project"] }, "scope": "standard", "allow": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:eb3", "created_at": 400, "title": "conversation", "command": "", "reason": "conversation",
+                    "tool_name": "conversation", "timeout_category": "other",
+                    "approval": { "kind": "conversation", "action": "Conversations", "target": "Global", "detail": "Hello", "scope": "standard", "allow": true }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:eb4", "created_at": 500, "title": "knowledge", "command": "", "reason": "knowledge", "tool_name": "knowledge",
+                    "timeout_category": "other",
+                    "approval": {
+                      "kind": "knowledge", "action": "Edit knowledge base document", "target": "Guide", "detail": "10 → 12.5",
+                      "diff": { "add": 2, "del": 1, "preview": "- old line\n+ new line\n  ⋯\n+ added", "truncated": true },
+                      "scope": "standard", "allow": true, "truncated": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:eb5", "created_at": 600, "title": { "$def": "eb5_preview" }, "command": { "$def": "eb5_preview" },
+                    "reason": "terminal", "tool_name": "terminal", "timeout_category": "shell",
+                    "approval": {
+                      "kind": "shell", "action": "Run command", "target": "D:/repo",
+                      "detail": { "$concat": ["echo ", { "$repeat": ["x", 1494] }, "…"] },
+                      "risk": { "level": "normal", "codes": ["secret_env:TOKEN"] }, "scope": "standard", "allow": true, "truncated": true
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1100,
+      "device": "p1",
+      "conversation_id": "e1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 2,
+            "conversation_id": "e1",
+            "conversation": { "$def": "conv" },
+            "messages": [
+              { "id": "eu1", "is_user": true, "text": "Hi" },
+              {
+                "id": "w1", "is_user": false, "kind": "notice",
+                "text": "The subagent failed: tester \"fix ci\"; The subagent asked a question: reviewer \"api\"",
+                "notice": {
+                  "source": "subagent",
+                  "entries": [
+                    { "name": "tester", "title": "fix ci", "status": "error", "elapsed": "0:30", "terminal": false, "body": "Broke on step 2." },
+                    { "name": "reviewer", "title": "api", "status": "question", "terminal": false, "body": "Which version?" }
+                  ]
+                }
+              },
+              {
+                "id": "w2", "is_user": false, "kind": "notice", "text": "System message",
+                "notice": { "source": "generic", "body": "[Background task results]\n\nsomething odd" }
+              },
+              {
+                "id": "w3", "is_user": false, "kind": "notice", "text": "From an Agent: Another conversation",
+                "notice": { "source": "peer", "peers": [], "body": "raw letter" }
+              },
+              { "id": "w4", "is_user": false, "kind": "notice", "text": "System message", "notice": { "source": "answer", "body": "Q1: yes" } },
+              {
+                "id": "w5", "is_user": false, "kind": "notice", "text": "You chose Continue, so the plugin resumed",
+                "notice": { "source": "plugin", "body": "Resume the plugin task" }
+              },
+              {
+                "id": "qh:ea", "is_user": false, "kind": "question", "text": "",
+                "question": {
+                  "state": "answered", "items": [{ "question": "Pick?", "options": ["a", "b"] }], "answer": "a, b", "source": "Planner",
+                  "secret": false
+                }
+              },
+              {
+                "id": "qh:eb", "is_user": false, "kind": "question", "text": "",
+                "question": { "state": "answered", "items": [{ "question": "API key?", "options": [] }], "secret": true }
+              },
+              {
+                "id": "qh:ec", "is_user": false, "kind": "question", "text": "",
+                "question": { "state": "expired", "items": [{ "question": "Still there?", "options": [] }], "secret": false }
+              },
+              {
+                "$merge": [
+                  { "$def": "text" },
+                  {
+                    "id": "ea1",
+                    "text": "Chart:\n\n| Day | v |\n| --- | --- |\n| Mon | high |\n| Tue |  |\n\n````stabledge-chart\n{\"v\":1,\"type\":\"bar\",\"columns\":[\"constructor\",\"n\"],\"rows\":[{\"n\":1}],\"x\":\"constructor\",\"y\":\"n\"}\n````\n\n```stabledge-chart\n{not json}\n```"
+                  }
+                ]
+              },
+              { "$merge": [{ "$def": "text" }, { "id": "ea2", "text": "Done" }] }
+            ],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    }
+  ]
+}

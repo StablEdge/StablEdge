@@ -1,0 +1,20 @@
+{
+  "menu.title": "Help",
+  "menu.usageGuide": "Full tour",
+  "menu.pageTour": "Tour this page",
+  "menu.userManual": "User guide",
+  "menu.about": "About",
+  "page.title": "Help",
+  "page.intro": "A quick tour of what StablEdge Desktop does and how to get around it.",
+  "section.workspace.title": "Chat workspace",
+  "section.workspace.body": "Use the top bar to hide the file tree, the chat area or the editor, and use Edit layout to drag the three columns into another order. Hiding a column only changes what you see: open tabs and conversations stay where they are.",
+  "section.editor.title": "Editor workspace",
+  "section.editor.body": "The editor handles several tabs and split panes. Use the split button, or drag a tab onto an edge of the pane to split up, down, left or right — up to four panes.",
+  "section.terminal.title": "Terminal",
+  "section.terminal.body": "Open a terminal tab inside the editor workspace. The default shell is set in Settings > System. The agent can also start persistent shell sessions of its own.",
+  "section.shortcuts.title": "Useful shortcuts",
+  "shortcut.search": "{{mod}} + Shift + F: search every conversation; {{mod}} + F: find inside the current pane (chat, file or editor)",
+  "shortcut.findPane": "{{mod}} + F: find inside the pane that has focus",
+  "shortcut.newFile": "{{mod}} + Shift + N: new file",
+  "openDocs": "Open the documentation"
+}

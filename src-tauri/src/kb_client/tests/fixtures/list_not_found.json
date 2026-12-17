@@ -1,0 +1,14 @@
+{
+  "name": "404 envelope becomes not_found without a message",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 404,
+      "json": { "code": 404, "message": "folder not found", "data": null }
+    }
+  ],
+  "ack": { "ok": false, "code": "not_found", "message": null },
+  "hit_count": 1
+}

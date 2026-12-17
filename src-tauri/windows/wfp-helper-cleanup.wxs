@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <CustomAction
+      Id="StablEdgeRemoveWfpHelperService"
+      Directory="INSTALLDIR"
+      ExeCommand="&quot;[INSTALLDIR]stabledge-wfp-helper.exe&quot; --uninstall-service"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore"
+    />
+    <InstallExecuteSequence>
+      <Custom Action="StablEdgeRemoveWfpHelperService" Before="RemoveFiles">
+        Installed AND REMOVE="ALL"
+      </Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

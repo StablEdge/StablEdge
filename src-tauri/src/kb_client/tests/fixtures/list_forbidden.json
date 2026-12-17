@@ -1,0 +1,14 @@
+{
+  "name": "403 envelope becomes forbidden with the server message",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 403,
+      "json": { "code": 403, "message": "无权访问该目录", "data": null }
+    }
+  ],
+  "ack": { "ok": false, "code": "forbidden", "message": "无权访问该目录" },
+  "hit_count": 1
+}

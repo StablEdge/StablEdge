@@ -1,0 +1,24 @@
+{
+  "kind": "cli",
+  "id": "dws",
+  "display_name_key": "cli.catalog.dws.name",
+  "source": "npm",
+  "package": "dingtalk-workspace-cli",
+  "version": "1.0.69",
+  "bin": "dws",
+  "install_env": { "DWS_NO_SKILLS": "1" },
+  "run_env": { "DWS_NO_SKILLS": "1" },
+  "clear_env": [],
+  "version_probe": ["--version"],
+  "supported": ">=1.0.69 <1.1.0",
+  "login": { "type": "terminal", "argv": ["auth", "login"] },
+  "auth_status": {
+    "argv": ["auth", "status", "--readonly", "--format", "json"],
+    "success": { "type": "json_pointer", "pointer": "/authenticated", "equals": true },
+    "account_pointer": "/user/name"
+  },
+  "identity_bearing": true,
+  "preset_summary_key": "cli.catalog.dws.summary",
+  "preset_summary": "钉钉官方 CLI：待办、OA 审批、通讯录等 | DingTalk official CLI: todos, OA approvals, contacts",
+  "pending_verification": ["login", "auth_status.success", "auth_status.account_pointer"]
+}

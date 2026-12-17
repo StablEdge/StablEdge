@@ -1,0 +1,45 @@
+{
+  "$comment": "形态矩阵的终端字段（Me 终端版对齐稿 §5、分版本门禁对齐稿 v1 §3、CLI 改名对齐表第 5 条）。阶段 A 的 flavor-matrix.json 进 domode 后，各形态的 terminal 对象原样并进去，本文件删掉。门禁：check-terminal-fields.mjs。Linux 专属的几项（终端包名、/usr/bin 里的名字、互斥包名）留在 Linux 产品表。",
+  "official": {
+    "terminal": {
+      "zipName": "stabledge-tui-{version}-windows-x64",
+      "exe": ["stabledge-tui.exe", "stabledge-host.exe"],
+      "autostartValue": "StablEdgeTerminalHost",
+      "npmPackage": "stabledge",
+      "npmBins": ["stabledge", "stabledge-tui"],
+      "npmCacheDir": "StablEdge\\npm-runtime",
+      "sameName": [
+        {
+          "name": "stabledge",
+          "with": "cliAlias",
+          "reason": "图形包小程序的旧名别名 stabledge 和 npm 包的 stabledge 命令同名，按 PATH 先后互相遮挡；别名按 CLI 改名对齐表 Q4 在 0.4.9 删",
+          "until": "0.4.8"
+        }
+      ]
+    }
+  },
+  "internal": {
+    "terminal": null
+  },
+  "other": {
+    "terminal": null
+  },
+  "me": {
+    "terminal": {
+      "zipName": "stabledge-me-tui-{version}-windows-x64",
+      "exe": ["stabledge-tui.exe", "stabledge-host.exe"],
+      "autostartValue": "StablEdge MeTerminalHost",
+      "npmPackage": "stabledge-me",
+      "npmBins": ["seme"],
+      "npmCacheDir": "StablEdge Me\\npm-runtime",
+      "sameName": [
+        {
+          "name": "seme",
+          "with": "cli",
+          "reason": "Me 图形包小程序和 npm 终端版都叫 seme（用户 12-16 定）；两个入口共用 headless::command_set 一张命令表，图形包把全屏类用法转交终端版（Me 终端版对齐稿 §7.1）",
+          "until": null
+        }
+      ]
+    }
+  }
+}

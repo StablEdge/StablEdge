@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelProviderState",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "account_id", "cursor"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "webhook",
+        "telegram",
+        "lark",
+        "dingtalk",
+        "wechat",
+        "discord",
+        "qq",
+        "wecom",
+        "slack"
+      ],
+      "x-type-name": "ChannelProvider"
+    },
+    "account_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "cursor": { "type": "string", "maxLength": 8192 }
+  }
+}

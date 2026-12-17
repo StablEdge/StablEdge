@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "plugin_id": "example.worker-ocr",
+  "name": "Worker OCR Example",
+  "icon": { "resource_id": "icon" },
+  "version": "0.1.1",
+  "minimum_app_version": "0.3.8",
+  "contributions": {
+    "resources": [
+      {
+        "id": "icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      }
+    ],
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "Worker OCR",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "worker": "ocr_fallback",
+        "allowed_placements": ["replace_editor"],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "skills": [{ "id": "ocr_agent", "entrypoint": "payload/agent/SKILL.md" }]
+  },
+  "workers": [
+    {
+      "id": "ocr_fallback",
+      "entrypoint": "payload/worker/ocr.mjs",
+      "protocol_version": "2.0",
+      "isolation": "sandboxed_plugin",
+      "activation": "on_demand",
+      "resource_limits": {
+        "memory_mb": 128,
+        "cpu_percent": 25,
+        "max_inflight": 1
+      }
+    }
+  ],
+  "requested_permissions": [
+    {
+      "permission": "service.invoke",
+      "worker": "ocr_fallback",
+      "optional": true
+    },
+    {
+      "permission": "agent.context",
+      "worker": "ocr_fallback",
+      "optional": true
+    }
+  ],
+  "required_services": [
+    {
+      "service_id": "com.stabledge.ocr",
+      "version": "^1.0.0",
+      "worker": "ocr_fallback",
+      "optional": true
+    }
+  ],
+  "platforms": [
+    "windows-x86_64",
+    "macos-aarch64",
+    "macos-x86_64",
+    "linux-x86_64"
+  ],
+  "files": {
+    "payload/agent/SKILL.md": "cfe75e66937b62c20485563ac507520765e02275c6c2cd6bc5e9ba790826fb86",
+    "payload/resources/icon.png": "7952d73d0b197fee948939726905f92febd64489609f273bcab6de49c7554e41",
+    "payload/ui/app.js": "93a0ca7099c9c1567adcd7a10b02d4f16f3a41c8e0e42388ccea7164ab7d1648",
+    "payload/ui/index.html": "8b5a4be27d827e601083aba7a4ca7cb8ae06fe06e6dce1f0d5977141b5c987c1",
+    "payload/worker/ocr.mjs": "4f50f2d946628918366ad12a549ccdd46d30e60a703ef47059c8a628b02f7a59"
+  },
+  "publisher": "Local developer",
+  "publisher_key_id": "3da8674e9b8764fbb867692427eb8a65e095aa23e14cc1166d21d49315661fa3",
+  "signature": "g7ZYSHE6LWGe62TgHuLpxy7umq22CHi4j4qJgQ2Q5wf59FPxJiddOZHDzVsqJKx5SGryn7Go8wnD1qWcB6F2BQ=="
+}

@@ -1,0 +1,20 @@
+{
+  "menu.title": "도움말",
+  "menu.usageGuide": "전체 둘러보기",
+  "menu.pageTour": "이 페이지 둘러보기",
+  "menu.userManual": "사용 설명서",
+  "menu.about": "정보",
+  "page.title": "도움말",
+  "page.intro": "StablEdge 데스크톱의 주요 기능과 자주 쓰는 작업을 빠르게 알아보세요.",
+  "section.workspace.title": "대화 작업 공간",
+  "section.workspace.body": "상단 바에서 파일, 대화 영역, 편집기를 숨길 수 있으며 ‘레이아웃 편집’에서 드래그로 세 영역의 순서를 바꿀 수 있습니다. 숨기기는 표시에만 영향을 주며, 열어 둔 탭과 대화 내용은 사라지지 않습니다.",
+  "section.editor.title": "편집 작업 공간",
+  "section.editor.body": "편집기는 여러 탭과 화면 분할을 지원합니다. 분할 버튼으로 나누거나, 탭을 pane의 네 가장자리로 끌어 상하좌우로 분할할 수 있습니다(최대 4개 분할).",
+  "section.terminal.title": "터미널",
+  "section.terminal.body": "편집 작업 공간에서 새 터미널 탭을 열 수 있습니다. 기본 shell 종류는 ‘설정 > 시스템’에서 정합니다. Agent도 지속형 shell 세션을 만들 수 있습니다.",
+  "section.shortcuts.title": "자주 쓰는 단축키",
+  "shortcut.search": "{{mod}} + Shift + F: 모든 대화 검색, {{mod}} + F: 현재 영역에서 찾기(대화/파일/편집기)",
+  "shortcut.findPane": "{{mod}} + F: 현재 포커스된 영역에서 찾기",
+  "shortcut.newFile": "{{mod}} + Shift + N: 새 파일",
+  "openDocs": "도움말 문서 열기"
+}

@@ -34,7 +34,7 @@
 ## Why StablEdge Me
 
 **Your models, your machine.**
-Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local models through Ollama, vLLM and LM Studio. The model core runs as a local process alongside the app and sends requests straight to the provider. API keys live in your system keychain and the agent never sees them in plain text. Each key is only ever sent to the address it was saved for; if that address changes, you are asked first.
+Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local models through Ollama, vLLM and LM Studio. The model core runs as a local process alongside the app and sends requests straight to the provider. API keys live in your system's credential store and never enter the model's context. Each key is only ever sent to the address it was saved for; if that address changes, you are asked first.
 
 **Write code like you have an engineering team.**
 The agent reads the whole repository before it starts: it changes code, runs builds and tests, reads the errors and keeps fixing until they pass. It has a built-in code editor and terminal; it can commit, branch and resolve conflicts in Git; each conversation can open its own worktree without touching your uncommitted changes. If GitHub Actions or GitLab CI fails, it reads the failure logs, fixes the problem and reruns. It can also work on remote servers over SSH. Put a rules file in your project and it codes to your team's conventions.
@@ -183,16 +183,19 @@ Me needs no account. Your conversations, files, knowledge base and API keys stay
 
 Me only connects to:
 
-| Where                             | When                                                                                                                                                                                                                                                               | What is sent                                                                                                             |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| The model providers you configure | Every model call                                                                                                                                                                                                                                                   | That request, sent directly to the provider                                                                              |
-| `github.com`                      | Update checks and downloads                                                                                                                                                                                                                                        | Nothing about you; it only downloads the update manifest, the update notice and the signed installer                     |
-| `stabledge.cn`                    | Update checks and downloads; mirror for mainland China, tried before GitHub                                                                                                                                                                                        | Same as github.com: nothing about you; it only downloads the update manifest, the update notice and the signed installer |
-| `stats.stabledge.com`             | Not in 0.4.6. From the next version: at most once a day                                                                                                                                                                                                            | Anonymous usage statistics, see below                                                                                    |
-| `stats.stabledge.com`             | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                                                                                                                 | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                              |
-| `relay.stabledge.com`             | Not live yet in 0.4.6 (phones can only pair on the same local network until it is; no upgrade needed once it goes live). Only when you open phone pairing, or while a phone is paired and phone connection is on (the app then keeps one control connection open). | Messages between your phone and your computer, through an encrypted relay that keeps no data                             |
+| Where                                      | When                                                                                                                                                                                                                                                                                                                                     | What is sent                                                                                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| The model providers you configure          | Every model call                                                                                                                                                                                                                                                                                                                         | That request, sent directly to the provider                                                                                            |
+| `github.com` and GitHub's download servers | Update checks and downloads                                                                                                                                                                                                                                                                                                              | Nothing about you; it only downloads the update manifest, the update notice and the signed installer                                   |
+| `stabledge.cn`                             | Update checks and downloads; mirror for mainland China, used only when GitHub cannot be reached                                                                                                                                                                                                                                          | Same as github.com: nothing about you; it only downloads the update manifest, the update notice and the signed installer               |
+| `stats.stabledge.com`                      | Not in 0.4.6. From the next version: at most once a day                                                                                                                                                                                                                                                                                  | Anonymous usage statistics, see below                                                                                                  |
+| `stats.stabledge.com`                      | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                                                                                                                                                                                       | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                                            |
+| `relay.stabledge.com`                      | Not live yet in 0.4.6 (phones can only pair on the same local network until it is; no upgrade needed once it goes live). Only after you pair a phone: while pairing, or while a paired phone is connected (the app then keeps one control connection open). The phone feature is on by default; nothing connects until you pair a phone. | Messages between your phone and your computer, through an encrypted relay that keeps no data                                           |
+| Your local network (incoming)              | After you pair a phone, while the phone feature is on                                                                                                                                                                                                                                                                                    | The app listens on a TLS port that only paired phones can use, and sends your computer name and your conversations to the paired phone |
 
-If any of these services is unreachable (offline, isolated network), Me keeps working and does not show errors.
+If any of these services is unreachable (offline, isolated network), Me keeps working and does not show errors. To stop all phone connections, turn off "Allow phone connections" in the "StablEdge for phone" panel. This disconnects every phone at once and stops listening on the local network.
+
+Features such as web search, third-party skills, chat channels and plugins with local models connect to their own addresses only when you use them. The full list is in [PRIVACY.md](PRIVACY.md).
 
 ### Anonymous usage statistics
 
@@ -211,7 +214,7 @@ Protocol field names and examples, retention, and how the servers inside and out
 - [ ] Speech-to-text, image and video generation with your own providers (0.4.7)
 - [ ] Command-line tool `seme`
 - [ ] Terminal-only TUI
-- [ ] Mobile companion app (planned)
+- [ ] Mobile companion app (pairing and phone connections are already built into the desktop app and on by default; the phone app is not publicly released yet)
 
 Missing something? Tell us in an [issue](https://github.com/stabledge/stabledge/issues).
 
@@ -230,7 +233,7 @@ No. Me has no accounts; install it, connect a model, and go.
 With local models (Ollama, vLLM and so on), conversations don't need the internet. Only update checks need the internet; 0.4.6 sends no usage statistics, and from the next version they are also sent when you are online.
 
 **Are my API keys safe?**
-Keys are stored in your operating system's keychain, never in config files, and the agent cannot read them in plain text. Each key is only sent to the address you confirmed when you saved it.
+Keys are stored in your operating system's credential store, never in config files, and never enter the model's context. Each key is only sent to the address you confirmed when you saved it. This is not a hard boundary: programs running as your user, including commands the agent runs, could in principle read the credential store. When you use Me over SSH or WinRM, keys fall back to plain-text files; see [PRIVACY.md](PRIVACY.md).
 
 **Can I install it alongside StablEdge Team?**
 Yes. Their data is kept completely separate.
@@ -243,9 +246,9 @@ StablEdge Me is licensed under the [Functional Source License 1.1, ALv2 Future L
 - Personal use, internal use within your company, non-commercial education and research, and professional services for licensees are explicitly allowed.
 - **Two years after each release, that release is also available under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)**, without the restriction above.
 
-Third-party components are listed in [NOTICE](NOTICE).
+Third-party files in this repository (such as FFmpeg, fonts, icons and modified third-party code) are under their own licenses. FSL does not apply to them, and they do not change to Apache-2.0. See [NOTICE](NOTICE) for the list.
 
-"StablEdge", "稳定岛" and the logos are trademarks and are not covered by these licenses. Modified builds may keep the StablEdge name and icon, as long as the About page and the download page say "Modified from StablEdge Me — not an official build" and link back to this repository. See [TRADEMARKS.md](TRADEMARKS.md).
+"StablEdge", "StablEdge Me", "稳定岛" and the logos are trademarks and are not covered by these licenses. Modified builds may keep the StablEdge name and icon if the About page, the download or store page and the release notes say "Modified from StablEdge Me — not an official build", name who made the changes and link back to this repository, and if the build never calls itself official. See [TRADEMARKS.md](TRADEMARKS.md) for the full conditions.
 
 ## Contributing
 

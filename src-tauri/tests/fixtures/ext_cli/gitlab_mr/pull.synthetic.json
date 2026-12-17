@@ -1,0 +1,45 @@
+[
+  {
+    "_synthetic": true,
+    "_note": "合成样本，不是真机输出；字段按 GitLab REST v4 文档与 specs/gitlab_mr.json 推断，待 P0 真机样本替换。本人 id 取 7（carol）。",
+    "id": 9101,
+    "iid": 5,
+    "project_id": 42,
+    "title": "登录页改用新组件",
+    "description": "请重点看 auth 模块",
+    "state": "opened",
+    "draft": false,
+    "updated_at": "2026-01-02T08:00:00Z",
+    "web_url": "https://gitlab.example.com/group/proj/-/merge_requests/5",
+    "author": { "id": 5, "username": "alice" },
+    "assignees": [{ "id": 5, "username": "alice" }],
+    "reviewers": [{ "id": 7, "username": "carol" }, { "id": 8, "username": "dave" }],
+    "references": { "full": "group/proj!5" }
+  },
+  {
+    "_synthetic": true,
+    "_note": "我已批准（在 approved.synthetic.json 里），应标成已完成。",
+    "id": 9102,
+    "iid": 6,
+    "project_id": 42,
+    "title": "升级依赖",
+    "description": "",
+    "state": "opened",
+    "draft": false,
+    "updated_at": "2026-01-02T09:00:00Z",
+    "web_url": "https://gitlab.example.com/group/proj/-/merge_requests/6",
+    "author": { "id": 6, "username": "bob" },
+    "assignees": [],
+    "reviewers": [{ "id": 7, "username": "carol" }],
+    "references": { "full": "group/proj!6" }
+  },
+  {
+    "_synthetic": true,
+    "id": 9103,
+    "iid": "not-a-number",
+    "project_id": 42,
+    "title": "项目内编号不是数字（mapper 拒绝，应跳过）",
+    "state": "opened",
+    "author": { "id": 5, "username": "alice" }
+  }
+]

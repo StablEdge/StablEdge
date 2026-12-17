@@ -1,0 +1,15 @@
+Fun-ASR (https://github.com/QwenAudio/Fun-ASR)
+
+The Fun-ASR repository source code is licensed under the Apache License,
+Version 2.0. You may obtain a copy of the license at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Model weights are released separately. The official Fun-ASR-Nano-2512 and
+Fun-ASR-MLT-Nano-2512 model cards on Hugging Face and ModelScope currently
+declare Apache-2.0; verify the model card of the exact artifact you download
+before use.
+
+This plugin does not redistribute Fun-ASR source code or model weights. The
+StablEdge Host fetches the pinned upstream revision at deployment time and the
+model files are downloaded into a user-managed folder.

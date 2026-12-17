@@ -1,0 +1,76 @@
+schema_version: 1
+model_id: kling-v3-omni
+provider: kling
+provider_model: kling-v3-omni
+domain: video
+status: active
+effective_from: "2026-07-06"
+currency: CNY
+amount_unit: yuan
+pricing_source: klingai_official
+pricing_source_checked_at: "2026-07-06"
+pricing_table:
+  - field: video.duration_seconds
+    source: request
+    unit: per_second
+    price_yuan: 0.6
+    conditions:
+      resolution:
+        - 720p
+      has_sound: false
+      has_reference_video: false
+  - field: video.duration_seconds
+    source: request
+    unit: per_second
+    price_yuan: 0.8
+    conditions:
+      resolution:
+        - 720p
+      has_sound: true
+      has_reference_video: false
+  - field: video.duration_seconds
+    source: request
+    unit: per_second
+    price_yuan: 0.9
+    conditions:
+      resolution:
+        - 720p
+      has_reference_video: true
+  - field: video.duration_seconds
+    source: request
+    unit: per_second
+    price_yuan: 0.8
+    conditions:
+      resolution:
+        - 1080p
+      has_sound: false
+      has_reference_video: false
+  - field: video.duration_seconds
+    source: request
+    unit: per_second
+    price_yuan: 1.0
+    conditions:
+      resolution:
+        - 1080p
+      has_sound: true
+      has_reference_video: false
+  - field: video.duration_seconds
+    source: request
+    unit: per_second
+    price_yuan: 1.2
+    conditions:
+      resolution:
+        - 1080p
+      has_reference_video: true
+  - field: video.duration_seconds
+    source: request
+    unit: per_second
+    price_yuan: 3.0
+    conditions:
+      resolution:
+        - 4k
+notes: |
+  Kling v3-omni pricing is per-second of generated video.
+  1 积分 = 1 元人民币.
+  API 端失败不扣费（区别于 Web 端）。
+  kling-v3-omni 最大时长 15s。

@@ -1,0 +1,93 @@
+{
+  "_about": "sidecar 与宿主之间 /secure/mcp/install/{preview,commit} 的请求体与响应外层样本（跨进程契约）。Python: python/app/tools/test_mcp_install_contract.py 断言 sidecar 组出的请求体与 preview / commit 样本一致、能解析全部响应样本；Rust: src-tauri/src/mcp/install/contract_tests.rs 断言请求样本能反序列化成宿主 DTO（含 decision 反例）、宿主序列化出的响应与 *_response 样本同形。unattended 样本只给 Rust 用（sidecar 无人值守时自行拒绝，不发请求）。改形状时两边一起改。",
+  "preview": [
+    {
+      "case": "attended",
+      "body": {
+        "thread_id": "t1",
+        "mcp_servers": {
+          "fs": {
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\data"],
+            "env": { "GITHUB_TOKEN": "${secret:github}" }
+          }
+        }
+      }
+    },
+    {
+      "case": "unattended",
+      "body": {
+        "thread_id": "t1",
+        "mcp_servers": { "fs": { "command": "npx" } },
+        "unattended": { "mode": "full", "allowlist": [] }
+      }
+    }
+  ],
+  "commit": [
+    {
+      "case": "approved",
+      "body": {
+        "thread_id": "t1",
+        "preview_token": "<preview_token>",
+        "approval": { "approval_id": "t1:mcp_install:c1", "decision": "once" }
+      }
+    },
+    {
+      "case": "denied",
+      "body": {
+        "thread_id": "t1",
+        "preview_token": "<preview_token>",
+        "approval": { "approval_id": "t1:mcp_install:c1", "decision": "deny" }
+      }
+    },
+    {
+      "case": "unattended",
+      "body": {
+        "thread_id": "t1",
+        "preview_token": "<preview_token>",
+        "approval": { "approval_id": "t1:mcp_install:c1", "decision": "once" },
+        "unattended": { "mode": "full", "allowlist": [] }
+      }
+    }
+  ],
+  "preview_response": [
+    {
+      "case": "ok",
+      "body": {
+        "status": "ok",
+        "preview_token": "<preview_token>",
+        "servers": [
+          {
+            "name": "fs",
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\data"],
+            "env_names": ["GITHUB_TOKEN"],
+            "risk": ["has_env_secrets"]
+          }
+        ]
+      }
+    },
+    {
+      "case": "error",
+      "body": {
+        "status": "error",
+        "error_code": "LOCAL_MCP_INSTALL_SECRET_PLAINTEXT",
+        "message": "plaintext secrets are not accepted"
+      }
+    }
+  ],
+  "commit_response": [
+    {
+      "case": "ok",
+      "body": { "status": "ok", "written": ["fs"], "enabled": false }
+    },
+    {
+      "case": "error",
+      "body": {
+        "status": "error",
+        "error_code": "LOCAL_MCP_INSTALL_DENIED",
+        "message": "the user declined to install these MCP servers"
+      }
+    }
+  ]
+}

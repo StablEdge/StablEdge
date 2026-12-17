@@ -1,0 +1,1363 @@
+{
+ "source": "内部开发版 2026-10-26 现场对话（脱敏）",
+ "sanitize": "对象键与 action 值原样保留；其余字符串里的字母、数字、非 ASCII 字符换成 x，标点、空白与单字符转义保留，\\uXXXX 换成 \\u0078",
+ "bad_calls": [
+  {
+   "id": "bad-01",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-02",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-03",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-04",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-05",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-06",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-07",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-08",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-09",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-10",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-11",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-12",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-13",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-14",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-15",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-16",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-17",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-18",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-19",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-20",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-21",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-22",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-23",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-24",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-25",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-26",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  },
+  {
+   "id": "bad-27",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n\", \"new_text\": }"
+  }
+ ],
+ "valid_calls": [
+  {
+   "id": "valid-001",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx\", \"query\": \"xxx .*xxxx_xxxxxxx|xxxxxxxx_xxxx_xxxxxx|xxxxxx_xx_xxxxx\", \"regex\": true, \"mode\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-002",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xxxxxxxxx_xxxxxxx\", \"query\": \"xxxxxxxx_xxxx_xxxxxx\", \"mode\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-003",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \".\", \"query\": \"xxxxxxxx_xxxx_xxxxxx\", \"mode\": \"xxxxx\", \"glob\": \"*.xx\"}"
+  },
+  {
+   "id": "valid-004",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx\", \"query\": \"xxxxxxxxxx-xxxx\", \"mode\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-005",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx; xxx-xxxxxxxxx -xxxxxxxxx | xxxxxx xxxx; xxx-xxxxxxxxx xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx -xxxxxxxxx | xxxxxx xxxx; xxx-xxxxxxxxx xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx\\\\xxxxx -xxxx | xxxxxx -xxxxxx xxxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-006",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx; (xxx-xxxxxxx xxxxx\\\\xxxxxxxxxxxx_xxxxx.xx | xxxxxxx-xxxxxx -xxxx).xxxxx; xxxxxx-xxxxxx -xxxx xxxxx\\\\*.xx,xxxxx\\\\*.xx,xxx\\\\*.xx -xxxxxxx \\\"xxxx|xxxx_xxxx|xxxxxx_xxxx|xxxxxxx_xxxx|xxxxx_xxxx\\\" -xxxx | xxxxxx xxxx,xxxxxxxxxx,xxxx | xxxxxx-xxxxx -xxxxxxxx | xxx-xxxxxx -xxxxx xxx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-007",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxxxxx-xxxxxx -xxxx xxxxxx\\\\xxx\\\\xxxxx\\\\xxxxxxxx\\\\xxxxxxxxxx_xxxxxx.xx -xxxxxxx \\\"xxxx_|xxx \\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxx-xxxxxxxxx -xxxxxxx xxx-xxxxx\\\\xxx -xxxxxx *.xx | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxxxxxx_xxxx|xxxxxxxxxxxxxx|xxxx_xxxxxx\\\" -xxxx | xxxxxx -xxxxx xx | % { \\\"$($_.xxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxx-xxxxxxxxx -xxxxxxx xxx -xxxxxxx *.xx,*.xxx | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxxxxxxxxxx|xxxxxxxxxx_xxxx|xxxxxx.*xxxxxx|xxxxxxxxxxxxx\\\" -xxxx | xxxxxx -xxxxx xx | % { \\\"$($_.xxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-008",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxxxxx-xxxxxx -xxxx xxx\\\\xxxxxxxxx\\\\xxxxxxxx.xx -xxxxxxx \\\"xxxxxx xxxx xxxxxxxxxxxx\\\" | % { $_.xxxx }; xxx-xxxxxxxxx -xxxxxxx xxx-xxxxx\\\\xxx -xxxxxx *.xx | xxxxxx-xxxxxx -xxxxxxx \\\"xxxx xxxxxxxxxxxx\\\" -xxxxxxx x,xx | % { $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxx-xxxxxxxxx -xxxxxxx xxx -xxxxxxx *.xxx | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxxxxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxx.xxxxxxx((xxx).xxxx,'')):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; (xxx-xxxxxxx xxx-xxxxx\\\\xxx\\\\xxxxxxx\\\\xxxxxxxxxx_xxxx.xx | xxxxxx -xxxxx xx) -xxxx \\\"`x\\\"\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-009",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx-xxxxxxxxx -xxxxxxx xxx -xxxxxxx *.xx,*.xxx | ?{ $_.xxxxxxxx -xxxxxxxx 'xxxxxxxxx|xxxx' } | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxxxxxxxx\\\" | % { \\\"$($_.xxxx.xxxxxxx((xxx).xxxx,'')):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" } | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-010",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; (xxx-xxxxxxx xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxx\\\\xxxxxxxx.xx | xxxxxx -xxxxx xx) -xxxx \\\"`x\\\"; xxxxxx-xxxxxx -xxxx xxxxxx\\\\xxx\\\\xxxxx\\\\**\\\\*.xx -xxxxxxx \\\"xxxxxxxxxx-xxxx|xxxxxxxxxx_xxxx\\\" -xxxx | xxxxxx -xxxxx x | % { \\\"$($_.xxxx):$($_.xxxxxxxxxx)\\\" }; xxx-xxxxxxxxx -xxxxxxx xxxxxx\\\\xxx -xxxxxx *.xx | xxxxxx-xxxxxx -xxxxxxx \\\"xxxx_xxxxxxxx_xxxxxxx\\\\x*=\\\" | % { \\\"$($_.xxxx):$($_.xxxxxxxxxx): $($_.xxxx)\\\" }\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-011",
+   "tool": "memory",
+   "args": "{\"action\": \"get\", \"memory_id\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-012",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx; xxx-xxxxxxxxx xxxxxxx-xxxxx-x.x.x | xxxxxx xxxx,xxxxxx; xxx-xxxxxxxxx -xxxxxxx xxxxxxxxx_xxxxxxx\\\\xxxx -xxxx | ?{ $_.xxxx -xxxxx 'x\\\\.x\\\\.x|xxxxxxx|xx|xx' } | xxxxxx xxxxxxxx; xx xxxxxxxxx_xxxxxxx; xxx xxxxxx --xxxxx | xxxxxx -xxxxx xx; xxx xxx --xxxxxxx -x; xxx xxxxxxxx xxxx; xxx xxxxxx --xxxx-xxxxxxx\", \"action_name\": \"xx.x.xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-013",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxx-xxxxx-x.x.x/x.x.x.xx\"}"
+  },
+  {
+   "id": "valid-014",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x -x \\\"x\\\\.x\\\\.x\\\" -- xxxx ':!xxxx/xxx-xxxxxxxx*' | xxxxxx -xxxxx xx; xxx-xxxxxxxxx xxxx -xxxxxxxxx | xxxxxx xxxx\", \"action_name\": \"xxx.x.xxxxx\"}"
+  },
+  {
+   "id": "valid-015",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x -x \\\"x\\\\.x\\\\.x\\\" -- xxxx ':!xxxx/xxx-xxxxxxxx*' | xxxxxx -xxxxx xx; xxx-xxxxxxxxx xxxx -xxxxxxxxx | xxxxxx -xxxxxx xxxx\", \"action_name\": \"xxx.x.xxxxx\"}"
+  },
+  {
+   "id": "valid-016",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxx/x.x.xxx.xx\"}"
+  },
+  {
+   "id": "valid-017",
+   "tool": "todo_write",
+   "args": "{\"todos\": [{\"id\":\"xx\",\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"activeForm\":\"xxxxxx\",\"status\":\"xx_xxxxxxxx\"},{\"id\":\"xx\",\"content\":\"xxxxxxxxx.x.xxx\",\"activeForm\":\"xxxxx\",\"status\":\"xxxxxxx\"},{\"id\":\"xx\",\"content\":\"xxxxxxxxxxx/xxxxx\",\"activeForm\":\"xxxxxxx\",\"status\":\"xxxxxxx\"},{\"id\":\"xx\",\"content\":\"xxxxxxxxxxxxx\",\"activeForm\":\"xxxxxxx\",\"status\":\"xxxxxxx\"},{\"id\":\"xx\",\"content\":\"xxxxxxxxxxx+xxxxxx/xx\",\"activeForm\":\"xxxxxxxxxxxxxx\",\"status\":\"xxxxxxx\"},{\"id\":\"xx\",\"content\":\"xxxxxxxxxxxxxx\",\"activeForm\":\"xxxxx\",\"status\":\"xxxxxxx\"},{\"id\":\"xx\",\"content\":\"xxxxxxxxxxxx\",\"activeForm\":\"xx\",\"status\":\"xxxxxxx\"}]}"
+  },
+  {
+   "id": "valid-018",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxxxxxx_xxxxx.xx\"}"
+  },
+  {
+   "id": "valid-019",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxxxxxxxxxxx_xxx\\\\|xxxxxxxxxxxx/xxx\\\\|xxxxxxxxxxxx_xxx\\\" -- xxx-xxxxx/xxx xxxxxx/xxx/xxxxxxxx_xxxxx* | xxxxxx -xxxxx xx; xxx xxxx -x \\\"xxx xxxxxxxxxxxx_xxx\\\" -- xxxxxx\", \"action_name\": \"xxxxxxxxxxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-020",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxxx/xxxxxx/xxxxxx.xx\"}"
+  },
+  {
+   "id": "valid-021",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx/xxxxxxxx_xxxxx/xxxx.xx\", \"limit\": 120}"
+  },
+  {
+   "id": "valid-022",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxx\\\\xxxxxxxx_xxxx.xx,xxxxx\\\\xxxx_xxxx.xx,xxxxx\\\\xxxxxxxx_xxxxxxx.xx -xxxxxxx \\\"xxxxxx_xx|xxxxxxxxxxxxxx|xxxxxxxxxxxxxxx|xxx_xxxxxx|xxxxxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxx_xxxx\"}"
+  },
+  {
+   "id": "valid-023",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxx-xxxxxxxxx xxxxxxxx\\\\xxxxx | xxxxxx xxxx,@{x='x';x={(xxx-xxxxxxx $_.xxxxxxxx | xxxxxxx-xxxxxx -xxxx).xxxxx}} | xxxxxx-xxxxx -xxxxxxxx | xxx-xxxxxx; xxx-xxxxxxxxx xxxxxxx | xxxxxx xxxx,@{x='x';x={(xxx-xxxxxxx $_.xxxxxxxx | xxxxxxx-xxxxxx -xxxx).xxxxx}} | xxxxxx-xxxxx -xxxxxxxx | xxx-xxxxxx; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxx\\\\xxxxxxxx.xx -xxxxxxx \\\"xxx (xxxxx )?xx|xxx xxxxxx\\\" -xxxxxxx x,xx | % { $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\"; \\\"----\\\" }\", \"action_name\": \"xxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-024",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxx/xxxxxxxx.xx\", \"offset\": 28}"
+  },
+  {
+   "id": "valid-025",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxx-xxxxx\\\\xxx; (xxx-xxxxxxx xxxxxxxx\\\\xxxxxxx\\\\xxxxxxx_xxxxxxx.xx | xxxxxxx-xxxxxx -xxxx).xxxxx; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxxx\\\\xxxxxxx_xxxxxxx.xx -xxxxxxx \\\"^\\\\x*xxx(\\\\(xxxxx\\\\))? (xxxxx )?xx|^\\\\x*xxx(\\\\(xxxxx\\\\))? xxxxxx|^\\\\x*xxx(\\\\(xxxxx\\\\))? xxxx|^//!\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; \\\"=== xxxxxx\\\"; xxxxxx-xxxxxx -xxxx xxxxxxx\\\\xxxxxx.xx -xxxxxxx \\\"xx |xxxxxxx|xxxxx_xxx|xxx_xxxxxxxx_xxxx|xxxxxxxxxxxxxx::|xxxxxx_xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-026",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxxxx/xxxxxxx_xxxxxxx.xx\", \"limit\": 300}"
+  },
+  {
+   "id": "valid-027",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xxxxxx.xx\", \"offset\": 370, \"limit\": 245}"
+  },
+  {
+   "id": "valid-028",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xxxxxx.xx\", \"offset\": 612}"
+  },
+  {
+   "id": "valid-029",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xxxxxxxxxx_xxxx.xx\", \"offset\": 40, \"limit\": 200}"
+  },
+  {
+   "id": "valid-030",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxxxxxx_xxxxxx_xxxxxxx\\\\|xxxxxxx-xxxxxx-xxxxxxx\\\\|xxxxxxx_xxxxxx_xxxxxxx\\\" -- xxx xxx-xxxxx/xxx xxxxxxxx | xxxxxx -xxxxx xx; xxxxxx-xxxxxx -xxxx xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxx\\\\xxxxx.xx -xxxxxxx \\\"xxx|xxxxxx|xxxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-031",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx-xxxxxxx xxx\\\\xxxxxxxx\\\\xxxxxx-xxxxxxx\\\\xxxxxxxxxxxxxxxxxxxx.xx; xxx-xxxxxxx xxx\\\\xxxxxxxx\\\\xxxxxx-xxxxxxx\\\\xxxxxxxxxxxxxxx.xx | xxxxxx -xxxxx xx; xxx-xxxxxxx xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxx\\\\xxxxx.xx | xxxxxx -xxxx xxx\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-032",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxxxxxxxxxxxxxxxxxxx(\\\" -- xxx | xxxxxx -xxxxx x; xxx xxxx -x \\\"xxxxxxxxxxxxxxxxxxxx\\\\|xxxxx xxxxxxxxxxxxxxxxx\\\\|xxxxxxxxxxxxxxxxx =\\\" -- xxx | xxxxxx -xxxxx xx; xxxxxx-xxxxxx -xxxx xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxx\\\\*.xx -xxxxxxx \\\"xx xxxxxx_xxxxxxx|xx xx_xxxxxx|xx xxxxxxxx|xxxxxx_xx\\\" | ?{ $_.xxxxxxxx -xxxxx 'xxxxxx|xxxxx|xxxxx' } | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxx xxxx -x \\\"xx xxxxxx_xxxxxxx\\\" -- xxx-xxxxx/xxx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-033",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxxxxxxxxxxxxxxxx\\\" -- xxx/xxxxxx | xxxxxx -xxxxx x; xxxxxx-xxxxxx -xxxx xxx-xxxxx\\\\xxx\\\\xxxxx\\\\xxxxxx_xxxxx.xx -xxxxxxx \\\"xxx xx|xxx xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-034",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx/xxxxxx/xxxxxxxxxxx/xxxxxxxxxxxxx.xx\", \"offset\": 120, \"limit\": 40}"
+  },
+  {
+   "id": "valid-035",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxxx\\\\xxx.xx -xxxxxxx \\\"xx xxxx_xxxxx\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxxx\\\\xxxxxxx_xxxxxxxx.xx -xxxxxxx \\\"xx xxxxxxx\\\\x|xx xxxxxxx\\\\(\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }\", \"action_name\": \"xxxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-036",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxx-xxxxxxx xxxxxxxx\\\\xxxxx\\\\xxxxx_xxxxxxxxxxx_xxxxx.xx | xxxxxx -xxxxx xx; xxx xxxx -x \\\"xxxxxxx.*xxxx\\\\|xxxxxxxxxxxx\\\" -- xxxxxxxx/xxxxxxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-037",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxxxxxxx\\\" -- xxx/xxxxxxxx/xxxx/xxxxxxxxxxxx.xx xxx/xxxxxx/xxxxxxxxxxx/xxxxxxxxxxx.xx | xxxxxx -xxxxx xx; xxx xxxx -x \\\"xxxx_\\\\|\\\\\\\"xxxx\\\\\\\"\\\\|'xxxx'\\\" -- xxxxxx/xxx/xxx/*xxxxxx* xxxxxx/xxx/xxx/xxxxxxxxx.xx | xxxxxx -xxxxx xx; xxx-xxxxxxxxx xxxxxx\\\\xxx\\\\xxx | xxxxxx -xxxxxx xxxx | xxxxxx-xxxxxx xxxxxx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-038",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx/xxxxxxxx/xxxx/xxxxxxxxxxxx.xx\", \"offset\": 170, \"limit\": 90}"
+  },
+  {
+   "id": "valid-039",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx/xxxxxxxx/xxxxxxxxxx-xxxxxxxxx/xxxxxxxxxxxxxxxxxxxxxxxx.xx\"}"
+  },
+  {
+   "id": "valid-040",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxxxxx_xxxxxx\\\\|xxxx_xxxxxxxx_xxxxxxx\\\" -- xxxxxx/xxx ':!*xxxx_*' | xxxxxx -xxxxx xx; xxx xxxx -x \\\"xxxxxxxxxxxxxxx\\\\|xxxxxxxx_xxxxxxx\\\" -- xxx-xxxxx/xxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxx_xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-041",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"files\": [{\"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"offset\": 490, \"limit\": 60}, {\"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxx/xxxxxxxxxx_xxxx.xx\"}, {\"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxx/xxxxxxx.xx\", \"offset\": 40, \"limit\": 30}]}"
+  },
+  {
+   "id": "valid-042",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x -x \\\"xxxxxxxxx_xxxxxx\\\\|xxxxxx_xxx_xxxxxxxxx\\\\|xxxxxxxxxxxxxxx\\\\|xxxxx_xxxxxxxxx\\\\|xxxxxxxxx_xxxxx\\\" -- xxx-xxxxx/xxx | xxxxxx -xxxxx xx; xxx xxxx -x \\\"xx xxxxxxx_xxxxxxx\\\" -x xx -- xxxxxx/xxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxxxx_xxxxxxx\"}"
+  },
+  {
+   "id": "valid-043",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxxxxx-xxxxxx -xxxx xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxxxx_xxxxxxxxxxxx.xx -xxxxxxx \\\"xxxxxx_xxx_xxxxxxxxx\\\" -xxxxxxx x,xx | xxxxxx -xxxxx x | % { $_.xxxxxxx.xxxxxxxxxx -xxxx \\\"`x\\\"; $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxx xxxx -x \\\"xxx.*xx xxxxxx_xxx_xxxxxxxxx\\\" -- xxx-xxxxx/xxx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-044",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xxxxxx_xxxxxxxxxx.xx\"}"
+  },
+  {
+   "id": "valid-045",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxxxxxxx_xxxx_xxxxxxxx\\\" -- xxx-xxxxx/xxx xxxx xxxxxxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-046",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxx --xxxxxxx -x -- xxx-xxxxx/xxx/xxxxxxx/xx/xxxxxxxx_xxxx.xx; $x = (xxx xxx --xxxxxx=%x -x -- xxx-xxxxx/xxx/xxxxxxx/xx/xxxxxxxx_xxxx.xx); xxx xxxx --xxxx $x | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-047",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx --xxxx xxxxxxxx | xxxxxx-xxxxxx \\\"xxx-xxxxx|xxxxxxx|xxx|xxxxxxxx\\\"; xxx xxxx xxxxxxxx -- xxx-xxxxx/xxx/xxxxxxx/xx/xxxxxxxxx_xxxxxx.xx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-048",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx xxxxxxxx -- xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx.xx xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx/xxxxxxx.xx xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx_xxxxxxxx.xx xxx-xxxxx/xxx/xxxxxxx/xx/xxx.xx xxx-xxxxx/xxx/xxxxxxxx/xxxxxxx/xxxxxx_xx.xx xxx-xxxxx/xxx/xxxxxxx/xxxxxxxxx_xxx.xx xxx-xxxxx/xxx/xxxxxxxx/xxxxxxx/xxxxxxxxxxxxx.xx | xxxxxx-xxxxxx \\\"^[+-@]\\\" | xxxxxx -xxxxx xxx; xxxxxx-xxxxxx -xxxx xxx-xxxxx\\\\xxx\\\\xxxxxxx\\\\xx\\\\xxxx_xxxxxx.xx -xxxxxxx \\\"xxxxxxx\\\"\", \"action_name\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-049",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxxxxxx ($x xx 'xxxx/xx-xxxxx','xxxx/xx-xx','xxxx/xxxx-xxxx','xxxx/xxxxxxxxx','xxxx/xxxxxxxx-xxxx','xxx/xxxxxxxx-xxxxx-xxxxx','xxxx/xxxxxxx-xxxx-xx','xxxxxxxx') { $x = xxx xxxx \\\"${x}:xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx.xx\\\" x>$xxxx | xxxxxx-xxxxxx \\\"xxxx_xxxxxx_xxxxxxx: xxx\\\"; \\\"$x -> $x\\\" }; xxx xxxx xxxxxx:xxxxxxxxx_xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx.xx x>$xxxx | xxxxxx-xxxxxx \\\"xxxx_xxxxxx_xxxxxxx: xxx\\\"; xxx xxx-xxxxx --xxxx-xxxxxxxx\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-050",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxxxxxx ($x xx 'xxxxxx','xxxx/xx-xxxxx','xxxx/xx-xx','xxxx/xxxx-xxxx','xxxx/xxxxxxxx-xxxx','xxx/xxxxxxxx-xxxxx-xxxxx','xxxx/xxxxxxx-xxxx-xx','xxx/xxxxxxxx-xx-xxxxx','xxxxxxxx') { $x = xxx xxxx \\\"${x}:xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx.xx\\\" x>$xxxx | xxxxxx-xxxxxx \\\"xxxx_xxxxxx_xxxxxxx: xxx\\\"; \\\"$x -> $x\\\" }\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-051",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx-xxxxxxx xxxxxx\\\\xxx\\\\xxxxxxx\\\\xxxxxxx.xx | xxxxxx -xxxxx xx; xxx xxxx -x \\\"xxx_xxxxxxxxxxxx_xxxxx\\\" -- xxxxxx/xxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-052",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx-xxxxxxx xxxxxx\\\\xxx\\\\xxxxxxx\\\\xxxxxxx.xx | xxxxxx -xxxx xx | xxxxxx-xxxxxx \\\"xxxxxxxxxx\\\\[|xxx \\\" ; xxx xxxx -x \\\"\\\\\\\"xxxxxxxxxxxx\\\\\\\"\\\" -- xxxxxx/xxx/xxxxx xxxxxx/xxx/xxxxx/xxxxxxxx*.xx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-053",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x -x \\\"xxxxxxxxxxxx\\\" -- xxxxxx/xxx/xxxxx/xxxxxxxxx.xx xxxxxx/xxx/xxxxx/xxxxxxxx_xxxxxxx/xxxxxxxxx.xx xxxxxx/xxx/xxxxx/xxxxxxxx_xxxxxxxxx.xx | xxxxxx -xxxxx xx; xxx xxxx -x -x \\\"xxxxxxx_xxxxxx_xx.xxx\\\\|xxxxxxx_xxxxxx_xx, \\\" -- xxxxxx/xxx/xxxxx/xxxxxxxx*.xx xxxxxx/xxx/xxxxx/xxxxxxxx_xxxxxxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-054",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x -x \\\"xxxxxxxx_xxxx\\\\|_xxxx_xxxxx\\\\x*=\\\\|xxxxxxx_xxxxx\\\\x*=\\\" -- xxxxxx/xxx/xxxxx/xxxxxxxxx.xx xxxxxx/xxx/xxxxx/xxxxxxxx_xxxxxxx/*.xx | xxxxxx -xxxxx xx; xxx xxxx -x \\\"xxxxxxx_xxxxxx_xx\\\" -- xxxxxx/xxx/xxxxx/xxxxxxxx_xxx.xx\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-055",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x -x \\\"xxxxxxxx.*xxxxx\\\\|xxxx_xxxxx\\\\|xxxxx=\\\\[\\\" -- xxxxxx/xxx/xxxxx/xxxxxxxxx.xx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-056",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxx -x \\\"xxx_xxxxxx\\\" -- xxxxxx/xxx/xxxxx xxxxxx/xxx/xxxxx | xxxxxx -xxxxx xx; xxx xxxx -x \\\"\\\\\\\"xxxxxxxxxxxx\\\\\\\"\\\\|'xxxxxxxxxxxx'\\\" -- xxxxxx/xxx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-057",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxx\\\\xxxxxxxxx.xx,xxxxx\\\\xxxxxxxx\\\\xxxx_xxxxxx.xx -xxxxxxx \\\"xxx_xxxxxx|xxxxxxxxxxxx|xxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxxxxx-xxxxxx -xxxx xxxxx\\\\xxxxxxxx\\\\xxxxxxxxxx_xxxxxx.xx -xxxxxxx \\\"xxxxxxxxxxxx|xxxx_xxxx|xxxxxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-058",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxx.xx\", \"offset\": 410, \"limit\": 50}"
+  },
+  {
+   "id": "valid-059",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxxxxxxxx_xxxxxx.xx\", \"offset\": 86, \"limit\": 60}"
+  },
+  {
+   "id": "valid-060",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx; xxx xxxx -x -x \\\"xx_xxxxxxxx\\\\|xx_xxxxxxxx\\\\|xxxxxxx_xxxxxxxx\\\\|xxxxxxxx_xxxxx\\\\|xxxxxxxx_xxxxxxxx\\\\|xxxxxxxx_xxxxx\\\" -- . | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-061",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xxxxxxxxx_xxxxxxx/xxxxxx/xxx/xxxxx/xxxxx/xxxxx_xxxx.xx\", \"offset\": 105, \"limit\": 25}"
+  },
+  {
+   "id": "valid-062",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx; xxx xxxx -x \\\"xxx xxxxxxx_xxxxxxxx_xxxxxxx\\\" -x xx -- . | xxxxxx -xxxxx xx; xxxxxx-xxxxxx -xxxx xxxxx\\\\xxxx_xxxx.xx -xxxxxxx \\\"xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-063",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\xxx; $x = xxx xxxx -x \\\"xxx xxxxxxx_xxxxxxxx_xxxxxxx\\\" -- .; $x; xxxxxx-xxxxxx -xxxx $x -xxxxxxx \\\"xxx xxxxxxx_xxxxxxxx_xxxxxxx\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxx-xxxxxxx xxxxx\\\\xxxx_xxxx.xx | xxxxxx -xxxx xxx -xxxxx xx\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-064",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx; xxx xxxxxxxx xxx -x xxxx/xxxx-xxxxxxx ..\\\\xx-xxxx-xxxxxxx xxxxxx x>&x; xx ..\\\\xx-xxxx-xxxxxxx; xxx xxx --xxxxxxx -x; xxx /x xxxxxx /x xxxx_xxxxxxx ..\\\\xxxxxxxxx_xxxxxxx\\\\xxxx_xxxxxxx; xxxx-xxxx ..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-065",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/x.x.xxx.xx\", \"edits\": [{\"old_text\": \"| x | xxxxxxxxx |\", \"new_text\": \"| x | xxxxx xxxxx | [xxxxxxxxxxxx](./xxxx/xxxxxxxxxxxx.xx) | x x x | xxxxxxxxxxx | `xx-xxxx-xxxxxxx` / `xxxx/xxxx-xxxxxxx` | xxxxx xxxxx x xxxx + xxxxxxxxxxxxxx |\\n| x | xxxxxxxxx |\"}, {\"old_text\": \"## x. xxxxx\", \"new_text\": \"### xxxxxxx xxxxx\\n\\n- xxxxxxx-xx-xx xxxxxxxxxxxx `xxxxxxxxxxxx` xxxx `xxxx(xxxxxx_xx)` / `xxxxx(xxxxxxx_xx)`xxxx xx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxx xxxx `xxxx_xxxxxxx`xxxxxxxxx\\n- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxx x xxxxxxxx xxxxxxx\\n- xxxxxx xx xxxxxxxxxxxx x xxxx xxx xxxxxxxx xxxxxxxxxxxxxx x.x.xx\\n- xxxxxxx.xx xxx `xxxx_xxxxxxx` xx\\n- xxxxx xx xxxxxxxxxxx x xxxxxxxxxxxxxxxxxxxxxxxxxxx\\n\\n## x. xxxxx\"}]}"
+  },
+  {
+   "id": "valid-066",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxx xxxxxxxx -- xxx-xxxxx/xxx/xxx.xx xxx-xxxxx/xxx/xxxxxxx.xx xxx-xxxxx/xxxxxxx-xxxxxx.xxxx xxx-xxxxx/xxx/xxx/xxxxxxxxx.xx xxx-xxxxx/xxx/xxxxxxxx/xxx.xx | xxxxxx-xxxxxx \\\"^[+-@]\\\"; xxx-xxxxxxx xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxxxxx_xxxxxx_xxxx.xx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-067",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxx/xxxxxxx.xx\"}"
+  },
+  {
+   "id": "valid-068",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxx_xxxxxxxxx.xx -xxxxxxx \\\"xxxxxx: |xxxxxxxxxxxxx|xxxxx\\\\(\\\\)\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxx.xx -xxxxxxx \\\"xxx xx |xxx xxxxxx|xxxxxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-069",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx; xxxxxx-xxxxxx -xxxx xxx\\\\xxx.xx -xxxxxxx \\\"^(xxx )?xxx \\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" } | xxxxxx -xxxxx xx; xxxxxx-xxxxxx -xxxx xxx\\\\xxx.xx -xxxxxxx \\\"xxxxx_xxxxxxx_xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxx\\\\xxxxxxx.xx -xxxxxxx \\\"xxxxx_xxxxxxx_xxxxxx|xxxxxxxxxx_xxxxxxx_xxxxx|xxx::<\\\" | xxxxxx -xxxxx x | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxx-xxxxxx.xxxx -xxxxxxx \\\"xxxxx_xxxxxxx_xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }\", \"action_name\": \"xxxx\"}"
+  },
+  {
+   "id": "valid-070",
+   "tool": "text_file",
+   "args": "{\"action\": \"create\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxx.xx\", \"content\": \"//! xxxxx xxxxxxxxxx xxxxxxxxx\\n//!\\n//! xxxx xxxxx x `xxxxxxxxxxxx(xxxxxx=\\\"xxxx\\\"|\\\"xxxxx\\\")` xxxxxxxxxxxxxx xxx\\n//! xxxxxxxxxxxxxxxxxxxxx[`xxxxx`]xxxxxxxxxxxxxx\\n//! `xxxx/xxxx/xxxxxxxxxxxx.xx`x\\n//!\\n//! xxx\\n//! * [`xxxxx`]x`xxxx_xxxxxxx` xxxxxxxxxxxx\\n//! * [`xxxxxxx`]xxxxx / xxxxx xxxxxxxxxxxx / xxxxxx xxxx\\n//! * [`xxxxxx`]xxxxxxxxxx xxxx xxxxxxxxxxx\\n//! * [`xxxxx`]xxxxxxxxxxxxxxx\\n\\nxxx xxx xxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxx;\\n\\nxxx xxx xxxxx::{xxxxxxxxxxxxxxxxxxxxxxx, xxxxxxxxxxxxxx, xxxxxxxxxxxxxxx};\\n\"}"
+  },
+  {
+   "id": "valid-071",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxxx.xx -xxxxxxx \\\"xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxxx\\\\xxxxx.xx -xxxxxxx \\\"xxxxxxx_xx|xxxxxx\\\" | xxxxxx -xxxxx x | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-072",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxxxx.xx\", \"old_text\": \"    /// xxxxxxxxxxxx xxx xxx xxxxxxxxxx xxx xxxxxxxxxx\\n    xxx xxxxxxx_xx_xx: xxx,\", \"new_text\": \"    xxx xxxxxxx_xx_xx: xxx,\"}"
+  },
+  {
+   "id": "valid-073",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxxxxxx_xxxx.xx\", \"limit\": 60}"
+  },
+  {
+   "id": "valid-074",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxxx\\\\xxxxxx_xx.xx -xxxxxxx \\\"xxxxxxxx_xxxx::xxxxxx_xxxxxx\\\" -xxxxxxx x,x | % { $_.xxxxxxx.xxxxxxxxxx -xxxx \\\"`x\\\"; $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxx\\\\xxxxxxxxx_xxx.xx -xxxxxxx \\\"xxxxxxxx_xxxx::xxxxxx_xxxxxx\\\" -xxxxxxx x,x | % { $_.xxxxxxx.xxxxxxxxxx -xxxx \\\"`x\\\"; $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxx\\\\xx\\\\xxxx_xxxxxx\\\\xxxxxxx.xx -xxxxxxx \\\"xxxx\\\\(xx\\\\)\\\" -xxxxxxx x,x | % { $_.xxxxxxx.xxxxxxxxxx -xxxx \\\"`x\\\"; $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxx\\\\xx\\\\xxxx_xxxxxx_xxxxxxxx.xx -xxxxxxx \\\"xxxxx_xxxxxxxx_xxxx_xxxxxxxx\\\" -xxxxxxx x,xx | % { $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxx\\\\xx\\\\xxx.xx -xxxxxxx \\\"xxxxxxxx_xxxx\\\"\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-075",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx/xxxxxxx.xx\", \"old_text\": \"        xxxxx::xxxxxxx::xx::xxxxxxxx_xxxx::xxxxxxx_xxx_xx_xxx(xxxx)?;\\n    }\", \"new_text\": \"        xxxxx::xxxxxxx::xx::xxxxxxxx_xxxx::xxxxxxx_xxx_xx_xxx(xxxx)?;\\n    }\\n    xx xxxx(xx) {\\n        xxxxx::xxxxxxx::xx::xxxx_xxxxxxx::xxxxxxx_xxx_xx_xxx(xxxx)?;\\n    }\"}"
+  },
+  {
+   "id": "valid-076",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx_xxxxxxxx.xx\", \"edits\": [{\"old_text\": \"xxx xxxxx::xxxxxxxx_xxxx::xxxxx_xxxxxxxx_xxxx_xxxxxxxx;\", \"new_text\": \"xxx xxxxx::xxxx_xxxxxxx::xxxxx_xxxx_xxxxxxx;\\nxxx xxxxx::xxxxxxxx_xxxx::xxxxx_xxxxxxxx_xxxx_xxxxxxxx;\"}, {\"old_text\": \"            \\\"xxxx_xxxxx_xx\\\",\\n            \\\"xxxxxxx_xx_xx\\\",\\n        ],\\n    ),\\n];\", \"new_text\": \"            \\\"xxxx_xxxxx_xx\\\",\\n            \\\"xxxxxxx_xx_xx\\\",\\n        ],\\n    ),\\n    (\\n        xxxxx_xxxx_xxxxxxx,\\n        &[\\n            \\\"xx\\\",\\n            \\\"xxxxx_xx\\\",\\n            \\\"xxxx_xxxxxx_xx\\\",\\n            \\\"xxxx_xxxxx\\\",\\n            \\\"xxxx_xxxxxxxxx_xxxx\\\",\\n            \\\"xx_xxxxxx_xx\\\",\\n            \\\"xx_xxxxx_xx\\\",\\n            \\\"xxx\\\",\\n            \\\"xxxx\\\",\\n            \\\"xxxxxx\\\",\\n            \\\"xxxxx_xx\\\",\\n            \\\"xxxxx_xxxxx_xx\\\",\\n            \\\"xxxxxxx_xx_xx\\\",\\n            \\\"xxxxxxx_xx_xx\\\",\\n            \\\"xxxxxxxxx_xx_xx\\\",\\n        ],\\n    ),\\n];\"}]}"
+  },
+  {
+   "id": "valid-077",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxx.xx\", \"old_text\": \"xxx xxx xxxxxxxx_xxxx;\", \"new_text\": \"xxx xxx xxxx_xxxxxxx;\\nxxx xxx xxxxxxxx_xxxx;\"}"
+  },
+  {
+   "id": "valid-078",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxxxx/xxxxxx_xx.xx\", \"old_text\": \"    xxxxx xxxxx::xxxxxxx::xx::xxxxxxxx_xxxx::xxxxxx_xxxxxx(xxxx, xx) {\\n        xxx(x) xx !xx_xxxxxxx_xxxxx_xxxxx(&x) => xxxxxx xxx(x),\\n        _ => {}\\n    }\", \"new_text\": \"    xxxxx xxxxx::xxxxxxx::xx::xxxxxxxx_xxxx::xxxxxx_xxxxxx(xxxx, xx) {\\n        xxx(x) xx !xx_xxxxxxx_xxxxx_xxxxx(&x) => xxxxxx xxx(x),\\n        _ => {}\\n    }\\n    xxxxx xxxxx::xxxxxxx::xx::xxxx_xxxxxxx::xxxxxx_xxxxxx(xxxx, xx) {\\n        xxx(x) xx !xx_xxxxxxx_xxxxx_xxxxx(&x) => xxxxxx xxx(x),\\n        _ => {}\\n    }\"}"
+  },
+  {
+   "id": "valid-079",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xxxxxxxxx_xxx.xx\", \"old_text\": \"                xxxxxx xxx(xxxxxx!(\\\"xxxx xxxx xxxxxxxxx: {x}\\\"))\\n            }\\n            _ => {}\\n        }\", \"new_text\": \"                xxxxxx xxx(xxxxxx!(\\\"xxxx xxxx xxxxxxxxx: {x}\\\"))\\n            }\\n            _ => {}\\n        }\\n        xxxxx xxxxx::xxxxxxx::xx::xxxx_xxxxxxx::xxxxxx_xxxxxx(&xx, xxxxxx_xx) {\\n            xxx(x) xx !xx_xxxxxxx_xxxxx_xxxxx(&x) => {\\n                xxxxxx xxx(xxxxxx!(\\\"xxxx xxxx xxxxxxxx: {x}\\\"))\\n            }\\n            _ => {}\\n        }\"}"
+  },
+  {
+   "id": "valid-080",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxxxxxxx_xxxxxx.xx\", \"offset\": 140, \"limit\": 30}"
+  },
+  {
+   "id": "valid-081",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxxxxxxx_xxxxxx.xx\", \"edits\": [{\"old_text\": \"xxx xxxxx xxxx_xx_xxxxxxx_xxxxxxx: xxx = xx;\", \"new_text\": \"xxx xxxxx xxxx_xx_xxxxxxx_xxxxxxx: xxx = xx;\"}, {\"old_text\": \"        xxxxxxxxx: \\\"xxxxxxxx_xxxx_xxxxxxxx\\\",\\n        xxxxxxx_xxxxxxx: xxxx_xx_xxxxxxx_xxxxxxx,\", \"new_text\": \"        xxxxxxxxx: \\\"xxxxxxxx_xxxx_xxxxxxxx\\\",\\n        xxxxxxx_xxxxxxx: xx,\"}, {\"old_text\": \"        xxxx: \\\"xxx-xxx xxxxxxx xxx xxxxxxxx xxxx xxxxxxxx xxxxx xxx xxxxxx xxx xxxxxxx xx xxx \\\\\\n               xxxxxxxxx xxxxxxxxxxx\\\",\\n    },\", \"new_text\": \"        xxxx: \\\"xxx-xxx xxxxxxx xxx xxxxxxxx xxxx xxxxxxxx xxxxx xxx xxxxxx xxx xxxxxxx xx xxx \\\\\\n               xxxxxxxxx xxxxxxxxxxx\\\",\\n    },\\n    xxxxxxxxxxxxxxxxxxxxxxxx {\\n        xxxxxxxx: \\\"xxxx.xx\\\",\\n        xxxxxxxxx: \\\"xxxx_xxxxxxx\\\",\\n        xxxxxxx_xxxxxxx: xxxx_xx_xxxxxxx_xxxxxxx,\\n        xxxxxx: xxxxxxxxxxxxxxx::xxxxxx,\\n        xxxx: \\\"xxx-xxx xxxxxxx xxx xxxx xxxxxxx xxxxx xxxx xxx xxxxx xxxxx xxx xxxxxx xxx \\\\\\n               xxxxxxx xx xxx xxxxxxxxx xxxxxxxxxxx\\\",\\n    },\"}]}"
+  },
+  {
+   "id": "valid-082",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; (xxx-xxxxxxx xxxxxxx\\\\xx\\\\xxxx_xxxxxx.xx -xxx) -xxxxxxx 'xxxx_xxxxxx_xxxxxxx: xxx = xx;','xxxx_xxxxxx_xxxxxxx: xxx = xx;' | xxx-xxxxxxx -xxxxxxxxx -xxxxxxxx xxxx xxxxxxx\\\\xx\\\\xxxx_xxxxxx.xx; xxx xxxx --xxxx; xxx xxxx -x \\\"xx\\\" -- xxxxxxx/xx/xxxx_xxxxxx.xx | xxxxxx -xxxxx x; xxx xxxx -x \\\"xxxx_xxxxxx_xxxxxxx, xx\\\\|== xx\\\\|xxx\\\" -- . ':!xxxxxxx/xx/xxxxxxxx_xxxx.xx' | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-083",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx; xxx xxxx xxx/xxxxxxx/xx/xxxx_xxxxxx.xx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-084",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx; xxx xxxxxxxx xxx/xxxxxxx/xx/xxxx_xxxxxx.xx\", \"action_name\": \"xxxx\"}"
+  },
+  {
+   "id": "valid-085",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxx.xx\", \"old_text\": \"xxx xxxxx xxxx_xxxxxx_xxxxxxx: xxx = xx;\", \"new_text\": \"xxx xxxxx xxxx_xxxxxx_xxxxxxx: xxx = xx;\"}"
+  },
+  {
+   "id": "valid-086",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxx\\\\xxxxxxxxxxxx*.xx,xxxxxx\\\\xxxxxxxxxxxx\\\\*.xx -xxxxxxx \\\"xxx (\\\\(xxxxx\\\\) )?xx xxxxxxx_xxxxxx_xxxxxxxxx|xxx (\\\\(xxxxx\\\\) )?xxxxx xxxxxxxxxxxx_xxx_xxxxxxx|xx xx_xxxxxxx|xxxxxx\\\" -xxxxxxxxxxx xxxxxxxxxxxxxxxx | xxxxxx -xxxxx xx | % { \\\"$($_.xxxx.xxxxx('\\\\')[-x]):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxxx\\\\xxxxxx_xx.xx -xxxxxxx \\\"xx xxx_xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxx-xxxxxxxxx xxxxxx -xxxxxxx | xxxxxx -xxxxxx xxxx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-087",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxx\\\\xxxxxxxxxxxx.xx -xxxxxxx \\\"xxx|xxxxxx|xxxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-088",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx-xxxxxxxxx xxx-xxxxx\\\\xxx\\\\xxxx | xxxxxx xxxx,xxxxxx; xxx xxxxxx --xxxxx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-089",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; $x = (xxx xxxx -x \\\"xxx xxxxxxx_xxxxxxx\\\" -- .); $x; xxxxxx-xxxxxx -xxxx $x -xxxxxxx \\\"xxx xxxxxxx_xxxxxxx\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }\", \"action_name\": \"xxxxxxxx_xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-090",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxx.xx\", \"old_text\": \"//! xxx\\n//! * [`xxxxx`]x`xxxx_xxxxxxx` xxxxxxxxxxxx\\n//! * [`xxxxxxx`]xxxxx / xxxxx xxxxxxxxxxxx / xxxxxx xxxx\\n//! * [`xxxxxx`]xxxxxxxxxx xxxx xxxxxxxxxxx\\n//! * [`xxxxx`]xxxxxxxxxxxxxxx\\n\\nxxx xxx xxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxx;\", \"new_text\": \"//! xxx\\n//! * `xxxxxxx::xx::xxxx_xxxxxxx`x`xxxx_xxxxxxx` xxxxxxxxxxxx\\n//! * [`xxxxxxx`]xxxxx / xxxxx xxxxxxxxxxxx / xxxxxx xxxx\\n//! * [`xxxxxx`]xxxxxxxxxx xxxx xxxxxxxxxxx\\n//! * [`xxxxx`]xxxxxxxxxxxxxxx\\n\\nxxx xxx xxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxxxx;\\nxxx xxx xxxxx;\"}"
+  },
+  {
+   "id": "valid-091",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxx xxxx -x \\\"xxx xxxxxxx_xxxxxxx\\\" -- . ; $x = (xxx xxxx -x \\\"xxx xxxxxxx_xxxxxxx\\\" -- .); xxxxxx-xxxxxx -xxxx $x -xxxxxxx \\\"xxx |xxxxxx|xxxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxx_xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-092",
+   "tool": "text_file",
+   "args": "{\"action\": \"create\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxxxxx.xx\", \"content\": \"//! xxxxxxxxxxxxxx xxxx xxxxxxxxxx xxxx x `xxxx_xxxxxxx`xx\\n//!\\n//! xxxxxxx xxxxxxxxxxxxxxxxx `<xxxxxxxxxx-*>` / `<xxxx-xxxxxxx>` xx\\n//! xxxxxxxxxxxxxxx `<` xxxx `x` xxxxxxxxxxxxxx\\n\\nxxx xxxxx::xxxxx::xxxxxxxxxxxxxxx;\\n\\nxxx xxxxx xxx: &xxx = \\\"xxxx-xxxxxxx\\\";\\n/// xxxxxxxxxxxxxxxxx\\nxxxxx xxxxxxx_xxx_xxxxxxxx: [&xxx; x] = [\\\"xxxxxxxxxx\\\", xxx];\\nxxxxx xxxxxxx_xx: xxxx = 'x';\\n\\n// @@xxxxx:xxxxxxxxxx@@\\n\\n// @@xxxxx:xxxxxx@@\\n\\n#[xxx(xxxx)]\\nxxx xxxxx {\\n    // @@xxxxx:xxxxx@@\\n}\\n\"}"
+  },
+  {
+   "id": "valid-093",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxx\\\\*.xx -xxxxxxx \\\"xxx xxxxxx xxxxxxxxxxxxx\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxxx\\\\xxxxxx\\\\xxx.xx -xxxxxxx \\\"xxxxxxxx-xxxx|xx xxxx_xxxx|xxx_xxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-094",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxx xxxx -x \\\"xxx_xxxxxx\\\\|xxxxxxxxx\\\\|xxxx(\\\" -- xxxxxxxx/xxxxxx/*.xx xxxxxxxx/xxxxxx/xxxxxx/*.xx | xxxxxx -xxxxx xx; xxx-xxxxxxx xxxxxxxx\\\\xxxxxx\\\\xxxxxx\\\\xxxxxxxx_xxxx.xx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-095",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxx-xxxxxxx xxx_xxxxxxxx\\\\xxxxxxx\\\\xxxxxx.xx\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-096",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxx.xx\", \"old_text\": \"//! xxx\\n//! * [`xxxxx`]x`xxxx_xxxxxxx` xxxxxxxxxxxx\\n//! * [`xxxxxxx`]xxxxx / xxxxx xxxxxxxxxxxx / xxxxxx xxxx\\n//! * [`xxxxxx`]xxxxxxxxxx xxxx xxxxxxxxxxx\\n//! * [`xxxxx`]xxxxxxxxxxxxxxx\\n\\nxxx xxx xxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxx;\", \"new_text\": \"//! xxx\\n//! * `xxxxx::xxxxxxx::xx::xxxx_xxxxxxx`x`xxxx_xxxxxxx` xxxxxxxxxxxx\\n//! * [`xxxxxxx`]xxxxx / xxxxx xxxxxxxxxxxx / xxxxxx xxxx\\n//! * [`xxxxxx`]xxxxxxxxxx xxxx xxxxxxxxxxx\\n//! * [`xxxxx`]xxxxxxxxxxxxxxx\\n\\nxxx xxx xxxxxx;\\nxxx xxx xxxxx;\\nxxx xxx xxxxxxx;\\nxxx xxx xxxxx;\"}"
+  },
+  {
+   "id": "valid-097",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxx/xxxxxxxxx.xx\", \"offset\": 200, \"limit\": 70}"
+  },
+  {
+   "id": "valid-098",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxx/xxxxxxxxx.xx\", \"edits\": [{\"old_text\": \"    xxx xxxxx xxxxxxx_xxxxxxxx_xxxxxxx: &xxx = \\\"xxxxxxx_xxxxxxxx_xxxxxxx\\\";\\n\\n\", \"new_text\": \"    xxx xxxxx xxxxxxx_xxxxxxxx_xxxxxxx: &xxx = \\\"xxxxxxx_xxxxxxxx_xxxxxxx\\\";\\n\\n    /// \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 `xxxx/xxxxxx.xx` \\u0078x.xx\\u0078\\n    ///\\n    /// xxxxxxx: `xxxxxxxxxxxxxxxxxxxxxxx { xxxxxx_xx }`\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 xxxx \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\n    xxx xxxxx xxxx_xxxxx_xxxxxxx: &xxx = \\\"xxxx_xxxxx_xxxxxxx\\\";\\n\\n\"}, {\"old_text\": \"        (\\\"xxxxxxx_xxxxxxxx_xxxxxxx\\\", xxxxxxx_xxxxxxxx_xxxxxxx),\\n    ];\", \"new_text\": \"        (\\\"xxxxxxx_xxxxxxxx_xxxxxxx\\\", xxxxxxx_xxxxxxxx_xxxxxxx),\\n        (\\\"xxxx_xxxxx_xxxxxxx\\\", xxxx_xxxxx_xxxxxxx),\\n    ];\"}]}"
+  },
+  {
+   "id": "valid-099",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxx/xxxxxxx.xx\", \"old_text\": \"    /// xxxxxxxxxxxxxxxx\\n    xxxxxxxxxxxxxxx,\\n}\", \"new_text\": \"    /// xxxxxxxxxxxxxxxx\\n    xxxxxxxxxxxxxxx,\\n    /// xxxxx xxxxx xxxxxx`xxxxx::xxxx`xxxxx xxxx xxx `<xxxx-xxxxxxx>` xx\\n    xxxxxxxxxxx,\\n}\"}"
+  },
+  {
+   "id": "valid-100",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx; xxxxxx-xxxxxx -xxxx xxx\\\\xxxxxxxx\\\\xxx.xx -xxxxxxx \\\"^xxx xxx x\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxx\\\\xxx.xx -xxxxxxx \\\"xxxxx_xxxxxxx_xxxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxx\\\\xxxxxxx.xx -xxxxxxx \\\"xxxxx_xxxxxxx_xxxxxxx|xxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxx-xxxxxx.xxxx -xxxxxxx \\\"xxxxx_xxxxxxx_xxxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxx-xxxxxx.xxxx -xxxxxxx '\\\"xxxxxx\\\": \\\"' | % { ($_.xxxx -xxxxx '\\\"xxxxxx\\\": \\\"')[x].xxxxx('\\\"')[x] } | xxxx -xxxxxx | xxxxxx -xxxxx xx | xxx-xxxxxx -xxxxx xxx\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-101",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx.xx\", \"offset\": 165, \"limit\": 30}"
+  },
+  {
+   "id": "valid-102",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx.xx\", \"edits\": [{\"old_text\": \"/// - xxxxxx : +x xx`xxxxx_xxxxxxx_xxxxxx_xxxxxxxxxx`xxxxxxxxxxxxxxxxx\\nxxxxx xxxxxxxxxx_xxxxxxx_xxxxx: xxxxx = xxx;\", \"new_text\": \"/// - xxxxxx : +x xx`xxxxx_xxxxxxx_xxxxxx_xxxxxxxxxx`xxxxxxxxxxxxxxxxx\\n/// - xxxxx : +x xx`xxxx_xxxxx_xxxxx` / `xxxx_xxxxx_xxxxxx` / `xxxx_xxxxx_xxxxxxx`x\\n///   xxxxxxxxxx xxxxx xxxxxxxxxxxxxxxxxxx\\nxxxxx xxxxxxxxxx_xxxxxxx_xxxxx: xxxxx = xxx;\"}, {\"old_text\": \"            xxxxx::xxxxxxxx::xxxxx::xxxxxxx::xxxxx_xxxxxxx_xxxxxxx,\", \"new_text\": \"            xxxxx::xxxxxxxx::xxxxx::xxxxxxx::xxxxx_xxxxxxx_xxxxxxx,\\n            xxxxx::xxxxxxxx::xxxx_xxxxx::xxxx_xxxxx_xxxxx,\\n            xxxxx::xxxxxxxx::xxxx_xxxxx::xxxx_xxxxx_xxxxxx,\\n            xxxxx::xxxxxxxx::xxxx_xxxxx::xxxx_xxxxx_xxxxxxx,\"}, {\"old_text\": \"        .xxx::<xxxxx::xxx_xxxxxxxx::xxxxxxx::xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>()\", \"new_text\": \"        .xxx::<xxxxx::xxx_xxxxxxxx::xxxxxxx::xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>()\\n        .xxx::<xxxxx::xxxx::xxxxxxxxxxxxxxxxxxxxxxx>()\"}]}"
+  },
+  {
+   "id": "valid-103",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxx.xx\", \"edits\": [{\"old_text\": \"            xxxxxxxx::xxxxx::xxxxxxx::xxxxx_xxxxxxx_xxxxxxx,\", \"new_text\": \"            xxxxxxxx::xxxxx::xxxxxxx::xxxxx_xxxxxxx_xxxxxxx,\\n            xxxxxxxx::xxxx_xxxxx::xxxx_xxxxx_xxxxx,\\n            xxxxxxxx::xxxx_xxxxx::xxxx_xxxxx_xxxxxx,\\n            xxxxxxxx::xxxx_xxxxx::xxxx_xxxxx_xxxxxxx,\"}, {\"old_text\": \"xxx xxxxxx_xxxxxx;\\n\", \"new_text\": \"xxx xxxxxx_xxxxxx;\\nxxx xxxx;\\n\"}]}"
+  },
+  {
+   "id": "valid-104",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxx.xx\", \"old_text\": \"xxx xxx xxxxxxx;\\n\", \"new_text\": \"xxx xxx xxxx_xxxxx;\\nxxx xxx xxxxxxx;\\n\"}"
+  },
+  {
+   "id": "valid-105",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxxxxxx-xxxxxx.xxxx\", \"old_text\": \"    { \\\"xxxx\\\": \\\"xxxxx_xxxxxxx_xxxxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxxx\\\" },\", \"new_text\": \"    { \\\"xxxx\\\": \\\"xxxxx_xxxxxxx_xxxxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxxx\\\" },\\n    { \\\"xxxx\\\": \\\"xxxx_xxxxx_xxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxxx\\\" },\\n    { \\\"xxxx\\\": \\\"xxxx_xxxxx_xxxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxxx\\\" },\\n    { \\\"xxxx\\\": \\\"xxxx_xxxxx_xxxxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxx\\\", \\\"xxxxxx\\\": \\\"xxxxxx\\\" },\"}"
+  },
+  {
+   "id": "valid-106",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxxx; xxx-xxxxxxx xxxxxx\\\\xxxxxx.xx | xxxxxx -xxxxx xx; xxxxxx-xxxxxx -xxxx xxx.xx -xxxxxxx \\\"xxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxx.xx -xxxxxxx \\\"xxxxxxxx-xxxx\\\" -xxxxxxx x,x | % { $_.xxxxxxx.xxxxxxxxxx -xxxx \\\"`x\\\"; $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxx-xxxxxxx xxxxxx\\\\xxx.xx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-107",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx\\\\xxxxxxxx\\\\xxxxxx; xxx-xxxxxxx xxxxxx\\\\xxxxxx.xx | xxxxxx -xxxx xx | xxxxxx-xxxxxx \\\"xx xxxxxxx_xxxxxxx_xxxxx|xx xxxx_xxxxx|xx xxxxxx_xxxxx\\\" -xxxxxxx x,xx | % { $_.xxxx; $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxx.xx -xxxxxxx \\\"xxxxxx/xxxxxxxxxxxx/xxx\\\" -xxxxxxx x,x | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxx.xx -xxxxxxx \\\"/xxxxxx/xxxxxx/xxxxxxxxxxxx/xxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-108",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxxxxx-xxxxxx -xxxx xxxxxxxx_xxxxx\\\\xxxx.xx -xxxxxxx \\\"xxx _xxxx_xxxx\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxxx_xxxxx\\\\*.xx -xxxxxxx \\\"xxxxxxxxxxxx_xxx|xxxxxx_xxxxxxxxxxxx\\\" | % { \\\"$($_.xxxxxxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-109",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxxx/xxxxxx/xxx.xx\", \"old_text\": \"xxx xxx xxxx_xxxxxx;\", \"new_text\": \"xxx xxx xxxx_xxxxxx;\\nxxx xxx xxxx;\"}"
+  },
+  {
+   "id": "valid-110",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxxx/xxxxxx/xxx.xx\", \"edits\": [{\"old_text\": \"            xxxx(xxxxxx::xxxxxx::xxxxxxxxxxxx_xxx),\\n        )\", \"new_text\": \"            xxxx(xxxxxx::xxxxxx::xxxxxxxxxxxx_xxx),\\n        )\\n        .xxxxx(\\\"/xxxxxx/xxxx/xxxx\\\", xxxx(xxxxxx::xxxx::xxxx))\\n        .xxxxx(\\\"/xxxxxx/xxxx/xxxxx\\\", xxxx(xxxxxx::xxxx::xxxxx))\"}, {\"old_text\": \"//! | xxxx | `/xxxxxx/xxxxxxx_xxxx/*` |\", \"new_text\": \"//! | xxxx | `/xxxxxx/xxxx/xxxx` | xxxxxxx | \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 xxxxxxx \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 / \\u0078\\u0078 / \\u0078\\u0078 | [`xxxxxx::xxxx`] |\\n//! | xxxx | `/xxxxxx/xxxx/xxxxx` | xxxxxxx | \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078xxx \\u0078\\u0078 xx | [`xxxxxx::xxxx`] |\\n//! | xxxx | `/xxxxxx/xxxxxxx_xxxx/*` |\"}]}"
+  },
+  {
+   "id": "valid-111",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxx-xxxxxxxxx xxxxxxx\\\\xx\\\\*xxxxx*.xx | xxxxxx -xxxxxx xxxx; xxxxxx-xxxxxx -xxxx xxxxxxx\\\\xx\\\\xxxxxxxx_xxxx.xx -xxxxxxx \\\"xxx xxxxx\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-112",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxx; xxx xxxx -x \\\"xxxxxx xxxx xxxxxx (\\\" -- \\\"*xxxxx*.xx\\\" | xxxxxx -xxxxx x; xxx xxxx -x \\\"xxxxxx xxxxx xx xxx xxxxxx xxxxxx (\\\" -x x -- xxxxxxx | xxxxxx -xxxxx x\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-113",
+   "tool": "text_file",
+   "args": "{\"action\": \"create\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxxxxxx_xxxxx.xx\", \"content\": \"xxx xxxxx::*;\\nxxx xxxxx::xxxxxxx::xx::xxxx_xxxx_xx;\\nxxx xxxxxxxx::xxxxxxx;\\n\\n// @@xxxxx:xxxxxxx@@\\n\\n// @@xxxxx:xxxx_xxxxx@@\\n\\n// @@xxxxx:xxxxx_xxxxx@@\\n\\n// @@xxxxx:xxxxx_xxxxx@@\\n\"}"
+  },
+  {
+   "id": "valid-114",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx x>&x | xxxxxx -xxxx x; xxxx xxxxxxx/xxx-xxxxx.xxx xxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx xxxx x>&x | xxxxxx -xxxx xx\", \"action_name\": \"xxxxxxxxxx\", \"background\": true, \"until\": \"xxxxxxx_xxxx\", \"timeout\": 2400}"
+  },
+  {
+   "id": "valid-115",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx xxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"^(xxxxx|xxxxxxx)|-->|xxxx xxxxxx|xxxxxx|xxxxxxxx|^xxxx \\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxx\", \"timeout\": 3000}"
+  },
+  {
+   "id": "valid-116",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx xxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"^(xxxxx|xxxxxxx)|-->|xxxx xxxxxx|xxxxxx|xxxxxxxx\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxx\", \"timeout\": 3000}"
+  },
+  {
+   "id": "valid-117",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxxxx --xxxxx; xxxxxx-xxxxxx -xxxx xxx-xxxxx\\\\xxx\\\\xxxxxxx\\\\xx\\\\xxxx_xxxxxxx.xx -xxxxxxx \\\"xxxxxx_xxxxxxx\\\"; xxx-xxxxxxxxx xxx-xxxxx\\\\xxx\\\\xxxx | xxxxxx xxxx,xxxxxx; (xxx-xxxxxxx xxx-xxxxx\\\\xxx\\\\xxxx\\\\xxxxxxx_xxxxx.xx).xxxxx; (xxx-xxxxxxx xxx-xxxxx\\\\xxx\\\\xxxxxxx\\\\xx\\\\xxxx_xxxxxxx_xxxxx.xx).xxxxx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-118",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"offset\": 124, \"limit\": 12}"
+  },
+  {
+   "id": "valid-119",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"old_text\": \"/// xx [`xxxx_xxxxxxx`]xxxxxxxxxxxx\\nxxx xx xxxxxx_xxxxxxx(xxxx: &xxxxxxxxxx, xx: &xxx) -> xxxxxxxx::xxxxxx<()> {\\n    xxxx.xxxxxxx(\\n        \\\"xxxxxx xxxx_xxxxxxx xxx xxxxxxx_xx_xx = xxxx xxxxx xx = ?x\\\",\\n        [xx],\\n    )?;\\n    xx(())\\n}\\n\\n/// xx\", \"new_text\": \"/// xx\"}"
+  },
+  {
+   "id": "valid-120",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx\", \"query\": \"xxxxxx_xxxxxxx\"}"
+  },
+  {
+   "id": "valid-121",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx xxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"^(xxxxx|xxxxxxx)|-->|xxxx xxxxxx|xxxxxx|xxxxxxxx\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxx\", \"timeout\": 3000}"
+  },
+  {
+   "id": "valid-122",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"$xxx:xxxx = \\\"$xxx:xxxxxxxxxxx\\\\.xxxxx\\\\xxx;$xxx:xxxx\\\"; xxxxxx xxxx x>&x | xxxxxx -xxxx xx; $xxx = (xxxxx --xxxxx xxxxxxx); $xxx; xxx-xxxxxxxxx \\\"$xxx\\\\xxx\\\\xxxxxxx\\\\xxx_xx-xx-xxxxxxx-xxxx\\\\xxx\\\\xxxxxxx-*.xxxx\\\" | xxxxxx xxxx,xxxxxx,xxxxxxxxxxxxx; xxx-xxxxxxx xxxxxx,xxxxx,xxxxx -xxxxxxxxxxx xxxxxxxxxxxxxxxx | xxxxxx xx,xxxx,xxxxxxxxx\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-123",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"$xxx:xxxx = \\\"$xxx:xxxxxxxxxxx\\\\.xxxxx\\\\xxx;$xxx:xxxx\\\"; xxxxx -xx; $xxx = (xxxxx --xxxxx xxxxxxx); xxx-xxxxxxxxx \\\"$xxx\\\\xxx\\\\xxxxxxx\\\\xxx_xx-xx-xxxxxxx-xxxx\\\\xxx\\\\xxx*.xxxx\\\" | xxxx xxxxxx | xxxxxx -xxxxx x xxxx,xxxxxx; xxx-xxxxxxxxxxx xxxxx_xxxxxxx -xxxxxx \\\"xxxx='xxxxx.xxx' xx xxxx='xxxxx.xxx'\\\" | xxxxxx xxxxxxxxx,xxxxxxxxxxx | xxxxxx-xxxx | xxx-xxxxxx -xxxxx xxx | xxxxxx -xxxxx x; xxx-xxxxxxx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxxx\\\\xxx-xxxxx.xxx | xxxxxx-xxxxxx \\\"xxxxxx|xxxxxx\\\"\", \"action_name\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-124",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"$xxx:xxxx = \\\"$xxx:xxxxxxxxxxx\\\\.xxxxx\\\\xxx;$xxx:xxxx\\\"; $x = xxxx-xxxx $xxx:xxxx \\\"xx-xxxxx-xxxx\\\"; xxx-xxxx -xxxxxxxx xxxxxxxxx -xxxxx $x | xxx-xxxx; xxx-xxxxxxx -xxxx \\\"$x\\\\x.xx\\\" -xxxxx 'xx xxxx(){ xxx x: xxx<xx> = xxx![x]; xxxxxxx!(\\\"{}\\\", x.xxx()); }'; xxxxx --xxxxxxx xxxx -x \\\"$x\\\\x.xxx\\\" \\\"$x\\\\x.xx\\\" x>&x | xxxxxx -xxxxx x; xx (xxxx-xxxx \\\"$x\\\\x.xxx\\\") { & \\\"$x\\\\x.xxx\\\" }; xxxxxx-xxxx -xxxxxxx -xxxxx $x\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-125",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xxx-xxxxxxx x,x | xxxxxx xxxx,@{x='xxxxxx';x={[xxxx]::xxxxx($_.xxxx/xxx,x)}}; xxxxxx-xxxxxx -xxxx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxxx\\\\xxx-xxxxx.xxx -xxxxxxx \\\"xxx|xxxxxx|xxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxxx-xxxx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxxxxx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-126",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xxx-xxxxxxxxxxx xxxxx_xxxxxxx -xxxxxx \\\"xxxx='xxxxx.xxx' xx xxxx='xxxxx.xxx' xx xxxx='xxxx.xxx'\\\" | ? { $_.xxxxxxxxxxx -xxxxx 'xx-xxxx-xxxxxxx|xxx-xxxxx' } | % { \\\"{x} {x} :: {x}\\\" -x $_.xxxxxxxxx, $_.xxxx, ($_.xxxxxxxxxxx.xxxxxxxxx(x, [xxxx]::xxx(xxx, $_.xxxxxxxxxxx.xxxxxx))) }\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-127",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx xxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"^(xxxxx|xxxxxxx)|-->|xxxx xxxxxx|xxxxxx|xxxxxxxx\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxxxx\", \"timeout\": 3000}"
+  },
+  {
+   "id": "valid-128",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxx|xxxxxx|xxxxxxxx|xxxxx|xxx xxxxx|xxxxxxx|xxxx\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxx.xxxxxx\", \"timeout\": 1200}"
+  },
+  {
+   "id": "valid-129",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx; xxx-xxxxxxxxx xxxxxxxxx_xxxxxxx\\\\xxx-xxxxx\\\\xxxxxxxx -xxxxxxxxxxx xxxxxxxxxxxxxxxx | xxxxxx xxxx,xxxxxx; xxx-xxxxxxxxx xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxxxxxxx -xxxxxxxxxxx xxxxxxxxxxxxxxxx | xxxxxx xxxx,xxxxxx; xxx-xxxxxxxxx -xxxxxxxxx | ? xxxx -xxxx 'xx-*' | % { \\\"$($_.xxxx): \\\" + (xxxx-xxxx \\\"$($_.xxxxxxxx)\\\\xxx-xxxxx\\\\xxxxxxxx\\\\xxxxx-xxxxxxx-xxx_xx-xx-xxxxxxx-xxxx.xxx\\\") }\", \"action_name\": \"xxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-130",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx; xxxx-xxxx -xxxxxxx xxxxxxxxx_xxxxxxx\\\\xxx-xxxxx\\\\xxxxxxxx xx-xxxx-xxxxxxx\\\\xxx-xxxxx\\\\xxxxxxxx; xx xx-xxxx-xxxxxxx; xxx xxxxxx --xxxxx xxx-xxxxx/xxxxxxxx; xxx xxxxx-xxxxxx -x xxx-xxxxx/xxxxxxxx/xxxxx-xxxxxxx-xxx_xx-xx-xxxxxxx-xxxx.xxx\", \"action_name\": \"xxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-131",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx xxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"^(xxxxx|xxxxxxx)|-->|xxxx xxxxxx|xxxxxx|xxxxxxxx|^\\\\x+\\\\|.*\\\\^\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxx\", \"timeout\": 3000}"
+  },
+  {
+   "id": "valid-132",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx\", \"query\": \"'xxxxxx'|'xxxxxxxxx'|xxxxxx_xxxxxx|xxxxxx_xxxxxxxxx|\\\"xxxxxx\\\"|\\\"xxxxxxxxx\\\"\", \"regex\": true}"
+  },
+  {
+   "id": "valid-133",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx.xx\", \"offset\": 134, \"limit\": 80}"
+  },
+  {
+   "id": "valid-134",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxxxx.xx\", \"old_text\": \"xxx xxxxx xxxxxx_xxxxxx: &xxx = \\\"xxxxxx\\\";\\nxxx xxxxx xxxxxx_xxxxxxxxx: &xxx = \\\"xxxxxxxxx\\\";\\n\", \"new_text\": \"xxx xxx xxxxx::xxxxxxx::xx::xxxx_xxxxxxx::xxxxxx_xxxxxx;\\n\"}"
+  },
+  {
+   "id": "valid-135",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxx/xxx.xx\", \"old_text\": \"xxx xxx xxxxx::{xxxxxxxxxxxxxxxxxxxxxxx, xxxxxxxxxxxxxx, xxxxxxxxxxxxxxx};\", \"new_text\": \"xxx xxx xxxxx::{xxxxxxxxxxxxxxxxxxxxxxx, xxxxxxxxxxxxxx};\"}"
+  },
+  {
+   "id": "valid-136",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxx-xxxxx/xxx/xxxxxxx/xx/xxxx_xxxxxxx_xxxxx.xx\", \"edits\": [{\"old_text\": \"        xxxxxx: \\\"xxxxxx\\\".xxxx(),\", \"new_text\": \"        xxxxxx: xxxxxx_xxxxxx.xxxx(),\"}, {\"old_text\": \"    xxxxxxxxx.xxxxxx = \\\"xxxxxxxxx\\\".xxxx();\", \"new_text\": \"    xxxxxxxxx.xxxxxx = xxxxxx_xxxxxxxxx.xxxx();\"}]}"
+  },
+  {
+   "id": "valid-137",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx x>&x | xxxxxx -xxxx x; xxxxxxx ($x xx 'xxxx','xxxx_xxxxxx','xxxxxxxxx','xxxxxxx::xx','xxxxxxxx::xxxxxx') { \\\"== $x\\\"; xxxx xxxxxxx/xxx-xxxxx.xxx xxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx $x x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"^(xxxxx|xxxxxxx)|-->|xxxx xxxxxx|xxxxxx|xxxxxxxx\\\" | xxxxxx -xxxxx xx }\", \"action_name\": \"xxxxxxxx\", \"timeout\": 3000}"
+  },
+  {
+   "id": "valid-138",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; (xxx-xxxxxxx xxxxxxx.xxxx | xxxxxxxxxxx-xxxx).xxxxxxx.xxxxxxxx.xxxxxxxxxx | ? xxxx -xxxxx 'xxxxxxx|xxxxx:xxxxxxx' | % { \\\"$($_.xxxx) = $($_.xxxxx)\\\" }\", \"action_name\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-139",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxx xxxxxxx:xxxxxxxx x>&x | xxxxxx -xxxx x; xxx xxx xxxxxxx:xxx x>&x | xxxxxx -xxxx x; xxx xxxxxx --xxxxx xxx/xxxxxxxxx xxxxxx/xxx/xxx\", \"action_name\": \"xxxxxxxxxx\", \"background\": true, \"until\": \"xxxxxxx_xxxx\", \"timeout\": 3000}"
+  },
+  {
+   "id": "valid-140",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxx xxxxxxx:xxxxxxxx x>&x | xxxxxx -xxxx x; xxx xxx xxxxxxx:xxx x>&x | xxxxxx -xxxx x; xxx xxxxxx --xxxxx xxx/xxxxxxxxx xxxxxx/xxx/xxx\", \"action_name\": \"xxxxxxxxxx\", \"mode\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-141",
+   "tool": "terminal",
+   "args": "{\"action\": \"wait\", \"shell_id\": \"xxxx-xxxxxxxxxxxxx-x\", \"until\": \"xxxxxxx_xxxx\", \"background\": true, \"action_name\": \"xxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-142",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"files\": [{\"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxxxxxx_xxxxx.xx\"}, {\"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxxx.xx\"}]}"
+  },
+  {
+   "id": "valid-143",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxx xxxx -x \\\"xxx xxxxxxx_xxxxxxxx_xxxxxxx\\\" -- .; xxx xxxx -x \\\"xxxxxx.*xxxxxxx_xxxxxxxx_xxxxxxx\\\" -- xxxxx/xxxxx/xxxxx_xxxx.xx\", \"action_name\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-144",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx\", \"query\": \"xxxxxxx_xxxxxxxx_xxxxxxx\", \"glob\": \"*.xx\"}"
+  },
+  {
+   "id": "valid-145",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxx/xxxxx_xxxx.xx\", \"offset\": 50, \"limit\": 15}"
+  },
+  {
+   "id": "valid-146",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxx/xxxxx_xxxxxxxx_xxxxxxx.xx\", \"query\": \"xxx xxxxxxxx_xxxxxxx\", \"context\": 22}"
+  },
+  {
+   "id": "valid-147",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxx/xxxxx_xxxxxxxx_xxxxxxx.xx\", \"offset\": 1, \"limit\": 45}"
+  },
+  {
+   "id": "valid-148",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx\", \"query\": \"\\\"xxxxxxxx_xxxxxx_xx\\\":|\\\"xxxxxxxx_xxxxxxxx_xx\\\":\", \"regex\": true, \"glob\": \"*.xx\"}"
+  },
+  {
+   "id": "valid-149",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx\\\\xxxxxxxx_xxxxx; (xxx-xxxxxxx xxxx.xx).xxxxx; (xxx-xxxxxxx xxxxxx.xx).xxxxx; xxxxxx-xxxxxx -xxxx xxxxxx.xx -xxxxxxx \\\"xxxxxx\\\" ; xxxxxx-xxxxxx -xxxx xxxx.xx -xxxxxxx \\\"^xxxx|^xxxxxx|^    _xxxxx_xxxxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-150",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxxxxx_xxxxx/xxxxxx.xx\", \"old_text\": \"_xxxxx_xxxxxx_xxxxxxxxxxxx_xxx = \\\"/xxxxxx/xxxxxx/xxxxxxxxxxxx/xxx\\\"\", \"new_text\": \"_xxxxx_xxxxxx_xxxxxxxxxxxx_xxx = \\\"/xxxxxx/xxxxxx/xxxxxxxxxxxx/xxx\\\"\\n_xxxxx_xxxx_xxxx = \\\"/xxxxxx/xxxx/xxxx\\\"\\n_xxxxx_xxxx_xxxxx = \\\"/xxxxxx/xxxx/xxxxx\\\"\"}"
+  },
+  {
+   "id": "valid-151",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxxxxx_xxxxx/xxxx.xx\", \"edits\": [{\"old_text\": \"    _xxxxx_xxxxxx_xxxxxxxxxxxx_xxx,\\n    _xxxxx_xxxxxx_xxxxxxxxxxxx_xxxxxx,\", \"new_text\": \"    _xxxxx_xxxx_xxxxx,\\n    _xxxxx_xxxx_xxxx,\\n    _xxxxx_xxxxxx_xxxxxxxxxxxx_xxx,\\n    _xxxxx_xxxxxx_xxxxxxxxxxxx_xxxxxx,\"}, {\"old_text\": \"    xxxxx xxx xxxxxxxxxxxx_xxx(xxxx, xxxxxxx: xxxx[xxx, xxx]) -> xxxx[xxx, xxx]:\\n        xxxx = xxxxx xxxx._xxxx_xxxx(_xxxxx_xxxxxx_xxxxxxxxxxxx_xxx, xxxxxxx, xx.x)\\n        xxxxxx xxxx(xxxx) xx xxxxxxxxxx(xxxx, xxxx) xxxx {}\\n\", \"new_text\": \"    xxxxx xxx xxxxxxxxxxxx_xxx(xxxx, xxxxxxx: xxxx[xxx, xxx]) -> xxxx[xxx, xxx]:\\n        xxxx = xxxxx xxxx._xxxx_xxxx(_xxxxx_xxxxxx_xxxxxxxxxxxx_xxx, xxxxxxx, xx.x)\\n        xxxxxx xxxx(xxxx) xx xxxxxxxxxx(xxxx, xxxx) xxxx {}\\n\\n    xxxxx xxx xxxx_xxxx(xxxx, xxxxxxx: xxxx[xxx, xxx]) -> xxxx[xxx, xxx]:\\n        \\\"\\\"\\\"\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 `{xx: xxxxx, xxxxx}` \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\\"\\\"\\\"\\n        xxxx = xxxxx xxxx._xxxx_xxxx(_xxxxx_xxxx_xxxx, xxxxxxx, xx.x)\\n        xxxxxx xxxx(xxxx) xx xxxxxxxxxx(xxxx, xxxx) xxxx {}\\n\\n    xxxxx xxx xxxx_xxxxx(xxxx, xxxxxxx: xxxx[xxx, xxx]) -> xxxx[xxx, xxx]:\\n        xxxx = xxxxx xxxx._xxxx_xxxx(_xxxxx_xxxx_xxxxx, xxxxxxx, xx.x)\\n        xxxxxx xxxx(xxxx) xx xxxxxxxxxx(xxxx, xxxx) xxxx {}\\n\"}]}"
+  },
+  {
+   "id": "valid-152",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxxxx --xxxxx; xxxx-xxxx xxxxxx\\\\xxx\\\\xxxxx\\\\xxxxxxxxxxxx_xxxx.xx; xxxxxx-xxxxxx -xxxx xxxxxx\\\\xxx\\\\xxxxxxxx_xxxxx\\\\xxxxxx.xx,xxxxxx\\\\xxx\\\\xxxxxxxx_xxxxx\\\\xxxx.xx -xxxxxxx \\\"xxxx\\\" | % { \\\"$($_.xxxxxxxx):$($_.xxxxxxxxxx)\\\" }\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-153",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxx --xxxx xxx-xxxxx/xxx/xxx_xxxxxx/xxxxxxx.xx xxx-xxxxx/xxx/xxx_xxxxxxxx/xxx.xx xxx-xxxxx/xxx/xxxxx/xxxxxxx_xx_xx.xx; xxx xxxx xxx-xxxxx/xxx/xxx_xxxxxxxx/xxx.xx | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-154",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxxxxxx -- xxx-xxxxx/xxx/xxx_xxxxxx/xxxxxxx.xx xxx-xxxxx/xxx/xxx_xxxxxxxx/xxx.xx xxx-xxxxx/xxx/xxxxx/xxxxxxx_xx_xx.xx; xxx xxxxxx --xxxxx xxx-xxxxx/xxx/xxx_xxxxxx xxx-xxxxx/xxx/xxx_xxxxxxxx xxx-xxxxx/xxx/xxxxx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-155",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxx.xx\", \"offset\": 1, \"limit\": 12}"
+  },
+  {
+   "id": "valid-156",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxx.xx\", \"query\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-157",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxxxxxx_xxxxx.xx\", \"edits\": [{\"old_text\": \"xxxxx xxx _xxxxxxxx_xxxxxxxxxxxx(xxxxxx: xxxxxxxxxxxxxx | xxxx = xxxx, **xxxxxxx: xxxxxx) -> xxx:\\n    xxxxxx = xxxxxxx.xxx(\\\"xxxxxx\\\")\\n    xx xxxxxx xx xxxx_xxxxxxx:\\n        xxxxxx xxxxx xxxxxxxx_xxxx(_xxxxx(), xxx(xxxxxx), xxxx(xxxxxxx), xxxxxx)\", \"new_text\": \"xxxxx xxx _xxxxxxxx_xxxxxxxxxxxx(xxx_xxxxxx: xxxxxxxxxxxxxx | xxxx = xxxx, **xxxxxxx: xxxxxx) -> xxx:\\n    xxxxxx = xxxxxxx.xxx(\\\"xxxxxx\\\")\\n    xx xxxxxx xx xxxx_xxxxxxx:\\n        xxxxxx xxxxx xxxxxxxx_xxxx(_xxxxx(), xxx(xxxxxx), xxxx(xxxxxxx), xxx_xxxxxx)\"}, {\"old_text\": \"    xxxxx xxx _xxxx(xxxx, xxxxxx: xxxxxxxxxxxxxx | xxxx = xxxx, **xxxxxxx: xxxxxx) -> xxx:\\n        xxxxxx xxxxx _xxxxxxxx_xxxxxxxxxxxx(xxxxxx, **xxxxxxx)\", \"new_text\": \"    xxxxx xxx _xxxx(xxxx, xxx_xxxxxx: xxxxxxxxxxxxxx | xxxx = xxxx, **xxxxxxx: xxxxxx) -> xxx:\\n        xxxxxx xxxxx _xxxxxxxx_xxxxxxxxxxxx(xxx_xxxxxx, **xxxxxxx)\"}]}"
+  },
+  {
+   "id": "valid-158",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxxx.xx\", \"edits\": [{\"old_text\": \"    xxxxxx xxx(xxxxxxxx) == {\\\"xxxxxx\\\", \\\"xxx\\\"}\\n    xxxxxx xxx(xxxxxxxx[\\\"xxxxxx\\\"][\\\"xxxxxxxxxx\\\"]) == {\\\"xxxxxx\\\", \\\"xxxxx\\\", \\\"xxxxx\\\", \\\"xxxxxx\\\", \\\"xxxxx\\\"}\\n    xxxxxx xxx(xxxxxxxx[\\\"xxx\\\"][\\\"xxxxxxxxxx\\\"]) == {\\\"xxxxxx\\\", \\\"xxxxxx_xx\\\", \\\"xxxxxxx_xxx\\\"}\", \"new_text\": \"    xxxxxx xxx(xxxxxxxx) == {\\\"xxxxxx\\\", \\\"xxx\\\", \\\"xxxx\\\", \\\"xxxxx\\\"}\\n    xxxxxx xxx(xxxxxxxx[\\\"xxxxxx\\\"][\\\"xxxxxxxxxx\\\"]) == {\\\"xxxxxx\\\", \\\"xxxxx\\\", \\\"xxxxx\\\", \\\"xxxxxx\\\", \\\"xxxxx\\\"}\\n    xxxxxx xxx(xxxxxxxx[\\\"xxx\\\"][\\\"xxxxxxxxxx\\\"]) == {\\\"xxxxxx\\\", \\\"xxxxxx_xx\\\", \\\"xxxxxxx_xxx\\\"}\\n    xxxxxx xxx(xxxxxxxx[\\\"xxxx\\\"][\\\"xxxxxxxxxx\\\"]) == {\\\"xxxxxx\\\", \\\"xxxxxx_xx\\\", \\\"xxxxxxx\\\"}\\n    xxxxxx xxx(xxxxxxxx[\\\"xxxxx\\\"][\\\"xxxxxxxxxx\\\"]) == {\\\"xxxxxx\\\", \\\"xxxxxxx_xx\\\", \\\"xxxxxxx\\\"}\\n    xxxxxx \\\"xxxx_xxxxxx_xx\\\" xxx xx xxx(xxxxxxxx), \\\"xxxxxx xxxxxxxx xx xxxxx xxxxx-xxxxxxxx\\\"\"}]}"
+  },
+  {
+   "id": "valid-159",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; ..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx -x xxxxxx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxxx.xx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxx.xx -x x>&x | xxxxxx -xxxx xx\", \"action_name\": \"xxxxxxx\", \"timeout\": 300}"
+  },
+  {
+   "id": "valid-160",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxxxxxx_xxxxx.xx\", \"old_text\": \"    xxxxx xxx _xxxx(xxxx, xxx_xxxxxx: xxxxxxxxxxxxxx | xxxx = xxxx, **xxxxxxx: xxxxxx) -> xxx:\", \"new_text\": \"    xxxxx xxx _xxxx(\\n        xxxx,\\n        # xxxxxxx xxxxxxxxxxxxxxxxxxxxxxxx xxxxx`| xxxx` xxxxxxxxxxxx\\n        xxx_xxxxxx: xxxxxxxxxxxxxx = xxxx,  # xxxx: xxxxxx[xxxxxxxxxx]\\n        **xxxxxxx: xxxxxx,\\n    ) -> xxx:\"}"
+  },
+  {
+   "id": "valid-161",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; ..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx -x xxxxxx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxxx.xx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxx.xx -x x>&x | xxxxxx -xxxx xx\", \"action_name\": \"xxxxxxxx\", \"timeout\": 300}"
+  },
+  {
+   "id": "valid-162",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxx/xxxxxxxxxx_xxxx.xx\"}"
+  },
+  {
+   "id": "valid-163",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxx/xxxxxxxxxx_xxxx.xx\", \"edits\": [{\"old_text\": \"xxxx_xxxxxxxx_xxxx_xxxxxx = \\\"xxxxxxxx_xxxx_xxxxxx\\\"\\n\", \"new_text\": \"xxxx_xxxxxxxx_xxxx_xxxxxx = \\\"xxxxxxxx_xxxx_xxxxxx\\\"\\n#: \\u0078\\u0078\\u0078\\u0078\\u0078 xxxxx \\u0078\\u0078\\u0078 `<xxxx-xxxxxxx>`\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 \\u0078x\\u0078\\u0078\\nxxxx_xxxx_xxxxxxx = \\\"xxxx_xxxxxxx\\\"\\n\"}, {\"old_text\": \"    xxxx_xxxxxxxx_xxxx_xxxxxx,\\n    xxxx_xxxx,\", \"new_text\": \"    xxxx_xxxxxxxx_xxxx_xxxxxx,\\n    xxxx_xxxx_xxxxxxx,\\n    xxxx_xxxx,\"}]}"
+  },
+  {
+   "id": "valid-164",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"offset\": 485, \"limit\": 60}"
+  },
+  {
+   "id": "valid-165",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx\", \"query\": \"xxxx_xxxxxxxx_xxxxxxx|\\\"xxxxxxxx_xxxxxxx\\\"\", \"glob\": \"*.xx\"}"
+  },
+  {
+   "id": "valid-166",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxx-xxxxxxxxx -xxxxxxx -xxxxxx *.xx | xxxxxx-xxxxxx -xxxxxxx 'xxxx_xxxxxxxx_xxxxxxx|\\\"xxxxxxxx_xxxxxxx\\\"' | ? { $_.xxxx -xxxxxxxx '\\\\\\\\xxxx_' } | % { \\\"$($_.xxxx.xxxxxxx((xxx-xxxxxxxx).xxxx,'')):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxx_xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-167",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"offset\": 68, \"limit\": 14}"
+  },
+  {
+   "id": "valid-168",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxx.xx\", \"offset\": 234, \"limit\": 10}"
+  },
+  {
+   "id": "valid-169",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxx.xx\", \"old_text\": \"    # xxxxxxxxxxxxxxxxxxxxxxx xx xxxx xxxxxxxx xxxxxxxxxxxxxxxxx\\n    xxxxxx_xxxxxx: xxxxxxx[\\\"xxxxxxxx_xxxxxxx\\\"] | xxxx = xxxx\", \"new_text\": \"    # xxxxxxxxxxxxxx / xxxx xxxxx xxxxxxxxxxx xx xxxx xxxxxxxx xxxxx\\n    # xxxxxxxxxxxx\\n    xxxxxx_xxxxxx: xxxxxxx[\\\"xxxxxxxx_xxxxxxx\\\", \\\"xxxx_xxxxxxx\\\"] | xxxx = xxxx\"}"
+  },
+  {
+   "id": "valid-170",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"edits\": [{\"old_text\": \"    xxxx_xxxxxx,\\n    xxxx_xxxx,\\n    xxxx_xxxxxxxxx_xxxxxx,\", \"new_text\": \"    xxxx_xxxxxx,\\n    xxxx_xxxx_xxxxxxx,\\n    xxxx_xxxx,\\n    xxxx_xxxxxxxxx_xxxxxx,\"}, {\"old_text\": \"    xxxx xxxx xx xxx xxxx xxx xxx.xxxxxx_xxxxxx == xxxx_xxxxxxxx_xxxxxxx:\\n        # \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 xxxx \\u0078\\u0078\\u0078\\u0078 xxxx\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\n        xxxxxxxxx_xxxxxxx = xxxxxxx_xxxxxxx(xxxx=xxxx.xxxxxxx, xxxx={xxxx_xxxxxxxx_xxxxxxx: xxx.xxxxxxx})\", \"new_text\": \"    xxxx xxxx xx xxx xxxx xxx xxx.xxxxxx_xxxxxx xx (xxxx_xxxxxxxx_xxxxxxx, xxxx_xxxx_xxxxxxx):\\n        # \\u0078\\u0078\\u0078\\u0078 / \\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078 xxxx \\u0078\\u0078\\u0078\\u0078 xxxx\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\u0078\\n        xxxxxxxxx_xxxxxxx = xxxxxxx_xxxxxxx(xxxx=xxxx.xxxxxxx, xxxx={xxx.xxxxxx_xxxxxx: xxx.xxxxxxx})\"}]}"
+  },
+  {
+   "id": "valid-171",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxx -x \\\"xxxxxx_xxxxxx\\\\|xxxxxxxxxxxx\\\\|xxxxxxxxxxxxxxx\\\" -- xxxxxx/xxx xxx-xxxxx/xxx xxx ':!*xxxx*' ':!xxx/xxxxxxxxx' | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxx_xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-172",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxx\", \"query\": \"xx <xxxxxxxxxx-xxxx> xxx\", \"context\": 3}"
+  },
+  {
+   "id": "valid-173",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxx-xxxxxxxxx -xxxxxxx -xxxxxx *.xx | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxxxxxx-xxxx\\\" -xxxxxxxxxxx | ? { $_.xxxx -xxxxxxxx '\\\\\\\\xxxx_' } | xxxxxx -xxxxx xx | % { \\\"$($_.xxxx.xxxxxxx((xxx-xxxxxxxx).xxxx,'')):$($_.xxxxxxxxxx): $($_.xxxx.xxxx().xxxxxxxxx(x,[xxxx]::xxx(xxx,$_.xxxx.xxxx().xxxxxx)))\\\" }\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-174",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxx-xxxxxxxxx -xxxxxxx -xxxxxxx *.xx,*.xx | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxxxxxx_xxxxxxxx|xxxx\\\\. xxxx\\\" | ? { $_.xxxx -xxxxxxxx '\\\\\\\\xxxx_' } | xxxxxx -xxxxx xx | % { \\\"$($_.xxxx.xxxxxxx((xxx-xxxxxxxx).xxxx,'')):$($_.xxxxxxxxxx)\\\" }\", \"action_name\": \"xxxxxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-175",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxx/xxxxxxxxxx.xx\", \"offset\": 55, \"limit\": 25}"
+  },
+  {
+   "id": "valid-176",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxxxxxx_xxxx.xx\", \"old_text\": \"xxxx_xxxxxxxx_xxxxxxxxx = \\\"xxxx_xxxxxxxx_xxxxxxxxx\\\"\", \"new_text\": \"#: xx xxxx `xxxx_xxxxxxx` xxxxxxxxxxxxxxxxxx xxxxxx xxxxxxxxxx\\nxxxx_xxxx_xxxxx = (\\n    \\\"xx <xxxx-xxxxxxx> xxxxxx xxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"\\n    \\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx \\\"\\n    'xxxxxxxxxxxx(xxxxxx=\\\"xxxxx\\\", xxxxxxx_xx=<xx>, xxxxxxx=...)xxxxxxxxxxxxxxxxx'\\n    \\\"xxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"\\n)\\n\\nxxxx_xxxxxxxx_xxxxxxxxx = \\\"xxxx_xxxxxxxx_xxxxxxxxx\\\"\"}"
+  },
+  {
+   "id": "valid-177",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"old_text\": \"        xxxxxxxxx_xxxxxxx = xxxxxxx_xxxxxxx(xxxx=xxxx.xxxxxxx, xxxx={xxx.xxxxxx_xxxxxx: xxx.xxxxxxx})\", \"new_text\": \"        xxxx_xxxx = x\\\"{xxxx_xxxx_xxxxx}\\\\x{xxx.xxxxxxx}\\\" xx xxx.xxxxxx_xxxxxx == xxxx_xxxx_xxxxxxx xxxx xxx.xxxxxxx\\n        xxxxxxxxx_xxxxxxx = xxxxxxx_xxxxxxx(xxxx=xxxx.xxxxxxx, xxxx={xxx.xxxxxx_xxxxxx: xxxx_xxxx})\"}"
+  },
+  {
+   "id": "valid-178",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"old_text\": \"xxxx xxx.xxxxx.xxxxxxx.xxxxxxxxxx_xxxxxxxxx xxxxxx xxxx_xxxxx, xxxxxxx_xxxxxx, xxxxxxx_xxxxxx\", \"new_text\": \"xxxx xxx.xxxxx.xxxxxxx.xxxxxxxxxx_xxxxxxxxx xxxxxx xxxx_xxxxx, xxxxxxx_xxxxxx, xxxxxxx_xxxxxx\\nxxxx xxx.xxxxx.xxxxxxxxxxxx_xxxx xxxxxx xxxx_xxxx_xxxxx\"}"
+  },
+  {
+   "id": "valid-179",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxx --xxxx xxx/xxxxxxxxx xxxxxx/xxx/xxx; xxx xxxx xxx/xxxxxxxxx/xxxxxxxx.xx | xxxxxx-xxxxxx \\\"^\\\\+\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-180",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx\\\\xxxxx\\\\xxxxxxxx; xxxxxx-xxxxxx -xxxx xxxx_xxxxxx.xx,xxxxxxxxxx_xxxxxx.xx -xxxxxxx \\\"xxxxxxxxxxxx\\\" | % { \\\"$($_.xxxxxxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxxxxx-xxxxxx -xxxx xxxx_xxxxxx.xx -xxxxxxx \\\"xxx xx_xxxxxxxx_xxxx_xxxx\\\" -xxxxxxx x,xx | % { $_.xxxxxxx.xxxxxxxxxxx -xxxx \\\"`x\\\" }\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-181",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxx.xx\", \"offset\": 405, \"limit\": 45}"
+  },
+  {
+   "id": "valid-182",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxxxxxxxx_xxxxxx.xx\", \"offset\": 100, \"limit\": 50}"
+  },
+  {
+   "id": "valid-183",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxx-xxxxxxxxx -xxxxxxx -xxxxxx *.xx | xxxxxx-xxxxxx -xxxxxxx \\\"xxx xx_xxxxxxxx_xxxx_xxxx\\\" | % { $_.xxxx }; \", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-184",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxxxx.xx\", \"query\": \"xxxxxxxxxxxx|xxxxxxxxxxxx|xxx xx_xxxxxxxx_xxxx_xxxx\", \"regex\": true, \"context\": 3}"
+  },
+  {
+   "id": "valid-185",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxx.xx\", \"old_text\": \"    xx xxxx_xxxx xx {xxxx_xxxx_xxxx, xxxxxx_xxxx, xxxxxx_xxxx, xxxxxxxxxxxx_xxxx}:\\n        xxxxxx xx_xxxxxxxx_xxxx_xxxx(xxxx_xxxx, xxxx_xxxxx)\\n    xxxxxx xxxx\", \"new_text\": \"    xx xxxx_xxxx == xxxxxxxxxxxx_xxxx xxx xxx((xxxx_xxxxx xx {}).xxx(\\\"xxxxxx\\\") xx \\\"\\\") xx xxxx_xxxx_xxxxxxx:\\n        # xxx xxxx / xxxxx xxxxxxxxxxxxxxxxxxxxxxx xxxxxxxx\\n        xxxxxx xxxx\\n    xx xxxx_xxxx xx {xxxx_xxxx_xxxx, xxxxxx_xxxx, xxxxxx_xxxx, xxxxxxxxxxxx_xxxx}:\\n        xxxxxx xx_xxxxxxxx_xxxx_xxxx(xxxx_xxxx, xxxx_xxxxx)\\n    xxxxxx xxxx\"}"
+  },
+  {
+   "id": "valid-186",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxx.xx\", \"offset\": 90, \"limit\": 42}"
+  },
+  {
+   "id": "valid-187",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxx.xx\", \"old_text\": \"xxxx_xxxxxxx_xxxxx: xxxxxxxxx[xxx] = (xxxxxxxx_xxxxx - xxx_xxxxxxxx_xxxx_xxxxx) | {\\\"xxx_xxxx\\\"}\\n\", \"new_text\": \"xxxx_xxxxxxx_xxxxx: xxxxxxxxx[xxx] = (xxxxxxxx_xxxxx - xxx_xxxxxxxx_xxxx_xxxxx) | {\\\"xxx_xxxx\\\"}\\n# xxxx xxxxxxx `xxxxxxxxxxxx` x xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\nxxxx_xxxx_xxxxxxx: xxxxxxxxx[xxx] = xxxxxxxxx({\\\"xxxx\\\", \\\"xxxxx\\\"})\\n\"}"
+  },
+  {
+   "id": "valid-188",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx; xxx-xxxxxxxxx -xxxxxxx -xxxxxx xxxx_*.xx | xxxxxx-xxxxxx -xxxxxxx 'xx_xxxx_xxxxxxx\\\\(\\\\x*\\\"xxxxxxxxxxxx\\\"|xx_xxxx_xxxxxxx\\\\(xxxxxxxxxxxx' | xxxxxx -xxxxx x | % { \\\"$($_.xxxx.xxxxxxx((xxx-xxxxxxxx).xxxx,'')):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxx-xxxxxxxxx -xxxxxxx -xxxxxx xxxx_xxxxxxxxxx*.xx | xxxxxx -xxxxxx xxxxxxxx\", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-189",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx\\\\xxxxx\\\\xxxxxxxx; xxxxxx-xxxxxx -xxxx xxxx_xxxxxxxxxx_xxxxxx.xx -xxxxxxx \\\"^xxxx|^xxxxxx|^xxx xxxx\\\" | xxxxxx -xxxxx xx | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxxx_xxxxxxxxxx_xxxxxx.xx -xxxxxxx \\\"xxx xx_xxxx_xxxxxxx_xxxxxxxxxx|xx_xxxxxxxxxx_xxxx_xxxxxxx|xxx .*xxxxxxx\\\" ; xxxxxx-xxxxxx -xxxx xxxxxxxxxx_xxxxxx.xx -xxxxxxx \\\"^xxx \\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-190",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxxxxxx_xxxxxx.xx\", \"offset\": 17, \"limit\": 70}"
+  },
+  {
+   "id": "valid-191",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxxxxxx_xxxxxx.xx\", \"old_text\": \"    xxx xxxx_xxx_xxxx_xxxxxx_xxxxxxx(xxxx) -> xxxx:\\n        xxxx.xxxxxxxxxx(xx_xxxx_xxxxxxx_xxxxxxxxxx(\\\"xxx_xxxx\\\", xxxxxxxxxx_xxxxxxx_xxxx_xxxx, []))\\n\", \"new_text\": \"    xxx xxxx_xxx_xxxx_xxxxxx_xxxxxxx(xxxx) -> xxxx:\\n        xxxx.xxxxxxxxxx(xx_xxxx_xxxxxxx_xxxxxxxxxx(\\\"xxx_xxxx\\\", xxxxxxxxxx_xxxxxxx_xxxx_xxxx, []))\\n\\n    xxx xxxx_xxxx_xxxxxxxx_xxxx_xxxx_xxxxxxx_xx_xxxxxxxxx(xxxx) -> xxxx:\\n        xxx xxxxxx xx (\\\"xxxx\\\", \\\"xxxxx\\\"):\\n            xxxx = {\\\"xxxxxx\\\": xxxxxx}\\n            xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx_xxxxxxxxxx(\\\"xxxxxxxxxxxx\\\", xxxxxxxxxx_xxxxxxx_xxxx_xxxx, [], xxxx))\\n            xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx_xxxxxxxxxx(\\\"xxxxxxxxxxxx\\\", xxxxxxxxxx_xxxxxxx_xxxxxxxxx_xxxxx, [], xxxx))\\n            xxxx.xxxxxxxxxx(xx_xxxx_xxxxxxx_xxxxxxxxxx(\\\"xxxxxxxxxxxx\\\", xxxxxxxxxx_xxxxxxx_xxxx, [], xxxx))\\n        xxxx.xxxxxxxxxx(\\n            xx_xxxx_xxxxxxx_xxxxxxxxxx(\\\"xxxxxxxxxxxx\\\", xxxxxxxxxx_xxxxxxx_xxxx_xxxx, [], {\\\"xxxxxx\\\": \\\"xxxxxx\\\"})\\n        )\\n\\n    xxx xxxx_xxxx_xxxx_xxxxxx_xxxx_xxxxxxx_xxx_xxx_xxxxx_xxxxxx(xxxx) -> xxxx:\\n        xxxx xxx.xxxxx.xxxxxxxx.xxxx_xxxxxx xxxxxx xx_xxxx_xxxxxxx, xx_xxxx_xxxx_xxxxxxxx_xxxx_xxxxx\\n\\n        xxx xx_xxxx_xxxx_xxxxxxxx_xxxx_xxxxx\\n        xxx xxxxxx xx (\\\"xxxx\\\", \\\"xxxxx\\\", \\\"xxxxxx\\\", \\\"xxx\\\"):\\n            xxxx.xxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxxxxxxxxxx\\\", \\\"xxxx\\\", xxxx_xxxxx={\\\"xxxxxx\\\": xxxxxx}))\\n        xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxxxxxxxxxx\\\", \\\"xxxx\\\", xxxx_xxxxx={\\\"xxxxxx\\\": \\\"xxxxx\\\"}))\\n        xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxx_xxxx\\\", \\\"xxxx\\\", xxxx_xxxxx={\\\"xxxxxx\\\": \\\"xxxxxx\\\"}))\\n\"}"
+  },
+  {
+   "id": "valid-192",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxxx/xxxx_xxxxxxxxxx_xxxxxx.xx\", \"old_text\": \"        xxxx xxx.xxxxx.xxxxxxxx.xxxx_xxxxxx xxxxxx xx_xxxx_xxxxxxx, xx_xxxx_xxxx_xxxxxxxx_xxxx_xxxxx\\n\\n        xxx xx_xxxx_xxxx_xxxxxxxx_xxxx_xxxxx\\n        xxx xxxxxx xx (\\\"xxxx\\\", \\\"xxxxx\\\", \\\"xxxxxx\\\", \\\"xxx\\\"):\\n            xxxx.xxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxxxxxxxxxx\\\", \\\"xxxx\\\", xxxx_xxxxx={\\\"xxxxxx\\\": xxxxxx}))\\n        xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxxxxxxxxxx\\\", \\\"xxxx\\\", xxxx_xxxxx={\\\"xxxxxx\\\": \\\"xxxxx\\\"}))\\n        xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxx_xxxx\\\", \\\"xxxx\\\", xxxx_xxxxx={\\\"xxxxxx\\\": \\\"xxxxxx\\\"}))\", \"new_text\": \"        xxxx xxx.xxxxx.xxxxxxxx.xxxx_xxxxxx xxxxxx xxxx_xxxx, xx_xxxx_xxxxxxx\\n        xxxx xxx.xxxxx.xxxxxxxx.xxxx_xxxxxxxx xxxxxx xx_xxxxxxxx_xxxx_xxxx_xxxx, xx_xxxxxxxx_xxxx_xxxx\\n\\n        xxx xxxxxx xx (\\\"xxxx\\\", \\\"xxxxx\\\", \\\"xxxxxx\\\", \\\"xxx\\\"):\\n            xxxx.xxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxxxxxxxxxx\\\", xxxx_xxxx, xxxx_xxxxx={\\\"xxxxxx\\\": xxxxxx}))\\n        xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxxxxxxxxxx\\\", xxxx_xxxx, xxxx_xxxxx={\\\"xxxxxx\\\": \\\"xxxxx\\\"}))\\n        xxxx.xxxxxxxxxxx(xx_xxxx_xxxxxxx(\\\"xxxx_xxxx\\\", xxxx_xxxx, xxxx_xxxxx={\\\"xxxxxx\\\": \\\"xxxxxx\\\"}))\\n        xxx xxxxxx xx (\\\"xxxx\\\", \\\"xxxxx\\\"):\\n            xxxx.xxxxxxxxxxx(xx_xxxxxxxx_xxxx_xxxx(\\\"xxxxxxxxxxxx\\\", {\\\"xxxxxx\\\": xxxxxx}))\\n            xxxx.xxxxxxxxxxx(xx_xxxxxxxx_xxxx_xxxx_xxxx(\\\"xxxxxxxxxxxx\\\", {\\\"xxxxxx\\\": xxxxxx}))\"}"
+  },
+  {
+   "id": "valid-193",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; xxxxxx-xxxxxx -xxxx xxx\\\\xxxxx\\\\xxxxxxxx\\\\xxxx_xxxxxx.xx -xxxxxxx \\\"^xxxx_xxxx|xxxxxx.*xxxx_xxxx|xxxx_xxxx,\\\" | xxxxxx -xxxxx x | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }; xxxxxx-xxxxxx -xxxx xxx\\\\xxxxx\\\\xxxxxxxx\\\\xxxx_xxxxxxxx.xx -xxxxxxx \\\"xxx xx_xxxxxxxx_xxxx_xxxx_xxxx\\\"\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-194",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; $xx = \\\"..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx\\\"; & $xx -x xxxxxx xxx/xxxxx xxx/xxxxx/xxxxxxxx xxx/xxxxx/xxxxxxx xxx/xxx/xxxxx -x -x -x xx:xxxxxxxxxxxxx x>&x | xxxxxx -xxxx xx; & $xx -x xxxx xxxxx . x>&x | xxxxxx -xxxx xx; & $xx -x xxxx xxxxxx --xxxxx xxx/xxxxx/xxxxxxxxxxxx_xxxx.xx xxx/xxxxx/xxxxxxxxxxxx_xxxxx.xx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxx.xx xxx/xxxxx/xxxxxxxx/xxxx_xxxxxx.xx xxx/xxxxx/xxxxxxxx/xxxx_xxxxxxxxxx_xxxxxx.xx xxx/xxx/xxxxx/xxxxxxxxxx.xx xxx/xxxxxxxx_xxxxx/xxxx.xx x>&x | xxxxxx -xxxx x\", \"action_name\": \"xxxxxxxxxxxxxxxxx\", \"timeout\": 900}"
+  },
+  {
+   "id": "valid-195",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; $xx = \\\"..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx\\\"; & $xx -x xxxx xxxxx . --xxx x>&x | xxxxxx -xxxx x; xxx xxxx --xxxx; & $xx -x xxxxxx xxx/xxxxx/xxxx_xxxx_xxxxxx_xxxxx.xx -x -x xx:xxxxxxxxxxxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxx|xxxxx|xxxxxxxxxxxx|^x \\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxxxxxxxxxxxxx\", \"timeout\": 300}"
+  },
+  {
+   "id": "valid-196",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxx_xxxxxx_xxxxx.xx\", \"query\": \"\\\"xxxxxxxxxxxx\\\"\", \"context\": 1}"
+  },
+  {
+   "id": "valid-197",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxx_xxxxxx_xxxxx.xx\", \"old_text\": \"    \\\"xxxxxxxxxxxx\\\": {\\\"xxxxxx\\\", \\\"xxx\\\"},\", \"new_text\": \"    \\\"xxxxxxxxxxxx\\\": {\\\"xxxxxx\\\", \\\"xxx\\\", \\\"xxxx\\\", \\\"xxxxx\\\"},\"}"
+  },
+  {
+   "id": "valid-198",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; $xx = \\\"..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx\\\"; & $xx -x xxxxxx xxx -x -x xx:xxxxxxxxxxxxx -x x x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxx|xxxxxx|xxxxxx|^xxxxx\\\" | xxxxxx -xxxx xx\", \"action_name\": \"xxxxxxxxxxxx\", \"timeout\": 1800}"
+  },
+  {
+   "id": "valid-199",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; ..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx -x xxxxxx xxx -x -x xx:xxxxxxxxxxxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxx|xxxxxx|xxxxxx|^xxxxx\\\" | xxxxxx -xxxx xx\", \"action_name\": \"xxxxxxxxxxx\", \"mode\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-200",
+   "tool": "terminal",
+   "args": "{\"action\": \"wait\", \"shell_id\": \"xxxx-xxxxxxxxxxxxx-x\", \"until\": \"xxxxxxx_xxxx\", \"background\": true, \"action_name\": \"xxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-201",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxxx xxxxxxx/xxx-xxxxx.xxx xxxxxx --xxxxxxxx-xxxx xxx-xxxxx/xxxxx.xxxx --xxx-xxxxxxx -- -x xxxxxxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"^(xxxxx|xxxxxxx)|-->|xxxxxxxx\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxx\", \"mode\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-202",
+   "tool": "terminal",
+   "args": "{\"action\": \"wait\", \"shell_id\": \"xxxx-xxxxxxxxxxxxx-x\", \"until\": \"xxxxxxx_xxxx\", \"background\": true, \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-203",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxx --xxxx --xxxxxx=\\\"%x\\\" xxxxxxxx -- xxxx | xxxxxx -xxxxx xx; xxxxxx-xxxxxx -xxxx xxxx\\\\xxxxxx.xx -xxxxxxx \\\"^#+ .*x\\\\.x[xx]|xxxxxxx_xxxxxxxx_xxxxxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-204",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxxx.xx\", \"offset\": 1048, \"limit\": 40}"
+  },
+  {
+   "id": "valid-205",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxxx.xx\", \"old_text\": \"  `xxx-xxxxx/xxx/xxx/xxxxxxxxx.xx::xxxxxx::xxxxxxx_xxxxxxxx_xxxxxxx` x xxx `xxxx_xxxxx.xxxxxxx_xxxxxxxx_xxxxxxx`x\\n\\n## x. xxxxxx\", \"new_text\": \"  `xxx-xxxxx/xxx/xxx/xxxxxxxxx.xx::xxxxxx::xxxxxxx_xxxxxxxx_xxxxxxx` x xxx `xxxx_xxxxx.xxxxxxx_xxxxxxxx_xxxxxxx`x\\n\\n### x.xx `xxxx_xxxxx_xxxxxxx`\\n\\n- **xx**xxx `xxx-xxxxx/xxx/xxxx/xxxxx.xx::xxxxxx`xxxxx\\n  - xxxx `xxxxxxxx/xxxxxx/xxxxxx/xxxx.xx`x`/xxxxxx/xxxx/xxxx`x`/xxxxxx/xxxx/xxxxx` xxxxxxxxxxxxx\\n  - `xxxxx::xxxxxx`xxxxxxx`xxxxxxxxx=xxxxx`xxxxxxxxxxxxxxxxxx\\n- **xxxx**x`xxx.xxxx(\\\"xxxx_xxxxx_xxxxxxx\\\", xxxxxxx)`xxxxxx `xxxxx_xxxxxxx::xxx_xxxxxx` xxxxxx\\n  xxxxxxxxx\\n- **xxx**xxxxxxxxxxxxxxxx `xxxx_xxxxx_xxxxx` xxxxxxxxxxxxxxxxxxxxxxxxxxx\\n  xxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\n- **xxxxx**x`xxx/xxxxxxxx/xxxx-xxxxx/`xxxxxxxx `xxxx_xxxxx_xxxxx`xxxxxxx\\n  `xxxxxxxxxxxx=\\\"xxxx_xxxxxxx\\\"` xxxxxxxxxxx `xxxx_xxxxx_xxxxxx(xxxxxxxxx=xxxx)`xxxxxxx\\n  xxx xxxx-xxxxxxxxxxx / xx / xxxxxxxxx `xxxx_xxxxx_xxxxxxx` xxx\\n- **xxxx**xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\n\\n**xx xxxxxxx xx**x\\n\\n```xxxx\\n{ \\\"xxxxxx_xx\\\": \\\"xxxxxx-xxx\\\" }\\n```\\n\\n- `xxxxxx_xx`xxxxx xxx\\n- xxxxxx `xxxxxxxxxxxxxxxxxxxxxxx`xxx `xxx-xxxxx/xxx/xxxx/xxxxx.xx`xxxxxxxxxx\\n  `xxx-xxxxx/xxx/xxx/xxxxxxxxx.xx::xxxxxx::xxxx_xxxxx_xxxxxxx` x xxx `xxxx_xxxxx.xxxx_xxxxx_xxxxxxx`x\\n\\n## x. xxxxxx\"}"
+  },
+  {
+   "id": "valid-206",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxx xxxxxxxx -- xxxx/xxxxx-xxxxx.xx xxxx/xxxx-xxxxxxxxx.xx xxxx/xxxxxxxx-xxxxxxx.xx | xxxxxx-xxxxxx \\\"^[+-]\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-207",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxx; xxxxxx-xxxxxx -xxxx xxxxxxxx-xxxxxxx.xx -xxxxxxx \\\"^#{x,x} \\\" | ? { $_.xxxxxxxxxx -xx x } | xxxxxx-xxxxxx -xxxxxxx \\\"x\\\\.x\\\\.xx|x\\\\.x\\\\.x|x\\\\.x\\\\.xx\\\" | % { \\\"$($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxxxxxxx-xxxxxxx.xx -xxxxxxx \\\"^### x\\\\.x\\\\.xx|^### x\\\\.x\\\\.x|^### x\\\\.x\\\\.xx|^## x\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }; xxxxxx-xxxxxx -xxxx xxxx-xxxxxxxxx.xx -xxxxxxx \\\"xxxxxxxx_xxxx_xxxxxxxx|xxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx.xxxxxxxxx(x,[xxxx]::xxx(xxx,$_.xxxx.xxxxxx)))\\\" }; xxxxxx-xxxxxx -xxxx xxxxx-xxxxx.xx -xxxxxxx \\\"^## |^### \\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" } | xxxxxx -xxxx xx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-208",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"files\": [{\"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxxxxx-xxxxxxx.xx\", \"offset\": 296, \"limit\": 14}, {\"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxx-xxxxx.xx\", \"offset\": 170, \"limit\": 10}, {\"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxx-xxxxxxxxx.xx\", \"offset\": 326, \"limit\": 12}]}"
+  },
+  {
+   "id": "valid-209",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxxxxx-xxxxxxx.xx\", \"old_text\": \"- xxxxxxxxxxx x xxxxxxxxx / xxxxxxxxxxxxx `xxxxxxxx/xxxxxx/xxxxxx/xxxxxxxx_xxxx.xx`x\\n\", \"new_text\": \"- xxxxxxxxxxx x xxxxxxxxx / xxxxxxxxxxxxx `xxxxxxxx/xxxxxx/xxxxxx/xxxxxxxx_xxxx.xx`x\\n\\n### x.x.xx xxxxxx`/xxxxxx/xxxx/xxxx` / `xxxxx`x\\n\\n| xx | xx | xxx | xx | xxx |\\n|------|------|--------|------|--------|\\n| xxxx | `/xxxxxx/xxxx/xxxx` | `{ xxxx_xxxxxx_xx, xx_xxxxxx_xx, xxxxxxx }` | `{ xx: xxxx, xxxxxxx_xx, xxxxx_xx, xx_xxxxxx_xx, xxx, xxxxxx: \\\"xxxxxx\\\" }` x `{ xx: xxxxx, xxxxx: { xxxx, xxxxxxx, xxxxxxxxx } }` | xxxxxxx `xxxxxxxxxxxx(xxxxxx=\\\"xxxx\\\")` |\\n| xxxx | `/xxxxxx/xxxx/xxxxx` | `{ xxxx_xxxxxx_xx, xxxxxxx_xx, xxxxxxx }` | xx | xxxxxxx `xxxxxxxxxxxx(xxxxxx=\\\"xxxxx\\\")` |\\n\\n- `xxxx_xxxxxx_xx` x xxxxxxx xxxxx `xxxxxxx_xxxxxx_xx`xxxxxxxxxxxxxxxxxxxxx xxxxxxx xxxxxx`xxxx_xxxxxxxx_xxxxxxxxx`xx\\n- xxxxxxxxxxxxx`xxxxxx.xx_xxxxxx = x`xxxxxxxxxxxxxxxxx xxxxxxx xxxxxxxxxxxxxx x xx\\n- `xxxxx` xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`xxx = x xxx + x`xxx xx xxxxxxxxxxxxxxx xxxxxxxxx xxxxxxxxxxxxxxxx\\n- xxxxx xxx + `xx: xxxxx`xxxxx `xxxx/xxxxx-xxxxx.xx` xx.xxxxx xxxxx xxxxxx `xxxx_xxxxx_xxxxxx`xxxxxxx xxxx xxx\\n- xxxxx `xxxx_xxxxx_xxxxxxx`x`xxxx/xxxxxx.xx` xx.xxxxxxxxxxxxx xxxxx xx `xxxx_xxxxx_xxxxx` / `xxxx_xxxxx_xxxxxx` / `xxxx_xxxxx_xxxxxxx` xxxxxxxx\\n- x `xxxx.xx` x `xxxx_xxxxxxx` xxxxxxxx `xxxx/xxxx-xxxxxxxxx.xx`xxxx `xxxxxxxx/xxxxxx/xxxxxx/xxxx.xx` x `xxx-xxxxx/xxx/xxxx/`x\\n\"}"
+  },
+  {
+   "id": "valid-210",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxx-xxxxx.xx\", \"old_text\": \"xxxx xxxxx xxxxxxxxxxxxxxxxxxxxxxxxx |\\n\\n## xx. xxx xxxxxx_xxxx\", \"new_text\": \"xxxx xxxxx xxxxxxxxxxxxxxxxxxxxxxxxx |\\n\\n### x.x xxxxxxxxxxxxxxxxxx xxxx / xxxxxx\\n\\n`xxxxxxxxxxxx(xxxxxx=\\\"xxxx\\\" | \\\"xxxxx\\\")` xxxx xxxxxxx `{xx: xxxx, xxxxxxx_xx, ...}`xxx `{xx: xxxxx, xxxxx: {xxxx, xxxxxxx, xxxxxxxxx?}}`xx x xxxx `xxx-xxxxx/xxx/xxxx/xxxxx.xx::xxxxx` xxxxx xxx xxxxx x xx xxxxxxx `xxxxxx/xxx/xxxxx/xxxxxxxxxxxx_xxxx.xx` xxxxxxx `xxxx_xxxxx_*` xxxxxxx xxxx x `xxxxxxxxxxxxxxxxx` xxx\\n\\n| xxxx | xx |\\n| --- | --- |\\n| `xxxx_xxxxxx_xxx_xxxxx` | xxxxxxxxxx / xxx / xxxxxxxxxxxxxxxxxx `xxxxxxxxxxxx(xxxxxx=\\\"xxxxxx\\\")` xxx xxx |\\n| `xxxx_xxxx_xxxxxx` | xxxxxxxxxx |\\n| `xxxx_xxxxxxx_xxx_xxxxx` | `xxxxx` x `xxxxxxx_xx` xxxxxxxxxxxxxxxx |\\n| `xxxx_xxxxx_xxx_xxxxxxxxx` | xxxxxxxxxxxxxxxxxxxx |\\n| `xxxx_xxxxxxx_xxxxxxx` | xxxxxxxxxxxxxxxxx `xxxx` xxxxxx |\\n| `xxxx_xxx_xxxxx` | xxxxxxxx xx xxxxxx xxxxx xxxxxxxxxx `xxxx` xxx |\\n| `xxxx_xxxx_xxxxxxx` | xxxxxxxxxxxx x xxxx`xxxxxxxxx=xxxx`xxxxxxxxx `xxxxx` xxxxxxx |\\n| `xxxx_xxxx_xxxxxxx` | xxxxxxxxxxxxxx xxxxx xxx |\\n| `xxxx_xxxxx_xxxxxx` | xx `xxxx.xx` xxxxxxxxxxx |\\n| `xxxx_xxxxx_xxxxxx` | xx xxxxxxxxxxx xxxxx xxxx`/xxxxxx/xxxx/*`xx |\\n| `xxxx_xxxxxxxx_xxxxxxxxx` | xxxxxxxxxxxxx xxxx / xxxxxxxxxxxx xxxxx xxxxxxx |\\n| `xxxx_xxxxxxxx_xxxxxxx` | `xxxxxx_xx` / `xxxxxxx_xx` xxxxxxxxxxx xxx |\\n| `xxxx_xxxxxxx_xxxxxx` | xxxxxxx xxxxxxxxxxxxxxxxxxxx |\\n\\n## xx. xxx xxxxxx_xxxx\"}"
+  },
+  {
+   "id": "valid-211",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxx-xxxxxxxxx.xx\", \"old_text\": \"xxxxxxxxxxxxxxxx\\n\", \"new_text\": \"xxxxxxxxxxxxxxxx\\n\\nxxxxxxx.x.x xxxxxxxx xxxxx x `xxxxxxxxxxxx(xxxxxx=\\\"xxxx\\\" | \\\"xxxxx\\\")` xxxxxxxxxxxxxx `xxxx.xx`\\nx `xxxx_xxxxxxx` xxxxxxxxxxxxxx xxxxxxxxxxxxxxx`xx_xxxxx_xx`xxxxxx x xxxxx xxx\\n`xxxxxx` / `xxxxxxxxx` xxxxxxxxxxxxxxxxxxxxxxxxxxxx`xxxxxxxx.xxxxxxxxxxxx`xxx\\nxxx**xxxxxxxx**xx`xxxxxx_xxxxxx` / `xxxxxxxxx_xxx`xxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxx xxxxxxxxxxxxxxxxxxxxxxxxx\\n\"}"
+  },
+  {
+   "id": "valid-212",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxx; $x = xxx-xxxxxxxxx -xxxxxx \\\"*xxxxxx*\\\" -xxxxxxx | xxxxxx -xxxxx x; $x.xxxxxxxx; xxxxxx-xxxxxx -xxxx $x.xxxxxxxx -xxxxxxx \\\"xxxxxx_xxxxxx/|xxxxxxxx_xxxx\\\\.xx|xxxxxx/|xxxxxxxxxxxx_xxxxx|xxxxxxxx/xxxxxxxx_xxxxxxxx|xxxxxx/xxxxxxxx_xxxx\\\" | % { \\\"$($_.xxxxxxxxxx): $($_.xxxx)\\\" }\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-213",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxxx.xx\", \"offset\": 205, \"limit\": 25}"
+  },
+  {
+   "id": "valid-214",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxxxx.xx\", \"edits\": [{\"old_text\": \"xxxxxxx_xxxx,xxxxxx,xxxxxxx,xxxxxxx_xxxxxx,xxxxxxxx_xxxxxxxx,xxxxxxxx_xxxxxxxxxxxxxxxxx,xxxx}\", \"new_text\": \"xxxxxxx_xxxx,xxxxxx,xxxxxxx,xxxxxxx_xxxxxx,xxxxxxxx_xxxxxxxx,xxxxxxxx_xxxxxxxxxxxxxxxxx,xxxxxxxx xxxx / xxxxxx,xxxx}\"}, {\"old_text\": \"x   xxx xxxxxxxx/            # xxx/xxx xxxxxxxx\", \"new_text\": \"x   xxx xxxx/                # xxxxxxx.x.x xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx / xxxxx xxxxxxxxxx / xxxxxx xxxxx xxxxxxx_xxxxx.xxxxxxxxxxxx `<xxxx-xxxxxxx>` xxxxxxxxxxxxxxxxxxxxxxxxx `xxxx_xxxxx_xxxxxxx`xxxx `xxxxxxx/xx/xxxx_xxxxxxx.xx`xxxxx `xxxxxxxx/xxxxxx/xxxxxx/xxxx.xx`xxxxx `xxxxxxxx/xxxx_xxxxx.xx`\\nx   xxx xxxxxxxx/            # xxx/xxx xxxxxxxx\"}]}"
+  },
+  {
+   "id": "valid-215",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxx/xxxxxxxxxxxx.xx\", \"query\": \"## x\", \"context\": 6}"
+  },
+  {
+   "id": "valid-216",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxx/xxxxxxxxxxxx.xx\", \"old_text\": \"## x. xxxx\\n\\nxxxxxxxxx\", \"new_text\": \"## x. xxxx\\n\\n### x.x xxxx x xxxxxxxxxx / xxxxx `xxxx/xxxx-xxxxxxx`x\\n\\n- xxxxx`xxx-xxxxx/xxx/xxxx/`xxxxxx / xxxxxxx / xxxxxx / xxxxxxx`xxxxxxx/xx/xxxx_xxxxxxx.xx`xxxxxxxx\\n  `/xxxxxx/xxxx/xxxx|xxxxx`xxx `xxxx_xxxxx_xxxxx|xxxxxx|xxxxxxx`xxx `xxxx_xxxxx_xxxxxxx`xxxxxxx xx.xxxx\\n  `xxxxxxxxxxxx::xxxxxxxxxxx`xxxxx / xxxxx xxxx xxxxx xx xxxxxxxxx xxxxxxxxx xxxxxxxxxxxxxxxxx\\n  xxxxxxxxxxxx\\n- xxxxxxxx`xxxxxxxxxxxx` xxxx `xxxx` / `xxxxx` xxxxx`xxxxx/xxxxxxxxxxxx_xxxx.xx`xxxxxx `xxxxxxx_xxxxxx_xx`x\\n  xxxx xxxxxxxxxxxxxx xxxxxxxx xxxxxxxxx `_xxxx` xxxxxxxxx `xxxxxxxxxxxxxx`xxx `| xxxx`\\n  xxxxxxxxx xxxxxx `xxxx_xxxxxxxx_xxxxxx_xxxx` xxxx`xxxxxx_xxxxxx=\\\"xxxx_xxxxxxx\\\"` xxxxx xxxx `xxxx_xxxxxxx`x\\n\\n### x.x xxxxxx\\n\\n- **xxxxxxxxxxx xxxxxxxx**xxxxxxxxxxxxxxxxxxxxxxxxxx `xxxxxxxxxxx` xxxxxxxxxxx\\n  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\n  xxxxxxxx xxxx xxx\\n- **xx `xxxx_xxxxxx`**xxxxx xxxxxxx xxxxxxxxxx `xxxx_xxxxxx` x `xx`xxxxxxxxxxx xxxxxx_xxx\\n  xxxxxxxx xxxx xxxxx xxxxxxxxxx xxx\\n- **xxxxxx xxxxxx xxx**xx `xxxxxxxxxx_xxxxxxxx` xxxxxxxx xxxxxx xxxxxxxxx xxxx `xxxx_xxxxxxx` xxx\\n  xxxxxx`xxxx_xxxx_xxxxx`xxxxx xxxxxxxxxxxxxxxxx\\n- **xx**xxxxx / xxxxx xxxx xxxxxx xxxxxxxx / xxxxxxxxxxxxxx xx xxxxxxxxx xxxxxxxx xxxxxx\\n  xxxxxxxxxxxxxxxxxxxxx xxxx xxxxxxxxxxx\\n\\n### x.x xx\\n\\n- xx `xxx/xxxxxxxx/xxxx-xxxxx/`xxxxxxxxxxxxx `xxxx-xxxxxxx-xx`xx\\n- xxxxxxxx xxxxxxxx xxxxx\"}"
+  },
+  {
+   "id": "valid-217",
+   "tool": "terminal",
+   "args": "{\"action\": \"read\", \"shell_id\": \"xxxx-xxxxxxxxxxxxx-x\"}"
+  },
+  {
+   "id": "valid-218",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xxx-xxxxxxxxxxx xxxxx_xxxxxxx -xxxxxx \\\"xxxx='xxxxxx.xxx'\\\" | ? { $_.xxxxxxxxxxx -xxxxx 'xxxxxx' } | % { \\\"{x} xxxxx={x} :: {x}\\\" -x $_.xxxxxxxxx, $_.xxxxxxxxxxxx, $_.xxxxxxxxxxx.xxxxxxxxx(x,[xxxx]::xxx(xxx,$_.xxxxxxxxxxx.xxxxxx)) }\", \"action_name\": \"xxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-219",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxx/xxxx_xxxxxxxxxx_xxxx.xx\", \"query\": \"xxx xxxx_xxxxx_xxxx_xxx_xx_xxxxxxxxxx_xxx_xxx_xxxxxx_xxxxxxxx\", \"context\": 15}"
+  },
+  {
+   "id": "valid-220",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx\", \"query\": \"_xxxxxxxxx_xxxx_xxxx =|xxxxxx_xxxxxx|xxxx_xxxxxxxx_xxxxxxx:\", \"regex\": true, \"context\": 8, \"glob\": \"*.xx\"}"
+  },
+  {
+   "id": "valid-221",
+   "tool": "text_file",
+   "args": "{\"action\": \"search\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"query\": \"xxx _xxxxxx_xxxx_xxxxxxx\", \"context\": 22}"
+  },
+  {
+   "id": "valid-222",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"offset\": 230, \"limit\": 22}"
+  },
+  {
+   "id": "valid-223",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxx/xxxxx/xxxxxxxxxx.xx\", \"old_text\": \"    \\\"\\\"\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"\\\"\\\"\\n    xxxxxxx = xxxxxxxx_xxxxxxx_xxxx_xxxx(xxx.xxxxxxx, xxxxxxxxx_xxxx)\", \"new_text\": \"    \\\"\\\"\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"\\\"\\\"\\n    xx xxx.xxxxxx_xxxxxx == xxxx_xxxx_xxxxxxx:\\n        # xx xxxx xxxxxxxxxxxxxxxxxxxx xxxxx xxxxxxxxxxx\\n        xxxxxx x\\\"{xxxx_xxxx_xxxxx}\\\\x{xxx.xxxxxxx}\\\"\\n    xxxxxxx = xxxxxxxx_xxxxxxx_xxxx_xxxx(xxx.xxxxxxx, xxxxxxxxx_xxxx)\"}"
+  },
+  {
+   "id": "valid-224",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxxxxx/xxxx_xxxxxxxxxx_xxxx.xx\", \"old_text\": \"    xxxxxxxxxx_xxxx.xxxx_xxxx: \\\"xxxxxxxxxxx\\\",\", \"new_text\": \"    xxxxxxxxxx_xxxx.xxxx_xxxx: \\\"xxxxxxxxxxx\\\",\\n    xxxxxxxxxx_xxxx.xxxx_xxxx_xxxxxxx: \\\"xxxxxxxxxxxxx _xxxxxx_xxxx_xxxxxxx xx xxxx_xxxx_xxxxx\\\",\"}"
+  },
+  {
+   "id": "valid-225",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx\\\\xxx\\\\xxx\\\\xxxxx; xxx-xxxxxxxxx xxxx_*.xx | xxxxxx-xxxxxx -xxxxxxx \\\"_xxxxxx_xxxx_xxxxxxx\\\" | xxxxxx -xxxxx x | % { \\\"$($_.xxxxxxxx):$($_.xxxxxxxxxx): $($_.xxxx.xxxx())\\\" }\", \"action_name\": \"xxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-226",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxx.xx\", \"old_text\": \"@xxxxxx.xxxx.xxxxxxx\\nxxxxx xxx xxxx_xxxxxxx_xxxxxxx_xxxxxx_xx_xxxxxxxx() -> xxxx:\", \"new_text\": \"xxx xxxx_xxxxxx_xxxxxxxx_xxxxxxxx_xxxx_xxxxx() -> xxxx:\\n    xxxx xxx.xxx.xxxxx.xxxxxxxxx xxxxxx xxxxxxxxxxxxxx\\n    xxxx xxx.xxx.xxxxx.xxxxxxxxxx xxxxxx _xxxxxx_xxxx_xxxxxxx\\n    xxxx xxx.xxxxx.xxxxxxxxxxxx_xxxx xxxxxx xxxx_xxxx_xxxxx\\n\\n    xxxxx = '<xxxx-xxxxxxx xx=\\\"xx_x\\\" xxxx_xxxxxx=\\\"x\\\" xxxx_xxxxx=\\\"x\\\" xxx=\\\"x\\\">\\\\xx\\\\x</xxxx-xxxxxxx>'\\n    xxx = xxxxxxxxxxxxxx(xxxxxx_xx=\\\"x\\\", xxxxxxx=xxxxx, xxxxxx_xxxxxx=\\\"xxxx_xxxxxxx\\\")\\n    xxxxxx _xxxxxx_xxxx_xxxxxxx(xxx, xxxx, [], \\\"\\\") == x\\\"{xxxx_xxxx_xxxxx}\\\\x{xxxxx}\\\"\\n\\n\\n@xxxxxx.xxxx.xxxxxxx\\nxxxxx xxx xxxx_xxxxxxx_xxxxxxx_xxxxxx_xx_xxxxxxxx() -> xxxx:\"}"
+  },
+  {
+   "id": "valid-227",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; $xx = \\\"..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx\\\"; & $xx -x xxxxxx xxx/xxxxx/xxxxxxx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxx.xx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxxx.xx xxx/xxxxx/xxxx_xxxx_xxxxxx_xxxxx.xx xxx/xxx/xxxxx xxx/xxxxx/xxxxxxxx/xxxx_xxxxxxxxxx_xxxxxx.xx -x -x xx:xxxxxxxxxxxxx x>&x | xxxxxx-xxxxxx -xxxxxxx \\\"xxxxxx|xxxxxx|xxxxxx|^x \\\" | xxxxxx -xxxx xx; & $xx -x xxxx xxxxx . x>&x | xxxxxx -xxxx x; & $xx -x xxxx xxxxxx --xxxxx . x>&x | xxxxxx -xxxx x\", \"action_name\": \"xxxxxxxxxxx\", \"timeout\": 900}"
+  },
+  {
+   "id": "valid-228",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxxxx/xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxx.xx\", \"old_text\": \"    xxx = xxxxxxxxxxxxxx(xxxxxx_xx=\\\"x\\\", xxxxxxx=xxxxx, xxxxxx_xxxxxx=\\\"xxxx_xxxxxxx\\\")\", \"new_text\": \"    xxx = xxxxxxxxxxxxxx(xxxxxx_xx=\\\"x\\\", xxxxx_xxx=\\\"x\\\", xxxxxxx=xxxxx, xxxxxx_xxxxxx=\\\"xxxx_xxxxxxx\\\")\"}"
+  },
+  {
+   "id": "valid-229",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx\\\\xxxxxx; $xx = \\\"..\\\\..\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx\\\\xxxxxx.xxx\\\"; $xxxx = (xxx xxxxxx --xxxxx -- . | % { $_.xxxxxxxxx(x).xxxx('\\\"') } | ? { $_ -xxxx '*.xx' } | % { $_ -xxxxxxx '^xxxxxx/','' }); \\\"xxxx: $($xxxx -xxxx ', ')\\\"; & $xx -x xxxx xxxxxx --xxxxx @xxxx x>&x | xxxxxx -xxxx x; xxx xxxxx xxxx | xxxxxx -xxxxx x; & $xx -x xxxxxx xxx/xxxxx/xxxx_xxxxxxxxxxxx_xxxx.xx -x -x xx:xxxxxxxxxxxxx x>&x | xxxxxx -xxxx x\", \"action_name\": \"xxxxxxxxxx\", \"timeout\": 300}"
+  },
+  {
+   "id": "valid-230",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxxxx --xxxx-xxxxxxx; xxx xxxxxx --xxxxx; \", \"action_name\": \"xxxxx\"}"
+  },
+  {
+   "id": "valid-231",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxx -x; xxx xxxxxx -x -x \\\"xxxx(xxxx): xxxxx xxxxx xxxx x xxxxxxxxxxx xxxx_xxxxxxxxxxxxxxxxxxxx xxxx/xxxxxxxxxxxxx\\\" ; xxx xxx --xxxxxxx -x; xxx xxxxxx --xxxxx | xxxxxxx-xxxxxx | xxxxxx -xxxxxx xxxxx\", \"action_name\": \"xxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-232",
+   "tool": "subagent_tool",
+   "args": "{\"action\": \"branch_create\", \"branch\": \"xxxx-xxxxxxx-xx\", \"base\": \"xxxx/xxxx-xxxxxxx\"}"
+  },
+  {
+   "id": "valid-233",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxxxxxx xxx -x xxxx/xxxx-xxxxxxx-xx ..\\\\xx-xxxx-xxxxxxx-xx xxxx/xxxx-xxxxxxx x>&x | xxxxxx -xxxx x; xxx /x xxxxxx /x ..\\\\xx-xxxx-xxxxxxx-xx\\\\xxxx_xxxxxxx ..\\\\xxxxxxxxx_xxxxxxx\\\\xxxx_xxxxxxx; xx ..\\\\xx-xxxx-xxxxxxx-xx; xxx xxx --xxxxxxx -x; xxxx-xxxx xxxx_xxxxxxx\\\\xxxxxx\", \"action_name\": \"xxxxxx\"}"
+  },
+  {
+   "id": "valid-234",
+   "tool": "subagent_tool",
+   "args": "{\"action\": \"reply\", \"worker_id\": \"xxxxx_xxxxxxxxxxxxxxxxxxxxxxxx\", \"question_id\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"message\": \"xxxxx xxxx/xxx-xxxxxxxx.*xxxxx xxx:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:xxx-xxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-xxxxx/xxx xxxx xxxxxxxxxxxxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-235",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx-xx; xxx xxxx --xxxx --xxxxxx=\\\"%x %x\\\" xxxxxxxx | xxxxxx -xxxx xx; xxx xxxx xxxxxxxx xxxxxxxx -- xxx/xxxxxx/xxxxxxxxxxx/xxxxxxxxxxx.xx xxx/xxxxxxxx/xxxx/xxxxxxxxxxxx.xx xxx/xxxxxxxxxx/xxxx/xxxxxxxxx/xxxxxxxxxxxxx.xxx xxx/xxx/xxxxx/xxxxxxxx.xxx xxx/xxxxxxxx/xxxxxx.xx\", \"action_name\": \"xxxxxxxx\"}"
+  },
+  {
+   "id": "valid-236",
+   "tool": "text_file",
+   "args": "{\"action\": \"read\", \"path\": \"xx-xxxx-xxxxxxx-xx/xxx/xxxxxxxx/xxxx-xxxxx/xxxxxxxxxxxxxxxxxx.xx\", \"offset\": 60, \"limit\": 110}"
+  },
+  {
+   "id": "valid-237",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxxx --xx-xxxx xxxx/xxxx-xxxxxxx-xx x>&x | xxxxxx -xxxx x; xxx xxx --xxxxxxx -x; xxx xxx xxxxxxxxx x>&x | xxxxxx -xxxx x; xxx xxxxxx xxx xxx/xxxxxxxx/xxxx-xxxxx xxx/xxxxxx/xxxxxxxxxxx xxx/xxxxxxxxxx/xxxx xxx/xxxxxxxx/xxxxxxxxxx-xxxxxxxxx x>&x | xxxxxx-xxxxxx \\\"xxxx xxxxx|xxxxx |xxxx\\\" | xxxxxx -xxxx x; xxx xxx xxxxx:xxxxxxx x>&x | xxxxxx -xxxx x\", \"action_name\": \"xxxxxxxx\", \"timeout\": 2400}"
+  },
+  {
+   "id": "valid-238",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; $xxx:xxxx = \\\"x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xxxxxxxxx_xxxxxxx\\\\xxxxxx\\\\.xxxx\\\\xxxxxxx;$xxx:xxxx\\\"; xxx xxx xxxxx:xxxxxxx:xxxxxxx x>&x | xxxxxx -xxxx x; xxx xxx xxxxx:xxxxxxx:xxxxxx x>&x | xxxxxx -xxxx x; xxx xxx xxxxx:xxxxxxx:xxx-xxxxxxxx x>&x | xxxxxx -xxxx x; xxxx xxxxxxx/xxxxx-xxxx-xxxx.xxx x>&x | xxxxxx -xxxx x; (xxx-xxxxxxx xxxxxxx.xxxx | xxxxxxxxxxx-xxxx).xxxxxxx.xxxxxxxx.xxxxxxxxxx | ? xxxx -xxxxx 'xxx|xxxxxxx-xxxxxxx' | % { \\\"$($_.xxxx) = $($_.xxxxx)\\\" }\", \"action_name\": \"xxxxxxxxxxxxxxxx\", \"timeout\": 600}"
+  },
+  {
+   "id": "valid-239",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxx xxxxx:xxxxxxx-xxxxxxx x>&x | xxxxxx -xxxx x; xxx xxx xxx:xxxxxxx x>&x | xxxxxx -xxxx x; xxx xxxx --xxxx xxxx/xxx-xxxxxxxx.xxxx xxxx/xxx-xxxxxxxx.xx; xxx xxxx xxxx/xxx-xxxxxxxx.xx | xxxxxx-xxxxxx \\\"^[+-]\\\\|\\\" | xxxxxx -xxxxx xx\", \"action_name\": \"xxxxxxxxxxxxx\", \"timeout\": 300}"
+  },
+  {
+   "id": "valid-240",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxx --xxxx-xxxx xxxxxxxx xxxx | xxxxxx-xxxxxx \\\"xxxxxxxxxxxxx|xxxxxx_xxx|xxxxxxx.xx\\\"; \\\"--\\\"; xxx xxx --xxxxxxx -x xxxxxxxx -- xxx-xxxxx/xxx/xxxxxxxx/xxxxxx_xxx/xxxxx.xx\", \"action_name\": \"xxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-241",
+   "tool": "text_file",
+   "args": "{\"action\": \"modify\", \"path\": \"xx-xxxx-xxxxxxx/xxxx/xxxx/xxxxxxxxxxxx.xx\", \"old_text\": \"### x.x xx\\n\\n- xx `xxx/xxxxxxxx/xxxx-xxxxx/`xxxxxxxxxxxxx `xxxx-xxxxxxx-xx`xx\\n- xxxxxxxx xxxxxxxx xxxxx\", \"new_text\": \"### x.x xxxxx `xxxx/xxxx-xxxxxxx-xx`xxxxx\\n\\n- xxx `xxx/xxxxxxxx/xxxx-xxxxx/xxxxxxxxxxxxxxxxxx.xx`x`xxxxxxxx` x `xxxxxxxxxxxx()` xxxxxxxxxxxxxxxxxxxxx\\n  x.xx xxxxxxxxxxxxx`xxxxxxxxxxx(xxxxxxxxxxxx=\\\"xxxx_xxxxxxx\\\", xxxxxxxxxxxx)`xxxxxx xxxxxx(xxxx)xxx / xxx xx\\n  xxxxxx(xxxxx)xxxxxxxxxx x xxxxxx xxxxxxxxxxx x xxxxxxxx `xxxx_xxxxx_xxxxxxx` xxxxxx\\n  xxx `xxxxxxx` xxxxxxxxxxxx `<xxxx-xxxxxxx>` xx xxxxxxx xxxx `xxxxxxxx.xxxxxxxxxxxx`x\\n- xx `xxxxxxxxxxxxxxxxx.xxx`xxxx xxxxxxxxxxxxx xxxxxxx xxxxxxxxxxxx +xxxxxxxxxx `xxxxxxxxxxxx` xxx\\n  `xx_xxxxx_xx` xxxxxxxxxxx `xxxxxxxxxxxx.xxx`xxxxxx / xxxxxxxx`xx:xxxxx` xxxxxxxxxxxxxx\\n- xxxxx`xxxx.xxxx` x `xxxx.*` xx xxxx xxxxxxxxxxxxxx\\n\\n### x.x xx\\n\\n- xxxxxxxx xxxxxxxx xxxxx\\n- xxxxxxxxxxxxxxxxxxxxx\"}"
+  },
+  {
+   "id": "valid-242",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxx -x; xxx xxxxxx --xxxxx; xxx xxxxxx -x -x \\\"xxxxx(xxxx): xx xxx xxxxxxxxxxxxxxx\\\"; xxx xxx --xxxxxxx -x; xxx xxxxxx --xxxxx | xxxxxxx-xxxxxx | xxxxxx -xxxxxx xxxxx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-243",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx; xxx /x xxxxx xx-xxxx-xxxxxxx-xx\\\\xxxx_xxxxxxx; xxx -x xx-xxxx-xxxxxxx xxxxxxxx xxxxxx xx-xxxx-xxxxxxx-xx x>&x; xxx -x xx-xxxx-xxxxxxx xxxxxxxx xxxxxx ..\\\\xx-xxxx-xxxxxxx-xx x>&x | xxxxxx -xxxx x; xxxx-xxxx xx-xxxx-xxxxxxx-xx; xxxx-xxxx xxxxxxxxx_xxxxxxx\\\\xxxx_xxxxxxx\\\\xxxxxx\", \"action_name\": \"xxxxxxx\"}"
+  },
+  {
+   "id": "valid-244",
+   "tool": "terminal",
+   "args": "{\"action\": \"execute\", \"command\": \"xx x:\\\\xxxxxxxxx_xxxxxxx_xxxxxx\\\\xx-xxxx-xxxxxxx; xxx xxxxxx --xxxxx; xxx xxx --xxxxxxx -x\", \"action_name\": \"xxxxxx\"}"
+  }
+ ]
+}

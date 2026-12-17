@@ -1,0 +1,68 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--se-font-sans);
+}
+
+.orb {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--se-accent);
+  cursor: grab;
+}
+
+.orb button {
+  border: 0;
+  background: transparent;
+  color: var(--se-accent-fg);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.card {
+  box-sizing: border-box;
+  width: 320px;
+  height: 200px;
+  padding: 12px 16px;
+  border-radius: var(--se-radius-lg);
+  background: var(--se-surface-elevated);
+  color: var(--se-fg);
+  font-size: var(--se-fs-body);
+}
+
+/* 右上角 20×20 是宿主关闭角标热区：头部右侧留白，按钮不放进这个角。 */
+.card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-right: 24px;
+  cursor: grab;
+}
+
+.card p {
+  margin: 8px 0 0;
+}
+
+.note {
+  color: var(--se-warning);
+}
+
+/* 平台或用户不允许透明时：整窗铺实色，小球退化为圆角方块。 */
+body.opaque {
+  background: var(--se-accent);
+}
+
+body.opaque .orb {
+  border-radius: var(--se-radius-lg);
+}
+
+body.opaque.layout-card {
+  background: var(--se-surface-elevated);
+}

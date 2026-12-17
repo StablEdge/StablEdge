@@ -1,0 +1,93 @@
+{
+  "comment": "派出方「被拒绝、回到我手上」的判定金样（用户 11-16 定）。宿主 issues::service::declined_back（收件箱计数，托盘、系统提醒读它）与前端 colleague/assignerStatus.ts::isDeclinedBack（列表「被拒绝」组）共用：每条 = base 叠上 patch，colleague 再叠上 colleaguePatch。",
+  "base": {
+    "id": "iss-declined",
+    "title": "修登录",
+    "description": "",
+    "acceptance": "",
+    "priority": 1,
+    "dueAt": null,
+    "source": "manual",
+    "type": null,
+    "sourceLink": null,
+    "intakeId": null,
+    "dispatchedBySelf": true,
+    "assigneeKind": "self",
+    "assigneeThreadId": null,
+    "reviewerKind": "human",
+    "reviewerThreadId": null,
+    "mergeOnAccept": false,
+    "phase": "open",
+    "activity": "idle",
+    "activityAt": 1,
+    "replyAt": null,
+    "question": null,
+    "escalationTier": null,
+    "escalationDetail": null,
+    "hostRestarted": false,
+    "stopped": false,
+    "endedBy": null,
+    "outcome": null,
+    "endReason": null,
+    "endedAt": null,
+    "deliveredSeq": 0,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "status": "idle",
+    "colleague": {
+      "shareUuid": "share-1",
+      "requestId": "req-1",
+      "role": "assigner",
+      "assigneeUserUuid": "alice",
+      "assigneeDisplay": "Alice",
+      "status": "declined",
+      "statusAt": 1,
+      "reason": "这周排不开",
+      "reasonCode": null,
+      "suggestUserUuid": null,
+      "submittedSummary": null,
+      "startedAt": null
+    },
+    "selfStartedAt": null
+  },
+  "cases": [
+    { "name": "被拒绝、负责人已改回我、还没处理", "expected": true },
+    {
+      "name": "改派给 Agent",
+      "patch": { "assigneeKind": "agent", "assigneeThreadId": "t-1", "activity": "queued", "status": "queued" },
+      "expected": false
+    },
+    {
+      "name": "改派给另一位同事（新派任务待接受）",
+      "patch": { "assigneeKind": "colleague" },
+      "colleaguePatch": { "status": "pending", "shareUuid": "share-2", "requestId": "req-2" },
+      "expected": false
+    },
+    { "name": "自己点了开始做", "patch": { "selfStartedAt": 5 }, "expected": false },
+    { "name": "派生状态不是空闲", "patch": { "status": "running" }, "expected": false },
+    {
+      "name": "结束了",
+      "patch": { "phase": "ended", "status": "ended", "outcome": "closed", "endedAt": 2 },
+      "expected": false
+    },
+    { "name": "停止了", "patch": { "stopped": true }, "expected": false },
+    { "name": "我自己收回的", "colleaguePatch": { "status": "cancelled" }, "expected": false },
+    {
+      "name": "待接受（还在同事手上）",
+      "patch": { "assigneeKind": "colleague" },
+      "colleaguePatch": { "status": "pending" },
+      "expected": false
+    },
+    {
+      "name": "已接受（还在同事手上）",
+      "patch": { "assigneeKind": "colleague", "activity": "running", "status": "running" },
+      "colleaguePatch": { "status": "accepted" },
+      "expected": false
+    },
+    {
+      "name": "同事派给我、我拒绝的（接收方）",
+      "colleaguePatch": { "role": "assignee" },
+      "expected": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+interface:
+  display_name: "Skill Creator"
+  short_description: "Create or update a skill"
+  default_prompt: "Read my repository and create a skill to bootstrap new components for my project."
+i18n:
+  zh-CN:
+    display_name: "技能创作"
+    short_description: "创建或更新技能"
+  zh-TW:
+    display_name: "技能創作"
+    short_description: "建立或更新技能"
+  en:
+    display_name: "Skill Creator"
+    short_description: "Create or update a skill"

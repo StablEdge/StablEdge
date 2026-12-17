@@ -1,0 +1,14 @@
+{
+  "name": "a 5xx envelope is unreachable with the fixed message and is not retried",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 503,
+      "json": { "code": 503, "message": "maintenance", "data": null }
+    }
+  ],
+  "ack": { "ok": false, "code": "desktop_unavailable", "message": "云端暂时无法访问" },
+  "hit_count": 1
+}

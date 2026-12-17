@@ -1,0 +1,55 @@
+{
+  "_about": "sidecar 发往 /secure/mcp/* 的真实请求体样本（跨进程契约）。Python: python/app/agent/services/test_mcp_call_contract.py 断言 sidecar 组出的请求体与样本键集合、类型一致；Rust: src-tauri/src/mcp/gateway_types.rs 的测试断言每份样本都能反序列化成宿主 DTO。request_id 等动态值已归一化。改请求体时两边一起改。",
+  "call": [
+    {
+      "case": "attended",
+      "body": {
+        "name": "mcp__fs__read_file",
+        "arguments": { "path": "a.txt" },
+        "thread_id": "t1",
+        "turn_id": "",
+        "call_id": "c1",
+        "request_id": "<request_id>"
+      }
+    },
+    {
+      "case": "unattended",
+      "body": {
+        "name": "mcp__fs__read_file",
+        "arguments": { "path": "a.txt" },
+        "thread_id": "t1",
+        "turn_id": "",
+        "call_id": "c1",
+        "request_id": "<request_id>",
+        "unattended": { "mode": "full", "allowlist": ["mcp:fs/read_file"] },
+        "unattended_profile": "full",
+        "allowlist_match": "tool"
+      }
+    },
+    {
+      "case": "approval_retry",
+      "body": {
+        "name": "mcp__fs__read_file",
+        "arguments": { "path": "a.txt" },
+        "thread_id": "t1",
+        "turn_id": "",
+        "call_id": "c1",
+        "request_id": "<request_id>",
+        "approval": { "approval_id": "host-a1", "decision": "once", "note": "" }
+      }
+    }
+  ],
+  "index": [{ "case": "index", "body": { "thread_id": "t1" } }],
+  "search": [
+    { "case": "keyword", "body": { "thread_id": "t1", "query": "read" } },
+    { "case": "server_prefix", "body": { "thread_id": "t1", "query": "read", "server": "fs" } }
+  ],
+  "describe": [{ "case": "select", "body": { "thread_id": "t1", "names": ["mcp__fs__read_file"] } }],
+  "cancel": [
+    {
+      "case": "stop",
+      "body": { "call_id": "c1", "reason": "LOCAL_MCP_CANCELLED", "request_id": "<request_id>", "thread_id": "t1" }
+    }
+  ],
+  "progress": [{ "case": "poll", "body": { "call_id": "c1", "after_seq": 0 } }]
+}

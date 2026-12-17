@@ -1,0 +1,186 @@
+{
+  "schema_version": 3,
+  "plugin_id": "example.window-demo",
+  "name": "Window Demo",
+  "display_name": "\u7a97\u53e3\u80fd\u529b\u793a\u4f8b",
+  "description": "\u9a8c\u6536\u63d2\u4ef6\u7a97\u53e3\u3001\u60ac\u6d6e\u7a97\u3001\u4e00\u7ea7\u9875\u9762\u3001\u4fe1\u606f\u6761\u4e0e\u7f16\u8f91\u5668\u58f0\u660e\u3002",
+  "plugin_type": "workspace",
+  "icon": { "resource_id": "icon" },
+  "i18n": {
+    "default_locale": "zh-CN",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "\u7b80\u4f53\u4e2d\u6587",
+        "display_name": "\u7a97\u53e3\u80fd\u529b\u793a\u4f8b",
+        "description": "\u9a8c\u6536\u63d2\u4ef6\u7a97\u53e3\u3001\u60ac\u6d6e\u7a97\u3001\u4e00\u7ea7\u9875\u9762\u3001\u4fe1\u606f\u6761\u4e0e\u7f16\u8f91\u5668\u58f0\u660e\u3002",
+        "workspaces": {
+          "main": { "title": "\u7a97\u53e3\u793a\u4f8b" },
+          "float_ui": { "title": "\u60ac\u6d6e\u7a97" }
+        }
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "Window Demo",
+        "description": "Acceptance demo for plugin windows, floating windows, pages, profile items and editors.",
+        "workspaces": {
+          "main": { "title": "Window Demo" },
+          "float_ui": { "title": "Floating window" }
+        }
+      }
+    ]
+  },
+  "version": "0.1.2",
+  "minimum_app_version": "0.4.5",
+  "contributions": {
+    "resources": [
+      {
+        "id": "icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      }
+    ],
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "\u7a97\u53e3\u793a\u4f8b",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "allowed_placements": [
+          "replace_files",
+          "replace_editor",
+          "replace_both"
+        ],
+        "default_placement": "replace_files"
+      },
+      {
+        "id": "float_ui",
+        "title": "\u60ac\u6d6e\u7a97",
+        "entrypoint": "payload/ui/float.html",
+        "bridge_version": "1.0",
+        "allowed_placements": ["replace_editor"],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "windows": [
+      {
+        "id": "app_window",
+        "title": "\u5e94\u7528\u7a97\u53e3",
+        "workspace": "main",
+        "launch": "panel",
+        "chrome": "app",
+        "size": { "width": 720, "height": 520 },
+        "min_size": { "width": 480, "height": 360 },
+        "max_size": { "width": 1600, "height": 1200 },
+        "position": "cascade"
+      },
+      {
+        "id": "float",
+        "title": "\u60ac\u6d6e\u7a97",
+        "workspace": "float_ui",
+        "chrome": "none",
+        "resizable": false,
+        "taskbar": false,
+        "always_on_top": true,
+        "transparent": true,
+        "shadow": false,
+        "size": { "width": 64, "height": 64 },
+        "min_size": { "width": 64, "height": 64 },
+        "max_size": { "width": 320, "height": 200 },
+        "position": "bottom_right",
+        "layouts": [
+          {
+            "id": "orb",
+            "size": { "width": 64, "height": 64 },
+            "anchor": "bottom_right"
+          },
+          {
+            "id": "card",
+            "size": { "width": 320, "height": 200 },
+            "anchor": "bottom_right"
+          }
+        ]
+      },
+      {
+        "id": "system_window",
+        "title": "\u7cfb\u7edf\u6807\u9898\u680f\u7a97\u53e3",
+        "workspace": "main",
+        "chrome": "system",
+        "size": { "width": 640, "height": 480 },
+        "position": "center",
+        "remember_bounds": false
+      }
+    ],
+    "pages": [
+      {
+        "id": "demo_page",
+        "title": "\u7a97\u53e3\u793a\u4f8b",
+        "workspace": "main",
+        "icon": "icon"
+      }
+    ],
+    "profile_items": [
+      {
+        "id": "demo_status",
+        "label": "\u7a97\u53e3\u793a\u4f8b",
+        "icon": "icon",
+        "menu": [
+          {
+            "id": "open_panel",
+            "label": "\u6253\u5f00\u9762\u677f",
+            "opens": { "kind": "workspace", "id": "main" }
+          },
+          {
+            "id": "open_page",
+            "label": "\u6253\u5f00\u4e00\u7ea7\u9875\u9762",
+            "opens": { "kind": "page", "id": "demo_page" }
+          }
+        ]
+      }
+    ],
+    "editors": [
+      {
+        "id": "demo_viewer",
+        "title": "\u7a97\u53e3\u793a\u4f8b\u67e5\u770b\u5668",
+        "workspace": "main",
+        "extensions": ["sedemo"],
+        "priority": "option",
+        "mode": "readonly"
+      }
+    ]
+  },
+  "workers": [],
+  "requested_permissions": [
+    { "permission": "ui.window", "worker": "host", "optional": false },
+    {
+      "permission": "ui.window.always_on_top",
+      "worker": "host",
+      "optional": true
+    },
+    {
+      "permission": "ui.window.hide_taskbar",
+      "worker": "host",
+      "optional": true
+    },
+    {
+      "permission": "ui.window.transparent",
+      "worker": "host",
+      "optional": true
+    }
+  ],
+  "required_services": [],
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64"],
+  "files": {
+    "payload/resources/icon.png": "87dcc6dd877225e930d97e2d90a012d94640961126fae83dae763ba4ce8aa908",
+    "payload/ui/app.js": "03391807d31e5c2386d7adc63f44cf5a66ca2261f622b16f4409cede572790bb",
+    "payload/ui/float.css": "98dc319560b49d1c134a8bae916bec0d908d2d1459efb87b17750b5baa34d857",
+    "payload/ui/float.html": "df907d177335c97590481d83fa198258f0b2bebfa6af4e6ed179497d82fb57aa",
+    "payload/ui/float.js": "f9672ba27477277046f33172cb84efd92b61ebcb9bc8658aeefd507e733d3d4f",
+    "payload/ui/index.html": "c7519ee7b82c5ffd35cd56d77c4587a6de55c5f683a79218a6d571c7d8687762",
+    "payload/ui/styles.css": "630aadc457cbcea0accd80cb2f69e52b265a415c8aa5045deaaf46dc59ab18bb"
+  },
+  "publisher": "Local developer",
+  "publisher_key_id": "3da8674e9b8764fbb867692427eb8a65e095aa23e14cc1166d21d49315661fa3",
+  "signature": "uw8oQRc8NjhmnraePeNrzmf0BHmMu6WOtSxe8HSWk39dCg1LS5PBLZ2tXhHyfuiv3vz9xBEHnSK6vka/v9NOBQ=="
+}

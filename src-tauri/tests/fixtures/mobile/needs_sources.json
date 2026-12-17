@@ -1,0 +1,419 @@
+{
+  "name": "needs_sources",
+  "covers": [
+    "审批限时类别（approvalOverdue.ts approvalCategory）：合法规则提案 → rule_proposal（ruleProposalApprovalPayload.ts），目标越出工作区的不合法提案 → other；Skill run_script → skill_script（skillScriptApprovalPayload.ts），缺 skill_name → other",
+    "待确定项宿主侧现算（BridgeInput.decision_items = 宿主待答表原样，bridgeDecisions.ts decisionNeeds）：标题 / 正文去首尾空白、选项最多 8 个、来源标题去空白后非空才带",
+    "去重：agent_card 镜像对应的 `q:<卡片 id>` 还活着时不发；卡没了（答完）下一次投影才作为 d: 项 opened；对应的卡不存在的照发",
+    "卡片只读镜像（card_kind 非空、或来源 agent_confirm，threadQuestionCommands.ts isMirrorQuestion）与不在等待的不发"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Approvals",
+      "updated_at": 100,
+      "status": "done",
+      "now": "",
+      "ask": "approve",
+      "last": "",
+      "waiting": true,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "t2_conv": {
+      "$merge": [{ "$def": "conv" }, { "id": "t2", "title": "Master", "updated_at": 50, "ask": null, "waiting": false }]
+    },
+    "rule_input": {
+      "proposal_id": "rp1",
+      "workspace_uuid": "w1",
+      "member_id": "m1",
+      "member_name": "Alice",
+      "target_path": "docs/AGENTS.md",
+      "scope_root": "docs",
+      "target_kind": "agents",
+      "target_backend": "local",
+      "before_hash": "sha256:a",
+      "after_hash": "sha256:b",
+      "proposal_revision": "sha256:c",
+      "chain_revision": "sha256:d",
+      "unified_diff": "--- a/docs/AGENTS.md\n+++ b/docs/AGENTS.md\n@@ -0,0 +1 @@\n+rule\n",
+      "inherited_rules": [{ "relative_path": "AGENTS.md", "source_kind": "agents", "content_hash": "sha256:e" }],
+      "replaces_legacy": []
+    },
+    "permission": { "turnId": "r2", "role": "assistant", "segType": "tool_permission", "content": "" },
+    "u1": { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 100, "role": "user", "segType": "user", "content": "approve" },
+    "approvals": [
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap1",
+            "seqNo": 2,
+            "createdAt": 200,
+            "metadata": { "approvalId": "ap1", "toolName": "rule_proposal", "toolInput": { "$def": "rule_input" }, "status": "pending" }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap2",
+            "seqNo": 3,
+            "createdAt": 300,
+            "metadata": {
+              "approvalId": "ap2",
+              "toolName": "rule_proposal",
+              "toolInput": {
+                "$merge": [
+                  { "$def": "rule_input" },
+                  { "target_path": "../AGENTS.md", "unified_diff": "--- a/../AGENTS.md\n+++ b/../AGENTS.md\n+rule\n" }
+                ]
+              },
+              "status": "pending"
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap3",
+            "seqNo": 4,
+            "createdAt": 400,
+            "metadata": {
+              "approvalId": "ap3",
+              "toolName": "skill",
+              "toolInput": { "action": "run_script", "skill_name": "pdf", "path": "scripts/run.py" },
+              "status": "pending"
+            }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "permission" },
+          {
+            "id": "s-ap4",
+            "seqNo": 5,
+            "createdAt": 500,
+            "metadata": {
+              "approvalId": "ap4",
+              "toolName": "skill",
+              "toolInput": { "action": "run_script", "skill_name": "", "path": "scripts/run.py" },
+              "status": "pending"
+            }
+          }
+        ]
+      }
+    ],
+    "card1": {
+      "id": "s-card1",
+      "turnId": "r2",
+      "seqNo": 6,
+      "createdAt": 600,
+      "role": "assistant",
+      "segType": "ask_question",
+      "content": "",
+      "metadata": { "questionId": "card1", "question": "Proceed?" }
+    },
+    "card1_answered": {
+      "$merge": [{ "$def": "card1" }, { "metadata": { "questionId": "card1", "question": "Proceed?", "answer": "yes" } }]
+    },
+    "question": {
+      "id": "",
+      "master_thread_id": "t2",
+      "no": 1,
+      "source_kind": "master_agent",
+      "via_card_id": null,
+      "card_kind": null,
+      "title": "",
+      "body": "",
+      "options": [],
+      "status": "pending",
+      "created_at_ms": 0
+    },
+    "items": [
+      {
+        "question": {
+          "$merge": [
+            { "$def": "question" },
+            {
+              "id": "x1",
+              "title": "  Pick a color  ",
+              "body": " Body text \n",
+              "options": ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8", "o9", "o10"],
+              "created_at_ms": 700
+            }
+          ]
+        },
+        "master_title": "Master",
+        "source_thread_title": "  Sub  "
+      },
+      {
+        "question": {
+          "$merge": [
+            { "$def": "question" },
+            { "id": "x2", "no": 2, "source_kind": "agent_card", "via_card_id": "card1", "title": "Proceed?", "created_at_ms": 710 }
+          ]
+        },
+        "master_title": "Master",
+        "source_thread_title": null
+      },
+      {
+        "question": {
+          "$merge": [
+            { "$def": "question" },
+            { "id": "x3", "no": 3, "source_kind": "agent_card", "via_card_id": "gone", "title": "Old card", "created_at_ms": 720 }
+          ]
+        },
+        "master_title": "Master",
+        "source_thread_title": "   "
+      },
+      {
+        "question": {
+          "$merge": [
+            { "$def": "question" },
+            { "id": "x4", "no": -1, "source_kind": "user", "card_kind": "share", "title": "Shared", "created_at_ms": 730 }
+          ]
+        },
+        "master_title": "Master",
+        "source_thread_title": null
+      },
+      {
+        "question": {
+          "$merge": [
+            { "$def": "question" },
+            { "id": "x5", "no": -2, "source_kind": "agent_confirm", "via_card_id": "ap9", "title": "Confirm", "created_at_ms": 740 }
+          ]
+        },
+        "master_title": "Master",
+        "source_thread_title": null
+      },
+      {
+        "question": {
+          "$merge": [{ "$def": "question" }, { "id": "x6", "no": 6, "status": "answered", "title": "Done", "created_at_ms": 750 }]
+        },
+        "master_title": "Master",
+        "source_thread_title": null
+      }
+    ],
+    "approval_need": {
+      "conversation_id": "t1",
+      "conversation_title": "Approvals",
+      "kind": "approval",
+      "answerable": true,
+      "expires_at": null,
+      "untimed": false
+    },
+    "decision_need": {
+      "kind": "question",
+      "conversation_id": "t2",
+      "conversation_title": "Master",
+      "answerable": true
+    },
+    "d_x1": {
+      "$merge": [
+        { "$def": "decision_need" },
+        {
+          "id": "d:x1",
+          "created_at": 700,
+          "title": "Pick a color",
+          "questions": [
+            {
+              "id": "q1",
+              "question": "Pick a color\n\nBody text",
+              "options": ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8"],
+              "allow_multiple": false
+            }
+          ],
+          "options": ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8"],
+          "decision": { "no": 1, "source_title": "Sub" }
+        }
+      ]
+    },
+    "d_x2": {
+      "$merge": [
+        { "$def": "decision_need" },
+        {
+          "id": "d:x2",
+          "created_at": 710,
+          "title": "Proceed?",
+          "questions": [{ "id": "q1", "question": "Proceed?", "options": [], "allow_multiple": false }],
+          "options": [],
+          "decision": { "no": 2 }
+        }
+      ]
+    },
+    "d_x3": {
+      "$merge": [
+        { "$def": "decision_need" },
+        {
+          "id": "d:x3",
+          "created_at": 720,
+          "title": "Old card",
+          "questions": [{ "id": "q1", "question": "Old card", "options": [], "allow_multiple": false }],
+          "options": [],
+          "decision": { "no": 3 }
+        }
+      ]
+    },
+    "t2": { "meta": { "id": "t2", "title": "Master", "updated_at": 50 }, "segments": [] },
+    "t1_meta": { "id": "t1", "title": "Approvals", "updated_at": 100 }
+  },
+  "inputs": {
+    "s1": {
+      "threads": [
+        {
+          "meta": { "$def": "t1_meta" },
+          "segments": { "$concat": [[{ "$def": "u1" }], { "$def": "approvals" }, [{ "$def": "card1" }]] }
+        },
+        { "$def": "t2" }
+      ],
+      "decision_items": { "$def": "items" }
+    },
+    "s2": {
+      "threads": [
+        {
+          "meta": { "$def": "t1_meta" },
+          "segments": { "$concat": [[{ "$def": "u1" }], { "$def": "approvals" }, [{ "$def": "card1_answered" }]] }
+        },
+        { "$def": "t2" }
+      ],
+      "decision_items": { "$def": "items" }
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "s1",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [{ "$def": "conv" }, { "$def": "t2_conv" }],
+            "needs": [
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap1",
+                    "created_at": 200,
+                    "title": "rule_proposal",
+                    "command": "",
+                    "reason": "rule_proposal",
+                    "tool_name": "rule_proposal",
+                    "timeout_category": "rule_proposal",
+                    "approval": {
+                      "kind": "rule", "action": "规则提案", "target": "docs/AGENTS.md",
+                      "diff": { "add": 1, "del": 0, "preview": "+ rule" }, "scope": "single_call", "allow": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap2",
+                    "created_at": 300,
+                    "title": "rule_proposal",
+                    "command": "",
+                    "reason": "rule_proposal",
+                    "tool_name": "rule_proposal",
+                    "timeout_category": "other",
+                    "approval": {
+                      "kind": "other", "action": "规则提案",
+                      "detail": "{\"proposal_id\":\"rp1\",\"workspace_uuid\":\"w1\",\"member_id\":\"m1\",\"member_name\":\"Alice\",\"target_path\":\"../AGENTS.md\",\"scope_root\":\"docs\",\"target_kind\":\"agents\",\"target_backend\":\"local\",\"before_hash\":\"sha256:a\",\"after_hash\":\"sha256:b\",\"proposal_revision\":\"sha256:c\",\"chain_revision\":\"sha256:d\",\"unified_diff\":\"--- a/../AGENTS.md\\n+++ b/../AGENTS.md\\n+rule\\n\",\"inherited_rules\":[{\"relative_path\":\"AGENTS.md\",\"source_kind\":\"agents\",\"content_hash\":\"sha256:e\"}],\"replaces_legacy\":[]}",
+                      "scope": "standard", "allow": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap3",
+                    "created_at": 400,
+                    "title": "scripts/run.py",
+                    "command": "scripts/run.py",
+                    "reason": "skill",
+                    "tool_name": "skill",
+                    "timeout_category": "skill_script",
+                    "approval": {
+                      "kind": "skill_script", "action": "Skill", "target": "pdf",
+                      "detail": "Skill：pdf\n脚本：scripts/run.py\n运行时：Python\n超时：60 秒\n网络：任意 https 网站（包括内网、任意端口）+ 本机服务\n脚本可以连本机服务，本机上不需要口令的服务（例如代理软件、Redis、Docker）脚本也能连上。",
+                      "risk": { "level": "normal", "codes": ["network"] }, "scope": "standard", "allow": true
+                    }
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "approval_need" },
+                  {
+                    "id": "a:ap4",
+                    "created_at": 500,
+                    "title": "scripts/run.py",
+                    "command": "scripts/run.py",
+                    "reason": "skill",
+                    "tool_name": "skill",
+                    "timeout_category": "other",
+                    "approval": {
+                      "kind": "other", "action": "Skill",
+                      "detail": "{\"action\":\"run_script\",\"skill_name\":\"\",\"path\":\"scripts/run.py\"}", "scope": "standard", "allow": true
+                    }
+                  }
+                ]
+              },
+              {
+                "conversation_id": "t1",
+                "conversation_title": "Approvals",
+                "created_at": 600,
+                "id": "q:card1",
+                "kind": "question",
+                "title": "Proceed?",
+                "questions": [{ "id": "q1", "question": "Proceed?", "options": [], "allow_multiple": false }],
+                "options": [],
+                "answerable": true,
+                "timeout_category": "ask_user",
+                "expires_at": null,
+                "untimed": false
+              },
+              { "$def": "d_x1" },
+              { "$def": "d_x3" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 2000,
+      "input": "s2",
+      "expect": [
+        { "device": null, "type": "need.opened", "body": { "cursor": 2, "need": { "$def": "d_x2" } } },
+        {
+          "device": null,
+          "type": "need.closed",
+          "body": { "cursor": 3, "need_id": "q:card1", "resolution": "answered", "by": "desktop" }
+        }
+      ]
+    }
+  ]
+}

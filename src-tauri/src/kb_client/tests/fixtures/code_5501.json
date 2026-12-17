@@ -1,0 +1,14 @@
+{
+  "name": "envelope code 5501 (enterprise not authorised) counts as signed out even on 403",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 403,
+      "json": { "code": 5501, "message": "企业未授权", "data": null }
+    }
+  ],
+  "ack": { "ok": false, "code": "desktop_unavailable", "message": "电脑上没有登录云端账号" },
+  "hit_count": 1
+}

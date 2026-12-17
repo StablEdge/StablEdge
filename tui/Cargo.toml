@@ -1,0 +1,96 @@
+[package]
+name = "stabledge-tui-client"
+version = "0.4.6"
+edition = "2021"
+license = "FSL-1.1-ALv2"
+description = "StablEdge 终端客户端（库）：连本机宿主（图形版、--headless 或内嵌），在终端里对话"
+publish = false
+# 只编下面写明的 [[bin]]，不按 src/bin/ 里的文件名自动推断。
+autobins = false
+
+# 主要是库：图形版包里的 stabledge-tui 在宿主 crate（src-tauri/src/bin/stabledge_tui.rs，能内嵌宿主），
+# 这里另有一个默认不编的纯终端客户端（见下面 [[bin]]）。
+# 自带空 [workspace]，客户端单测可以单独跑（cargo test --manifest-path tui/Cargo.toml），
+# 不用编整个宿主。
+# 依赖版本以 src-tauri/Cargo.lock 为准：本目录的 Cargo.lock 由它复制后 `cargo metadata` 裁剪得来，
+# 出包时 stabledge-tui 用的是宿主那份锁；升级依赖后重新同步一次（门禁核对两份锁无漂移）。
+[workspace]
+
+[lib]
+name = "stabledge_tui_client"
+path = "src/lib.rs"
+
+[features]
+# me 分支专有：StablEdge Me 形态（数据根目录名、宿主程序名、单实例锁名），由宿主 crate 的 `me` 连带打开；
+# 同时打开 storage-locator 的 `me`，和宿主用同一个数据根目录名。
+me = ["stabledge-storage-locator/me"]
+# 打开才编下面的 stabledge-tui 纯客户端二进制；库本身不受影响，宿主 crate 依赖本库时不开。
+# 带上 ctrlc：`stabledge-tui exec` 的 Ctrl+C 先中止这一轮再退出（Q-318）。
+client-bin = ["ctrlc"]
+# 图形包里的小程序 `stabledge`（Q-316/318）：只用无界面的 acp / exec，不进全屏界面；
+# 语言包只嵌 cli-i18n-keys.json 列的键（见 build.rs）。
+cli-bin = ["ctrlc"]
+# 只给宿主 crate（src-tauri）开：语言包只嵌入 host-i18n-keys.json 列的键（G4，见 build.rs）。
+# 纯终端客户端不开，照旧嵌全量。
+host-i18n = []
+
+# 纯终端版（方案 C）的客户端：只连已有宿主，或拉起同目录的 stabledge-host；不链宿主库，
+# 不能在本进程里起宿主，两样都不行时报错退出。
+# 编译：cargo build --release --manifest-path tui/Cargo.toml --features client-bin --bin stabledge-tui
+[[bin]]
+name = "stabledge-tui"
+path = "src/bin/client.rs"
+required-features = ["client-bin"]
+
+# 图形包的命令行小程序（控制台程序，放 <安装目录>\bin\stabledge.exe）：`stabledge acp` / `stabledge exec`。
+# 编译：cargo build --release --manifest-path tui/Cargo.toml --features cli-bin --bin stabledge
+[[bin]]
+name = "stabledge"
+path = "src/bin/cli.rs"
+required-features = ["cli-bin"]
+
+# build.rs 按清单过滤语言包时解析 JSON；与下面的库依赖同一版本，不新增包。
+[build-dependencies]
+serde_json = "1"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 跨平台终端：crossterm 管 raw 模式、备用屏、按键（Ctrl+C 在 raw 模式下是普通按键）和括号粘贴。
+crossterm = "0.29"
+# 全屏界面（配色集中在 src/theme）；只开 crossterm 后端，与上面同一个 crossterm。
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+# 按显示宽度排版（CJK 算 2 格）；ratatui 已经依赖同一版本。
+unicode-width = "0.2"
+# 本地时刻（轮次分隔线里的 15:03）。
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# 密码用完清零。
+zeroize = "1"
+# 宿主锁的路径、正文格式、探测和宿主退出码（host_runtime），与宿主、图形版共用一份。
+# 关掉默认的 sqlite feature：客户端不读数据库，不编 SQLite。
+stabledge-storage-locator = { path = "../src-tauri/storage-locator", default-features = false }
+# Ctrl+C（exec 先 turn.abort 再退出，acp 留给 IDE 管）；只由 client-bin / cli-bin 打开，宿主 crate 不链。
+# 它在 Unix 上的 nix、Windows 上的 windows-sys 0.61 宿主锁里都已有同版。
+ctrlc = { version = "3.5", optional = true }
+
+# 只在 Windows 上：探测老式控制台（VT 开关、build 号、conhost 窗口、代码页、控制台上的进程数），
+# 见 src/term/win_probe.rs；以及只读打开单实例插件的互斥量（OpenMutexW，src/host_probe.rs，
+# 它的单测要 CreateMutexW，所以开 Win32_Security）；图形包小程序的 `__path` 改用户 PATH（Win32_System_Registry，
+# src/headless/path_env.rs）。版本与锁里已有的 windows-sys 0.61.2 相同，
+# 不新增包；新加的两个 feature 宿主 crate 本来就开着。
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Wdk_System_SystemServices",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# 和 src-tauri 用同一套 release profile（维护者 12-01 定：正式发出去的 Rust 程序统一 thin LTO）。
+[profile.release]
+lto = "thin"
+codegen-units = 1

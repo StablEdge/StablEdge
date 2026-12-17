@@ -1,0 +1,111 @@
+model_id: doubao-seedream-4-5-251128
+provider_model: doubao-seedream-4-5-251128
+domain: image
+capabilities:
+  - image_generation
+  - image_edit
+default_params:
+  size: "2K"
+  quality: none
+  n: 1
+  response_format: url
+  watermark: false
+size_constraints:
+  mode: free
+  multiple: 16
+  min_pixels: 3686400
+  max_pixels: 16777216
+  max_aspect_ratio: 16.0
+  preset_sizes_by_tier:
+    "2K":
+      "1:1":  "2048x2048"
+      "4:3":  "2304x1728"
+      "3:4":  "1728x2304"
+      "16:9": "2848x1600"
+      "9:16": "1600x2848"
+      "3:2":  "2496x1664"
+      "2:3":  "1664x2496"
+      "21:9": "3136x1344"
+    "4K":
+      "1:1":  "4096x4096"
+      "4:3":  "4704x3520"
+      "3:4":  "3520x4704"
+      "16:9": "5504x3040"
+      "9:16": "3040x5504"
+      "3:2":  "3328x4992"
+      "2:3":  "4992x3328"
+      "21:9": "6240x2656"
+constraints:
+  max_n: 15
+  max_reference_images: 14
+  supports_sequential: true
+  supports_web_search: false
+  supports_mask: false
+  quality_levels:
+    - none
+  mode_required: true
+  mode_values:
+    - text_to_image: "文生单图"
+    - text_to_images: "文生多图"
+    - image_to_image: "单图生单图"
+    - images_to_image: "多图生单图"
+    - image_to_images: "单图生多图"
+    - images_to_images: "多图生多图"
+notes: |
+  支持手动传入 WIDTHxHEIGHT，也支持短码 2K / 4K。总像素范围为
+  [3686400, 16777216]，宽高比范围为 [1/16, 16]，宽高需按 16
+  的倍数对齐。上游输出固定为 jpeg；本模型不向上游发送
+  ``output_format``。``quality`` 不被上游消费，会按规范丢弃。
+
+  Sizing guidance for agents: this model supports custom
+  ``WIDTHxHEIGHT`` through the ``size`` field. Prefer
+  ``preset_sizes_by_tier`` when the user asks for a common tier/aspect
+  ratio such as "2K 16:9" or "4K square". Only compute a custom
+  ``WIDTHxHEIGHT`` when the user explicitly requests a custom width or
+  height, and make sure it satisfies ``multiple``, ``min_pixels``,
+  ``max_pixels`` and ``max_aspect_ratio`` from ``size_constraints``.
+
+  prompt 语言推荐使用中文。
+
+  模式必填（``constraints.mode_required=true``）。Seedream 4.5
+  支持以下六种模式；缺省模式或 ``mode=none`` 会在应用层被
+  ``ImageGenerationApplicationService._validate_request_mode`` 拒绝，
+  返回 ``VALIDATION_ERROR``：
+
+  * ``text_to_image``：文生单图，走 ``generate_image``；
+    不传 ``image_urls``，要求 ``n=1``；请求体不含 ``image``，
+    ``sequential_image_generation=disabled``。
+  * ``text_to_images``：文生多图，走 ``generate_image``；
+    不传 ``image_urls``，要求 ``n>=2``；请求体不含 ``image``，
+    ``sequential_image_generation=auto``，并设置
+    ``sequential_image_generation_options.max_images=n``。
+  * ``image_to_image``：单图生单图，走 ``edit_image``；
+    ``image_urls`` 长度为 1，要求 ``n=1``；请求体中
+    ``image`` 为单个 URL 或 data URI，
+    ``sequential_image_generation=disabled``。
+  * ``images_to_image``：多图生单图，走 ``edit_image``；
+    ``image_urls`` 长度至少为 2，要求 ``n=1``；请求体中
+    ``image`` 为数组，``sequential_image_generation=disabled``。
+  * ``image_to_images``：单图生多图，走 ``edit_image``；
+    ``image_urls`` 长度为 1，要求 ``n>=2``；请求体中
+    ``image`` 为单个 URL 或 data URI，
+    ``sequential_image_generation=auto``，``max_images=n``。
+  * ``images_to_images``：多图生多图，走 ``edit_image``；
+    ``image_urls`` 长度至少为 2，要求 ``n>=2``；请求体中
+    ``image`` 为数组，``sequential_image_generation=auto``，
+    ``max_images=n``。
+
+  单图输出模式（``*_to_image``）不接受 ``n>1``，不会静默降级；
+  多图输出模式（``*_to_images``）要求 ``n>=2``，使限流权重，
+  无论那种方式希望获得多图，都必须采用n>1的方式，并且doubao-seedream-4-5-251128的提示词必须明文为对应张数
+  ``weight=command.n`` 与上游实际图片数量一致。``n`` 是唯一的
+  多图数量控制入口；``extra.volcengine.max_images`` 和
+  ``extra.volcengine.sequential_image_generation`` 不再读取。
+
+  多图输出还要求用户提示词本身明确表达要生成 N 张图。仅设置
+  ``sequential_image_generation=auto`` 和 ``max_images=n`` 不足以
+  保证上游返回 N 张；如果提示词没有类似“生成一组共 N 张连贯的...”
+  或 “Generate a coherent series of N images, image 1 ..., image 2 ...”
+  的数量与分镜描述，上游可能折叠为单图，响应中
+  ``usage.n_images=1``。Hub 不会代写或改写用户提示词。
+  该模型生成多张图片时采用mode支持n的方式，并且n的值不能超过max_n。

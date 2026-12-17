@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stabledge-mh"
+version = "0.4.6"
+description = "StablEdge Me model core (in-process component)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "FSL-1.1-ALv2"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = [
+    "fastapi>=0.115",
+    "google-auth",
+    "google-genai>=1.39",
+    "httpx>=0.28",
+    "openai>=1.75",
+    "pillow>=12.2.0",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.6",
+    "python-dotenv>=1.0",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0",
+    "requests",
+    "starlette",
+    "tinytag>=2.3",
+    "typing_extensions",
+    "tzdata",
+]
+
+[project.urls]
+Source = "https://github.com/stabledge/stabledge/tree/v0.4.6/mh"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stabledge_mh"]
+core-metadata-version = "2.4"

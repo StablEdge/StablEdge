@@ -1,0 +1,776 @@
+<!doctype html>
+<!--
+  登录背景「双摆场」视频生成器（离线开发工具，非应用打包内容）
+
+  用途：把 LoginBackground.tsx 里最贵的「底层双摆仿真场」预渲染成一段灰度视频，
+  以便登录界面改为「视频底层 + 实时字符/热迹叠加层」后大幅降低 GPU 负载。
+
+  设计要点（与 src/components/Auth/LoginBackground.tsx 对齐）：
+  - 仿真 GLSL（SIM_FS）逐字复用源实现：1000×1000 RK4 双摆场，SUBSTEPS=16，DT=0.02，
+    初始中心 (103.5°,115.22°)，span=0.125，帧变速 stepsForFrame 与源一致。
+  - 视频只存「灰度亮度场」 val=(sin(θ1)+sin(θ2)+2)/4；字符/颜色/黑白主题/鼠标热迹
+    全部留给上层实时渲染（计算量极小），所以一个灰度视频通吃明暗两主题。
+  - 录制走 captureStream(0) + track.requestFrame() 逐帧精确推帧，避免实时抖动丢帧。
+
+  使用：Chrome/Edge 直接双击本文件打开（file:// 即可，无需服务器）。
+  1) 调「合成预览」确认最终观感；2) 设分辨率/帧率/起止帧；3)「开始录制」→ 自动下载。
+  产物若为 .webm，跨 macOS WebKit 需再用 ffmpeg 转 H.264 MP4：
+     ffmpeg -i login-bg-field.webm -c:v libx264 -pix_fmt yuv420p -movflags +faststart login-bg-field.mp4
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>登录背景 · 双摆场视频生成器</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0b0d12;
+        color: #e6e8ee;
+        font:
+          14px/1.5 "Segoe UI",
+          system-ui,
+          sans-serif;
+        display: flex;
+        min-height: 100vh;
+      }
+      #stage {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        overflow: auto;
+      }
+      #view {
+        display: block;
+        background: #000;
+        max-width: 100%;
+        max-height: 86vh;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+        image-rendering: auto;
+      }
+      #panel {
+        width: 320px;
+        flex-shrink: 0;
+        padding: 20px 18px;
+        background: #12151c;
+        border-left: 1px solid #232833;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow: auto;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0 0 4px;
+        letter-spacing: 0.3px;
+      }
+      .hint {
+        font-size: 12px;
+        color: #8b93a3;
+        margin: 0;
+      }
+      .group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .group > label {
+        font-size: 12px;
+        color: #aab2c2;
+        display: flex;
+        justify-content: space-between;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      select,
+      input[type="number"] {
+        width: 100%;
+        background: #0e1117;
+        color: #e6e8ee;
+        border: 1px solid #2a3140;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font: inherit;
+      }
+      .seg {
+        display: flex;
+        border: 1px solid #2a3140;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .seg button {
+        flex: 1;
+        background: #0e1117;
+        color: #aab2c2;
+        border: 0;
+        padding: 7px 0;
+        cursor: pointer;
+        font: inherit;
+      }
+      .seg button.active {
+        background: #2b6cff;
+        color: #fff;
+      }
+      button.act {
+        background: #2b6cff;
+        color: #fff;
+        border: 0;
+        border-radius: 6px;
+        padding: 10px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.act.stop {
+        background: #d1435b;
+      }
+      button.act:disabled {
+        background: #303645;
+        color: #6b7280;
+        cursor: default;
+      }
+      #status {
+        font-size: 12px;
+        color: #8b93a3;
+        white-space: pre-wrap;
+        min-height: 34px;
+        background: #0e1117;
+        border: 1px solid #232833;
+        border-radius: 6px;
+        padding: 8px;
+      }
+      progress {
+        width: 100%;
+        height: 8px;
+      }
+      .divider {
+        height: 1px;
+        background: #232833;
+        margin: 2px 0;
+      }
+      code {
+        color: #9ecbff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><canvas id="view"></canvas></div>
+    <div id="panel">
+      <div>
+        <h1>双摆场视频生成器</h1>
+        <p class="hint">预渲染登录背景底层灰度场，用于「视频底层 + 实时字符叠加」方案。</p>
+      </div>
+
+      <div class="group">
+        <label>预览模式</label>
+        <div class="seg" id="modeSeg">
+          <button data-mode="composited" class="active">合成（最终观感）</button>
+          <button data-mode="field">灰度场（视频内容）</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label>合成预览主题</label>
+        <div class="seg" id="themeSeg">
+          <button data-theme="dark" class="active">暗（黑底白字）</button>
+          <button data-theme="light">亮（白底黑字）</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="group">
+        <label>视频分辨率（灰度场）</label>
+        <select id="res">
+          <option value="240x180">240 × 180（最小，~KB 级）</option>
+          <option value="320x240">320 × 240</option>
+          <option value="480x360" selected>480 × 360（推荐）</option>
+          <option value="640x480">640 × 480</option>
+          <option value="960x720">960 × 720（原尺寸，最大）</option>
+        </select>
+        <p class="hint">字符层每 10px 采样一次（约 96×72），480×360 已足够平滑。</p>
+      </div>
+
+      <div class="group">
+        <label>帧率（fps）</label>
+        <select id="fps">
+          <option value="24">24</option>
+          <option value="30" selected>30</option>
+          <option value="60">60（更顺滑，文件更大）</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <div class="group" style="flex: 1">
+          <label>起始帧</label>
+          <input id="startF" type="number" value="0" min="0" step="50" />
+        </div>
+        <div class="group" style="flex: 1">
+          <label>结束帧</label>
+          <input id="endF" type="number" value="3000" min="200" step="100" />
+        </div>
+      </div>
+      <p class="hint">源完整周期 0–4900（含末段极慢的「稳定岛」停留）。缩短结束帧可减小体积。</p>
+
+      <div class="divider"></div>
+
+      <div class="row">
+        <button class="act" id="playBtn" style="flex: 1">▶ 循环预览</button>
+        <button class="act" id="restartBtn" style="flex: 1; background: #303645">↺ 重置</button>
+      </div>
+      <button class="act" id="recBtn">● 开始录制并下载</button>
+      <progress id="prog" value="0" max="1" style="display: none"></progress>
+      <div id="status">就绪。先「循环预览」确认观感，再录制。</div>
+    </div>
+
+    <script>
+      // ============================================================
+      // 与 LoginBackground.tsx 对齐的仿真常量（勿随意改，改动会偏离登录观感）
+      // ============================================================
+      const DEG = Math.PI / 180;
+      const SIM = 1000; // 仿真网格 1000×1000
+      const CELL = 10; // 字符 cell 尺寸（合成预览用）
+      const DT = 0.02;
+      const SUBSTEPS = 16;
+      const BASE_SPEED = 3;
+      const FRAME_FAST_END = 1500;
+      const FRAME_RAMP_END = 3500;
+      const CENTER_X = 103.5 * DEG;
+      const CENTER_Y = 115.22 * DEG;
+      const SPAN = 0.125;
+      const CHARS = " .:-=+*#%@";
+      const CN = CHARS.length;
+      const PREVIEW_W = 960,
+        PREVIEW_H = 720; // 合成预览按登录显示尺寸
+
+      function speedMultForFrame(f) {
+        if (f < FRAME_FAST_END) return 3;
+        if (f >= FRAME_RAMP_END) return 0.1;
+        const t = (f - FRAME_FAST_END) / (FRAME_RAMP_END - FRAME_FAST_END);
+        const u = t * t * (3 - 2 * t);
+        return 3 + (0.1 - 3) * u;
+      }
+      function stepsForFrame(f) {
+        return Math.max(1, Math.round(BASE_SPEED * speedMultForFrame(f)));
+      }
+
+      // ============================================================
+      // WebGL2 初始化
+      // ============================================================
+      const view = document.getElementById("view");
+      const gl = view.getContext("webgl2", {
+        antialias: false,
+        alpha: false,
+        preserveDrawingBuffer: true,
+      });
+      const statusEl = document.getElementById("status");
+      function setStatus(s) {
+        statusEl.textContent = s;
+      }
+      if (!gl) {
+        setStatus("此浏览器不支持 WebGL2。请用 Chrome / Edge。");
+        throw new Error("no webgl2");
+      }
+      if (!gl.getExtension("EXT_color_buffer_float")) {
+        setStatus("缺少 EXT_color_buffer_float 扩展，无法运行浮点仿真。");
+        throw new Error("no float ext");
+      }
+
+      const VS = `#version 300 es
+layout(location=0)in vec2 a;void main(){gl_Position=vec4(a,0,1);}`;
+
+      // 仿真 pass —— 逐字复用 LoginBackground.tsx 的 SIM_FS
+      const SIM_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uS;uniform vec2 uR;uniform float uDt;uniform int uF;
+uniform vec2 uCenter;uniform vec2 uSpan;
+out vec4 o;
+vec4 f(vec4 s){
+  float d=s.z-s.x,cd=cos(d),sd=sin(d);float dn=2.-cd*cd;
+  float a1=(s.y*s.y*sd*cd+sin(s.z)*cd+s.w*s.w*sd-2.*sin(s.x))/dn;
+  float a2=-a1*cd-s.y*s.y*sd-sin(s.z);
+  return vec4(s.y,a1,s.w,a2);
+}
+vec4 rk4(vec4 s,float dt){
+  vec4 k1=dt*f(s);vec4 k2=dt*f(s+.5*k1);
+  vec4 k3=dt*f(s+.5*k2);vec4 k4=dt*f(s+k3);
+  return s+(k1+2.*k2+2.*k3+k4)/6.;
+}
+void main(){
+  vec2 fc=gl_FragCoord.xy;
+  vec4 s=texelFetch(uS,ivec2(fc),0);
+  float h=uDt/${SUBSTEPS}.0;
+  for(int i=0;i<${SUBSTEPS};i++)s=rk4(s,h);
+  if(uF<2){
+    float dx=2.*(fc.x/(uR.x-1.)-.5);
+    float dy=2.*(fc.y/(uR.y-1.)-.5);
+    s=vec4(uCenter.x+uSpan.x*dx,0.,uCenter.y+uSpan.y*dy,0.);
+  }
+  o=s;
+}`;
+
+      // 灰度场 pass（视频内容）—— 只输出 val 亮度，无字符/颜色
+      const FIELD_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uState;uniform vec2 uRes;
+out vec4 o;
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes;
+  vec4 st=texture(uState,uv);
+  float val=(sin(st.x)+sin(st.z)+2.)/4.;
+  o=vec4(vec3(val),1.0);
+}`;
+
+      // 热迹 pass —— 复用源 TRAIL_FS
+      const TRAIL_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uPrev;uniform vec2 uMouse;uniform float uCell;uniform float uDecay;
+out vec4 o;
+void main(){
+  float prev=texelFetch(uPrev,ivec2(gl_FragCoord.xy),0).r;
+  vec2 cp=gl_FragCoord.xy*uCell;
+  float d=length(cp-uMouse);
+  float heat=smoothstep(130.0,10.0,d);
+  o=vec4(max(prev*uDecay,heat),0,0,1);
+}`;
+
+      // 合成 ASCII pass —— 复用源 ASCII_FS（合成预览用；上线时改为采样视频纹理）
+      const ASCII_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uState;uniform sampler2D uAtlas;uniform sampler2D uTrail;
+uniform vec2 uRes;uniform float uCell;uniform float uCN;
+uniform float uIsLight;
+out vec4 o;
+vec3 bluemap(float x){
+  x=clamp(x,0.,1.);float t=x*4.;vec3 a,b;float f;
+  if(t<1.){a=vec3(.0,.02,.10);b=vec3(.04,.14,.42);f=t;}
+  else if(t<2.){a=vec3(.04,.14,.42);b=vec3(.12,.40,.78);f=t-1.;}
+  else if(t<3.){a=vec3(.12,.40,.78);b=vec3(.32,.68,.95);f=t-2.;}
+  else{a=vec3(.32,.68,.95);b=vec3(.72,.93,1.);f=t-3.;}
+  return mix(a,b,f);
+}
+vec3 graymap(float x){x=clamp(x,0.,1.);float v=x*0.55+0.15;return vec3(v);}
+void main(){
+  vec2 px=gl_FragCoord.xy;
+  vec2 cl=floor(px/uCell);
+  vec2 uv=(cl+0.5)*uCell/uRes;
+  vec4 st=texture(uState,uv);
+  float val=(sin(st.x)+sin(st.z)+2.)/4.;
+  vec3 col=bluemap(val);
+  float lum=dot(col,vec3(.299,.587,.114));
+  float ci=clamp(floor(lum*uCN),0.,uCN-1.);
+  float heat=texture(uTrail,uv).r;
+  ci=clamp(floor(mix(ci,uCN-1.,smoothstep(0.,.65,heat))+.5),0.,uCN-1.);
+  float scale=1.+heat*1.2;
+  vec2 lp=fract(px/uCell);
+  vec2 sLP=(lp-.5)/scale+.5;
+  float mask=0.;
+  if(sLP.x>=0.&&sLP.x<=1.&&sLP.y>=0.&&sLP.y<=1.)
+    mask=texture(uAtlas,vec2((ci+sLP.x)/uCN,sLP.y)).r;
+  vec3 fgDark=mix(vec3(lum*.85+.05),col*(1.15+heat*.35),heat);
+  vec3 bgDark=vec3(.02,.02,.04);
+  vec3 grayCol=graymap(val);
+  float grayLum=dot(grayCol,vec3(.299,.587,.114));
+  vec3 fgLight=vec3(grayLum*0.35+0.1);
+  vec3 bgLight=vec3(.96,.96,.96);
+  vec3 fg=mix(fgDark,fgLight,uIsLight);
+  vec3 bg=mix(bgDark,bgLight,uIsLight);
+  o=vec4(mix(bg,fg,mask),1.0);
+}`;
+
+      function mkShader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
+          throw new Error("shader: " + gl.getShaderInfoLog(sh));
+        return sh;
+      }
+      function mkProgram(fs) {
+        const p = gl.createProgram();
+        gl.attachShader(p, mkShader(gl.VERTEX_SHADER, VS));
+        gl.attachShader(p, mkShader(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+          throw new Error("link: " + gl.getProgramInfoLog(p));
+        return p;
+      }
+      const simProg = mkProgram(SIM_FS);
+      const fieldProg = mkProgram(FIELD_FS);
+      const trailProg = mkProgram(TRAIL_FS);
+      const ascProg = mkProgram(ASCII_FS);
+
+      const U = (p, names) =>
+        Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, "u" + n)]));
+      const sU = U(simProg, ["S", "R", "Dt", "F", "Center", "Span"]);
+      const fU = U(fieldProg, ["State", "Res"]);
+      const tU = U(trailProg, ["Prev", "Mouse", "Cell", "Decay"]);
+      const aU = U(ascProg, ["State", "Atlas", "Trail", "Res", "Cell", "CN", "IsLight"]);
+
+      // 字符 atlas（合成预览用）
+      const atlasCanvas = document.createElement("canvas");
+      atlasCanvas.width = 64 * CN;
+      atlasCanvas.height = 64;
+      const a2d = atlasCanvas.getContext("2d");
+      a2d.fillStyle = "#000";
+      a2d.fillRect(0, 0, atlasCanvas.width, 64);
+      a2d.fillStyle = "#fff";
+      a2d.font = 'bold 54px "Courier New",Consolas,monospace';
+      a2d.textAlign = "center";
+      a2d.textBaseline = "middle";
+      for (let i = 1; i < CN; i++) a2d.fillText(CHARS[i], 64 * i + 32, 34);
+      const atlas = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, atlas);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      // 全屏四边形
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const qb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+        gl.STATIC_DRAW,
+      );
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      function mkFBO(w, h, fmt) {
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        if (fmt === "f32")
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, null);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        return { tex: t, fbo };
+      }
+
+      const sim = [mkFBO(SIM, SIM, "f32"), mkFBO(SIM, SIM, "f32")];
+      const tW = Math.ceil(PREVIEW_W / CELL),
+        tH = Math.ceil(PREVIEW_H / CELL);
+      const trail = [mkFBO(tW, tH, "u8"), mkFBO(tW, tH, "u8")];
+      let readIdx = 0,
+        tRI = 0,
+        frame = 0;
+      let mx = -9999,
+        my = -9999;
+
+      function resetSim() {
+        for (const b of sim) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, b.fbo);
+          gl.clearBufferfv(gl.COLOR, 0, new Float32Array([0, 0, 0, 0]));
+        }
+        for (const b of trail) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, b.fbo);
+          gl.clearBufferfv(gl.COLOR, 0, new Float32Array([0, 0, 0, 0]));
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        readIdx = 0;
+        tRI = 0;
+        frame = 0;
+      }
+      resetSim();
+
+      function stepSim(nSteps) {
+        gl.bindVertexArray(vao);
+        for (let i = 0; i < nSteps; i++) {
+          const wr = 1 - readIdx;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, sim[wr].fbo);
+          gl.viewport(0, 0, SIM, SIM);
+          gl.useProgram(simProg);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, sim[readIdx].tex);
+          gl.uniform1i(sU.S, 0);
+          gl.uniform2f(sU.R, SIM, SIM);
+          gl.uniform1f(sU.Dt, DT);
+          gl.uniform1i(sU.F, frame);
+          gl.uniform2f(sU.Center, CENTER_X, CENTER_Y);
+          gl.uniform2f(sU.Span, SPAN, SPAN);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          readIdx = wr;
+          frame++;
+        }
+      }
+
+      function drawField(w, h) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, w, h);
+        gl.useProgram(fieldProg);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, sim[readIdx].tex);
+        gl.uniform1i(fU.State, 0);
+        gl.uniform2f(fU.Res, w, h);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      function drawComposited(isLight) {
+        // trail pass
+        const twr = 1 - tRI;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, trail[twr].fbo);
+        gl.viewport(0, 0, tW, tH);
+        gl.useProgram(trailProg);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, trail[tRI].tex);
+        gl.uniform1i(tU.Prev, 0);
+        gl.uniform2f(tU.Mouse, mx, my);
+        gl.uniform1f(tU.Cell, CELL);
+        gl.uniform1f(tU.Decay, 0.965);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        tRI = twr;
+        // ascii pass
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, PREVIEW_W, PREVIEW_H);
+        gl.useProgram(ascProg);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, sim[readIdx].tex);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, atlas);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, trail[tRI].tex);
+        gl.uniform1i(aU.State, 0);
+        gl.uniform1i(aU.Atlas, 1);
+        gl.uniform1i(aU.Trail, 2);
+        gl.uniform2f(aU.Res, PREVIEW_W, PREVIEW_H);
+        gl.uniform1f(aU.Cell, CELL);
+        gl.uniform1f(aU.CN, CN);
+        gl.uniform1f(aU.IsLight, isLight ? 1 : 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      // ============================================================
+      // UI 状态 + 预览循环
+      // ============================================================
+      let mode = "composited"; // composited | field
+      let theme = "dark";
+      let previewing = false,
+        recording = false;
+      let rafId = 0;
+
+      function readRes() {
+        const [w, h] = document.getElementById("res").value.split("x").map(Number);
+        return { w, h };
+      }
+      const getEndFrame = () =>
+        Math.max(200, parseInt(document.getElementById("endF").value, 10) || 3000);
+      const getStartFrame = () =>
+        Math.max(0, parseInt(document.getElementById("startF").value, 10) || 0);
+      const getFps = () => parseInt(document.getElementById("fps").value, 10) || 30;
+
+      function sizeCanvasForMode() {
+        if (mode === "field") {
+          const { w, h } = readRes();
+          view.width = w;
+          view.height = h;
+        } else {
+          view.width = PREVIEW_W;
+          view.height = PREVIEW_H;
+        }
+      }
+
+      function previewLoop() {
+        if (!previewing) return;
+        rafId = requestAnimationFrame(previewLoop);
+        const endF = getEndFrame();
+        if (frame >= endF) resetSim();
+        stepSim(stepsForFrame(Math.min(frame, FRAME_RAMP_END + 1000)));
+        if (mode === "field") {
+          const { w, h } = readRes();
+          drawField(w, h);
+        } else drawComposited(theme === "light");
+      }
+
+      function startPreview() {
+        if (recording) return;
+        previewing = true;
+        sizeCanvasForMode();
+        document.getElementById("playBtn").textContent = "⏸ 暂停预览";
+        previewLoop();
+      }
+      function stopPreview() {
+        previewing = false;
+        cancelAnimationFrame(rafId);
+        document.getElementById("playBtn").textContent = "▶ 循环预览";
+      }
+
+      // ============================================================
+      // 录制：captureStream(0) + 手动 requestFrame 逐帧精确推帧
+      // ============================================================
+      function pickMime() {
+        const cands = [
+          "video/mp4;codecs=h264",
+          "video/mp4",
+          "video/webm;codecs=vp9",
+          "video/webm;codecs=vp8",
+          "video/webm",
+        ];
+        for (const m of cands)
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+        return "";
+      }
+
+      async function record() {
+        if (recording) return;
+        stopPreview();
+        recording = true;
+        const { w, h } = readRes();
+        const fps = getFps();
+        const startF = getStartFrame(),
+          endF = getEndFrame();
+        view.width = w;
+        view.height = h;
+        resetSim();
+
+        const mime = pickMime();
+        if (!mime) {
+          setStatus("此浏览器不支持 MediaRecorder。请用 Chrome / Edge。");
+          recording = false;
+          return;
+        }
+
+        const stream = view.captureStream(0);
+        const track = stream.getVideoTracks()[0];
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000 });
+        const chunks = [];
+        rec.ondataavailable = (e) => {
+          if (e.data.size) chunks.push(e.data);
+        };
+
+        const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+        const prog = document.getElementById("prog");
+        prog.style.display = "block";
+        prog.max = endF - startF;
+        prog.value = 0;
+        const recBtn = document.getElementById("recBtn");
+        recBtn.textContent = "■ 停止";
+        recBtn.classList.add("stop");
+
+        let stopped = false;
+        const stopEarly = () => {
+          stopped = true;
+        };
+        recBtn.onclick = stopEarly;
+
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `login-bg-field-${w}x${h}-${fps}fps.${ext}`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          const mb = (blob.size / 1048576).toFixed(2);
+          setStatus(
+            `完成：${a.download}（${mb} MB，${mime}）\n` +
+              (ext === "webm"
+                ? "提示：跨 macOS 需 ffmpeg 转 MP4：\nffmpeg -i 该文件 -c:v libx264 -pix_fmt yuv420p -movflags +faststart out.mp4"
+                : ""),
+          );
+          prog.style.display = "none";
+          recBtn.textContent = "● 开始录制并下载";
+          recBtn.classList.remove("stop");
+          recBtn.onclick = record;
+          recording = false;
+        };
+
+        rec.start();
+        // 快进到起始帧（不推流）
+        while (frame < startF) stepSim(stepsForFrame(Math.min(frame, FRAME_RAMP_END + 1000)));
+
+        const frameMs = 1000 / fps;
+        let last = performance.now();
+        function tick(now) {
+          if (stopped || frame >= endF) {
+            rec.stop();
+            return;
+          }
+          // 实时定速推帧：每 1/fps 推一帧，保证回放时长与录制一致
+          if (now - last >= frameMs) {
+            last += frameMs;
+            stepSim(stepsForFrame(Math.min(frame, FRAME_RAMP_END + 1000)));
+            drawField(w, h);
+            gl.flush();
+            track.requestFrame();
+            prog.value = frame - startF;
+            if (frame % 60 === 0)
+              setStatus(
+                `录制中… 帧 ${frame}/${endF}（${(((frame - startF) / (endF - startF)) * 100).toFixed(0)}%）`,
+              );
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // ============================================================
+      // 事件绑定
+      // ============================================================
+      document.getElementById("modeSeg").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        mode = b.dataset.mode;
+        [...e.currentTarget.children].forEach((c) => c.classList.toggle("active", c === b));
+        sizeCanvasForMode();
+      });
+      document.getElementById("themeSeg").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        theme = b.dataset.theme;
+        [...e.currentTarget.children].forEach((c) => c.classList.toggle("active", c === b));
+        document.body.style.colorScheme = theme;
+      });
+      document.getElementById("playBtn").onclick = () =>
+        previewing ? stopPreview() : startPreview();
+      document.getElementById("restartBtn").onclick = () => {
+        resetSim();
+        if (!previewing && !recording) drawStill();
+      };
+      document.getElementById("recBtn").onclick = record;
+      document.getElementById("res").onchange = () => {
+        if (mode === "field") sizeCanvasForMode();
+      };
+
+      // 鼠标热迹（合成预览交互）
+      view.addEventListener("mousemove", (e) => {
+        const r = view.getBoundingClientRect();
+        mx = ((e.clientX - r.left) / r.width) * PREVIEW_W;
+        my = PREVIEW_H - ((e.clientY - r.top) / r.height) * PREVIEW_H;
+      });
+      view.addEventListener("mouseleave", () => {
+        mx = -9999;
+        my = -9999;
+      });
+
+      function drawStill() {
+        if (mode === "field") {
+          const { w, h } = readRes();
+          drawField(w, h);
+        } else drawComposited(theme === "light");
+      }
+
+      // 初始：合成预览尺寸 + 跑起来
+      sizeCanvasForMode();
+      startPreview();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+{
+  "format": "stabledge-theme",
+  "schemaVersion": 1,
+  "id": "my.sea-salt",
+  "name": {
+    "zh-CN": "海盐",
+    "en": "Sea Salt"
+  },
+  "description": {
+    "zh-CN": "灰白底配青绿色强调，明暗两套。",
+    "en": "Off-white surfaces with teal accents, light and dark."
+  },
+  "version": "1.0.0",
+  "author": "",
+  "base": "both",
+  "tokens": {
+    "light": {
+      "--fg": "#16201f",
+      "--fg-muted": "#55625f",
+      "--surface": "#f7faf9",
+      "--surface-app": "#eef3f2",
+      "--workspace-conversation-surface": "#f7faf9",
+      "--user-message-bg": "#e2eeeb",
+      "--chat-block-bg": "#edf3f1",
+      "--border-default": "#d3dfdc",
+      "--wna-primary": "#0f766e",
+      "--wna-primary-hover": "#138a80",
+      "--wna-primary-active": "#0b5f58",
+      "--on-accent": "#ffffff",
+      "--radius-lg": "10px"
+    },
+    "dark": {
+      "--fg": "#e3ecea",
+      "--fg-muted": "#9aaba7",
+      "--surface": "#0d1312",
+      "--surface-app": "#080c0b",
+      "--workspace-conversation-surface": "#111817",
+      "--user-message-bg": "#1c2826",
+      "--chat-block-bg": "#151e1c",
+      "--border-default": "#2a3836",
+      "--wna-primary": "#2dd4bf",
+      "--wna-primary-hover": "#5eead4",
+      "--wna-primary-active": "#14b8a6",
+      "--on-accent": "#042f2a",
+      "--radius-lg": "10px"
+    }
+  },
+  "typography": {
+    "offset": {
+      "body": 0
+    }
+  },
+  "layout": {
+    "bubbleMaxWidth": 80
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "menu.title": "Bantuan",
+  "menu.usageGuide": "Lawatan penuh",
+  "menu.pageTour": "Lawatan halaman ini",
+  "menu.userManual": "Manual pengguna",
+  "menu.about": "Perihal",
+  "page.title": "Bantuan",
+  "page.intro": "Kenali ciri utama dan operasi biasa StablEdge versi desktop dengan pantas.",
+  "section.workspace.title": "Ruang kerja perbualan",
+  "section.workspace.body": "Bar atas boleh menyembunyikan fail, kawasan perbualan dan editor, dan anda boleh menyeret untuk menyusun semula tiga lajur melalui \"Edit susun atur\". Menyembunyikan hanya menjejaskan paparan; tab yang dibuka dan kandungan perbualan tidak akan hilang.",
+  "section.editor.title": "Ruang kerja penyuntingan",
+  "section.editor.body": "Editor menyokong berbilang tab dan skrin pisah: pisahkan melalui butang skrin pisah, atau seret tab ke mana-mana tepi pane untuk memisah ke atas, bawah, kiri atau kanan (maksimum 4 skrin pisah).",
+  "section.terminal.title": "Terminal",
+  "section.terminal.body": "Anda boleh membuat tab terminal baharu dalam ruang kerja penyuntingan; jenis shell lalai ditentukan oleh \"Tetapan > Sistem\". Agent juga boleh membuat sesi shell yang berterusan.",
+  "section.shortcuts.title": "Pintasan papan kekunci biasa",
+  "shortcut.search": "{{mod}} + Shift + F: cari semua perbualan; {{mod}} + F: cari dalam lajur semasa (perbualan/fail/editor)",
+  "shortcut.findPane": "{{mod}} + F: cari mengikut lajur yang sedang difokuskan",
+  "shortcut.newFile": "{{mod}} + Shift + N: fail baharu",
+  "openDocs": "Buka dokumen bantuan"
+}

@@ -1,0 +1,37 @@
+/*
+ * 颜色、字号、圆角与字体全部来自宿主注入的主题样式表（--se-* 变量与 .se-* 组件），
+ * 明暗随应用主题自动切换。需要品牌色时只在 :root 里写一行 --se-accent 覆盖。
+ * 规则见 docs/plugin-developer/ui-theming.md。
+ */
+
+main {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--se-fs-title);
+  color: var(--se-fg);
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--se-fs-caption);
+  color: var(--se-fg-secondary);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+#status {
+  margin: 0;
+  font-size: var(--se-fs-caption);
+  color: var(--se-fg-muted);
+}

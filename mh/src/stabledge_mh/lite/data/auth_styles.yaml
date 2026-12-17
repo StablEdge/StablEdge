@@ -1,0 +1,24 @@
+# How each auth_style of the Me core carries the key.
+#
+# The Me host fills keys at the outbound edge (net.upstream) by looking the
+# auth_style name up in the JSON export of this file that ships in the signed
+# installer (me-data/mh-auth-styles.json). The host only follows these fields;
+# it never names a vendor. The sidecar only sends {key_ref, auth_style}.
+#
+# Entry forms:
+#   {placement: header, name: <header>, prefix: <text>}  host writes prefix + key
+#   {self_signed: true}  SDK signs / exchanges the key itself; the host does not
+#                        fill it (UPSTREAM_AUTH_SELF_SIGNED). Adding one needs the
+#                        user's approval first (§10 item 8).
+#   null                 no key
+#
+# First version: placement is header only. name must not be a protocol header
+# (scripts/me_pack/export_me_data.py rejects those); prefix has no line breaks.
+schema_version: 1
+
+styles:
+  bearer:         {placement: header, name: Authorization,  prefix: "Bearer "}
+  x_api_key:      {placement: header, name: x-api-key,      prefix: ""}
+  azure_api_key:  {placement: header, name: api-key,        prefix: ""}
+  x_goog_api_key: {placement: header, name: x-goog-api-key, prefix: ""}
+  none:           null

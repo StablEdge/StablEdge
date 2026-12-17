@@ -1,0 +1,20 @@
+{
+  "menu.title": "帮助",
+  "menu.usageGuide": "整体导览",
+  "menu.pageTour": "本页导览",
+  "menu.userManual": "使用说明",
+  "menu.about": "关于",
+  "page.title": "帮助",
+  "page.intro": "快速了解 StablEdge 桌面版的主要功能与常用操作。",
+  "section.workspace.title": "对话工作区",
+  "section.workspace.body": "顶部栏可隐藏文件、对话区、编辑器，并通过「编辑布局」拖拽调整三栏顺序。隐藏只影响显示，已打开的标签与对话内容不会丢失。",
+  "section.editor.title": "编辑工作区",
+  "section.editor.body": "编辑器支持多标签与分屏：可通过分屏按钮拆分，或将标签拖到 pane 四边触发上下左右分屏（最多 4 个分屏）。",
+  "section.terminal.title": "终端",
+  "section.terminal.body": "可在编辑工作区新建终端标签；默认 shell 类型由「设置 > 系统」决定。Agent 也可创建持久化 shell 会话。",
+  "section.shortcuts.title": "常用快捷键",
+  "shortcut.search": "{{mod}} + Shift + F：搜索全部对话；{{mod}} + F：在当前栏查找（对话/文件/编辑器）",
+  "shortcut.findPane": "{{mod}} + F：按当前聚焦栏查找",
+  "shortcut.newFile": "{{mod}} + Shift + N：新建文件",
+  "openDocs": "打开帮助文档"
+}

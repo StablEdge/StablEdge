@@ -1,0 +1,103 @@
+/**
+ * 主题图标登记表（A–C）。每个 lucide 图标包一层 themedIcon 后同名导出，
+ * 导出名即主题 manifest `icons.byName` 的键。新增图标先在这里登记（按字母序），
+ * 或跑 `node scripts/theme-icons-migrate.mjs` 自动补登，再跑 `npm run codegen:theme-icons`。
+ */
+import * as L from "lucide-react";
+import { themedIcon } from "../themedIcon";
+
+export const Activity = themedIcon("Activity", L.Activity);
+export const AlarmClock = themedIcon("AlarmClock", L.AlarmClock);
+export const AlarmClockCheck = themedIcon("AlarmClockCheck", L.AlarmClockCheck);
+export const AlertCircle = themedIcon("AlertCircle", L.AlertCircle);
+export const AlertTriangle = themedIcon("AlertTriangle", L.AlertTriangle);
+export const AlignCenter = themedIcon("AlignCenter", L.AlignCenter);
+export const AlignLeft = themedIcon("AlignLeft", L.AlignLeft);
+export const AlignRight = themedIcon("AlignRight", L.AlignRight);
+export const AppWindow = themedIcon("AppWindow", L.AppWindow);
+export const Archive = themedIcon("Archive", L.Archive);
+export const ArchiveRestore = themedIcon("ArchiveRestore", L.ArchiveRestore);
+export const ArrowDown = themedIcon("ArrowDown", L.ArrowDown);
+export const ArrowDownToLine = themedIcon("ArrowDownToLine", L.ArrowDownToLine);
+export const ArrowDownWideNarrow = themedIcon("ArrowDownWideNarrow", L.ArrowDownWideNarrow);
+export const ArrowLeft = themedIcon("ArrowLeft", L.ArrowLeft);
+export const ArrowLeftRight = themedIcon("ArrowLeftRight", L.ArrowLeftRight);
+export const ArrowLeftToLine = themedIcon("ArrowLeftToLine", L.ArrowLeftToLine);
+export const ArrowRight = themedIcon("ArrowRight", L.ArrowRight);
+export const ArrowRightLeft = themedIcon("ArrowRightLeft", L.ArrowRightLeft);
+export const ArrowRightToLine = themedIcon("ArrowRightToLine", L.ArrowRightToLine);
+export const ArrowUp = themedIcon("ArrowUp", L.ArrowUp);
+export const ArrowUpCircle = themedIcon("ArrowUpCircle", L.ArrowUpCircle);
+export const ArrowUpDown = themedIcon("ArrowUpDown", L.ArrowUpDown);
+export const ArrowUpNarrowWide = themedIcon("ArrowUpNarrowWide", L.ArrowUpNarrowWide);
+export const ArrowUpRight = themedIcon("ArrowUpRight", L.ArrowUpRight);
+export const ArrowUpToLine = themedIcon("ArrowUpToLine", L.ArrowUpToLine);
+export const AtSign = themedIcon("AtSign", L.AtSign);
+export const Ban = themedIcon("Ban", L.Ban);
+export const Baseline = themedIcon("Baseline", L.Baseline);
+export const Bell = themedIcon("Bell", L.Bell);
+export const BellRing = themedIcon("BellRing", L.BellRing);
+export const BetweenHorizontalStart = themedIcon(
+  "BetweenHorizontalStart",
+  L.BetweenHorizontalStart,
+);
+export const BetweenVerticalStart = themedIcon("BetweenVerticalStart", L.BetweenVerticalStart);
+export const Blocks = themedIcon("Blocks", L.Blocks);
+export const Bold = themedIcon("Bold", L.Bold);
+export const BookMarked = themedIcon("BookMarked", L.BookMarked);
+export const BookOpen = themedIcon("BookOpen", L.BookOpen);
+export const Bot = themedIcon("Bot", L.Bot);
+export const Boxes = themedIcon("Boxes", L.Boxes);
+export const Braces = themedIcon("Braces", L.Braces);
+export const Brain = themedIcon("Brain", L.Brain);
+export const Brush = themedIcon("Brush", L.Brush);
+export const Building2 = themedIcon("Building2", L.Building2);
+export const CalendarCheck = themedIcon("CalendarCheck", L.CalendarCheck);
+export const CalendarClock = themedIcon("CalendarClock", L.CalendarClock);
+export const CalendarDays = themedIcon("CalendarDays", L.CalendarDays);
+export const Camera = themedIcon("Camera", L.Camera);
+export const CaseSensitive = themedIcon("CaseSensitive", L.CaseSensitive);
+export const Check = themedIcon("Check", L.Check);
+export const CheckCheck = themedIcon("CheckCheck", L.CheckCheck);
+export const CheckCircle2 = themedIcon("CheckCircle2", L.CheckCircle2);
+export const CheckSquare = themedIcon("CheckSquare", L.CheckSquare);
+export const ChevronDown = themedIcon("ChevronDown", L.ChevronDown);
+export const ChevronLeft = themedIcon("ChevronLeft", L.ChevronLeft);
+export const ChevronRight = themedIcon("ChevronRight", L.ChevronRight);
+export const ChevronUp = themedIcon("ChevronUp", L.ChevronUp);
+export const ChevronsDownUp = themedIcon("ChevronsDownUp", L.ChevronsDownUp);
+export const ChevronsUpDown = themedIcon("ChevronsUpDown", L.ChevronsUpDown);
+export const Circle = themedIcon("Circle", L.Circle);
+export const CircleAlert = themedIcon("CircleAlert", L.CircleAlert);
+export const CircleCheck = themedIcon("CircleCheck", L.CircleCheck);
+export const CircleDashed = themedIcon("CircleDashed", L.CircleDashed);
+export const CircleDot = themedIcon("CircleDot", L.CircleDot);
+export const CircleOff = themedIcon("CircleOff", L.CircleOff);
+export const CirclePause = themedIcon("CirclePause", L.CirclePause);
+export const CircleSlash = themedIcon("CircleSlash", L.CircleSlash);
+export const CircleStop = themedIcon("CircleStop", L.CircleStop);
+export const CircleX = themedIcon("CircleX", L.CircleX);
+export const Clipboard = themedIcon("Clipboard", L.Clipboard);
+export const ClipboardCheck = themedIcon("ClipboardCheck", L.ClipboardCheck);
+export const ClipboardCopy = themedIcon("ClipboardCopy", L.ClipboardCopy);
+export const ClipboardList = themedIcon("ClipboardList", L.ClipboardList);
+export const ClipboardPaste = themedIcon("ClipboardPaste", L.ClipboardPaste);
+export const ClipboardPenLine = themedIcon("ClipboardPenLine", L.ClipboardPenLine);
+export const Clock = themedIcon("Clock", L.Clock);
+export const Clock3 = themedIcon("Clock3", L.Clock3);
+export const CloudDownload = themedIcon("CloudDownload", L.CloudDownload);
+export const Cloudy = themedIcon("Cloudy", L.Cloudy);
+export const Code = themedIcon("Code", L.Code);
+export const Code2 = themedIcon("Code2", L.Code2);
+export const Coins = themedIcon("Coins", L.Coins);
+export const Columns2 = themedIcon("Columns2", L.Columns2);
+export const Combine = themedIcon("Combine", L.Combine);
+export const Compass = themedIcon("Compass", L.Compass);
+export const Copy = themedIcon("Copy", L.Copy);
+export const CopyPlus = themedIcon("CopyPlus", L.CopyPlus);
+export const CornerDownLeft = themedIcon("CornerDownLeft", L.CornerDownLeft);
+export const CornerDownRight = themedIcon("CornerDownRight", L.CornerDownRight);
+export const CornerUpLeft = themedIcon("CornerUpLeft", L.CornerUpLeft);
+export const Cpu = themedIcon("Cpu", L.Cpu);
+export const Crop = themedIcon("Crop", L.Crop);
+export const Crown = themedIcon("Crown", L.Crown);

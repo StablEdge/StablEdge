@@ -1,0 +1,118 @@
+:root {
+  color-scheme: light dark;
+  font-family: Inter, "Microsoft YaHei", system-ui, sans-serif;
+  --accent: #6d5dfc;
+  --line: color-mix(in srgb, CanvasText 14%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 12%, Canvas);
+}
+
+body {
+  margin: 0;
+  color: CanvasText;
+  background: Canvas;
+}
+
+main {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+header,
+footer,
+form,
+li {
+  display: flex;
+  align-items: center;
+}
+
+header,
+footer {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 22px;
+}
+
+.eyebrow,
+#context,
+footer {
+  color: GrayText;
+  font-size: 11px;
+}
+
+form {
+  gap: 8px;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+form > input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 11px;
+  color: CanvasText;
+  background: Canvas;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 14px;
+  color: white;
+  background: var(--accent);
+}
+
+ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--soft);
+}
+
+li span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+li.completed span {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+li button {
+  padding: 4px 8px;
+  color: GrayText;
+  background: transparent;
+}
+
+#empty {
+  padding: 26px;
+  text-align: center;
+  color: GrayText;
+}

@@ -1,0 +1,7 @@
+{
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://asset.localhost asset://localhost; media-src 'self' data: blob: https://asset.localhost asset://localhost http://stabledge-cloud-preview.localhost stabledge-cloud-preview://localhost; font-src 'self' data:; connect-src 'self' https://stabledge.com http://localhost:* http://127.0.0.1:* http://192.0.2.10:* https://tauri.localhost https://asset.localhost; frame-src 'self' http://stabledge-cloud-preview.localhost stabledge-cloud-preview://localhost"
+    }
+  }
+}

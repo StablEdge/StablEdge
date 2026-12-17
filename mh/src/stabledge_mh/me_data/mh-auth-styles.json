@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "styles": {
+    "azure_api_key": {
+      "name": "api-key",
+      "placement": "header",
+      "prefix": ""
+    },
+    "bearer": {
+      "name": "Authorization",
+      "placement": "header",
+      "prefix": "Bearer "
+    },
+    "none": null,
+    "x_api_key": {
+      "name": "x-api-key",
+      "placement": "header",
+      "prefix": ""
+    },
+    "x_goog_api_key": {
+      "name": "x-goog-api-key",
+      "placement": "header",
+      "prefix": ""
+    }
+  }
+}

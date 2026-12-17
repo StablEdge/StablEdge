@@ -1,0 +1,2361 @@
+{
+  "version": 1,
+  "meta": {
+    "generated_at": "2026-12-14T09:41:14Z",
+    "generator": "model-hub scripts/captable",
+    "sources": [
+      {
+        "name": "models.dev",
+        "license": "MIT",
+        "revision": "6fdb94a36a43"
+      }
+    ],
+    "patches": 112,
+    "notice": "See NOTICE in this directory"
+  },
+  "rules": [
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-fable-5-2$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-sonnet-4-6$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-opus-4-5$",
+      "caps": {
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-haiku-4-5$",
+      "caps": {
+        "context_window": 200000,
+        "max_output_tokens": 64000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-opus-5-5$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-sonnet-5-5$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-haiku-5-5$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-opus-5$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-sonnet-5$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-opus-4-8$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-opus-4-7$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "anthropic_official",
+      "id_pattern": "^claude-opus-4-6$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "deepseek_official",
+      "id_pattern": "^deepseek-(flash|v4-pro|v4-flash)$",
+      "caps": {
+        "context_window": 1048576,
+        "max_output_tokens": 393216,
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-evolving$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 256000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-character-251128$",
+      "caps": {
+        "context_window": 128000,
+        "max_output_tokens": 32000,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": false,
+        "supports_thinking_disabled": false,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": []
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^glm-5-4-261123$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^glm-5-3-flash-260828$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^glm-5-2-260617$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^deepseek-v4-1-flash-(261017|260910|economy-261017)$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 384000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^deepseek-v4-(pro-ga-260813|flash-ga-260731)$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 384000,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^kimi-k3-1-pro-261024$",
+      "caps": {
+        "context_window": 1024000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-2-1-pro-260915$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 256000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-2-1-lite-260915$",
+      "caps": {
+        "context_window": 1024000,
+        "max_output_tokens": 256000,
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-2-1-pro-260628$",
+      "caps": {
+        "context_window": 256000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-2-1-turbo-260628$",
+      "caps": {
+        "context_window": 256000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-2-0-lite-260428$",
+      "caps": {
+        "context_window": 256000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-2-0-mini-260428$",
+      "caps": {
+        "context_window": 256000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-2-0-pro-260215$",
+      "caps": {
+        "context_window": 256000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "general_completions",
+      "id_pattern": "^doubao-seed-character-260628$",
+      "caps": {
+        "context_window": 128000,
+        "max_output_tokens": 32000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "minimax_official",
+      "id_pattern": "^minimax-m4$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 262144,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-14"
+    },
+    {
+      "type": "minimax_official",
+      "id_pattern": "^minimax-internal-model$",
+      "caps": {
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "minimax_official",
+      "id_pattern": "^minimax-m3\\.1-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "is_multimodal": true,
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "minimax_official",
+      "id_pattern": "^minimax-m3$",
+      "caps": {
+        "context_window": 1000000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "is_multimodal": true,
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "moonshot_official",
+      "id_pattern": "^kimi-k3\\.1-pro$",
+      "caps": {
+        "context_window": 1048576,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "moonshot_official",
+      "id_pattern": "^kimi-k3\\.1-pro-highspeed$",
+      "caps": {
+        "context_window": 1048576,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "moonshot_official",
+      "id_pattern": "^kimi-k3$",
+      "caps": {
+        "context_window": 1048576,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "moonshot_official",
+      "id_pattern": "^kimi-k2\\.7-code(-highspeed)?$",
+      "caps": {
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": []
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "moonshot_official",
+      "id_pattern": "^kimi-k2\\.6$",
+      "caps": {
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": []
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-6\\.3-astra$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-5\\.2$",
+      "caps": {
+        "context_window": 400000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-6\\.2-astra$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-6\\.2-sol$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-6\\.1-sol$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-6\\.1-terra$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-6-luna$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-5\\.6-sol$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-5\\.5$",
+      "caps": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "openai_official",
+      "id_pattern": "^gpt-5\\.4-mini$",
+      "caps": {
+        "context_window": 400000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen4-max$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "xhigh"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-13"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.7-max(-preview|-2026-05-17)$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.7-plus$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.7-plus-2026-05-26$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.7-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 64000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.7-flash-2026-07-15$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.6-plus$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 64000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.6-plus-2026-04-02$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.6-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 64000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.6-flash-2026-04-16$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.6-35b-a3b$",
+      "caps": {
+        "context_window": 256000,
+        "max_output_tokens": 64000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen4-35b-a3b$",
+      "caps": {
+        "context_window": 1000000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.5-plus$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 64000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.5-plus-2026-02-15$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.5-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 64000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.5-flash-2026-02-23$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.5-(397b-a17b|122b-a10b|27b|35b-a3b)$",
+      "caps": {
+        "context_window": 32000,
+        "max_output_tokens": 8000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen-plus(-latest|-2025-04-28)?$",
+      "caps": {
+        "context_window": 1000000,
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen-flash(-2025-07-28)?$",
+      "caps": {
+        "context_window": 1000000,
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen-max$",
+      "caps": {
+        "context_window": 32000,
+        "supports_tools": true,
+        "has_thinking": false,
+        "supports_thinking_disabled": false,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": []
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen-mt-(plus|flash|lite)$",
+      "caps": {
+        "context_window": 16000,
+        "max_output_tokens": 8192,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": false,
+        "has_thinking": false,
+        "supports_thinking_disabled": false,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen-plus-character(-ja)?$",
+      "caps": {
+        "context_window": 32000,
+        "max_output_tokens": 4096,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": false,
+        "has_thinking": false,
+        "supports_thinking_disabled": false,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen-flash-character$",
+      "caps": {
+        "context_window": 8000,
+        "supports_tools": false,
+        "has_thinking": false,
+        "supports_thinking_disabled": false,
+        "thinking_forced": false,
+        "default_thinking": false,
+        "thinking_efforts": []
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^deepseek-r1-distill-(llama-70b|qwen-1\\.5b)$",
+      "caps": {
+        "context_window": 128000,
+        "max_output_tokens": 16384,
+        "supports_tools": false,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-14"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.8-max$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^kimi-k3(\\.1-pro)?$",
+      "caps": {
+        "context_window": 1048576,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^kimi/kimi-(k3\\.1-pro(-highspeed)?|k3|k2\\.7-code(-highspeed)?)$",
+      "caps": {
+        "context_window": 1048576,
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^kimi-k2\\.(6|5)$",
+      "caps": {
+        "context_window": 262144,
+        "max_output_tokens": 16384,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^kimi/kimi-k2\\.(6|5)$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^kimi-k2\\.7-code$",
+      "caps": {
+        "context_window": 262144,
+        "max_output_tokens": 16384,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^deepseek-v4\\.1-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 384000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^deepseek-v4-pro$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 384000,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^deepseek-v4\\.1-flash-1017$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 384000,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^glm-5\\.3$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^glm-5\\.4$",
+      "caps": {
+        "context_window": 1048576,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-13"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^glm-5(\\.2(-fast-preview)?|\\.1)?$",
+      "caps": {
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.8-max-0902$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^minimax-m2\\.5$",
+      "caps": {
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^minimax/minimax-m3\\.1-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 524288,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^minimax/minimax-m4$",
+      "caps": {
+        "context_window": 1048576,
+        "max_output_tokens": 262144,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-13"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^minimax/minimax-m3$",
+      "caps": {
+        "context_window": 1048576,
+        "max_output_tokens": 524288,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^minimax/minimax-m2\\.(7|5|1)$",
+      "caps": {
+        "context_window": 204800,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^stepfun/step-(3\\.7-flash|5|5-preview)$",
+      "caps": {
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^(antdigital/ling-3\\.1-flash|antdigital/ling-3\\.2-air|xing/xing4\\.1-preview)$",
+      "caps": {
+        "context_window": 1048576,
+        "max_output_tokens": 262144,
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^(siliconflow/deepseek-v3\\.2|siliconflow/deepseek-v3\\.1-terminus|vanchin/deepseek-v3\\.2-think|vanchin/deepseek-v3\\.1-terminus)$",
+      "caps": {
+        "context_window": 163840,
+        "max_output_tokens": 65536,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": false
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^(siliconflow/deepseek-r1-0528|vanchin/deepseek-r1)$",
+      "caps": {
+        "context_window": 163840,
+        "max_output_tokens": 32768,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^decision-model-preview$",
+      "caps": {
+        "context_window": 65536
+      },
+      "source": "patch",
+      "verified_at": "2026-12-13"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.8-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 128000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.8-27b$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.8-2\\.4t-a95b$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.8-omni-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "qwen_official",
+      "id_pattern": "^qwen3\\.7-max(-2026-05-20|-2026-06-08)?$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5\\.4$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-4\\.6v$",
+      "caps": {
+        "context_window": 128000,
+        "max_output_tokens": 32000,
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-4\\.5-air$",
+      "caps": {
+        "context_window": 128000,
+        "max_output_tokens": 96000,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5\\.3-flashx-legal$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-13"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5\\.3$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5\\.3-flash$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": false,
+        "thinking_forced": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "high",
+          "max"
+        ]
+      },
+      "source": "patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5\\.3-flashx$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text",
+          "image",
+          "video",
+          "file"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5\\.2$",
+      "caps": {
+        "context_window": 1000000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": [
+          "high",
+          "max"
+        ]
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5\\.1$",
+      "caps": {
+        "context_window": 200000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-5$",
+      "caps": {
+        "context_window": 200000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-4\\.7$",
+      "caps": {
+        "context_window": 200000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    },
+    {
+      "type": "zai_official",
+      "id_pattern": "^glm-4\\.6$",
+      "caps": {
+        "context_window": 200000,
+        "max_output_tokens": 131072,
+        "input_modalities": [
+          "text"
+        ],
+        "supports_tools": true,
+        "has_thinking": true,
+        "supports_thinking_disabled": true,
+        "thinking_forced": false,
+        "default_thinking": true,
+        "thinking_efforts": []
+      },
+      "source": "models.dev+patch",
+      "verified_at": "2026-12-12"
+    }
+  ]
+}

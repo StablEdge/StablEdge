@@ -1,0 +1,109 @@
+{
+  "$comment": "宿主（src-tauri）嵌入哪些终端版语言键的扫描配置，scripts/gen-tui-host-i18n-keys.mjs 读它生成 tui/host-i18n-keys.json。说明见 docs/tui/终端版多语言约定.md §8。",
+  "scan": [
+    {
+      "dir": "src-tauri/src",
+      "mode": "namespaced",
+      "why": "宿主经 stabledge_tui_client::i18n 渲染的键基本都写成带命名空间的字面量（ns:key）"
+    },
+    {
+      "dir": "src-tauri/src/mobile/business",
+      "mode": "bare",
+      "namespace": "chat",
+      "why": "mobile::business::view::Texts::chat / phone_text 给不带前缀的键补 chat:"
+    },
+    {
+      "dir": "src-tauri/src/task_engine",
+      "mode": "bare",
+      "namespace": "tasks",
+      "why": "运行记录存 textKey（不带前缀），task_graph::run_text 补 tasks: 再渲染"
+    },
+    {
+      "dir": "src-tauri/src/task_graph",
+      "mode": "bare",
+      "namespace": "tasks",
+      "why": "task_graph::messages / run_text / schema 按 NAMESPACE_PREFIX 拼 tasks: 键"
+    }
+  ],
+  "dataSources": [
+    {
+      "file": "protocol/node-v1/task-builder-schemas.json",
+      "pattern": "\"labelKey\"\\s*:\\s*\"([^\"]+)\"",
+      "namespace": "tasks",
+      "why": "task_graph::schema::node_label 取节点的 labelKey 渲染节点显示名"
+    },
+    {
+      "dir": "python/app",
+      "extension": ".py",
+      "exclude": "(^|/)(test_[^/]*|[^/]*_test|conftest)\\.py$|/tests/",
+      "patterns": [
+        "\\{STATUS_I18N_PREFIX\\}([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)",
+        "@i18n:([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)",
+        "[A-Z0-9_]*_STATUS_KEY(?:\\s*:\\s*\\w+)?\\s*=\\s*\"([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)\""
+      ],
+      "namespace": "chat",
+      "dynamicPattern": "\\{STATUS_I18N_PREFIX\\}\\{",
+      "dynamicSites": [
+        {
+          "file": "python/app/tools/skill_script_prepare_wait.py",
+          "why": "键是 skills/constants.py 的 *_STATUS_KEY 常量，由第三条 pattern 收"
+        },
+        {
+          "file": "python/app/agent/llm_output_continuation.py",
+          "why": "_emit_status 的键是 agent/constants.py 的 OUTPUT_LIMIT_CONTINUING_STATUS_KEY / OUTPUT_LIMIT_DOWNGRADE_STATUS_KEY，由第三条 pattern 收"
+        }
+      ],
+      "why": "sidecar 的 status 帧下发 `@i18n:<key>[:<arg>…]` 引用（sse.py STATUS_I18N_PREFIX），宿主 mobile/business/view/status_text.rs 按 chat: 翻给手机；漏收的键会回落成「思考中」"
+    }
+  ],
+  "dynamicPrefixes": [
+    {
+      "key": "kb:channel.providerName.",
+      "site": "src-tauri/src/notify/triggers_inbox.rs",
+      "why": "provider_name() 按渠道 slug 拼键取系统通知里的渠道显示名，没有该键时回退到 slug"
+    },
+    {
+      "key": "chat:worker.bg.",
+      "site": "src-tauri/src/mobile/business/view/notices.rs",
+      "why": "format!(\"worker.bg.{group}.{status}\") 按后台任务分组与状态拼键"
+    },
+    {
+      "key": "tasks:engine.",
+      "site": "src-tauri/src/task_graph/run_text.rs",
+      "why": "运行记录落盘的 textKey 由当时的版本写入，旧记录里可能有代码已不再写的键，整组保留"
+    },
+    {
+      "key": "tasks:hostRun.",
+      "site": "src-tauri/src/task_graph/run_text.rs",
+      "why": "同上：宿主运行记录的 textKey"
+    },
+    {
+      "key": "tasks:runner.",
+      "site": "src-tauri/src/task_graph/run_text.rs",
+      "why": "同上：运行器写的 textKey"
+    },
+    {
+      "key": "tui:bridge.",
+      "site": "src-tauri/src/host/gui/lock_gate.rs",
+      "why": "锁提示键按 tui:bridge. 前缀断言；桥自己的文案整组由宿主渲染"
+    }
+  ],
+  "namespacePrefixSites": [
+    {
+      "file": "src-tauri/src/mobile/business/view/texts.rs",
+      "why": "CHAT_NAMESPACE：Texts::chat 补前缀，键由上面 mobile/business 的 bare 扫描收集"
+    },
+    {
+      "file": "src-tauri/src/task_graph/constants.rs",
+      "why": "text_keys::NAMESPACE_PREFIX：键由 task_engine / task_graph 的 bare 扫描与 schema labelKey 收集"
+    },
+    {
+      "file": "src-tauri/src/tui_bridge/protocol_account_tests.rs",
+      "why": "测试剥掉 tui: 前缀后直接读语言包文件核对，不经嵌入的语言包渲染"
+    },
+    {
+      "file": "src-tauri/src/tui_bridge/protocol_services_tests.rs",
+      "why": "测试剥掉 tui: 前缀后直接读语言包文件核对，不经嵌入的语言包渲染"
+    }
+  ]
+}

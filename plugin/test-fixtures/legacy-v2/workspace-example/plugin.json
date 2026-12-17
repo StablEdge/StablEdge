@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "plugin_id": "stabledge.workspace-example",
+  "name": "Workspace Example",
+  "version": "0.1.0",
+  "protocol_version": "1.0",
+  "minimum_app_version": "0.3.8",
+  "capabilities": ["ui.workspace", "agent.events", "agent.context", "storage.kv"],
+  "network_domains": [],
+  "workspaces": [
+    {
+      "id": "main",
+      "title": "Workspace Example",
+      "entrypoint": "payload/ui/index.html",
+      "bridge_version": "1.0",
+      "allowed_placements": ["replace_files", "replace_editor", "replace_both"],
+      "default_placement": "replace_editor"
+    }
+  ],
+  "agent_integration": { "skill_entrypoint": "payload/agent/SKILL.md" },
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64"],
+  "files": {
+    "payload/agent/SKILL.md": "f4b28a0a038466035ab2e089bd0474e11d0e1a9e7c130095746bc9cd7a6c59c2",
+    "payload/ui/app.js": "2902d2e61d11b6c55229fe89981dc7af1cdafae2822939f22b0ce47f67df5a22",
+    "payload/ui/index.html": "4fe5a9875c3d4aa142b271c3d1b520fe510deb5d6ef1c85d055047aa73ae0759",
+    "payload/ui/styles.css": "44fea9aef513907d24604b9b86a21f7d7869dc546039a5e37ea7df684b312289"
+  },
+  "publisher": "Local developer",
+  "signature": "8vVlgJNuKAveMSRs/mDR9j0GYdbgVuawrO0RNDt53ugdEXxuMXbqZLRCVO9wXYD3T6Cf/CovTWP/TG9RqzdfDA=="
+}

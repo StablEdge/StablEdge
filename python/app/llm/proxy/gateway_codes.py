@@ -1,0 +1,36 @@
+"""网关（model-hub）明确 ``retryable=false`` 的稳定错误码（从 ``errors`` 拆出的常量表）。"""
+
+from __future__ import annotations
+
+from typing import Final
+
+#: 结构化信封路径由 ``llm_retry_codes.AUTO_RETRYABLE_DAB_CODES`` 白名单裁决，这里供**无结构化码**（异常被第三方
+#: 包装成只剩文本的 RuntimeError）的文本兜底路径使用：文本里出现这些码即禁止重试，
+#: 哪怕同一段文案里还带 "timeout" / "502" 等瞬时词。
+GATEWAY_NON_RETRYABLE_CODES: Final = (
+    "PROVIDER_RESPONSE_INCOMPLETE",
+    "PROVIDER_AUTH_FAILED",
+    "MODEL_NOT_CALLABLE",
+    "MODEL_NOT_FOUND",
+    "MODEL_NOT_AVAILABLE",
+    "CONTEXT_TIER_LIMIT_EXCEEDED",
+    "INVALID_TOOL_HISTORY",
+    "VALIDATION_ERROR",
+    "VALIDATION_UNSUPPORTED_FIELD",
+    "UNSUPPORTED_CONTENT_BLOCK_TYPE",
+    "UNSUPPORTED_MEDIA_TYPE",
+    "FILE_ID_NOT_SUPPORTED",
+    "IDEMPOTENCY_STREAM_NOT_REPLAYABLE",
+    "IDEMPOTENCY_REQUEST_IN_PROGRESS",
+    "IDEMPOTENCY_KEY_REUSED",
+    "IDEMPOTENCY_RETRY_UNSAFE",
+    "IDEMPOTENCY_KEY_EXPIRED",
+    "COMPANY_SCOPE_AUTH_REQUIRED",
+    "COMPANY_SCOPE_AUTH_FAILED",
+    "COMPANY_SCOPE_FORBIDDEN",
+    "MCP_SERVER_NOT_CONFIGURED",
+    "MCP_UNSUPPORTED",
+    "MCP_TOOL_LOOP_LIMIT",
+    "CONFIG_ERROR",
+    "INTERNAL_ERROR",
+)

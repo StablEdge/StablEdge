@@ -1,0 +1,59 @@
+schema_version: 1
+model_id: gemini-3-pro-image
+provider: vertex_ai
+provider_model: gemini-3-pro-image-preview
+domain: image
+status: active
+effective_from: "2026-05-08"
+currency: USD
+amount_unit: major
+# Source-of-truth pricing reference. ``checked_at`` records when the
+# values below were last manually reconciled against the upstream
+# price page; bump it whenever you edit a ``price`` so reviewers
+# can spot stale entries.
+#
+# Google bills this model on three independent axes (Standard tier):
+#
+# * Input (text, image)                  $2   / M  -> prompt_token_count
+# * Text output (response and reasoning) $12  / M  -> thoughts_token_count
+# * Image Output                         $120 / M  -> candidates_token_count
+#
+# The per-image-by-size table the YAML previously carried (13.4 /
+# 0.134 / 0.24 USD for 1K / 2K / 4K) was a pre-computed shorthand
+# of "$120/M times each tier's typical output token count". The
+# upstream actually charges by output tokens, so the Image Output
+# row below replaces that lookup and naturally handles every
+# aspect_ratio the model can return (the old table fell back to
+# ``default_size_tier`` and silently mis-priced anything outside
+# the three hardcoded tiers).
+pricing_source_url: "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+pricing_source_checked_at: "2026-05-12"
+pricing_table:
+  # Input (text + image input tokens). ``prompt_token_count`` is the
+  # combined Google-reported figure for both modalities.
+  - field: prompt_token_count
+    source: raw_usage
+    unit: million_tokens
+    price: 2
+
+  # Text output (response and reasoning). Pro returns a richer
+  # thoughts trace than Flash; the field is still gated by upstream
+  # actually enabling thinking on the image-preview surface (today
+  # it returns 0). The row is kept so the moment thinking goes live
+  # we bill correctly without a YAML change.
+  - field: thoughts_token_count
+    source: raw_usage
+    unit: million_tokens
+    price: 12
+    missing_value: 0
+
+  # Image Output. For image-preview models the candidate IS the
+  # decoded image, so ``candidates_token_count`` IS the billable
+  # image-output token count. Known limitation: a future revision
+  # that returns mixed text+image candidates would over-bill the
+  # text portion at the image rate -- acceptable for now; revisit
+  # when upstream actually mixes modalities.
+  - field: candidates_token_count
+    source: raw_usage
+    unit: million_tokens
+    price: 120

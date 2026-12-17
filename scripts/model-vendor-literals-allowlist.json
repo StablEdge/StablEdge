@@ -1,0 +1,65 @@
+{
+  "$comment": "check:model-vendor-literals 的存量白名单（P-013）：只减不增。pattern 是模型厂商 / 模型族名，count 是该文件里非注释、非测试代码中的命中数；新增条目或调大 count 即失败，命中变少后用 `node scripts/check-model-vendor-literals.mjs --write-allowlist` 下调。",
+  "entries": [
+    {
+      "file": "python/app/llm/core/request.py",
+      "pattern": "anthropic",
+      "count": 6,
+      "reason": "Anthropic Messages 协议格式转换：按 api 协议分支，不按模型分支"
+    },
+    {
+      "file": "python/app/skills/builtin/skill-creator/scripts/generate_openai_yaml.py",
+      "pattern": "openai",
+      "count": 7,
+      "reason": "Skill 规范里的 agents/openai.yaml 文件名：外部格式约定，不按模型分支"
+    },
+    {
+      "file": "python/app/skills/builtin/skill-creator/scripts/generate_stabledge_yaml.py",
+      "pattern": "openai",
+      "count": 4,
+      "reason": "Skill 规范里的 agents/openai.yaml 文件名：外部格式约定，不按模型分支"
+    },
+    {
+      "file": "python/app/skills/builtin/skill-creator/scripts/init_skill.py",
+      "pattern": "openai",
+      "count": 1,
+      "reason": "Skill 规范里的 agents/openai.yaml 文件名：外部格式约定，不按模型分支"
+    },
+    {
+      "file": "python/app/skills/presentation.py",
+      "pattern": "openai",
+      "count": 9,
+      "reason": "Skill 规范里的 agents/openai.yaml 文件名：外部格式约定，不按模型分支"
+    },
+    {
+      "file": "python/app/skills/presentation_constants.py",
+      "pattern": "openai",
+      "count": 5,
+      "reason": "Skill 规范里的 agents/openai.yaml 文件名：外部格式约定，不按模型分支"
+    },
+    {
+      "file": "python/app/tools/creative_image_testing.py",
+      "pattern": "doubao",
+      "count": 2,
+      "reason": "生图工具的测试桩样例数据（文件名不是 test_ 前缀，但只供测试用）"
+    },
+    {
+      "file": "src-tauri/src/mcp/constants_text.rs",
+      "pattern": "anthropic",
+      "count": 1,
+      "reason": "MCP 协议字段名 anthropic/requiresUserInteraction：协议常量"
+    },
+    {
+      "file": "src-tauri/src/security/skill_install/locations.rs",
+      "pattern": "claude",
+      "count": 2,
+      "reason": "外部 Skill 目录 ~/.claude 的来源标识：外部工具目录约定，不按模型分支"
+    },
+    {
+      "file": "src/features/skill-install/skillInstallConstants.ts",
+      "pattern": "claude",
+      "count": 2,
+      "reason": "外部 Skill 目录 ~/.claude 的来源标识：外部工具目录约定，不按模型分支"
+    }
+  ]
+}

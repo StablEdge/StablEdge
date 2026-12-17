@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+# P8-4：仓库级 pre-commit hook 入口。
+#
+# 启用方式：
+#   git config core.hooksPath stabledge_desktop/.githooks
+# 或在团队约定下，由 IDE / `git init` 后置脚本写入 core.hooksPath。
+#
+# 本 hook 只做轻量门禁（ESLint / Prettier / ruff / cargo fmt）；重门禁
+# （clippy / pytest / 前端 build / 结构门禁全量）放在 GitLab CI，避免
+# 把 commit 阻塞在分钟级任务上。
+set -e
+
+# desktop 目录按 hook 自身位置推算，兼容 stabledge_desktop 作为子目录
+# 或独立仓库两种布局。
+DESKTOP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+node "$DESKTOP_DIR/scripts/precommit.mjs"
+
+# 行数基线按暂存区刷新：多窗口并行修改时，别人未暂存的改动不会混进基线，
+# 结果与 CI 干净检出一致。
+LOC_BASELINE_FILES="docs/loc-baseline.json docs/loc-baseline.md"
+LOC_SOURCE_PATTERN='^(src/.*\.(ts|tsx|js|jsx)|src-tauri/src/.*\.rs|python/app/.*\.py)$'
+
+LOC_STAGED_SOURCES="$(git -C "$DESKTOP_DIR" diff --cached --name-only --relative -- src src-tauri/src python/app | grep -E "$LOC_SOURCE_PATTERN" || true)"
+if [ -n "$LOC_STAGED_SOURCES" ]; then
+  (cd "$DESKTOP_DIR" && node scripts/refresh-loc-baseline.mjs --staged)
+  # shellcheck disable=SC2086
+  if ! git -C "$DESKTOP_DIR" diff --quiet -- $LOC_BASELINE_FILES; then
+    # shellcheck disable=SC2086
+    git -C "$DESKTOP_DIR" add -- $LOC_BASELINE_FILES
+    echo "[precommit] loc baseline 已按暂存区刷新并加入本次提交（工作树里这两个文件未暂存的修改已被覆盖，基线以暂存区为准）。"
+  fi
+fi

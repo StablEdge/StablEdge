@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelBackfillResult",
+  "description": "连接器 → 宿主：kind=backfill 帧的 payload。一个 backfill 请求恰好回一个结果帧，且在它补拉出的所有 inbound 帧之后。宿主只在 status=completed 时推进游标。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "account_id",
+    "peer_id",
+    "status",
+    "fetched_count",
+    "retryable",
+    "completed_at"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "account_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "peer_id": { "type": "string", "maxLength": 256 },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "failed"],
+      "x-type-name": "ChannelBackfillStatus"
+    },
+    "fetched_count": { "type": "integer", "minimum": 0 },
+    "max_create_time_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "本次从平台拉到的消息里最大的创建时间（Unix 毫秒），含被连接器丢弃的本机器人消息；一条都没拉到时不带。"
+    },
+    "error_code": {
+      "type": "string",
+      "minLength": 1,
+      "description": "失败原因（docs/error-codes.md §22.4）；completed 时不带。"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "true 表示翻满了请求的 max_pages 而平台仍说 has_more：这一轮没拉完。只在 completed 时可能带；宿主照常推进游标并立即再拉一轮。没截断时不带。"
+    },
+    "retryable": { "type": "boolean" },
+    "completed_at": { "type": "integer", "minimum": 0 }
+  }
+}

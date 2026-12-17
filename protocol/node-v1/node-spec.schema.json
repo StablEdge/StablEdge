@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/node-v1/node-spec.schema.json",
+  "title": "NodeSpec",
+  "description": "Host-owned descriptor shared by Task and Flow graph containers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "schema_version",
+    "title",
+    "category",
+    "containers",
+    "input_ports",
+    "output_ports",
+    "config_schema",
+    "runtime",
+    "permissions",
+    "timeout_policy",
+    "retry_policy",
+    "artifact_policy"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "containers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["flow", "task"]
+      }
+    },
+    "input_ports": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "output_ports": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "config_schema": {
+      "type": "object"
+    },
+    "runtime": {
+      "type": "string",
+      "enum": ["host", "sidecar"],
+      "x-type-name": "NodeRuntime"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timeout_policy": {
+      "type": "object"
+    },
+    "retry_policy": {
+      "type": "object"
+    },
+    "artifact_policy": {
+      "type": "object"
+    }
+  }
+}

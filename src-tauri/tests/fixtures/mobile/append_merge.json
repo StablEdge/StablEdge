@@ -1,0 +1,291 @@
+{
+  "name": "append_merge",
+  "covers": [
+    "conversation.open：回给这台整窗消息（思考条目带码点数），开始跟踪",
+    "phase.tail：只发给打开着的手机；1 秒内的 tail 变化压住并要求 reschedule，到点再推",
+    "思考转成正文：摘要变了，没在看的手机先拿不带 tail 的版本、在看的后拿；整窗 messages 只发给打开着的手机（相邻思考分片合并计数）",
+    "conversation.append：只是最后一条回复变长时发增量，from 按码点计；200ms tick 也能发（rust_only）",
+    "运行停下补推整窗对账；message.thinking 取回复前的思考全文",
+    "conversation.close 之后 tail 不再单发；没有手机在看时 watch 后也不再推整窗（rust_only）"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Poem",
+      "updated_at": 100,
+      "status": "running",
+      "now": "",
+      "ask": "write a poem",
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": { "kind": "thinking" },
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "conv_writing": {
+      "$merge": [{ "$def": "conv" }, { "last": "Roses are red", "phase": { "kind": "writing" } }]
+    },
+    "conv_violets": {
+      "$merge": [{ "$def": "conv" }, { "last": "Roses are red, violets", "phase": { "kind": "writing" } }]
+    },
+    "conv_done": {
+      "$merge": [{ "$def": "conv" }, { "status": "done", "last": "Roses are red, violets are blue.", "phase": null }]
+    },
+    "meta": { "id": "t1", "title": "Poem", "updated_at": 100 },
+    "u1": { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "write a poem" },
+    "th1": {
+      "id": "th1",
+      "turnId": "r2",
+      "seqNo": 2,
+      "createdAt": 20,
+      "role": "assistant",
+      "segType": "thinking",
+      "content": "**Plan** the `poem`"
+    },
+    "th2": {
+      "id": "th2",
+      "turnId": "r2",
+      "seqNo": 3,
+      "createdAt": 30,
+      "role": "assistant",
+      "segType": "thinking",
+      "content": " carefully"
+    },
+    "af1": {
+      "id": "af1",
+      "turnId": "r2",
+      "seqNo": 4,
+      "createdAt": 40,
+      "role": "assistant",
+      "segType": "assistant_final",
+      "content": "Roses are red"
+    },
+    "af1_violets": { "$merge": [{ "$def": "af1" }, { "content": "Roses are red, violets" }] },
+    "af1_blue": { "$merge": [{ "$def": "af1" }, { "content": "Roses are red, violets are blue" }] },
+    "af1_final": { "$merge": [{ "$def": "af1" }, { "content": "Roses are red, violets are blue." }] },
+    "m_u1": { "id": "u1", "is_user": true, "text": "write a poem" },
+    "m_th1_19": { "id": "th1", "is_user": false, "text": "", "kind": "thinking", "chars": 19 },
+    "m_th1_29": { "id": "th1", "is_user": false, "text": "", "kind": "thinking", "chars": 29 },
+    "m_af1": { "id": "af1", "is_user": false, "text": "Roses are red", "thinking": { "chars": 29 } },
+    "m_af1_final": { "id": "af1", "is_user": false, "text": "Roses are red, violets are blue.", "thinking": { "chars": 29 } },
+    "final_messages": [{ "$def": "m_u1" }, { "$def": "m_th1_29" }, { "$def": "m_af1_final" }]
+  },
+  "inputs": {
+    "s1": { "threads": [{ "meta": { "$def": "meta" }, "streaming": true, "segments": [{ "$def": "u1" }, { "$def": "th1" }] }] },
+    "s2": {
+      "threads": [
+        {
+          "meta": { "$def": "meta" },
+          "streaming": true,
+          "segments": [{ "$def": "u1" }, { "$def": "th1" }, { "$def": "th2" }]
+        }
+      ]
+    },
+    "s3": {
+      "threads": [
+        {
+          "meta": { "$def": "meta" },
+          "streaming": true,
+          "segments": [{ "$def": "u1" }, { "$def": "th1" }, { "$def": "th2" }, { "$def": "af1" }]
+        }
+      ]
+    },
+    "s4": {
+      "threads": [
+        {
+          "meta": { "$def": "meta" },
+          "streaming": true,
+          "segments": [{ "$def": "u1" }, { "$def": "th1" }, { "$def": "th2" }, { "$def": "af1_violets" }]
+        }
+      ]
+    },
+    "s5": {
+      "threads": [
+        {
+          "meta": { "$def": "meta" },
+          "streaming": true,
+          "segments": [{ "$def": "u1" }, { "$def": "th1" }, { "$def": "th2" }, { "$def": "af1_blue" }]
+        }
+      ]
+    },
+    "s6": {
+      "threads": [
+        {
+          "meta": { "$def": "meta" },
+          "streaming": false,
+          "segments": [{ "$def": "u1" }, { "$def": "th1" }, { "$def": "th2" }, { "$def": "af1_final" }]
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1", "p2"],
+      "input": "s1",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "cursor": 1, "projects": [], "conversations": [{ "$def": "conv" }], "needs": [] }
+        },
+        {
+          "device": "p2",
+          "type": "snapshot",
+          "body": { "cursor": 2, "projects": [], "conversations": [{ "$def": "conv" }], "needs": [] }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1200,
+      "device": "p1",
+      "conversation_id": "t1",
+      "input": "s1",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 3,
+            "conversation_id": "t1",
+            "conversation": { "$def": "conv" },
+            "messages": [{ "$def": "m_u1" }, { "$def": "m_th1_19" }],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 1700,
+      "input": "s1",
+      "reschedule": false,
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 4,
+            "conversation": { "$merge": [{ "$def": "conv" }, { "phase": { "kind": "thinking", "tail": "Plan the poem" } }] }
+          }
+        }
+      ]
+    },
+    { "op": "project", "at": 2200, "input": "s2", "reschedule": true, "expect": [] },
+    {
+      "op": "project",
+      "at": 2800,
+      "input": "s2",
+      "reschedule": false,
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 5,
+            "conversation": {
+              "$merge": [{ "$def": "conv" }, { "phase": { "kind": "thinking", "tail": "Plan the poem carefully" } }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 3000,
+      "input": "s3",
+      "reschedule": false,
+      "expect": [
+        { "device": "p2", "type": "conversation.delta", "body": { "cursor": 6, "conversation": { "$def": "conv_writing" } } },
+        { "device": "p1", "type": "conversation.delta", "body": { "cursor": 7, "conversation": { "$def": "conv_writing" } } },
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 8,
+            "conversation_id": "t1",
+            "conversation": { "$def": "conv_writing" },
+            "messages": [{ "$def": "m_u1" }, { "$def": "m_th1_29" }, { "$def": "m_af1" }],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 3300,
+      "input": "s4",
+      "expect": [
+        { "device": "p2", "type": "conversation.delta", "body": { "cursor": 9, "conversation": { "$def": "conv_violets" } } },
+        { "device": "p1", "type": "conversation.delta", "body": { "cursor": 10, "conversation": { "$def": "conv_violets" } } },
+        {
+          "device": null,
+          "type": "conversation.append",
+          "body": { "cursor": 11, "conversation_id": "t1", "message_id": "af1", "from": 13, "text": ", violets" }
+        }
+      ]
+    },
+    {
+      "op": "append_tick",
+      "rust_only": true,
+      "at": 3400,
+      "input": "s5",
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.append",
+          "body": { "cursor": 12, "conversation_id": "t1", "message_id": "af1", "from": 22, "text": " are blue" }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 3600,
+      "input": "s6",
+      "reschedule": false,
+      "expect": [
+        { "device": "p2", "type": "conversation.delta", "body": { "cursor": 13, "conversation": { "$def": "conv_done" } } },
+        { "device": "p1", "type": "conversation.delta", "body": { "cursor": 14, "conversation": { "$def": "conv_done" } } },
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 15,
+            "conversation_id": "t1",
+            "conversation": { "$def": "conv_done" },
+            "messages": { "$def": "final_messages" },
+            "more_on_desktop": false
+          }
+        }
+      ]
+    },
+    {
+      "op": "thinking",
+      "input": "s6",
+      "conversation_id": "t1",
+      "message_id": "af1",
+      "expect_thinking": { "text": "**Plan** the `poem` carefully", "truncated": false },
+      "expect": []
+    },
+    { "op": "close", "device": "p1", "conversation_id": "t1", "expect": [] },
+    { "op": "project", "at": 4000, "input": "s6", "reschedule": false, "expect": [] },
+    { "op": "watch", "rust_only": true, "conversation_id": "t1", "expect": [] },
+    {
+      "op": "project",
+      "rust_only": true,
+      "at": 4500,
+      "input": "s6",
+      "expect": []
+    }
+  ]
+}

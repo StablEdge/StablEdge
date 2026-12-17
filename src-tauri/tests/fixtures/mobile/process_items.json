@@ -1,0 +1,372 @@
+{
+  "name": "process_items",
+  "covers": [
+    "过程条目：思考（码点数）与工具调用按 seq 穿插在正文之间；同一 part 的工具共用 part 的 seq",
+    "工具状态：有输出 ok、被拒审批（按审批 id 末段找调用）failed、executed:false failed、没结果 running",
+    "call_deferred_tool 解包成真实工具名；todo_write 不发；标题 = action_name · command / url；探索标记两边都按解包后的工具名现算（不给 hints）",
+    "续跑卡：最后一轮有悬空工具调用 → resumable agent",
+    "每轮超过 60 次工具：较早的合成一条 more（id = more:首条 id，count）",
+    "message.thinking：回复 id 取它之前的思考全文，思考条目 id 取那一段，未知 id 为 null"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": null,
+      "title": "",
+      "updated_at": 0,
+      "status": "done",
+      "now": "",
+      "ask": null,
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "t1_conv": {
+      "$merge": [
+        { "$def": "conv" },
+        {
+          "id": "t1",
+          "title": "Tools",
+          "updated_at": 200,
+          "ask": "now build it",
+          "last": "Repo inspected.",
+          "resumable": { "kind": "agent" }
+        }
+      ]
+    },
+    "t2_conv": {
+      "$merge": [
+        { "$def": "conv" },
+        { "id": "t2", "title": "Many tools", "updated_at": 100, "ask": "run steps", "last": "All steps done." }
+      ]
+    },
+    "tool": { "is_user": false, "text": "", "kind": "tool", "name": "terminal", "explore": false, "status": "ok" },
+    "t1_segments": [
+      { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "inspect the repo" },
+      {
+        "id": "th1",
+        "turnId": "r2",
+        "seqNo": 2,
+        "createdAt": 20,
+        "role": "assistant",
+        "segType": "thinking",
+        "content": "Looking around."
+      },
+      {
+        "id": "s-c1",
+        "turnId": "r2",
+        "seqNo": 3,
+        "createdAt": 30,
+        "role": "assistant",
+        "segType": "tool_call",
+        "toolName": "terminal",
+        "toolCallId": "c1",
+        "content": "{\"action\":\"execute\",\"action_name\":\"List files\",\"command\":\"ls -la\"}"
+      },
+      {
+        "id": "s-r1",
+        "turnId": "r2",
+        "seqNo": 4,
+        "createdAt": 40,
+        "role": "assistant",
+        "segType": "tool_result",
+        "toolName": "terminal",
+        "toolCallId": "c1",
+        "content": "a.txt"
+      },
+      {
+        "id": "s-c2",
+        "turnId": "r2",
+        "seqNo": 5,
+        "createdAt": 50,
+        "role": "assistant",
+        "segType": "tool_call",
+        "toolName": "call_deferred_tool",
+        "toolCallId": "c2",
+        "content": "{\"name\":\"fetch_page\",\"arguments\":\"{\\\"action_name\\\":\\\"Fetch page\\\",\\\"url\\\":\\\"https://example.com/a\\\"}\"}"
+      },
+      {
+        "id": "s-r2",
+        "turnId": "r2",
+        "seqNo": 6,
+        "createdAt": 60,
+        "role": "assistant",
+        "segType": "tool_result",
+        "toolName": "call_deferred_tool",
+        "toolCallId": "c2",
+        "content": "page text"
+      },
+      {
+        "id": "s-c3",
+        "turnId": "r2",
+        "seqNo": 7,
+        "createdAt": 70,
+        "role": "assistant",
+        "segType": "tool_call",
+        "toolName": "todo_write",
+        "toolCallId": "c3",
+        "content": "{\"todos\":[]}"
+      },
+      {
+        "id": "s-r3",
+        "turnId": "r2",
+        "seqNo": 8,
+        "createdAt": 80,
+        "role": "assistant",
+        "segType": "tool_result",
+        "toolName": "todo_write",
+        "toolCallId": "c3",
+        "content": "ok"
+      },
+      {
+        "id": "s-c4",
+        "turnId": "r2",
+        "seqNo": 9,
+        "createdAt": 90,
+        "role": "assistant",
+        "segType": "tool_call",
+        "toolName": "terminal",
+        "toolCallId": "c4",
+        "content": "{\"action\":\"execute\",\"action_name\":\"Remove build\",\"command\":\"rm -rf build\"}"
+      },
+      {
+        "id": "s-p4",
+        "turnId": "r2",
+        "seqNo": 10,
+        "createdAt": 100,
+        "role": "assistant",
+        "segType": "tool_permission",
+        "content": "",
+        "metadata": {
+          "approvalId": "t1:terminal:c4",
+          "toolName": "terminal",
+          "toolInput": { "action": "execute", "command": "rm -rf build" },
+          "status": "denied"
+        }
+      },
+      {
+        "id": "s-c5",
+        "turnId": "r2",
+        "seqNo": 11,
+        "createdAt": 110,
+        "role": "assistant",
+        "segType": "tool_call",
+        "toolName": "terminal",
+        "toolCallId": "c5",
+        "content": "{\"action\":\"execute\",\"action_name\":\"Run tests\",\"command\":\"npm test\"}"
+      },
+      {
+        "id": "s-r5",
+        "turnId": "r2",
+        "seqNo": 12,
+        "createdAt": 120,
+        "role": "assistant",
+        "segType": "tool_result",
+        "toolName": "terminal",
+        "toolCallId": "c5",
+        "content": "skipped",
+        "metadata": { "executed": false }
+      },
+      {
+        "id": "a1",
+        "turnId": "r2",
+        "seqNo": 13,
+        "createdAt": 130,
+        "role": "assistant",
+        "segType": "assistant_final",
+        "content": "Repo inspected."
+      },
+      { "id": "u2", "turnId": "r3", "seqNo": 14, "createdAt": 140, "role": "user", "segType": "user", "content": "now build it" },
+      {
+        "id": "s-c6",
+        "turnId": "r4",
+        "seqNo": 15,
+        "createdAt": 150,
+        "role": "assistant",
+        "segType": "tool_call",
+        "toolName": "terminal",
+        "toolCallId": "c6",
+        "content": "{\"action\":\"execute\",\"action_name\":\"Build\",\"command\":\"cargo build\"}"
+      }
+    ],
+    "t2_segments": {
+      "$concat": [
+        [{ "id": "q-u", "turnId": "q1", "seqNo": 1, "createdAt": 1, "role": "user", "segType": "user", "content": "run steps" }],
+        {
+          "$range": {
+            "start": 0,
+            "count": 61,
+            "item": {
+              "id": "s-m{i}",
+              "turnId": "q2",
+              "seqNo": { "$i": 2 },
+              "createdAt": { "$i": 2 },
+              "role": "assistant",
+              "segType": "tool_call",
+              "toolName": "terminal",
+              "toolCallId": "m{i}",
+              "content": "{\"action\":\"execute\",\"action_name\":\"Step\",\"command\":\"echo {i}\"}"
+            }
+          }
+        },
+        {
+          "$range": {
+            "start": 0,
+            "count": 61,
+            "item": {
+              "id": "s-n{i}",
+              "turnId": "q2",
+              "seqNo": { "$i": 100 },
+              "createdAt": { "$i": 100 },
+              "role": "assistant",
+              "segType": "tool_result",
+              "toolName": "terminal",
+              "toolCallId": "m{i}",
+              "content": "done {i}"
+            }
+          }
+        },
+        [
+          {
+            "id": "f1",
+            "turnId": "q2",
+            "seqNo": 200,
+            "createdAt": 200,
+            "role": "assistant",
+            "segType": "assistant_final",
+            "content": "All steps done."
+          }
+        ]
+      ]
+    }
+  },
+  "inputs": {
+    "base": {
+      "threads": [
+        {
+          "meta": { "id": "t1", "title": "Tools", "updated_at": 200 },
+          "segments": { "$def": "t1_segments" }
+        },
+        { "meta": { "id": "t2", "title": "Many tools", "updated_at": 100 }, "segments": { "$def": "t2_segments" } }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "cursor": 1, "projects": [], "conversations": [{ "$def": "t1_conv" }, { "$def": "t2_conv" }], "needs": [] }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1100,
+      "device": "p1",
+      "conversation_id": "t1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 2,
+            "conversation_id": "t1",
+            "conversation": { "$def": "t1_conv" },
+            "messages": [
+              { "id": "u1", "is_user": true, "text": "inspect the repo" },
+              { "id": "th1", "is_user": false, "text": "", "kind": "thinking", "chars": 15 },
+              { "$merge": [{ "$def": "tool" }, { "id": "tool:c1", "title": "List files · ls -la" }] },
+              {
+                "$merge": [
+                  { "$def": "tool" },
+                  { "id": "tool:c2", "name": "fetch_page", "title": "Fetch page · https://example.com/a", "explore": true }
+                ]
+              },
+              {
+                "$merge": [{ "$def": "tool" }, { "id": "tool:c4", "title": "Remove build · rm -rf build", "status": "failed" }]
+              },
+              { "$merge": [{ "$def": "tool" }, { "id": "tool:c5", "title": "Run tests · npm test", "status": "failed" }] },
+              { "id": "a1", "is_user": false, "text": "Repo inspected.", "thinking": { "chars": 15 } },
+              { "id": "u2", "is_user": true, "text": "now build it" },
+              { "$merge": [{ "$def": "tool" }, { "id": "tool:c6", "title": "Build · cargo build", "status": "running" }] }
+            ],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    },
+    {
+      "op": "thinking",
+      "input": "base",
+      "conversation_id": "t1",
+      "message_id": "a1",
+      "expect_thinking": { "text": "Looking around.", "truncated": false },
+      "expect": []
+    },
+    {
+      "op": "thinking",
+      "input": "base",
+      "conversation_id": "t1",
+      "message_id": "th1",
+      "expect_thinking": { "text": "Looking around.", "truncated": false },
+      "expect": []
+    },
+    { "op": "thinking", "input": "base", "conversation_id": "t1", "message_id": "nope", "expect_thinking": null, "expect": [] },
+    {
+      "op": "open",
+      "at": 1200,
+      "device": "p1",
+      "conversation_id": "t2",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 3,
+            "conversation_id": "t2",
+            "conversation": { "$def": "t2_conv" },
+            "messages": {
+              "$concat": [
+                [
+                  { "id": "q-u", "is_user": true, "text": "run steps" },
+                  {
+                    "$merge": [
+                      { "$def": "tool" },
+                      { "id": "more:tool:m0", "name": "more", "title": "另有 2 次工具调用", "count": 2 }
+                    ]
+                  }
+                ],
+                {
+                  "$range": {
+                    "start": 2,
+                    "count": 59,
+                    "item": { "$merge": [{ "$def": "tool" }, { "id": "tool:m{i}", "title": "Step · echo {i}" }] }
+                  }
+                },
+                [{ "id": "f1", "is_user": false, "text": "All steps done.", "thinking": null }]
+              ]
+            },
+            "more_on_desktop": false
+          }
+        }
+      ]
+    }
+  ]
+}

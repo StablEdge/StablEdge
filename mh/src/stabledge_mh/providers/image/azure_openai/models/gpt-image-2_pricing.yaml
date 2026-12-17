@@ -1,0 +1,34 @@
+﻿schema_version: 1
+model_id: gpt-image-2
+provider: azure_openai
+provider_model: gpt-image-2
+domain: image
+status: active
+effective_from: "2026-05-08"
+currency: USD
+amount_unit: major
+# Source: Azure OpenAI image generation pricing. Bump
+# ``pricing_source_checked_at`` whenever you edit any rate.
+pricing_source_url: "https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/"
+pricing_source_checked_at: "2026-05-12"
+pricing_table:
+  - field: input_tokens_details.image_tokens
+    source: raw_usage
+    unit: million_tokens
+    price: 8
+  - field: input_tokens_details.text_tokens
+    source: raw_usage
+    unit: million_tokens
+    price: 5
+  - field: input_tokens_details.cached_tokens
+    source: raw_usage
+    unit: million_tokens
+    price: 2
+    missing_value: 0
+  # Output is always billed -- the per-image price published by the
+  # gateway is implemented by Azure as ``output_tokens * price``
+  # internally, and the wire ``usage.output_tokens`` mirrors that.
+  - field: output_tokens
+    source: raw_usage
+    unit: million_tokens
+    price: 30

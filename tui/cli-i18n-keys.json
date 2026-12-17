@@ -1,0 +1,16 @@
+{
+  "//": "图形包命令行小程序 stabledge（feature cli-bin）在宿主清单 host-i18n-keys.json 之外还要嵌的键，手写。以点结尾的是前缀。新增 acp / exec 用到的键时，不在下面前缀里就补进来。见 tui/build.rs。",
+  "tui": [
+    "acp.",
+    "bridge.",
+    "chat.question.guiOnlyAnswer",
+    "chat.tool.",
+    "cli.",
+    "diag.",
+    "exec.",
+    "headless.",
+    "host.",
+    "mode."
+  ],
+  "chat": ["mode."]
+}

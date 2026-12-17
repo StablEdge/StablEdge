@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "plugin_id": "stabledge.task-board",
+  "name": "\u4efb\u52a1\u770b\u677f",
+  "icon": { "resource_id": "icon" },
+  "version": "0.1.2",
+  "minimum_app_version": "0.3.8",
+  "contributions": {
+    "resources": [
+      {
+        "id": "icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      }
+    ],
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "\u4efb\u52a1\u770b\u677f",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "allowed_placements": [
+          "replace_files",
+          "replace_editor",
+          "replace_both"
+        ],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "skills": [{ "id": "agent", "entrypoint": "payload/agent/SKILL.md" }]
+  },
+  "workers": [],
+  "requested_permissions": [
+    { "permission": "agent.events", "worker": "host", "optional": false },
+    { "permission": "agent.context", "worker": "host", "optional": false },
+    { "permission": "storage.kv", "worker": "host", "optional": false }
+  ],
+  "required_services": [],
+  "platforms": [
+    "windows-x86_64",
+    "macos-aarch64",
+    "macos-x86_64",
+    "linux-x86_64"
+  ],
+  "files": {
+    "payload/agent/SKILL.md": "3fe3595853d9a3f5a52f5e6dd745a617b10e20b2a6f0aa5bf26e14fd793efae2",
+    "payload/resources/icon.png": "a8631998351e8165d31a5dd8f54c632a557e45e48f06a9d3118c776c60e52e88",
+    "payload/ui/app.js": "bf0ac893c6ba34b858ae7a8eabc11ca45c22452521e6e7f975e53af37897a44e",
+    "payload/ui/index.html": "7b5cd96106ccdd9d9fb95b50b9f645f45497c01604238ac4591cde37344dcd19",
+    "payload/ui/styles.css": "c1442904a42ef12a08b23242ad6143ec673d7a40888951ac6b9330abe9eb7815"
+  },
+  "publisher": "Local developer",
+  "publisher_key_id": "3da8674e9b8764fbb867692427eb8a65e095aa23e14cc1166d21d49315661fa3",
+  "signature": "g4r3YScNiPJrvv5+34fxS9e9mLrgW01af81be/ovelr4jtrGYMfbupkZCYI2jdV46c2tHuXXzXUzy/GIjgUoCQ=="
+}

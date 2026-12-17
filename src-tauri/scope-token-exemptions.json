@@ -1,0 +1,284 @@
+{
+  "commands": [
+    {
+      "name": "credential_session_install",
+      "kind": "scope-entry",
+      "reason": "账号作用域切换入口本身，由 account_scope_switch_lock 串行化，不能要求旧作用域令牌"
+    },
+    {
+      "name": "credential_session_revoke",
+      "kind": "scope-entry",
+      "reason": "账号作用域切换入口本身，由 account_scope_switch_lock 串行化，不能要求旧作用域令牌"
+    },
+    {
+      "name": "app_autostart_set",
+      "kind": "not-account-data",
+      "reason": "只写本机当前 OS 用户的开机启动项（HKCU Run），与安装器共用，不写账号存储域"
+    },
+    {
+      "name": "window_set_backdrop",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "window_set_form",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "window_set_island_layout",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "window_set_island_backdrop",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "plugin_window_set_title",
+      "kind": "not-account-data",
+      "reason": "仅修改调用方插件窗口自身的标题（宿主加前缀），宿主按调用方 label 定位窗口，只改原生窗口与内存窗口表，不读写账号域数据"
+    },
+    {
+      "name": "plugin_window_set_layout",
+      "kind": "not-account-data",
+      "reason": "仅把调用方插件窗口自身切到 manifest 已声明的布局尺寸，宿主按调用方 label 定位窗口，不读写账号域数据；remember_bounds 落盘由窗口事件回调在核对 scope_user_hash 后进行"
+    },
+    {
+      "name": "plugin_window_set_position",
+      "kind": "not-account-data",
+      "reason": "仅移动调用方插件窗口自身（实时核对 ui.window.position 授权、宿主夹紧与限频），宿主按调用方 label 定位窗口，不读写账号域数据；remember_bounds 落盘由窗口事件回调在核对 scope_user_hash 后进行"
+    },
+    {
+      "name": "workspace_replace_preview",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "workspace_replace_apply",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "terminal_create",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "terminal_write",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "focus_terminal_revoke",
+      "kind": "not-account-data",
+      "reason": "只收回 agent 对终端的内存写授权，不写账号存储域"
+    },
+    {
+      "name": "focus_terminal_revoke_shell",
+      "kind": "not-account-data",
+      "reason": "只收回 agent 对终端的内存写授权，不写账号存储域"
+    },
+    {
+      "name": "skill_install_context",
+      "kind": "read-only",
+      "reason": "名称含写动词但只读：只解析安装包或读取安装上下文，不写账号存储域"
+    },
+    {
+      "name": "cicd_commit_runs",
+      "kind": "read-only",
+      "reason": "名称里的 commit 指 Git 提交而非写入：只查询某个提交触发的 CI 运行，不写账号存储域"
+    },
+    {
+      "name": "fs_create_file",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "fs_create_dir",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "fs_rename",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "fs_delete",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "fs_write_text",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "office_create_pptx",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "office_save_xlsx",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "office_save_pptx",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "office_save_docx",
+      "kind": "workspace-files",
+      "reason": "写用户显式选择的工作区文件，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "office_docx_unprotected_copy",
+      "kind": "workspace-files",
+      "reason": "在用户打开的受保护文档同目录新建副本，路径授权由文件安全策略负责，不属于账号存储域"
+    },
+    {
+      "name": "office_xlsx_edit",
+      "kind": "not-account-data",
+      "reason": "只把编辑 op 写进 office worker 里的 Excel 会话草稿并重算，不落盘；存回文件走 office_save_xlsx"
+    },
+    {
+      "name": "browser_tab_create",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "browser_tab_set_bounds",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "browser_tab_set_zoom",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "browser_tab_set_visible",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "browser_tab_set_theme",
+      "kind": "not-account-data",
+      "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "plugin_install_preview",
+      "kind": "read-only",
+      "reason": "名称含写动词但只读：只解析安装包或读取安装上下文，不写账号存储域"
+    },
+    {
+      "name": "global_worker_install_preview",
+      "kind": "read-only",
+      "reason": "名称含写动词但只读：只解析安装包或读取安装上下文，不写账号存储域"
+    },
+    {
+      "name": "power_pack_import_preview",
+      "kind": "read-only",
+      "reason": "名称含写动词但只读：只解析、校验功力包文本并查重名算落库名，不写账号存储域；落库走 power_pack_import_commit（带 scopeToken）"
+    },
+    {
+      "name": "git_stash_restore",
+      "kind": "workspace-files",
+      "reason": "只改本窗口工作区边界内的 git 仓库（工作区文件与 .git 元数据），路径由 window_allowed_roots 校验，不属于账号存储域"
+    },
+    {
+      "name": "git_commit",
+      "kind": "workspace-files",
+      "reason": "只改本窗口工作区边界内的 git 仓库（工作区文件与 .git 元数据），路径由 window_allowed_roots 校验，不属于账号存储域"
+    },
+    {
+      "name": "git_push_url_add",
+      "kind": "workspace-files",
+      "reason": "只改本窗口工作区边界内仓库的 .git/config 推送地址，路径由 window_allowed_roots 校验，不属于账号存储域"
+    },
+    {
+      "name": "git_push_url_remove",
+      "kind": "workspace-files",
+      "reason": "只改本窗口工作区边界内仓库的 .git/config 推送地址，路径由 window_allowed_roots 校验，不属于账号存储域"
+    },
+    {
+      "name": "git_remote_add",
+      "kind": "workspace-files",
+      "reason": "只改本窗口工作区边界内仓库的 .git/config 远端，路径由 window_allowed_roots 校验，不属于账号存储域"
+    },
+    {
+      "name": "git_merge",
+      "kind": "workspace-files",
+      "reason": "只改本窗口工作区边界内的 git 仓库（工作区文件与 .git 元数据），路径由 window_allowed_roots 校验，不属于账号存储域"
+    },
+    {
+      "name": "git_merge_abort",
+      "kind": "workspace-files",
+      "reason": "只改本窗口工作区边界内的 git 仓库（工作区文件与 .git 元数据），路径由 window_allowed_roots 校验，不属于账号存储域"
+    },
+    {
+      "name": "git_identity_set",
+      "kind": "not-account-data",
+      "reason": "只写 git 自身配置（仓库 .git/config 或用户全局 git 配置）里的提交身份，不写应用的账号存储域"
+    },
+    {
+      "name": "git_commit_message_suggest",
+      "kind": "read-only",
+      "reason": "名称含写动词但只读：读取暂存差异并请 sidecar 起草提交信息，不写任何文件"
+    },
+    {
+      "name": "forge_merge_request_find",
+      "kind": "read-only",
+      "reason": "名称含写动词但只读：只向平台查询已有合并请求，不写本地存储"
+    },
+    {
+      "name": "forge_merge_request_create",
+      "kind": "not-account-data",
+      "reason": "只在远端代码托管平台创建合并请求，不写本地账号存储域；令牌经 Keyring 只读取"
+    },
+    {
+      "name": "forge_repo_create",
+      "kind": "not-account-data",
+      "reason": "只在远端代码托管平台创建或查找仓库并返回地址，不写本地文件或账号存储域；令牌经 Keyring 只读取"
+    },
+    {
+      "name": "updates_staged_install",
+      "kind": "not-account-data",
+      "reason": "只启动已下载并核对过哈希的应用更新安装包然后退出应用，不写账号存储域；安装包在本机应用缓存目录"
+    },
+    {
+      "name": "update_exit_install_set",
+      "kind": "not-account-data",
+      "reason": "只在宿主内存里登记或解除「这一版允许在用户退出时静默安装」，不写账号存储域也不落盘；进程重启后由界面重新登记"
+    },
+    {
+      "name": "ui_theme_import_cancel",
+      "kind": "not-account-data",
+      "reason": "只把宿主内存里按 requestId 登记的导入取消标志置位，不写账号存储域也不落盘；导入本身已过 account_write_guard，暂存目录由导入流程自己清理"
+    },
+    {
+      "name": "ui_login_theme_reset",
+      "kind": "not-account-data",
+      "reason": "登录页上（登录前）使用，只删设备级 machine.login_theme 副本，不碰任何账号存储域；数据维护期间由 require_not_in_maintenance 拒绝"
+    },
+    {
+      "name": "ui_theme_window_icon_apply",
+      "kind": "not-account-data",
+      "reason": "只读当前作用域的主题库，把解码后的图标套到窗口与托盘（宿主内存，不落盘）；旧作用域窗口传来的 themeId 在新账号库里找不到会回默认图标，切账号 / 退出登录时由 account_switch 清掉"
+    },
+    {
+      "name": "screenshot_overlay_commit",
+      "kind": "not-account-data",
+      "reason": "只由框选窗口调（guard 白名单，框选窗口没有账号作用域令牌），把选区 PNG 放进宿主内存、按会话和目标窗口登记，60 秒过期，不落盘；进对话附件由目标窗口 result_take 后经它自己带令牌的附件命令写入"
+    },
+    {
+      "name": "diagnostics_ui_prefs_reset",
+      "kind": "scope-entry",
+      "reason": "启动失败页专用：AppState 没建起来，不存在账号作用域，也就没有令牌可校验。只在本次启动失败码是 UI_PREF_SCHEMA_MIGRATION_FAILED 时，把宿主自己记下的 ui_prefs.db（不收前端路径）改名备份，不删文件"
+    }
+  ]
+}

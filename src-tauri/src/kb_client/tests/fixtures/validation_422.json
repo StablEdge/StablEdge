@@ -1,0 +1,14 @@
+{
+  "name": "HTTP 422 is bad_request with the server message",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 422,
+      "json": { "code": 422, "message": "page_size is invalid", "data": null }
+    }
+  ],
+  "ack": { "ok": false, "code": "bad_request", "message": "page_size is invalid" },
+  "hit_count": 1
+}

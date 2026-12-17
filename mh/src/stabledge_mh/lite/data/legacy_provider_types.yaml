@@ -1,0 +1,31 @@
+# Provider types the Me core no longer serves, and the preset connection that
+# replaces each one.
+#
+# On load, a provider entry of a type listed here is read as the connection's
+# type (general_*), in memory only: config.yaml is never rewritten, and
+# keys[].key_ref stays exactly as written. The entry's own base_url /
+# auth_style / thinking_switch / effort_wire / wire_rules still win; what it
+# left out comes from the connection (the same address the old type used by
+# default). An entry without preset / connection gets the ones below.
+#
+# Data only: code never names a vendor. A target that is missing from the
+# presets leaves the entry unchanged with a warning.
+#
+# base_urls (optional): addresses written for the old type that the new type
+# reaches under another path, old -> new (same origin, so trusted addresses
+# stay trusted). Compared without a trailing '/'.
+schema_version: 1
+
+types:
+  deepseek_official: {preset: deepseek, connection: default}
+  qwen_official: {preset: qwen, connection: default}
+  moonshot_official: {preset: kimi, connection: default}
+  zai_official: {preset: zhipu, connection: default}
+  openai_official: {preset: openai, connection: default}
+  anthropic_official: {preset: anthropic, connection: default}
+  minimax_official:
+    preset: minimax
+    connection: default
+    base_urls:
+      "https://api.minimaxi.com": "https://api.minimaxi.com/anthropic"
+      "https://api.minimax.io": "https://api.minimax.io/anthropic"

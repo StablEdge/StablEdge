@@ -1,0 +1,347 @@
+/*
+ * 无框透明窗口：插件自己画的东西以外必须全透明，所以 html / body 一律透明，
+ * 只有设计卡片和菜单卡片铺主题底色。透明没生效时（html.opaque）整页铺主题底色加圆角，绝不露黑底。
+ * 颜色只用宿主主题变量 --se-*，以及 app.js 从形象数据写入的 --dp-ink / --dp-paper（墨线 / 纸白）。
+ */
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--se-font-sans);
+  font-size: var(--se-fs-body);
+  color: var(--se-fg);
+  user-select: none;
+}
+
+html.opaque body {
+  background: var(--se-surface-elevated);
+  border-radius: var(--se-radius-lg);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- 桌宠形态：固定在右下角 180×200 的区域里，窗口变大时位置不动 ---------- */
+.stage {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 180px;
+  height: 200px;
+}
+
+/* 气泡占 4–76px、角色占 80–176px；头顶道具伸进气泡区，气泡显示时藏掉，层叠上气泡始终在最上。 */
+.pet {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 24px;
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  cursor: grab;
+}
+
+.breathe,
+.action,
+.figure {
+  width: 100%;
+  height: 100%;
+}
+
+.breathe {
+  transform-origin: 50% 100%;
+  animation: dp-breathe 3.2s ease-in-out infinite;
+}
+
+.sleeping .breathe {
+  animation-duration: 5s;
+}
+
+.figure {
+  transition: transform 0.18s ease;
+}
+
+.figure svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pet.hover .figure {
+  transform: scale(1.05);
+}
+
+.action.bounce {
+  animation: dp-bounce 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.figure .dp-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.06s linear;
+}
+
+.figure.blink .dp-eyes {
+  transform: scaleY(0.1);
+}
+
+.figure .dp-pupil,
+.figure .dp-eyes-look {
+  transition: transform 0.12s ease-out;
+}
+
+.zzz {
+  position: absolute;
+  right: -10px;
+  top: -14px;
+  display: none;
+  font-weight: 700;
+  color: var(--dp-ink, var(--se-fg));
+  pointer-events: none;
+}
+
+.sleeping .zzz {
+  display: block;
+}
+
+.pet.has-bubble .dp-head-prop,
+.pet.has-bubble .zzz {
+  visibility: hidden;
+}
+
+.zzz span {
+  position: absolute;
+  opacity: 0;
+  animation: dp-zzz 2.4s ease-out infinite;
+}
+
+.zzz span:nth-child(2) {
+  animation-delay: 0.8s;
+  font-size: var(--se-fs-subtitle);
+}
+
+.zzz span:nth-child(3) {
+  animation-delay: 1.6s;
+  font-size: var(--se-fs-title);
+}
+
+/* 放在角色右上角旁边、气泡区下方，和气泡互不遮挡。 */
+.close {
+  position: absolute;
+  z-index: 2;
+  right: 22px;
+  top: 84px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid var(--dp-ink, var(--se-fg));
+  border-radius: 50%;
+  background: var(--dp-paper, var(--se-surface));
+  color: var(--dp-ink, var(--se-fg));
+  font-size: var(--se-fs-micro);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.close.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.menu-open .close {
+  display: none;
+}
+
+/* 4 行 × 15px + 内边距 8 + 边框 4 = 72px，每行 13 字；C.REPLY_PREVIEW_CHARS 按这个容量定，要一起改。 */
+.bubble {
+  position: absolute;
+  z-index: 3;
+  left: 2px;
+  right: 2px;
+  top: 4px;
+  width: fit-content;
+  max-width: 176px;
+  max-height: 72px;
+  margin: 0 auto;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  border: 2px solid var(--dp-ink, var(--se-fg));
+  border-radius: var(--se-radius-md);
+  background: var(--dp-paper, var(--se-surface));
+  color: var(--dp-ink, var(--se-fg));
+  font-size: var(--se-fs-caption);
+  line-height: 15px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.bubble.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.bubble.clickable {
+  cursor: pointer;
+}
+
+.hint {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: var(--se-radius-sm);
+  background: var(--se-surface-elevated);
+  color: var(--se-fg-secondary);
+  font-size: var(--se-fs-micro);
+  text-align: center;
+}
+
+/* ---------- 右键菜单：窗口切到 menu 布局时放在桌宠左边，切不了就盖在小窗里 ---------- */
+.menu-card {
+  position: fixed;
+  inset: 6px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-lg);
+  background: var(--se-surface-elevated);
+  color: var(--se-fg);
+}
+
+.menu-wide .menu-card {
+  inset: auto 180px 12px auto;
+  width: 192px;
+  max-height: 236px;
+}
+
+.menu-item {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--se-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--se-surface-hover);
+  outline: none;
+}
+
+.menu-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.menu-body {
+  margin: 0;
+  color: var(--se-fg-secondary);
+  font-size: var(--se-fs-caption);
+}
+
+.menu-input {
+  box-sizing: border-box;
+  width: 100%;
+  resize: none;
+  padding: 6px 8px;
+  border: 1px solid var(--se-border-strong);
+  border-radius: var(--se-radius-sm);
+  background: var(--se-bg);
+  color: var(--se-fg);
+  font: inherit;
+  user-select: text;
+}
+
+@keyframes dp-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.02, 0.97);
+  }
+}
+
+@keyframes dp-bounce {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-18px);
+  }
+  70% {
+    transform: translateY(2px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes dp-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -22px);
+  }
+}
+
+/* 减少动态效果：系统设置或 app.js 打的类名都关掉一切动画和过渡（SVG 里的小动作由 render.js 不画）。 */
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.reduced-motion .zzz span {
+  opacity: 1;
+}
+
+.reduced-motion .zzz span:nth-child(2) {
+  transform: translate(6px, -10px);
+}
+
+.reduced-motion .zzz span:nth-child(3) {
+  transform: translate(12px, -22px);
+}

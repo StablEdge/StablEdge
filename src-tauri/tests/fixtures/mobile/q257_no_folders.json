@@ -1,0 +1,89 @@
+{
+  "name": "q257_no_folders",
+  "covers": [
+    "Q-257：项目没有分组时 projects[].folders 为 []，对话 folder_id 为 null（残留的分组 id 也按未分组）；有分组见 q257_with_folders",
+    "kind 缺省 local；条数按对话的 workspace_uuid 计",
+    "项目列表变化（新增 composite 项目）广播 projects.changed，对话不变不发 delta"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": "w1",
+      "title": "",
+      "updated_at": 0,
+      "status": "done",
+      "now": "",
+      "ask": null,
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "w1": { "id": "w1", "name": "Local", "count": 2, "kind": "local", "pinned": false, "folders": [] },
+    "threads": [
+      { "meta": { "id": "t1", "title": "First", "updated_at": 200, "workspace_uuid": "w1" }, "segments": [] },
+      { "meta": { "id": "t2", "title": "Second", "updated_at": 100, "workspace_uuid": "w1" }, "folder_id": "f-stale", "segments": [] }
+    ]
+  },
+  "inputs": {
+    "one": { "projects": [{ "id": "w1", "name": "Local", "folders": [] }], "threads": { "$def": "threads" } },
+    "two": {
+      "projects": [
+        { "id": "w1", "name": "Local", "folders": [] },
+        { "id": "w2", "name": "Group", "kind": "composite", "folders": [] }
+      ],
+      "threads": { "$def": "threads" }
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "one",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [{ "$def": "w1" }],
+            "conversations": [
+              { "$merge": [{ "$def": "conv" }, { "id": "t1", "title": "First", "updated_at": 200 }] },
+              { "$merge": [{ "$def": "conv" }, { "id": "t2", "title": "Second", "updated_at": 100 }] }
+            ],
+            "needs": []
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 2000,
+      "input": "two",
+      "reschedule": false,
+      "expect": [
+        {
+          "device": null,
+          "type": "projects.changed",
+          "body": {
+            "cursor": 2,
+            "projects": [
+              { "$def": "w1" },
+              { "id": "w2", "name": "Group", "count": 0, "kind": "composite", "pinned": false, "folders": [] }
+            ]
+          }
+        }
+      ]
+    },
+    { "op": "project", "at": 3000, "input": "two", "expect": [] }
+  ]
+}

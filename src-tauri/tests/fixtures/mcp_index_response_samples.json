@@ -1,0 +1,47 @@
+{
+  "_comment": "Host /secure/mcp/index response shapes. Shared with python/app/mcp/test_gateway.py: valid samples must parse there, invalid catalog_version values must fall back to the TTL cache.",
+  "valid": [
+    {
+      "case": "with_catalog_version",
+      "body": {
+        "servers": [
+          { "name": "files", "description": "Read and write local files" },
+          { "name": "search", "description": "" }
+        ],
+        "catalog_version": 7
+      }
+    },
+    {
+      "case": "legacy_without_catalog_version",
+      "body": {
+        "servers": [{ "name": "files", "description": "Read and write local files" }]
+      }
+    },
+    {
+      "case": "empty_catalog_initial_version",
+      "body": { "servers": [], "catalog_version": 0 }
+    },
+    {
+      "case": "with_unavailable_servers",
+      "body": {
+        "servers": [{ "name": "files", "description": "Read and write local files" }],
+        "catalog_version": 3,
+        "unavailable": [
+          {
+            "name": "broken",
+            "state": "faulted",
+            "error_code": "LOCAL_MCP_START_FAILED",
+            "message": "connection closed: initialize response"
+          },
+          { "name": "warming", "state": "starting" }
+        ]
+      }
+    }
+  ],
+  "invalid_catalog_version": [
+    { "case": "negative", "body": { "servers": [], "catalog_version": -1 } },
+    { "case": "string", "body": { "servers": [], "catalog_version": "7" } },
+    { "case": "float", "body": { "servers": [], "catalog_version": 1.5 } },
+    { "case": "boolean", "body": { "servers": [], "catalog_version": true } }
+  ]
+}

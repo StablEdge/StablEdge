@@ -1,0 +1,137 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build outputs
+dist/
+build/
+target-agent-check/
+# 终端版：scripts/tui-dist.mjs 的输出与独立 target
+/dist-tui/
+/target-tui*/
+/tui/target/
+src-tauri/target/
+# StablEdge Me（me 分支）：scripts/build-me.mjs / dev-me.mjs 的输出与独立 target
+/dist-me/
+src-tauri/target-me*/
+src-tauri/wfp-helper/target/
+src-tauri/theme-shell/target/
+# dev 实例运行时主 target 被文件锁占用，codegen/clippy 用这个隔离 target
+src-tauri/target-codegen/
+# 临时 cargo check 的隔离 target（scripts/run-cargo.mjs 固定在仓库根执行，
+# 相对 target-dir 不会再嵌套出 src-tauri/src-tauri/）
+src-tauri/target-check/
+src-tauri/target-topbar-check/
+src-tauri/target-structure-check/
+# e2e 布局用例的独立 target，同样只是本地构建产物
+src-tauri/target-e2e-layout/
+.cargo-target-files-dialog/
+# 误在 src-tauri 下启动脚本时生成的嵌套 Cargo target。
+src-tauri/src-tauri/target*/
+python/dist/
+python/build/
+python/*.spec
+src-tauri/binaries/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# Server config (contains plaintext IPs ? keep out of repo)
+scripts/servers.json
+
+# Dev-only Tauri config overrides (internal backend IPs etc.)
+src-tauri/tauri.dev.conf.json
+src-tauri/capabilities/dev.json
+# E2E-only Tauri config (test server origin); template: scripts/tauri.e2e.conf.json.example
+src-tauri/tauri.e2e.conf.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Bundled CPython runtime (local build only, ~38 MB)
+src-tauri/resources/python/*
+!src-tauri/resources/python/README.md
+
+# Bundled Node.js runtime (local build only, ~30-60 MB)
+src-tauri/resources/node/*
+!src-tauri/resources/node/README.md
+
+# Bundled portable git (local build only, ~40-50 MB)
+src-tauri/resources/git/*
+!src-tauri/resources/git/README.md
+# Me：本地模型组件（MH 的 wheel + me-data），出包前从 MH 的 dist/stabledge-mh/ 拷入
+src-tauri/resources/stabledge-mh/
+# Me：随包许可文件，出包前由 scripts/gen-third-party-licenses.mjs 生成
+src-tauri/resources/me-licenses/
+
+# PyInstaller build venv
+python/build_venv/
+
+# PyInstaller
+*.manifest
+*.spec
+
+# TypeScript build cache
+tsconfig.tsbuildinfo
+
+# Tauri generated schemas
+src-tauri/gen/schemas/
+
+# P1-5 Phase 3: sidecar OpenAPI codegen ????JSON ?? regen-diff ???????
+# ?? TS ?? src/generated/sidecar.ts ?????
+.codegen-cache/
+
+# Dev debug dumps & ad-hoc query scripts (contain real user conversation data
+# and local paths ? must never be committed to the shared repo)
+/dev-*-window-*.json
+/.oracle-*.json
+/query_audit.py
+/export_latest_window.py
+
+# Office worker probe scratch output
+office-worker/probes/.tmp-probe/
+
+# LLM upstream payload debug captures (auto-generated, not source)
+python/docs/llm-captures/
+# Local runtime database accidentally created under src-tauri; real data lives in %APPDATA%.
+src-tauri/user.db
+# Real prompt exports may contain user memory, account identifiers and local paths.
+docs/archive/historical-snapshots/*prompt-export*
+
+# Builtin skills ship as PyInstaller datas: the whole directory goes into the
+# installer, so exported archives left lying here would be shipped too. Source
+# lives in the per-skill folders; archives are never the source of truth.
+python/app/skills/builtin/*.zip
+
+# Misc
+*.log
+
+# ???????????????????????????????????/?????
+src-tauri/.tauri-sign-config.json
+src-tauri/.tauri-release-config.json
+release-artifacts/
+# npm 启动器的生成文件（scripts/npm-pack.mjs 只写进临时副本；仓库里留着的旧副本也不提交）
+npm/stabledge/lib/*.generated.json
+npm/launcher-core/lib/**/*.generated.json
+plugin/official/signing-key.local.json
+
+# StablEdge workspace-local cache (persistent terminal logs etc.), written into
+# the project root when this repo is opened as a StablEdge project.
+/.stabledge/
+
+# 本地调试产物：开发运行写出的 user.db 升级备份、调试截图、临时脚本
+src-tauri/upgrade_backups/
+tmp-upgrade-shots/
+/tmp_*.py
+/tmp_*.ps1

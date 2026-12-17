@@ -1,0 +1,268 @@
+{
+  "name": "snapshot_basic",
+  "covers": [
+    "snapshot 帧：projects（置顶、ssh、已归档不带、条数、分组）、conversations 按更新时间倒序、needs 审批 → 提问 → 待确定",
+    "对话摘要：ask / last 压空白、waiting、failed、resumable(agent)、queued 去附件标记、activity 带 usage、artifacts、安全档、模型 / 档位 / 模式",
+    "folder_id：分组不在对话所在项目里按未分组",
+    "无变化的 project 不出帧；sync 重发快照（cursor 继续递增）"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": null,
+      "title": "",
+      "updated_at": 0,
+      "status": "done",
+      "now": "",
+      "ask": null,
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "conversations": [
+      {
+        "$merge": [
+          { "$def": "conv" },
+          {
+            "id": "t1",
+            "project_id": "w1",
+            "title": "Fix bug",
+            "updated_at": 300,
+            "ask": "please fix the bug",
+            "last": "Done. All green.",
+            "waiting": true,
+            "model_key": "model-a",
+            "effort": "high",
+            "mode": "plan",
+            "is_pinned": true,
+            "folder_id": "f1",
+            "activity": {
+              "todos": [{ "text": "step one", "state": "active" }],
+              "terminals": [],
+              "subagents": [],
+              "context": { "used": 1200, "limit": 200000 }
+            },
+            "thread_safety_level": "standard",
+            "thread_safety_source": "global",
+            "thread_safety_revision": 3,
+            "artifacts": { "count": 2, "latest_at": 250 }
+          }
+        ]
+      },
+      {
+        "$merge": [
+          { "$def": "conv" },
+          {
+            "id": "t2",
+            "project_id": "w2",
+            "title": "Deploy",
+            "updated_at": 200,
+            "status": "failed",
+            "ask": "deploy it",
+            "waiting": true,
+            "resumable": { "kind": "agent" },
+            "queued": [{ "id": "qm1", "text": "next please" }]
+          }
+        ]
+      },
+      {
+        "$merge": [{ "$def": "conv" }, { "id": "t3", "title": "Global chat", "updated_at": 100 }]
+      }
+    ],
+    "projects": [
+      {
+        "id": "w1",
+        "name": "Proj",
+        "count": 1,
+        "kind": "local",
+        "pinned": true,
+        "folders": [{ "id": "f1", "name": "Inbox", "icon": "folder", "color": "blue", "pinned": false }]
+      },
+      { "id": "w2", "name": "Remote", "count": 1, "kind": "ssh", "pinned": false, "folders": [] }
+    ],
+    "decision": {
+      "id": "d:dq1",
+      "conversation_id": "t3",
+      "conversation_title": "Global chat",
+      "created_at": 90,
+      "title": "Pick a name",
+      "kind": "question",
+      "questions": [{ "id": "q1", "question": "Pick a name", "options": [], "allow_multiple": false }],
+      "options": [],
+      "answerable": true,
+      "decision": { "no": 1 }
+    },
+    "needs": [
+      {
+        "conversation_id": "t1",
+        "conversation_title": "Fix bug",
+        "created_at": 120,
+        "id": "a:ap1",
+        "kind": "approval",
+        "title": "rm -rf build",
+        "command": "rm -rf build",
+        "reason": "terminal",
+        "tool_name": "terminal",
+        "answerable": true,
+        "approval": { "kind": "shell", "action": "执行命令", "detail": "rm -rf  build", "scope": "standard", "allow": true },
+        "timeout_category": "shell",
+        "expires_at": null,
+        "untimed": false
+      },
+      {
+        "conversation_id": "t2",
+        "conversation_title": "Deploy",
+        "created_at": 160,
+        "id": "q:qq1",
+        "kind": "question",
+        "title": "Which env?",
+        "questions": [
+          { "id": "env", "question": "Which env?", "options": ["prod", "staging"], "allow_multiple": false }
+        ],
+        "options": ["prod", "staging"],
+        "answerable": true,
+        "timeout_category": "ask_user",
+        "expires_at": null,
+        "untimed": false
+      },
+      { "$def": "decision" }
+    ],
+    "snapshot_rest": {
+      "projects": { "$def": "projects" },
+      "conversations": { "$def": "conversations" },
+      "needs": { "$def": "needs" }
+    }
+  },
+  "inputs": {
+    "base": {
+      "projects": [
+        {
+          "id": "w1",
+          "name": "Proj",
+          "pinned": true,
+          "folders": [{ "id": "f1", "name": "Inbox", "icon": "folder", "color": "blue", "pinned": false }]
+        },
+        { "id": "w2", "name": "Remote", "kind": "ssh" },
+        { "id": "w3", "name": "Old", "archived": true }
+      ],
+      "threads": [
+        {
+          "meta": { "id": "t1", "title": "Fix bug", "updated_at": 300, "is_pinned": true, "workspace_uuid": "w1" },
+          "folder_id": "f1",
+          "setting": { "model_key": "model-a", "effort": "high", "mode": "plan" },
+          "safety": { "level": "standard", "source": "global", "expires_at": null, "revision": 3 },
+          "activity": { "todos": [{ "text": "step one", "state": "active" }], "terminals": [], "subagents": [] },
+          "usage": { "used": 1200, "limit": 200000 },
+          "artifacts": { "count": 2, "latest_at": 250 },
+          "segments": [
+            {
+              "id": "t1u1",
+              "turnId": "r1",
+              "seqNo": 1,
+              "createdAt": 100,
+              "role": "user",
+              "segType": "user",
+              "content": "  please\n fix   the bug  "
+            },
+            {
+              "id": "t1a1",
+              "turnId": "r2",
+              "seqNo": 2,
+              "createdAt": 110,
+              "role": "assistant",
+              "segType": "assistant_final",
+              "content": "Done.\nAll   green."
+            },
+            {
+              "id": "t1p1",
+              "turnId": "r2",
+              "seqNo": 3,
+              "createdAt": 120,
+              "role": "assistant",
+              "segType": "tool_permission",
+              "content": "",
+              "metadata": {
+                "approvalId": "ap1",
+                "toolName": "terminal",
+                "toolInput": { "action": "execute", "command": "rm -rf  build" },
+                "status": "pending"
+              }
+            }
+          ]
+        },
+        {
+          "meta": { "id": "t2", "title": "Deploy", "updated_at": 200, "workspace_uuid": "w2" },
+          "folder_id": "f1",
+          "error_notice": { "can_retry": true },
+          "queue": [{ "id": "qm1", "content": "next  <file:f9|a.png|/tmp/a.png> please" }],
+          "segments": [
+            {
+              "id": "t2u1",
+              "turnId": "s1",
+              "seqNo": 1,
+              "createdAt": 150,
+              "role": "user",
+              "segType": "user",
+              "content": "deploy it"
+            },
+            {
+              "id": "t2q1",
+              "turnId": "s2",
+              "seqNo": 2,
+              "createdAt": 160,
+              "role": "assistant",
+              "segType": "ask_question",
+              "content": "",
+              "metadata": {
+                "questionId": "qq1",
+                "questions": [
+                  { "id": "env", "question": "Which env?", "options": [{ "label": "prod" }, { "label": "staging" }] }
+                ]
+              }
+            }
+          ]
+        },
+        { "meta": { "id": "t3", "title": "Global chat", "updated_at": 100 }, "segments": [] }
+      ],
+      "needs": [{ "$def": "decision" }]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "$merge": [{ "cursor": 1 }, { "$def": "snapshot_rest" }] }
+        }
+      ]
+    },
+    { "op": "project", "at": 2000, "input": "base", "expect": [], "reschedule": false },
+    {
+      "op": "sync",
+      "at": 3000,
+      "device": "p1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "$merge": [{ "cursor": 2 }, { "$def": "snapshot_rest" }] }
+        }
+      ]
+    }
+  ]
+}

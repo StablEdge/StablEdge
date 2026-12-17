@@ -1,0 +1,113 @@
+/*
+ * 低图形模式（<html data-low-graphics>，开关见设置 → 通用）。
+ *
+ * 弱 GPU / 驱动黑名单下 WebView2 退到软件光栅，backdrop-filter、filter 与重绘型循环动画都变成
+ * CPU 每帧重算，所以这里一律在全局按选择器关掉，不在组件里判断。只保留功能性指示：
+ * 加载 spinner（animate-spin、antd loading）、运行中状态点（animate-pulse）、悬浮球状态环、流程图连线。
+ * 用 !important：要压过 Tailwind 工具类、antd css-in-js 与组件内联 style。
+ */
+
+/* ── 模糊：全部关掉，原先靠模糊托底的半透明层换实底 ── */
+html[data-low-graphics] *,
+html[data-low-graphics] *::before,
+html[data-low-graphics] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-low-graphics] {
+  /* 悬浮侧栏：68% 透明底只有叠在 40px 模糊上才可读。 */
+  --sidebar-floating-bg: var(--system-backdrop-bg-light-solid);
+  /* 弹层阴影收成贴边细影 + 一圈描边，大半径投影在软件合成下每帧都要重画。
+     阴影与下面的毛玻璃半径都带 !important：用户主题给同名变量赋的值也要压住。 */
+  --shadow-popover: var(--shadow-float) !important;
+  --shadow-tooltip: var(--shadow-float) !important;
+  --shadow-chat-pop: 0 0 0 1px var(--border-strong) !important;
+  --blur-overlay: 0px !important;
+  --assistant-message-blur: 0px !important;
+}
+
+html[data-low-graphics].dark {
+  --sidebar-floating-bg: var(--system-backdrop-bg-dark-solid);
+}
+
+/* NoticeStrip 是 80% 透明底 + 模糊；没有模糊就回到同一 token 的实底。 */
+html[data-low-graphics] .bg-user-message\/80 {
+  background-color: var(--user-message-bg) !important;
+}
+
+/* ── 装饰性 filter：Tailwind 的 blur / drop-shadow 工具类 ── */
+html[data-low-graphics] [class*="drop-shadow"],
+html[data-low-graphics] [class~="blur"],
+html[data-low-graphics] [class*=" blur-"],
+html[data-low-graphics] [class^="blur-"] {
+  filter: none !important;
+}
+
+/* ── 大面积阴影：shadow-lg 以上（含登录卡的 shadow-auth-card）与 antd 弹层统一收成小阴影 ── */
+html[data-low-graphics] :is(.shadow-lg, .shadow-xl, .shadow-2xl, .shadow-auth-card) {
+  --tw-shadow: var(--shadow-float) !important;
+  --tw-shadow-colored: var(--shadow-float) !important;
+}
+
+html[data-low-graphics]
+  :is(
+    .ant-modal-content,
+    .ant-popover-inner,
+    .ant-dropdown-menu,
+    .ant-select-dropdown,
+    .ant-picker-dropdown .ant-picker-panel-container,
+    .ant-message-notice-content,
+    .ant-notification-notice,
+    .ant-tooltip-inner
+  ) {
+  box-shadow: var(--shadow-float) !important;
+}
+
+/* ── 装饰性循环动画 ──
+   伪元素不能放进 :is()，否则整条选择器列表失效，单独写一行。 */
+html[data-low-graphics] :is(.sd-bot-working, .sd-artifact-unseen, .animate-ping),
+html[data-low-graphics] .sd-artifact-entry-dot::after {
+  animation: none !important;
+}
+
+/* 新装能力的彩虹光圈：停旋转，保留一次性淡入（与 prefers-reduced-motion 同口径）。 */
+html[data-low-graphics] .sd-ability-new::before {
+  animation: sd-ability-new-in 420ms ease-out !important;
+}
+
+/* 流光文字（"思考中" / "等待下一步" / 进行中的工具名）：改静态文字。 */
+html[data-low-graphics] .sd-blink-hover:hover .sd-blink-text,
+html[data-low-graphics] .sd-shimmer-text,
+html[data-low-graphics] .ant-think-motion-blink {
+  color: inherit !important;
+  background-image: none !important;
+  animation: none !important;
+}
+
+html[data-low-graphics] .sd-shimmer-mask {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  animation: none !important;
+}
+
+/* 流式出字的逐块淡入：x-markdown 的 AnimationText 把动画写在 span 的内联 style 上，
+   思考尾巴预览与新段落用 sd-fade-in / sd-part-enter。 */
+html[data-low-graphics] .x-markdown span[style*="x-markdown-fade-in"],
+html[data-low-graphics] :is(.sd-fade-in, .sd-part-enter) {
+  animation: none !important;
+}
+
+/* ── 空态 / 标题栏助手光球：换成静态渐变球 ── */
+html[data-low-graphics] .sd-siri-orb__visual *,
+html[data-low-graphics] .sd-siri-orb__visual *::before,
+html[data-low-graphics] .sd-siri-orb__visual *::after {
+  animation: none !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+}
+
+/* 第二道反向光环与高光弧只在转动时有意义，静止时去掉，也少两层遮罩合成。 */
+html[data-low-graphics] :is(.sd-siri-orb__rim-b, .sd-siri-orb__glint) {
+  display: none;
+}

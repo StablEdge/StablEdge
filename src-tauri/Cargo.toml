@@ -1,0 +1,371 @@
+[package]
+name = "agent-desktop"
+version = "0.4.6"
+edition = "2021"
+license = "FSL-1.1-ALv2"
+description = "Desktop AI Agent with LangGraph + Rust Security Gateway"
+# 不发 crates.io；也让生成第三方许可清单的 cargo about 把它当本方 crate 跳过（scripts/gen-third-party-licenses.mjs）。
+publish = false
+autobins = false
+default-run = "agent-desktop"
+
+# 图形版与终端版内嵌宿主都要 tauri：只在 `gui` feature（默认开）下编。
+[[bin]]
+name = "agent-desktop"
+path = "src/main.rs"
+required-features = ["gui"]
+
+# 纯终端宿主（方案 C 第 2 步）：分发时用 `--no-default-features` 编，不链接 tauri / wry /
+# webview2-com / gtk / webkit2gtk / cpal（`node scripts/check-host-deps.mjs` 核对依赖树）。
+# Q-296（0.4.6）：只在 `terminal-host` feature 下编，图形版的 tauri build（默认 feature）因此不再编出它、
+# 也不会把它打进安装包。编宿主、跑它的单测 / clippy 都要带
+# `--no-default-features --features terminal-host`（tui-dist-lib.mjs 的 hostBuildArgs）。
+[[bin]]
+name = "stabledge-host"
+# 不放 src/bin/：tauri-cli 2.10 打包时会把 src/bin/ 下每个文件都当成要装的二进制（不看 autobins，
+# required-features 没开而跳过的 [[bin]] 也对不上号），图形版 tauri build 就去找没编的
+# stabledge_host.exe 而失败（12-02 出包）。
+path = "src/host_bin/stabledge_host.rs"
+required-features = ["terminal-host"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [], optional = true }
+
+# 关掉 `gui` 时 build.rs 不跑 tauri-build，自己给 stabledge-host.exe 写版本信息与图标资源
+# （tauri-build 内部也是用它；0.3.5 已在锁文件里）。
+[target.'cfg(windows)'.build-dependencies]
+tauri-winres = "0.3"
+
+[dependencies]
+# `unstable`：编辑工作区浏览器标签需要把多个 WebView 作为主窗口子视图
+# 内嵌（`Window::add_child` / `tauri::webview::WebviewBuilder`）。该 API 在
+# Tauri 2 仍属 unstable（行为/位置同步存在已知粗糙点，见
+# docs/archive/review-logs/2026-06/2026-06-05-editor-chromium-tabs.md 的风险登记）；浏览器
+# 标签的创建/销毁/导航/可见性全部经 `commands::browser_tab` 的 Rust 命令收口，
+# 外部页面只加载远端 URL（http/https/data/about），不落到本地 app/asset
+# origin，因此不继承 default capability 的 Tauri IPC。
+# `webview-data-url`：地址栏允许导航到 `data:` URL（白名单含 data scheme），无此
+# feature 时 `WebviewUrl::External` 会拒绝 data URL（"data URLs are not supported"）。
+# 本地 HTML 文件预览改走真实 `file://` 绝对地址（同目录相对资源可解析、受工作区
+# scope 校验），见 commands::browser_tab。
+tauri = { version = "2", features = ["macos-private-api", "unstable", "webview-data-url", "tray-icon"], optional = true }
+tauri-plugin-shell = { version = "2", optional = true }
+# 数据根 / 账号目录 / 数据版本的单一来源，与安装器外壳（installer/）共用。
+stabledge-storage-locator = { path = "storage-locator" }
+# `.sdt` 主题包的摘要与图标读取；主程序、资源管理器扩展与 Linux 缩略图器共用，不依赖 Tauri。
+stabledge-theme-peek = { path = "theme-peek" }
+# 终端客户端库：宿主复用它的 i18n（桥文案、通知、手机视图）和两个常量。host-i18n：语言包只嵌入
+# 宿主用到的键（tui/host-i18n-keys.json，G4），纯终端客户端照旧嵌全量。
+stabledge-tui-client = { path = "../tui", features = ["host-i18n"] }
+tauri-plugin-dialog = { version = "2", optional = true }
+tauri-plugin-http = { version = "2", optional = true }
+# P3-4：宿主单实例语义。`tauri-plugin-single-instance` 不暴露任何 IPC
+# command（只在 host 进程内部通过 callback 反应），因此 `capabilities/`
+# 不需要新增 permission；该插件就是"进程级互斥锁 + 第二实例参数转发"，
+# 与 P3-1/P3-2/P3-5/P3-6 的多窗口/sidecar/keyring 边界正交。
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"], optional = true }
+tauri-plugin-deep-link = { version = "2", optional = true }
+# 记忆主窗口尺寸/位置/最大化态（对话页面排版记忆）。插件自动在退出时落盘、
+# 启动时还原；需要在 capabilities 中放通 `window-state:default`。
+tauri-plugin-window-state = { version = "2", optional = true }
+# 任务中心 P4：notify 节点 + run 结束系统通知（设计 §11）。需要在
+# capabilities 中放通 `notification:default`。
+tauri-plugin-notification = { version = "2", optional = true }
+serde = { version = "1", features = ["derive"] }
+# preserve_order 不是可选项：宿主把 agent 历史当 `serde_json::Value` 中转，
+# 而默认的 `Map` 是 `BTreeMap`——每个对象的键都会被按字典序重排。tool_call 的
+# arguments 因此与模型原始产出不同，下一轮重放时历史前缀漂移，sidecar 守卫轮转
+# cache epoch，整段 prompt cache 每轮作废重建（实测每条用户消息都触发）。
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml = "0.9"
+serde_jcs = "0.1"
+# derive / function 本来只靠 gui 下的 tauri-specta 间接打开；纯终端宿主也要派生 specta::Type，这里显式开。
+specta = { version = "=2.0.0-rc.22", features = ["serde_json", "derive", "function"] }
+# 只有 `--codegen-commands` 生成 TS 绑定时用，跟 tauri-specta 一起归 `codegen` feature，不进正式包（瘦身 G5）。
+specta-typescript = { version = "0.0.9", optional = true }
+tauri-specta = { version = "=2.0.0-rc.21", features = ["typescript"], optional = true }
+tokio = { version = "1", features = ["full"] }
+# `rustls-tls`：APNs 客户端（mobile::push）用 `use_rustls_tls`；这个 feature 原来只靠 gui 下的依赖
+# 间接打开，纯终端宿主要显式开。
+reqwest = { version = "0.12", features = ["json", "stream", "multipart", "rustls-tls"] }
+# web_research：HTML 解析（fetch_page / SERP），无浏览器运行时。
+scraper = "0.23"
+tokio-tungstenite = "0.24"
+# 系统级窗口毛玻璃（Win11 Mica / Win10 Acrylic / macOS Vibrancy）。
+# 见 docs/窗口磨砂背景方案.md。Linux 上为 no-op，编译无副作用。
+window-vibrancy = { version = "0.6", optional = true }
+
+# Security Gateway
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+axum = "0.8"
+tower-http = { version = "0.6", features = ["cors"] }
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tempfile = "3"
+
+# Auth
+bcrypt = "0.16"
+
+# Local storage
+rusqlite = { version = "0.31", features = ["bundled", "backup"] }
+
+# Utilities
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+# 任务中心 P4：daily 调度按 IANA 时区名（TaskSchedule.timezone）推导下一
+# 到期点（task_sched::scheduler）。
+chrono-tz = "0.10"
+# 对话定时（task_sched::thread::tz）：登记时缺省取本机 IANA 时区名。0.1.65 已在锁文件里
+# （chrono 的 clock feature 间接依赖），这里只是升为直接依赖，不引入新 crate。
+iana-time-zone = "0.1"
+image = { version = "0.24", default-features = false, features = ["png", "jpeg"] }
+sha2 = "0.10"
+hmac = "0.12"
+# 外部操作审计的上下文包本机 gzip 与上传（0.4.7 P11）；锁文件里已有（传递依赖）。
+flate2 = "1"
+base64 = "0.22"
+encoding_rs = "0.8"
+# Windows 上 `open::that_detached` 走 ShellExecuteExW，不经过 cmd（见 `security::system_open`）。
+open = { version = "5", features = ["shellexecute-on-windows"] }
+portpicker = "0.1"
+regex = "1"
+futures-util = "0.3"
+dirs = "6"
+zip = "2"
+urlencoding = "2"
+# 浏览器标签 URL 解析 / scheme 校验（与 reqwest 解析同一 url crate 版本；
+# 直接声明以便 `commands::browser_tab` 引用，不依赖传递依赖的偶然可见性）。
+url = "2"
+# 手机填密钥卡（mobile::secret_input_submit）：值用完清零。已是传递依赖，直接声明以便引用。
+zeroize = "1"
+portable-pty = "0.9.0"
+shell-words = "1.1.1"
+# 密码保管箱（commands::browser_credential）：账号密码用主密钥 AES-256-GCM
+# 加密后落 SQLite；主密钥本身经 `security::keyring::ApiKeyStore` 存 OS keyring，
+# 不落盘明文（工程化强制要求 §七 SEC7）。`default-features = false` 只留最小
+# 所需 feature，不引入硬件加速探测等非必要能力。
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc", "getrandom"] }
+# 主密钥 / nonce 生成的 CSPRNG 来源（`rand::rngs::OsRng`），与 aes-gcm 的内部
+# RNG 选型解耦，避免绑死其 feature flag 命名的未来变动。
+rand = "0.8"
+# 听写录音（commands::voice_input）：麦克风采集（WASAPI 共享模式），采集回调到消费线程之间用有界队列。
+# 转写走 DAB，本机不带任何识别模型。
+cpal = { version = "0.16", optional = true }
+crossbeam-channel = "0.5"
+
+# SSH 远程项目（remote/ 模块）：纯 Rust + tokio 的 SSH/SFTP 实现，避免 libssh2
+# 原生依赖。`default-features = false` 关掉不需要的算法/后端 feature，只保留
+# 完成"密码 + 公钥认证 + SFTP + 交互式 pty channel"所需的最小面（见
+# docs/工程化落地标准 §8.3 平台兼容性与 §15.2 bundle 体积影响说明）。
+# default features 会启用 aws-lc-rs 后端（Windows 构建要求 NASM/CMake），
+# 显式改用纯 Rust 的 ring 后端；flate2（传输压缩）与 rsa（RSA 主机密钥 /
+# 用户密钥支持）保留。
+russh = { version = "0.62", default-features = false, features = [
+    "ring",
+    "flate2",
+    "rsa",
+] }
+russh-sftp = "2"
+ed25519-dalek = "3.0.0-rc.1"
+semver = "1.0.28"
+windows-sys = { version = "0.61.2", features = ["Win32_System_JobObjects", "Win32_Foundation", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_SystemInformation", "Win32_Storage_FileSystem", "Win32_System_Pipes", "Win32_UI_Accessibility", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry", "Win32_System_Services", "Win32_Security_WinTrust", "Win32_Security_Cryptography", "Win32_Graphics_Dwm", "Win32_System_DataExchange", "Win32_System_Ole", "Win32_Security_Credentials", "Win32_System_Console"] }
+# `Win32_Security_Credentials`：卸载时 `--purge-credentials`（security::keyring_purge）枚举并按
+# keyring 服务名精确删除本产品凭据；keyring 自己在 0.60 上启用同名 feature，这里不引入新依赖。
+windows-version = "0.1.7"
+tauri-plugin-updater = { version = "2.10.1", optional = true }
+qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
+# 手机随行（docs/手机随行配对方案.md）：局域网 WSS 的自签证书与 TLS 握手。
+# rustls / tokio-rustls 已在锁文件里（经 reqwest 等间接依赖），这里只是升为直接依赖，与其同用 ring。
+rcgen = { version = "0.13", default-features = false, features = ["ring"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+# 手机推送（桌面直连 APNs）：ES256 签 provider token。ring 已在锁文件里（rustls / rcgen 同用）。
+ring = "0.17"
+# 手机随行中转模式（relay-service.md §5）：Noise_IK 的 X25519。版本取锁文件里已有的
+# 5.0.0-rc.1（russh / ed25519-dalek 间接依赖），不引入新 crate。
+curve25519-dalek = "5.0.0-rc.1"
+# 中转 WSS 的 TLS 根证书（tokio-tungstenite 未开 TLS feature，自己拨 tokio-rustls）。
+# 锁文件里已有 1.0.6（reqwest 间接依赖），不引入新版本。
+webpki-roots = "1"
+rsa = "0.9.10"
+# 项目文件监听（0.4.5 任务 34-4，`fs_watch/`）：外部改动 1 秒内反映到文件树。
+# notify 只取默认 feature（macOS FSEvents）；去抖与合并自己做（`fs_watch::batch`），
+# 不引入 notify-debouncer-*。ignore 解析 `.gitignore` / `.git/info/exclude`，与 ripgrep 同源。
+notify = "8.2.1"
+ignore = "0.4.34"
+# 本地 MCP 接入（docs/mode/本地MCP接入-完整设计.md §8.1）：官方 Rust SDK，stdio + Streamable HTTP 客户端。
+# 锁精确版本，升级单独提交并跑 §15 互通用例；auth（OAuth）留到 P3。
+rmcp = { version = "=3.8.0", default-features = false, features = ["client", "transport-child-process", "elicitation", "transport-streamable-http-client-reqwest"] }
+# 远程 MCP（§8.3）：rmcp 的 HTTP 传输只接受 reqwest 0.13 的 `Client`，业务其余代码仍用上面的
+# reqwest 0.12。重命名引入，避免两代 API 混用；只在 `mcp::client::http` 里使用。
+# 0.13.2 已在锁文件里（tauri / tauri-plugin-updater 引入）；TLS 走 ring（rustls-no-provider +
+# 宿主启动时 install_default），不引入 aws-lc-rs。
+reqwest013 = { package = "reqwest", version = "0.13.2", default-features = false, features = ["json", "stream", "rustls-no-provider", "system-proxy"] }
+
+[features]
+default = ["gui"]
+# 图形版：tauri、各插件、tauri-build 与 WebView 依赖，以及全部窗口代码（`#[cfg(feature = "gui")]`）。
+# 听写与屏幕 / 窗口专注各有自己的 feature，由 gui 一并打开；纯终端宿主三个都不开（Q-238 甲）。
+gui = [
+    "dep:tauri",
+    "dep:tauri-build",
+    "dep:tauri-plugin-shell",
+    "dep:tauri-plugin-dialog",
+    "dep:tauri-plugin-http",
+    "dep:tauri-plugin-single-instance",
+    "dep:tauri-plugin-deep-link",
+    "dep:tauri-plugin-window-state",
+    "dep:tauri-plugin-notification",
+    "dep:tauri-plugin-updater",
+    "dep:window-vibrancy",
+    "dep:webview2-com",
+    "dep:tauri-winrt-notification",
+    "dictation",
+    "focus-screen",
+]
+# 听写录音（`commands::voice_input`，cpal 采集麦克风）。
+dictation = ["dep:cpal"]
+# 专注里的屏幕与窗口目标（选择小窗、截屏比对）；关掉时只剩终端日志专注。
+focus-screen = []
+custom-protocol = ["gui", "tauri/custom-protocol"]
+# `--codegen-commands`：用 tauri-specta 导出 `src/generated/commands.ts`（`npm run codegen:commands` 带上）。
+# 运行时的 invoke_handler 走 `command_registry`，不经 tauri-specta，所以正式包不开它：
+# 省掉 codegen 模块和各命令的类型导出代码（拆量约 5 MiB .text）。
+codegen = ["gui", "dep:tauri-specta", "dep:specta-typescript"]
+# 纯终端宿主 bin 的开关（Q-296）：不引任何依赖，只用来让图形版默认构建跳过 `stabledge-host`。
+terminal-host = []
+# 个人版 StablEdge Me（me 分支专有，见 src/flavor.rs）：数据、凭据、协议名与团队版完全分开；
+# 连带打开 storage-locator 的 me，数据根落在 `StablEdge Me` 下；终端客户端库同步切到 Me 的名字。
+# 本地模型核心只在图形版里拉起（`me_core::start` 跟 `gui`）。
+me = ["stabledge-storage-locator/me", "stabledge-tui-client/me"]
+
+# P8-新：`tauri::test::mock_builder` 在 Windows 上的测试二进制启动期会
+# 触发 `STATUS_ENTRYPOINT_NOT_FOUND` (0xc0000139)，属于 Tauri 上游已知
+# Windows 缺陷。把 `test` feature 的 dev-dependency 限定为**非 Windows**
+# 平台启用；`src/app_lifecycle/setup.rs::setup_smoke` 模块相应用 `cfg(not(target_os =
+# "windows"))` gate，这样 Windows 上 `cargo test --lib` 整个测试二进制
+# 不链接 `tauri::test` 符号，`spawn_smoke` 能实际运行。上游修复后，恢复
+# 为平台无关 dev-dependency 即可。
+[target.'cfg(not(target_os = "windows"))'.dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+
+[target."cfg(windows)".dependencies]
+webview2-com = { version = "0.38.2", optional = true }
+windows-core = "0.61.2"
+# 内嵌浏览器原生右键菜单（commands::browser_native_menu）：
+# ICoreWebView2Environment9::CreateContextMenuItem 的 iconstream 参数需要显式
+# 标注 `IStream` 类型（windows::Win32::System::Com::IStream）。
+# 内嵌浏览器原生快照（agent_browser::capture）：WebView2 CapturePreview 把页面
+# 渲染进内存 IStream，经 Win32_System_Com_StructuredStorage 的 CreateStreamOnHGlobal
+# 创建（HGLOBAL 来自 Win32_Foundation），再用 IStream Seek/Read 读回 PNG 字节。
+# 版本与 webview2-com-sys 传递依赖一致（0.61），不引入新的依赖树分支。
+# `Win32_Globalization`：`commands::app_info::app_get_system_locale` 用
+# `GetUserDefaultLocaleName` 直接查询 OS "语言和区域" 设置，而不是信任 WebView
+# `navigator.language`（后者可能被浏览器语言协商 / WebView2 默认参数覆盖，
+# 与系统面板实际设置脱节）。
+# `Win32_Security` / `Win32_Security_Authorization`：插件沙箱拉起前直读目标
+# 目录 DACL 判断 AppContainer SID 的 ACE 是否仍然存在（plugin::process::
+# directory_grants_access）。插件重装会原地重建目录使 ACE 消失，任何以路径
+# 为键的"已授权"缓存都会失效，必须每次以真实 DACL 为准。
+# `UI_Accessibility` / `Win32_Graphics_Gdi` / `Win32_UI_WindowsAndMessaging` /
+# `Win32_System_Threading`：岛形态下 browser 工具 `target="user"` 只读用户的系统
+# 浏览器（agent_browser::system_browser）——EnumWindows 找浏览器顶层窗，UI Automation
+# 取地址栏 URL 与文档可见文本，PrintWindow 截图。Chromium 136 起拒绝对默认用户配置
+# 开远程调试，CDP 附加不可行，因此走无需安装的可访问性接口。
+# `Win32_UI_HiDpi`：显示器截图（screen_capture::win32）用 GetDpiForMonitor 取缩放比例。
+# `Win32_UI_Input_KeyboardAndMouse`：Alt+Tab 切回窗口时用 GetFocus 判断键盘焦点是否停在
+# 顶层窗口（app_lifecycle::webview_focus）。
+# `Data_Xml_Dom` / `UI_Notifications`：系统通知（commands::desktop_notification）自拼 toast XML，
+# 设 tag / group、系统「关闭」按钮，并按 tag / group 从通知中心撤回；tauri-winrt-notification
+# 已在同一 0.61 上启用这两个 feature，这里只是显式声明，不引入新依赖树。
+# `Win32_System_Pipes`：Agent 浏览器的 CDP 走 `--remote-debugging-pipe`（agent_browser::edge::
+# launcher），用 CreatePipe 建两条匿名管道经 CRT fd 3/4 交给 Edge，不再开 TCP 调试端口。
+# `Win32_Graphics_Direct2D(_Common)` / `Win32_Graphics_DirectWrite` / `Win32_Graphics_Dxgi_Common` /
+# `Win32_Graphics_Imaging` / `Win32_System_Memory` / `Win32_System_DataExchange` /
+# `Win32_System_LibraryLoader` / `Win32_Graphics_Dwm`：0.4.7 截图框选层原生化（screenshot::win::native）——
+# 自建窗口，Direct2D 画冻结帧与标注、DirectWrite 排字，WIC 位图做离屏导出，写剪贴板（CF_DIB + "PNG"），
+# DWM 隐身（cloak）画好首帧再亮出来，避免显示瞬间闪黑。
+# `Win32_UI_Input_Ime`：截图文字标注用 IMM32 只在输入文字时打开输入法，并把组字窗、候选窗摆到插入点；
+# 平时关掉，免得中文输入法吃掉 Enter、C 等覆盖层快捷键。
+# `Win32_UI_Accessibility`：截图工具条的 UI Automation 提供者（读屏能读到按钮名字、按下态并点按钮），
+# 网页版工具条靠 aria 属性提供同样的信息。
+# 都是系统接口，只开 feature，不加 crate；WebView 框选窗口开一次要起整套前端，首帧和内存都达不到目标。
+windows = { version = "0.61", features = [
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "UI_Accessibility",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Imaging",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Threading",
+    "Win32_System_Memory",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Variant",
+    "Win32_System_Ole",
+    "Win32_Storage_Xps",
+    "Win32_Storage_FileSystem",
+    "Win32_UI_Shell",
+    # 纯终端宿主通知的开始菜单快捷方式写 AUMID（notify::os::shortcut 的 IPropertyStore）。
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_Ime",
+    "Win32_UI_Accessibility",
+    "Data_Xml_Dom",
+    "UI_Notifications",
+] }
+stabledge-wfp-helper = { version = "0.4.6", path = "wfp-helper" }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rappct = "0.13.3"
+# 系统通知直接走 WinRT toast（commands::desktop_notification）：tauri-plugin-notification
+# 的桌面端没有点击回调，用户点了"任务完成"卡片拉不回主窗口；本 crate 是该 plugin
+# 在 Windows 上的传递依赖，版本与 Cargo.lock 一致，不引入新依赖树。toast 本身改由 `windows`
+# crate 直接发（需要 tag / group 与系统按钮），这里只用它的 dev 期 PowerShell AUMID 常量。
+# 只有图形版发系统通知（`gui` 特性打开）；纯终端宿主不链接它。
+tauri-winrt-notification = { version = "0.7", optional = true }
+
+# macOS 显示器截图仍用 screenshots（CoreGraphics）。Windows 走 screen_capture::win32 自家
+# GDI 实现：该 crate 在 Windows 上自带 windows 0.51/0.52 两棵未审计依赖树，且每帧开销大。
+[target.'cfg(target_os = "macos")'.dependencies]
+screenshots = "0.8"
+# 岛窗口加 FullScreenAuxiliary 集合行为（commands::window_form::spaces）；tao 已依赖同一版本。
+objc2 = "0.6"
+# 系统通知的点击回调与常驻按钮（commands::desktop_notification::macos）。两者都已是
+# tauri-plugin-notification → notify-rust 在 macOS 上的传递依赖，版本与 Cargo.lock 一致，不引入新依赖树；
+# objc2-foundation 只用于按内容在通知中心已投递列表里撤回。
+mac-notification-sys = "0.6.15"
+objc2-foundation = "0.3"
+
+# 上游 tauri#15408 未修复：tao 在 Windows 上用非原子 Rc 共享事件循环 runner，而
+# tauri-runtime-wry 会在非主线程 clone/drop 它，计数竞态导致宿主堆损坏闪退。
+# 另外，带阴影的无边框窗口最小化时 tao 会把 client rect 扣成负宽度，`inner_size` 回绕成 ~42 亿，
+# tauri-runtime-wry 的 `draw_surface` 因此在主线程 panic（最小化即闪退）。
+# vendor/tao 是 tao 0.34.8 原样副本，只做这两项改动（Rc→Arc、最小化尺寸钳到 0），说明见 vendor/README.md。
+# vendor/rappct 是 rappct 0.13.3 原样副本，只给 LaunchOptions 加了 creation_flags：上游 CreateProcessW 不带
+# CREATE_NO_WINDOW，GUI 宿主拉起的沙箱 node/python Worker 会弹出可见控制台窗口。说明见 vendor/rappct/VENDOR.md。
+[patch.crates-io]
+tao = { path = "vendor/tao" }
+rappct = { path = "vendor/rappct" }
+
+# 调试构建只留行号表：完整调试信息让 libagent_desktop 的 debug rlib 长到 4.30 GB，超过 MSVC 链接器
+# 能读的 4 GiB，整库被当成「无效的库格式」忽略（LNK4003），随后链接报 LNK1120。release profile 不动。
+[profile.dev]
+debug = "line-tables-only"
+
+# 0.4.6 选 thin LTO（维护者 12-01 定）：实测 agent-desktop 187.1 MB，比不开 LTO 小 10%；fat 只再小 0.5%，
+# 编译多 6 分钟。codegen-units = 1 和实测配置一致。测量记录在 .scratch-review/release-046/lto-measure/。
+[profile.release]
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,27 @@
+[
+  {
+    "_synthetic": true,
+    "_note": "合成样本，不是真机输出；字段按 GitLab REST v4 文档与 specs/gitlab_issue.json 推断，待 P0 真机样本替换。",
+    "id": 9001,
+    "iid": 7,
+    "project_id": 42,
+    "title": "修登录跳转",
+    "description": "复现步骤见附件",
+    "state": "opened",
+    "due_date": "2026-01-01",
+    "updated_at": "2025-12-31T08:00:00Z",
+    "web_url": "https://gitlab.example.com/group/proj/-/issues/7",
+    "author": { "id": 5, "username": "alice" },
+    "assignees": [{ "id": 6, "username": "bob" }],
+    "references": { "full": "group/proj#7" }
+  },
+  {
+    "_synthetic": true,
+    "id": 9002,
+    "iid": "not-a-number",
+    "project_id": 42,
+    "title": "项目内编号不是数字（mapper 拒绝，应跳过）",
+    "state": "opened",
+    "author": { "id": 5, "username": "alice" }
+  }
+]

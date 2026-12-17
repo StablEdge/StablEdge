@@ -1,0 +1,43 @@
+{
+  "name": "kb.find trims the query, sends name/page/page_size/parent_uuid and counts items when total is missing",
+  "frame": { "type": "kb.find", "body": { "query": " 预算 ", "parent_uuid": "entry" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/search",
+      "query_has": { "name": "预算", "parent_uuid": "entry" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "uuid": "f9", "name": "预算.xlsx", "object_kind": "file", "is_dir": false, "size_bytes": 5 }
+          ]
+        }
+      }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "items": [
+        {
+          "uuid": "f9",
+          "name": "预算.xlsx",
+          "object_kind": "file",
+          "is_dir": false,
+          "size_bytes": 5,
+          "mime_type": null,
+          "updated_at": null,
+          "created_by_name": null,
+          "can_write": false,
+          "can_delete": false
+        }
+      ],
+      "total": 1
+    }
+  },
+  "hit_count": 1,
+  "query_seen": ["name=%E9%A2%84%E7%AE%97&page=1&page_size=50&parent_uuid=entry"]
+}

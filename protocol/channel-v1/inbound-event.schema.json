@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelInboundEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "provider",
+    "account_id",
+    "peer",
+    "sender",
+    "message",
+    "reply_target",
+    "received_at"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "event_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "webhook",
+        "telegram",
+        "lark",
+        "dingtalk",
+        "wechat",
+        "discord",
+        "qq",
+        "wecom",
+        "slack"
+      ],
+      "x-type-name": "ChannelProvider"
+    },
+    "account_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "peer": { "type": "object" },
+    "sender": {
+      "type": "object",
+      "x-fields": {
+        "is_bot": {
+          "type": "boolean",
+          "description": "发送者是别的机器人或应用（不是本机器人：本机器人自己的消息连接器直接丢弃）。宿主据此不跑远端对话轮次，钩子仍会收到。"
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "x-fields": {
+        "id": {
+          "type": "string",
+          "description": "平台消息 id（飞书 message_id，Slack ts）。"
+        },
+        "mentioned": {
+          "type": "boolean",
+          "description": "这条群消息是否 @ 了本机器人。群消息由能识别 @ 的 provider 一律带 bool；provider 无法判定时（飞书：取不到机器人 open_id）不带该字段，宿主按失败关闭处理。私聊不带。"
+        },
+        "backfill": {
+          "type": "boolean",
+          "description": "true 表示这条事件来自宿主 backfill 控制帧触发的历史补拉，不是实时推送；宿主只交给钩子，不跑远端对话。实时事件不带。"
+        },
+        "create_time_ms": {
+          "type": "integer",
+          "description": "消息在平台上的创建时间（Unix 毫秒）。实时与补拉两条路径对同一条消息取值一致，供宿主去重与推进游标。"
+        },
+        "root_id": {
+          "type": "string",
+          "description": "所在回复链的根消息 id（飞书 root_id）；本身就是根消息时不带。不进 peer.thread：那会改变远端对话身份。"
+        },
+        "parent_id": {
+          "type": "string",
+          "description": "直接回复的那条消息的 id（飞书 parent_id）；不是回复时不带。"
+        },
+        "thread_id": {
+          "type": "string",
+          "description": "话题 id（飞书话题群 / 话题回复的 thread_id）；不在话题里时不带。"
+        }
+      }
+    },
+    "reply_target": {
+      "type": "object",
+      "x-fields": {
+        "message_id": {
+          "type": "string",
+          "description": "回复时要挂靠的平台消息 id；宿主原样带回出站请求的 reply_target。"
+        }
+      }
+    },
+    "received_at": { "type": "integer", "minimum": 0 }
+  }
+}

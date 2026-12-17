@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "note": "皮肤常量化棘轮基线，只允许减少。刷新：npm run theme:baseline。见 docs/皮肤常量化方案.md PR0。",
+  "files": {
+    "src/components/Auth/LoginCompanySelection.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/components/Auth/LoginPage.tsx": {
+      "theme-arbitrary-px": 3
+    },
+    "src/components/KnowledgeBase/CloudFilePreviewModal.tsx": {
+      "theme-arbitrary-px": 2
+    },
+    "src/components/Layout/AppGitStatusBar.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/components/Layout/workspaceSidebar/ConvertToCompositeModal.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/components/Layout/workspaceSidebar/EditCompositeMembersModal.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/components/Onboarding/steps/StepScope.tsx": {
+      "theme-dark-variant": 1
+    },
+    "src/components/Skills/SkillDetailModal.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/components/editor/BrowserTabBody.tsx": {
+      "theme-palette-class": 3
+    },
+    "src/components/editor/EditorPaneKindPinMenu.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/components/editor/MiniMonacoDiff.tsx": {
+      "theme-palette-class": 1,
+      "theme-dark-variant": 1,
+      "theme-arbitrary-color": 1
+    },
+    "src/components/editor/previews/MarkdownPreview.tsx": {
+      "theme-arbitrary-px": 4
+    },
+    "src/features/chat/ThreadComposerNotice.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/features/chat/capability-mention/menu/capabilityMenuClasses.ts": {
+      "theme-arbitrary-shadow": 1
+    },
+    "src/features/chat/power-pack/ref/packChip.ts": {
+      "theme-arbitrary-shadow": 1
+    },
+    "src/features/chat/sidebarForks/constants.ts": {
+      "theme-arbitrary-shadow": 1
+    },
+    "src/features/conversation-search/ConversationSearchModal.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/features/flow/canvas/BaseFlowNode.tsx": {
+      "theme-arbitrary-px": 2
+    },
+    "src/features/focus/components/FocusFilePickerSection.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/features/focus/components/FocusPickerModal.tsx": {
+      "theme-arbitrary-px": 2
+    },
+    "src/features/focus/components/FocusRegionModal.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/features/task/components/TaskRunsModal.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/features/task/components/graph/TaskGraphEditor.tsx": {
+      "theme-palette-class": 2,
+      "theme-dark-variant": 1
+    },
+    "src/features/task/components/graph/TaskNodeConfigPanel.tsx": {
+      "theme-palette-class": 1
+    },
+    "src/features/task/constants.ts": {
+      "theme-arbitrary-px": 2
+    },
+    "src/features/terminal-workspace/NewTerminalMenu.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/features/terminal-workspace/TerminalCommandHistoryModal.tsx": {
+      "theme-arbitrary-px": 2
+    },
+    "src/features/updates/UpdateModal.tsx": {
+      "theme-arbitrary-px": 2
+    },
+    "src/features/usage-intro/UsageIntroOverlay.tsx": {
+      "theme-arbitrary-color": 1,
+      "theme-arbitrary-px": 1,
+      "theme-arbitrary-shadow": 1
+    },
+    "src/features/usage-intro/demo/DemoComposer.tsx": {
+      "theme-dark-variant": 1
+    },
+    "src/features/workspace-archive/constants.ts": {
+      "theme-arbitrary-radius": 1
+    },
+    "src/shared/ui/TabContextMenu.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/shared/ui/WorkspaceHeader.tsx": {
+      "theme-arbitrary-px": 1
+    },
+    "src/shared/ui/WorkspaceTabBar.tsx": {
+      "theme-palette-class": 4,
+      "theme-dark-variant": 2,
+      "theme-arbitrary-px": 1,
+      "theme-arbitrary-shadow": 1
+    },
+    "src/shared/ui/overlay/ContextMenuShell.tsx": {
+      "theme-arbitrary-px": 3
+    }
+  }
+}

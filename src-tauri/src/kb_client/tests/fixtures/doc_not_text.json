@@ -1,0 +1,23 @@
+{
+  "name": "kb.doc on an uploaded file is a bad request and skips the content request",
+  "frame": { "type": "kb.doc", "body": { "object_uuid": "0123456789abcdef0123456789abcdef" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/0123456789abcdef0123456789abcdef",
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "uuid": "0123456789abcdef0123456789abcdef",
+          "name": "a.pdf",
+          "object_kind": "file",
+          "is_dir": false
+        }
+      }
+    }
+  ],
+  "ack": { "ok": false, "code": "bad_request", "message": "not a text document" },
+  "hit_count": 1
+}

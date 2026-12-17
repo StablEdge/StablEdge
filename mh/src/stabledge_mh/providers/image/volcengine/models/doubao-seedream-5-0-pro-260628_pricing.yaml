@@ -1,0 +1,24 @@
+schema_version: 1
+model_id: doubao-seedream-5-0-pro-260628
+provider: volcengine
+provider_model: doubao-seedream-5-0-pro-260628
+domain: image
+status: active
+effective_from: "2026-07-29"
+currency: CNY
+amount_unit: major
+pricing_source_url: "https://www.volcengine.com/docs/82379/1541523"
+pricing_source_checked_at: "2026-07-29"
+pricing_table:
+  - field: additional_input_images
+    source: raw_usage
+    unit: image
+    price: 0.02
+  - field: output_image_low_pixels
+    source: raw_usage
+    unit: image
+    price: 0.30
+  - field: output_image_high_pixels
+    source: raw_usage
+    unit: image
+    price: 0.60

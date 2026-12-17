@@ -1,0 +1,18 @@
+{
+  "description": "无品牌主题：跟随系统明暗，中性灰主色，不显示品牌球和标志，标题不用渐变；深色下按钮是浅灰底，文字改用深色",
+  "scheme": "system",
+  "colors": {
+    "primary": "#3f3f46",
+    "primaryHover": "#52525b",
+    "darkPrimary": "#e4e4e7",
+    "darkPrimaryHover": "#f4f4f5"
+  },
+  "onPrimary": {
+    "light": null,
+    "dark": "#09090b"
+  },
+  "orb": null,
+  "showOrb": false,
+  "showLogo": false,
+  "titleGradient": false
+}

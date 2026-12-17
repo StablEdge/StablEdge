@@ -1,0 +1,113 @@
+:root {
+  color-scheme: light dark;
+  font-family: Inter, "Microsoft YaHei", system-ui, sans-serif;
+  --accent: #7c5cff;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --line: color-mix(in srgb, CanvasText 14%, transparent);
+}
+
+body {
+  margin: 0;
+  color: CanvasText;
+  background: Canvas;
+}
+
+.app {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+header,
+.actions,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+header {
+  justify-content: space-between;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 22px;
+}
+
+h2,
+label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.eyebrow,
+#status {
+  color: GrayText;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+textarea,
+button {
+  font: inherit;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  color: CanvasText;
+  background: color-mix(in srgb, Canvas 94%, CanvasText);
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: white;
+  background: var(--accent);
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+button.secondary,
+nav button {
+  color: CanvasText;
+  background: var(--accent-soft);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+section {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+pre {
+  min-height: 72px;
+  margin: 0;
+  overflow: auto;
+  border-radius: 10px;
+  padding: 12px;
+  white-space: pre-wrap;
+  color: CanvasText;
+  background: var(--accent-soft);
+}

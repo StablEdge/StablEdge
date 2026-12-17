@@ -1,0 +1,127 @@
+{
+  "_about": "sidecar 与宿主之间 /secure/cli/install/{preview,commit} 的请求体与响应外层样本（跨进程契约，W4b）。Python: python/app/tools/test_cli_install_contract.py 断言 sidecar 组出的请求体与 preview / commit 样本一致、能解析全部响应样本；Rust: src-tauri/src/cli/install/contract_tests.rs 断言请求样本能反序列化成宿主 DTO（含 decision / npm_mode 反例）、宿主序列化出的响应与 *_response 样本同形。unattended 样本只给 Rust 用（sidecar 无人值守时自行拒绝，不发请求）。改形状时两边一起改。",
+  "preview": [
+    {
+      "case": "npm_global",
+      "body": {
+        "thread_id": "t1",
+        "name": "tsc",
+        "source": "npm",
+        "package": "typescript@5.4.2",
+        "npm_mode": "global"
+      }
+    },
+    {
+      "case": "winget",
+      "body": { "thread_id": "t1", "name": "gh", "source": "winget", "package": "GitHub.cli" }
+    },
+    {
+      "case": "unattended",
+      "body": {
+        "thread_id": "t1",
+        "name": "gh",
+        "source": "winget",
+        "package": "GitHub.cli",
+        "unattended": { "mode": "full", "allowlist": [] }
+      }
+    }
+  ],
+  "commit": [
+    {
+      "case": "approved",
+      "body": {
+        "thread_id": "t1",
+        "preview_token": "<preview_token>",
+        "approval": { "approval_id": "t1:cli_install:c1", "decision": "once" }
+      }
+    },
+    {
+      "case": "denied",
+      "body": {
+        "thread_id": "t1",
+        "preview_token": "<preview_token>",
+        "approval": { "approval_id": "t1:cli_install:c1", "decision": "deny" }
+      }
+    },
+    {
+      "case": "no_approval_id",
+      "body": {
+        "thread_id": "t1",
+        "preview_token": "<preview_token>",
+        "approval": { "decision": "once" }
+      }
+    },
+    {
+      "case": "unattended",
+      "body": {
+        "thread_id": "t1",
+        "preview_token": "<preview_token>",
+        "approval": { "approval_id": "t1:cli_install:c1", "decision": "once" },
+        "unattended": { "mode": "full", "allowlist": [] }
+      }
+    }
+  ],
+  "preview_response": [
+    {
+      "case": "ok",
+      "body": {
+        "status": "ok",
+        "preview_token": "<preview_token>",
+        "command": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": ["install", "--global", "--no-fund", "--no-audit", "typescript@5.4.2"],
+        "source": "npm",
+        "risk": ["runs_install_scripts"]
+      }
+    },
+    {
+      "case": "error",
+      "body": {
+        "status": "error",
+        "error_code": "LOCAL_CLI_INSTALL_FAILED",
+        "message": "installer `npm` was not found on this computer; install it first or add the CLI manually"
+      }
+    }
+  ],
+  "commit_response": [
+    {
+      "case": "ok",
+      "body": {
+        "status": "ok",
+        "installed": true,
+        "version": "Version 5.4.2",
+        "path": "C:\\Users\\me\\AppData\\Roaming\\npm\\tsc.cmd"
+      }
+    },
+    {
+      "case": "ok_not_located",
+      "body": { "status": "ok", "installed": true, "version": null, "path": null }
+    },
+    {
+      "case": "ok_npx",
+      "body": {
+        "status": "ok",
+        "installed": false,
+        "version": "1.6.0",
+        "path": "C:\\Program Files\\nodejs\\npx.cmd",
+        "npx": true
+      }
+    },
+    {
+      "case": "error",
+      "body": {
+        "status": "error",
+        "error_code": "LOCAL_CLI_INSTALL_DENIED",
+        "message": "the user declined to install `tsc`"
+      }
+    },
+    {
+      "case": "error_partial",
+      "body": {
+        "status": "error",
+        "error_code": "LOCAL_CLI_INSTALL_FAILED",
+        "message": "installer timed out after 600s and was stopped",
+        "partial_install_hint": true
+      }
+    }
+  ]
+}

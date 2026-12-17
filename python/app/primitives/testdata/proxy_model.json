@@ -1,0 +1,912 @@
+{
+  "source": {
+    "langchain_core": "1.7.0",
+    "schema": "lc-golden/1"
+  },
+  "model_key": "golden-model",
+  "cases": [
+    {
+      "name": "text_usage",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "你"
+        },
+        {
+          "type": "delta",
+          "delta": "好"
+        },
+        {
+          "type": "done",
+          "usage": {
+            "prompt_tokens": 120,
+            "completion_tokens": 30,
+            "cache_read_tokens": 100,
+            "reasoning_tokens": 8
+          }
+        }
+      ],
+      "history": [
+        {
+          "__msg__": {
+            "cls": "SystemMessage",
+            "kwargs": {
+              "content": "你是助手"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "HumanMessage",
+            "kwargs": {
+              "content": "列目录",
+              "id": "h1"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "AIMessage",
+            "kwargs": {
+              "content": "好",
+              "id": "lc_run--00000000-0000-4000-8000-000000000001",
+              "tool_calls": [
+                {
+                  "name": "terminal",
+                  "args": {
+                    "action": "execute",
+                    "command": "dir"
+                  },
+                  "id": "c0"
+                }
+              ],
+              "additional_kwargs": {
+                "thinking_blocks": [
+                  {
+                    "type": "thinking",
+                    "thinking": "先想",
+                    "signature": "sig-1"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "ToolMessage",
+            "kwargs": {
+              "content": "a.txt",
+              "tool_call_id": "c0",
+              "name": "terminal"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "HumanMessage",
+            "kwargs": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "继续"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "bind_echo": false,
+      "expect": {
+        "astream": [
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "你",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "好",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {
+                "usage": {
+                  "input_tokens": 120,
+                  "output_tokens": 30,
+                  "cache_read_tokens": 100,
+                  "cache_creation_tokens": 0,
+                  "reasoning_tokens": 8,
+                  "total_tokens": 150
+                }
+              },
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 30,
+                "total_tokens": 150,
+                "input_token_details": {
+                  "cache_read": 100
+                },
+                "output_token_details": {
+                  "reasoning": 8
+                }
+              },
+              "tool_call_chunks": [],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-2>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": "last"
+            }
+          }
+        ],
+        "ainvoke": {
+          "type": "ai",
+          "data": {
+            "content": "你好",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "usage": {
+                "input_tokens": 120,
+                "output_tokens": 30,
+                "cache_read_tokens": 100,
+                "cache_creation_tokens": 0,
+                "reasoning_tokens": 8,
+                "total_tokens": 150
+              }
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--<uuid-3>",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 30,
+              "total_tokens": 150,
+              "input_token_details": {
+                "cache_read": 100
+              },
+              "output_token_details": {
+                "reasoning": 8
+              }
+            }
+          }
+        },
+        "wire": [
+          {
+            "path": "/api/v1/desktop-agent/llm/chat/stream",
+            "body": {
+              "model_key": "golden-model",
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "你是助手"
+                },
+                {
+                  "role": "user",
+                  "content": "列目录"
+                },
+                {
+                  "role": "assistant",
+                  "content": "好",
+                  "thinking_blocks": [
+                    {
+                      "type": "thinking",
+                      "thinking": "先想",
+                      "signature": "sig-1"
+                    }
+                  ],
+                  "tool_calls": [
+                    {
+                      "id": "c0",
+                      "type": "function",
+                      "function": {
+                        "name": "terminal",
+                        "arguments": "{\"action\": \"execute\", \"command\": \"dir\"}"
+                      }
+                    }
+                  ],
+                  "reasoning_content": ""
+                },
+                {
+                  "role": "tool",
+                  "content": "a.txt",
+                  "tool_call_id": "c0"
+                },
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "继续"
+                    }
+                  ]
+                }
+              ],
+              "params": {},
+              "extra": {
+                "prompt_cache_ttl": "1h"
+              }
+            }
+          },
+          {
+            "path": "/api/v1/desktop-agent/llm/chat/stream",
+            "body": {
+              "model_key": "golden-model",
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "你是助手"
+                },
+                {
+                  "role": "user",
+                  "content": "列目录"
+                },
+                {
+                  "role": "assistant",
+                  "content": "好",
+                  "thinking_blocks": [
+                    {
+                      "type": "thinking",
+                      "thinking": "先想",
+                      "signature": "sig-1"
+                    }
+                  ],
+                  "tool_calls": [
+                    {
+                      "id": "c0",
+                      "type": "function",
+                      "function": {
+                        "name": "terminal",
+                        "arguments": "{\"action\": \"execute\", \"command\": \"dir\"}"
+                      }
+                    }
+                  ],
+                  "reasoning_content": ""
+                },
+                {
+                  "role": "tool",
+                  "content": "a.txt",
+                  "tool_call_id": "c0"
+                },
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "继续"
+                    }
+                  ]
+                }
+              ],
+              "params": {},
+              "extra": {
+                "prompt_cache_ttl": "1h"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "thinking_tool_call",
+      "events": [
+        {
+          "type": "thinking",
+          "delta": "想"
+        },
+        {
+          "type": "delta",
+          "delta": "查"
+        },
+        {
+          "type": "delta",
+          "delta": "",
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "c1",
+              "function": {
+                "name": "terminal",
+                "arguments": "{\"action\": \"exe"
+              }
+            }
+          ]
+        },
+        {
+          "type": "delta",
+          "delta": "",
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "",
+              "function": {
+                "name": "terminal",
+                "arguments": "cute\", \"command\": \"dir\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "done"
+        }
+      ],
+      "history": [
+        {
+          "__msg__": {
+            "cls": "SystemMessage",
+            "kwargs": {
+              "content": "你是助手"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "HumanMessage",
+            "kwargs": {
+              "content": "列目录",
+              "id": "h1"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "AIMessage",
+            "kwargs": {
+              "content": "好",
+              "id": "lc_run--00000000-0000-4000-8000-000000000001",
+              "tool_calls": [
+                {
+                  "name": "terminal",
+                  "args": {
+                    "action": "execute",
+                    "command": "dir"
+                  },
+                  "id": "c0"
+                }
+              ],
+              "additional_kwargs": {
+                "thinking_blocks": [
+                  {
+                    "type": "thinking",
+                    "thinking": "先想",
+                    "signature": "sig-1"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "ToolMessage",
+            "kwargs": {
+              "content": "a.txt",
+              "tool_call_id": "c0",
+              "name": "terminal"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "HumanMessage",
+            "kwargs": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "继续"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "bind_echo": true,
+      "expect": {
+        "astream": [
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {
+                "thinking": "想"
+              },
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "查",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [
+                {
+                  "name": "terminal",
+                  "args": {
+                    "action": "exe"
+                  },
+                  "id": "c1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [
+                {
+                  "name": "terminal",
+                  "args": "{\"action\": \"exe",
+                  "id": "c1",
+                  "index": 0,
+                  "type": "tool_call_chunk"
+                }
+              ],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [
+                {
+                  "name": null,
+                  "args": "cute\", \"command\": \"dir\"}",
+                  "id": null,
+                  "error": null,
+                  "type": "invalid_tool_call"
+                }
+              ],
+              "usage_metadata": null,
+              "tool_call_chunks": [
+                {
+                  "name": null,
+                  "args": "cute\", \"command\": \"dir\"}",
+                  "id": null,
+                  "index": 0,
+                  "type": "tool_call_chunk"
+                }
+              ],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-2>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": "last"
+            }
+          }
+        ],
+        "ainvoke": {
+          "type": "ai",
+          "data": {
+            "content": "查",
+            "additional_kwargs": {
+              "thinking": "想"
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--<uuid-3>",
+            "tool_calls": [
+              {
+                "name": "terminal",
+                "args": {
+                  "action": "execute",
+                  "command": "dir"
+                },
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "wire": [
+          {
+            "path": "/api/v1/desktop-agent/llm/chat/stream",
+            "body": {
+              "model_key": "golden-model",
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "你是助手"
+                },
+                {
+                  "role": "user",
+                  "content": "列目录"
+                },
+                {
+                  "role": "assistant",
+                  "content": "好",
+                  "thinking_blocks": [
+                    {
+                      "type": "thinking",
+                      "thinking": "先想",
+                      "signature": "sig-1"
+                    }
+                  ],
+                  "tool_calls": [
+                    {
+                      "id": "c0",
+                      "type": "function",
+                      "function": {
+                        "name": "terminal",
+                        "arguments": "{\"action\": \"execute\", \"command\": \"dir\"}"
+                      }
+                    }
+                  ],
+                  "reasoning_content": ""
+                },
+                {
+                  "role": "tool",
+                  "content": "a.txt",
+                  "tool_call_id": "c0"
+                },
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "继续"
+                    }
+                  ]
+                }
+              ],
+              "params": {},
+              "extra": {
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "echo",
+                      "description": "把 text 重复 count 次。\n\n        Args:\n            text: 要重复的文本\n            count: 次数",
+                      "parameters": {
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "default": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ],
+                        "type": "object"
+                      }
+                    }
+                  }
+                ],
+                "prompt_cache_ttl": "1h"
+              }
+            }
+          },
+          {
+            "path": "/api/v1/desktop-agent/llm/chat/stream",
+            "body": {
+              "model_key": "golden-model",
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "你是助手"
+                },
+                {
+                  "role": "user",
+                  "content": "列目录"
+                },
+                {
+                  "role": "assistant",
+                  "content": "好",
+                  "thinking_blocks": [
+                    {
+                      "type": "thinking",
+                      "thinking": "先想",
+                      "signature": "sig-1"
+                    }
+                  ],
+                  "tool_calls": [
+                    {
+                      "id": "c0",
+                      "type": "function",
+                      "function": {
+                        "name": "terminal",
+                        "arguments": "{\"action\": \"execute\", \"command\": \"dir\"}"
+                      }
+                    }
+                  ],
+                  "reasoning_content": ""
+                },
+                {
+                  "role": "tool",
+                  "content": "a.txt",
+                  "tool_call_id": "c0"
+                },
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "继续"
+                    }
+                  ]
+                }
+              ],
+              "params": {},
+              "extra": {
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "echo",
+                      "description": "把 text 重复 count 次。\n\n        Args:\n            text: 要重复的文本\n            count: 次数",
+                      "parameters": {
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "default": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ],
+                        "type": "object"
+                      }
+                    }
+                  }
+                ],
+                "prompt_cache_ttl": "1h"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "quota",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "x"
+        },
+        {
+          "type": "done",
+          "quota": {
+            "used_yuan": 1.5,
+            "limit_yuan": 100
+          }
+        }
+      ],
+      "history": [
+        {
+          "__msg__": {
+            "cls": "SystemMessage",
+            "kwargs": {
+              "content": "你是助手"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "HumanMessage",
+            "kwargs": {
+              "content": "列目录",
+              "id": "h1"
+            }
+          }
+        }
+      ],
+      "bind_echo": false,
+      "expect": {
+        "astream": [
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "x",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {
+                "enterprise_quota": {
+                  "used_yuan": 1.5,
+                  "limit_yuan": 100
+                }
+              },
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-1>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": null
+            }
+          },
+          {
+            "type": "AIMessageChunk",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "AIMessageChunk",
+              "name": null,
+              "id": "lc_run--<uuid-2>",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null,
+              "tool_call_chunks": [],
+              "chunk_position": "last"
+            }
+          }
+        ],
+        "ainvoke": {
+          "type": "ai",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {
+              "enterprise_quota": {
+                "used_yuan": 1.5,
+                "limit_yuan": 100
+              }
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--<uuid-3>",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        },
+        "wire": [
+          {
+            "path": "/api/v1/desktop-agent/llm/chat/stream",
+            "body": {
+              "model_key": "golden-model",
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "你是助手"
+                },
+                {
+                  "role": "user",
+                  "content": "列目录"
+                }
+              ],
+              "params": {},
+              "extra": {
+                "prompt_cache_ttl": "1h"
+              }
+            }
+          },
+          {
+            "path": "/api/v1/desktop-agent/llm/chat/stream",
+            "body": {
+              "model_key": "golden-model",
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "你是助手"
+                },
+                {
+                  "role": "user",
+                  "content": "列目录"
+                }
+              ],
+              "params": {},
+              "extra": {
+                "prompt_cache_ttl": "1h"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

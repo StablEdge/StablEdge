@@ -1,0 +1,160 @@
+{
+  "$comment": "Q163 禁用词表（《i18n重译验收与抽查规则-11-04》第四节第 3 条）。只扫描 scopeKeys 里的 key：前 12 条是 A 类（撤回）与导航；其后的 47 条 ns:key 是原机翻术语表（已删除）锚点命中的 E 类 key，删除时按当时的 en-US 原样冻结，保持扫描范围不变。match=word 时普通词按整词匹配、substring 时按子串匹配；词尾 * 表示词干（只要求左边界），两端 * 表示子串。exceptions 是含禁用子串但意思无关的正常词，匹配前先剔除（如 ms 的 ingatan、th 的 หน่วยความจำ 是「记忆 / Memory」导航的正确译法，จำนวน 是「数量」）。比较前统一小写、去阿拉伯语变音符、ё→е。",
+  "scopeKeys": [
+    "colleagueShare:entry.revoked",
+    "colleagueShare:entry.revokedBySelf",
+    "colleagueShare:errors.revoked",
+    "colleagueShare:errors.revokedBySelf",
+    "colleagueShare:viewer.revoked",
+    "colleagueShare:viewer.revokedBySelf",
+    "colleagueShare:viewer.purged",
+    "colleagueShare:viewer.revokeConfirm.*",
+    "shell:nav.*",
+    "settings:nav.*",
+    "pages:issues.title",
+    "pages:issues.intake.source.colleague",
+    "chat:focus.remote.noAccounts",
+    "chat:focus.remote.stopped",
+    "colleagueShare:errors.revokeExpired",
+    "colleagueShare:send.title",
+    "colleagueShare:send.forward",
+    "colleagueShare:viewer.revoke",
+    "kb:plugins.activation.onDemandHint",
+    "kb:plugins.activation.residentHint",
+    "kb:channel.remoteControl.title",
+    "kb:channel.remoteControl.add",
+    "kb:channel.remoteControl.start",
+    "kb:channel.remoteControl.empty",
+    "kb:channel.remoteControl.settingsFooter",
+    "kb:channel.wizard.title",
+    "kb:channel.wizard.progress",
+    "kb:channel.wizard.reviewTitle",
+    "kb:channel.wizard.reviewHint",
+    "kb:channel.wizard.completed",
+    "kb:channel.enable",
+    "kb:channel.errorCode.CHANNEL_CONNECTOR_NOT_ENABLED",
+    "kb:channel.errorCode.CHANNEL_ACCOUNT_EXISTS",
+    "kb:channel.statusBar.openPage",
+    "kb:channel.access.sectionTitle",
+    "kb:channel.access.goRemote",
+    "kb:channel.master.confirmTitle",
+    "kb:channel.master.hint",
+    "kb:channel.master.on",
+    "kb:channel.master.off",
+    "kb:channel.paused.title",
+    "pages:issues.error.ISSUE_INTAKE_RATE_LIMITED",
+    "pages:issues.intake.mode.off",
+    "pages:issues.intake.mode.observe",
+    "pages:issues.intake.mode.auto",
+    "settings:agent.granularTodos.title",
+    "tasks:empty.hint",
+    "tasks:graph.open",
+    "tasks:graph.title",
+    "tasks:graph.deleteHint",
+    "tasks:graph.noConfig",
+    "tasks:error.unknownNodeType",
+    "tasks:error.reviewRequiresEditor",
+    "tasks:builder.empty",
+    "tasks:panel.noPorts",
+    "tasks:panel.noOutput",
+    "tasks:panel.noLogs",
+    "tasks:form.mediaNodeBlockedHint",
+    "tasks:runner.mediaNodeBlocked"
+  ],
+  "locales": {
+    "es-ES": {
+      "match": "word",
+      "terms": {
+        "revoke": ["recordar", "recordó", "recordaste"],
+        "forward": ["adelante"],
+        "todo": ["Problemas"]
+      }
+    },
+    "pt-BR": {
+      "match": "word",
+      "terms": {
+        "revoke": ["lembrar", "lembrou"],
+        "forward": ["para frente"],
+        "todo": ["Problemas"]
+      }
+    },
+    "ar-EG": {
+      "match": "substring",
+      "terms": {
+        "revoke": ["استذكر", "تذكّر"],
+        "forward": ["للأمام"],
+        "todo": ["قضايا", "مشاكل"]
+      }
+    },
+    "ms-MY": {
+      "match": "word",
+      "exceptions": ["peringat", "ingatan"],
+      "terms": {
+        "revoke": ["*ingat*"],
+        "forward": ["ke hadapan"],
+        "todo": ["Masalah", "Isu"]
+      }
+    },
+    "th-TH": {
+      "match": "substring",
+      "exceptions": ["จำนวน", "จำเป็น", "จำกัด", "จำลอง", "จำหน่าย", "ประจำ", "ความจำ"],
+      "terms": {
+        "revoke": ["จำ"],
+        "forward": ["ไปข้างหน้า"],
+        "todo": ["ปัญหา"]
+      }
+    },
+    "de-DE": {
+      "match": "word",
+      "terms": {
+        "revoke": ["erinnert"],
+        "forward": ["nach vorne"],
+        "todo": ["Probleme"]
+      }
+    },
+    "fr-FR": {
+      "match": "word",
+      "terms": {
+        "revoke": ["rappel", "rappelé"],
+        "forward": ["en avant"],
+        "todo": ["Problèmes"]
+      }
+    },
+    "ru-RU": {
+      "match": "word",
+      "terms": {
+        "revoke": ["вспомн*"],
+        "forward": ["вперёд"],
+        "todo": ["Проблемы"]
+      }
+    },
+    "ko-KR": {
+      "match": "substring",
+      "terms": {
+        "revoke": ["기억"],
+        "forward": ["앞으로"],
+        "todo": ["문제"]
+      }
+    },
+    "bn-BD": {
+      "match": "substring",
+      "terms": {
+        "revoke": ["মনে"],
+        "forward": ["সামনে"],
+        "todo": ["সমস্যা"]
+      }
+    }
+  },
+  "extra": [
+    {
+      "locale": "de-DE",
+      "category": "pronoun",
+      "keys": [
+        "colleagueShare:entry.revokedBySelf",
+        "colleagueShare:errors.revokedBySelf",
+        "colleagueShare:viewer.revokedBySelf"
+      ],
+      "terms": ["Sie hat"]
+    }
+  ]
+}

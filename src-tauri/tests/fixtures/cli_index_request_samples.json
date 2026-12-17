@@ -1,0 +1,16 @@
+{
+  "_about": "sidecar ↔ 宿主 /secure/cli/index 的跨进程契约样本。index / rejected 是 sidecar 发出的请求体：Python python/app/cli/test_cli_gateway.py 断言 sidecar 组出的请求体与 index 样本一致；Rust src-tauri/src/cli/gateway_types_contract_tests.rs 断言 index 样本能反序列化成宿主 IndexRequest、rejected 被拒。index_response 是宿主返回体（普通条目 + npx 条目，含 invocation；普通条目另带登记的绝对路径 path，npx 条目没有）：Rust 断言它与宿主 IndexResponse 互转无损，Python 用它驱动解析与 <cli_index> 测试。改任一侧时两边一起改。",
+  "index": [
+    { "case": "with_thread", "body": { "thread_id": "t1" } }
+  ],
+  "rejected": [
+    { "case": "thread_id_number", "body": { "thread_id": 42 } },
+    { "case": "thread_id_list", "body": { "thread_id": ["t1"] } }
+  ],
+  "index_response": {
+    "tools": [
+      { "name": "gh", "summary": "GitHub CLI", "secret_env_names": ["GH_TOKEN"], "invocation": "gh", "path": "C:\\Tools\\gh\\gh.exe" },
+      { "name": "say", "summary": "", "secret_env_names": [], "invocation": "npx --yes --ignore-scripts cowsay@1.6.0" }
+    ]
+  }
+}

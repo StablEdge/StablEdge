@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Tauri 打包 macOS .app 时把本文件合并进生成的 Info.plist（只追加这里列出的键）。
+  NSUserNotificationAlertStyle = alert：通知默认用「提醒」样式，常驻到用户处理，并显示「查看」「关闭」按钮。
+  这是应用级默认值，只在首次授权通知时生效；用户可在 系统设置 › 通知 › StablEdge 里改回横幅。
+  dev（未打包、借用终端身份）下不生效。
+-->
+<plist version="1.0">
+<dict>
+  <key>NSUserNotificationAlertStyle</key>
+  <string>alert</string>
+</dict>
+</plist>

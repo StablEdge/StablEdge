@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "request_id": "d578f96f-f18f-4a02-b39d-e05bdfdbec9a",
+  "state": "failed",
+  "reservation_id": null,
+  "actual_units": null,
+  "snapshot_revision": "rev-fixture-43",
+  "error_code": "QUOTA_EXHAUSTED"
+}

@@ -1,0 +1,62 @@
+:root {
+  font-family: var(--se-font-sans);
+}
+
+body {
+  margin: 0;
+  background: var(--se-bg);
+  color: var(--se-fg);
+}
+
+.app {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.card {
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-lg);
+  background: var(--se-surface);
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: var(--se-fs-subtitle);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field span {
+  font-size: var(--se-fs-body);
+  color: var(--se-fg-secondary);
+}
+
+input,
+button {
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#output {
+  margin: 0;
+  min-height: 140px;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: var(--se-radius-md);
+  padding: 10px;
+  background: var(--se-surface-elevated);
+}

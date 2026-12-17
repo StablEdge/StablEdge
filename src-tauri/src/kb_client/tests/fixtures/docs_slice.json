@@ -1,0 +1,99 @@
+{
+  "name": "kb.docs drops folders, orders by op=tree, slices the page and merges index_status",
+  "frame": {
+    "type": "kb.docs",
+    "body": { "kb_uuid": "k1", "entry_uuid": "entry", "page": 2, "page_size": 1 }
+  },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "k1", "page": "1", "page_size": "100" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "uuid": "d1",
+              "name": "笔记",
+              "object_kind": "doc",
+              "is_dir": false,
+              "size_bytes": 10,
+              "updated_at": "2025-11-02T00:00:00Z",
+              "capabilities": { "can_update": true, "can_delete": true }
+            },
+            { "uuid": "x", "name": "子目录", "object_kind": "folder", "is_dir": true },
+            {
+              "uuid": "f1",
+              "name": "a.pdf",
+              "object_kind": "file",
+              "is_dir": false,
+              "size_bytes": 20,
+              "capabilities": { "can_update": false, "can_delete": true }
+            }
+          ],
+          "total": 3
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree", "folder_uuid": "k1" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "folder_uuid": "k1",
+              "children": [
+                { "object_uuid": "f1", "name": "a.pdf", "is_dir": false },
+                { "object_uuid": "d1", "name": "笔记", "is_dir": false }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "list", "folder_uuid": "entry", "page": 1, "page_size": 100 },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "object_uuid": "f1", "index_status": "pending" },
+            { "object_uuid": "d1", "index_status": "ready" }
+          ],
+          "total": 2
+        }
+      }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "items": [
+        {
+          "uuid": "d1",
+          "name": "笔记",
+          "object_kind": "doc",
+          "size_bytes": 10,
+          "updated_at": "2025-11-02T00:00:00Z",
+          "index_status": "ready",
+          "can_write": true,
+          "can_delete": true
+        }
+      ],
+      "total": 2
+    }
+  },
+  "hit_count": 3
+}

@@ -1,0 +1,21 @@
+{
+  "_synthetic": true,
+  "_note": "合成样本，不是真机输出；字段位置按 specs/dingtalk_approval.json 推断，待 P0 真机样本替换。",
+  "list": [
+    {
+      "taskId": "dt1",
+      "processInstanceId": "pi-1",
+      "title": "请假两天",
+      "status": "RUNNING",
+      "url": "https://aflow.example.com/pi-1",
+      "originatorUserId": "u1",
+      "originatorName": "王五"
+    },
+    {
+      "taskId": "dt2",
+      "title": "缺实例 id 的条目（定位字段缺失，应跳过）",
+      "status": "NEW",
+      "originatorUserId": "u2"
+    }
+  ]
+}

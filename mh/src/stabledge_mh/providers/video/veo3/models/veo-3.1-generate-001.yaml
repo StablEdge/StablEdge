@@ -1,0 +1,92 @@
+model_id: veo-3.1-generate-001
+provider_model: veo-3.1-generate-001
+domain: video
+capabilities:
+  - video_generation
+default_params:
+  resolution: 720p
+  ratio: 16:9
+  duration: 8
+  generate_audio: false
+  watermark: false
+constraints:
+  invocation_mode: asynchronous_task
+  input_modes:
+    text_to_video:
+      allowed_content_types:
+        - text
+      text_required: true
+    first_frame:
+      allowed_content_types:
+        - text
+        - image_url
+      image_count: 1
+      image_roles:
+        - first_frame
+    first_last_frame:
+      allowed_content_types:
+        - text
+        - image_url
+      image_count: 2
+      required_image_roles:
+        - first_frame
+        - last_frame
+    reference_images:
+      allowed_content_types:
+        - text
+        - image_url
+      image_count:
+        min: 1
+        max: 3
+      image_role: reference_image
+    video_extension:
+      allowed_content_types:
+        - text
+        - video_url
+      video_count: 1
+      video_role: omitted
+  mutually_exclusive_input_modes:
+    - first_frame
+    - first_last_frame
+    - reference_images
+    - video_extension
+  image_input:
+    formats:
+      - jpeg
+      - png
+      - gif
+      - webp
+    max_file_bytes: 1048576
+  output:
+    resolutions:
+      - 720p
+      - 1080p
+      - 4k
+    ratios:
+      - 16:9
+      - 9:16
+    duration_seconds:
+      values:
+        - 4
+        - 6
+        - 8
+      default: 8
+  supported_parameters:
+    - aspect_ratio
+    - resolution
+    - duration
+    - person_generation
+    - negative_prompt
+    - seed
+    - resize_mode
+  rate_limits:
+    online_inference:
+      rpm: 50
+      max_concurrent: 10
+notes: |
+  Veo 3.1 (veo-3.1-generate-001) via Vertex AI.
+  Uses LRO (POST predictLongRunning → POST fetchPredictOperation).
+  Input images: first-frame solo uses bytesBase64Encoded;
+  first+last frame uses gcsUri (must upload to GCS first).
+  Output is gs:// URIs; persist to OSS before the GCS object expires.
+  Duration only accepts 4, 6, or 8 seconds.

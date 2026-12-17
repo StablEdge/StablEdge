@@ -1,0 +1,144 @@
+{
+  "name": "tool_titles",
+  "covers": [
+    "工具标题宿主侧现算（不给 hints）：processItems.ts toolTitle，显示名取 common 的 toolName.*（toolLabel.ts，旧名折算、带 action 优先），缺显示名回落 chat 的 tool.genericAction",
+    "读文件摘要（ToolCallCards.tsx buildReadSummary）：输出里有 `N|` 行号取首尾；没有按 offset+1 / offset+limit；没路径用 tool.unknownFile",
+    "搜索摘要（searchSummary.ts）：检索词 · 范围 · glob · 仅文件名；工作区内转相对路径，工作区外留最后两级，`.` 等同工作区根不显示",
+    "对话摘要（toolCallLabels.ts buildConversationSummary）：search 取检索词，get 取结果里的 title",
+    "探索标记（explorationToolPart.ts）、交付物（生图 / 截图）、输出判失败（toolOutputDisplay.ts isFailedToolOutput：Error 前缀、ok:false、gate 拒绝码）",
+    "空白压成一个空格；按码点裁到 120（前 119 个码点 + …），emoji 是一个码点（TS `[...text]` 同口径）",
+    "语言：BridgeInput.locale = zh-CN，workspace_root 是当前项目根"
+  ],
+  "notes": [
+    "裁剪口径：两边都按码点（Unicode 标量）数和截，`\\s` 用同一份 JS 空白类（含 U+FEFF、U+2028/9、U+3000 等），trim 同 String.prototype.trim；组合字符 / ZWJ 序列两边一样按码点切开",
+    "收敛不了的一处：JS 字符串可以带落单的代理项（`\\uD83D` 后面没有低位），`[...text]` 把它当一个元素；Rust 的 String 装不下它（serde_json 解析即报错），宿主从库里读出的文本都是合法 UTF-8，不会出现，所以不做夹具",
+    "数值：offset / limit / 行号按 JS Number 语义解析成 f64、按 JS 的数字转字符串输出（整数不带小数点）；很长的十六进制串超出 f64 精度时的末位舍入不保证与 V8 逐位一致，不做夹具"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Titles",
+      "updated_at": 100,
+      "status": "done",
+      "now": "",
+      "ask": "titles",
+      "last": "Titles done.",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "tool": { "is_user": false, "text": "", "kind": "tool", "explore": false, "status": "ok" },
+    "segments": [
+      { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "titles" },
+      {"id": "s-c1", "seqNo": 2, "createdAt": 20, "segType": "tool_call", "content": "{\"action\":\"read\",\"path\":\"D:\\\\work\\\\repo\\\\src\\\\main.rs\"}", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c1"},
+      {"id": "s-r1", "seqNo": 3, "createdAt": 30, "segType": "tool_result", "content": "1|fn main() {\n2|    run();\n3|}", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c1"},
+      {"id": "s-c2", "seqNo": 4, "createdAt": 40, "segType": "tool_call", "content": "{\"path\":\"/srv/app/lib.py\",\"offset\":20,\"limit\":30}", "turnId": "r2", "role": "assistant", "toolName": "read", "toolCallId": "c2"},
+      {"id": "s-r2", "seqNo": 5, "createdAt": 50, "segType": "tool_result", "content": "(binary)", "turnId": "r2", "role": "assistant", "toolName": "read", "toolCallId": "c2"},
+      {"id": "s-c3", "seqNo": 6, "createdAt": 60, "segType": "tool_call", "content": "{\"action\":\"read_content\"}", "turnId": "r2", "role": "assistant", "toolName": "office", "toolCallId": "c3"},
+      {"id": "s-r3", "seqNo": 7, "createdAt": 70, "segType": "tool_result", "content": "no numbered lines", "turnId": "r2", "role": "assistant", "toolName": "office", "toolCallId": "c3"},
+      {"id": "s-c4", "seqNo": 8, "createdAt": 80, "segType": "tool_call", "content": "{\"action\":\"search\",\"query\":\"TODO\",\"path\":\"D:\\\\work\\\\repo\\\\src\"}", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c4"},
+      {"id": "s-r4", "seqNo": 9, "createdAt": 90, "segType": "tool_result", "content": "src/a.rs:1: TODO", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c4"},
+      {"id": "s-c5", "seqNo": 10, "createdAt": 100, "segType": "tool_call", "content": "{\"pattern\":\"fn main\",\"path\":\"E:\\\\other\\\\deep\\\\dir\\\\\",\"glob\":\"*.rs\"}", "turnId": "r2", "role": "assistant", "toolName": "grep", "toolCallId": "c5"},
+      {"id": "s-r5", "seqNo": 11, "createdAt": 110, "segType": "tool_result", "content": "dir/a.rs:1: fn main", "turnId": "r2", "role": "assistant", "toolName": "grep", "toolCallId": "c5"},
+      {"id": "s-c6", "seqNo": 12, "createdAt": 120, "segType": "tool_call", "content": "{\"action\":\"search\",\"query\":\"Cargo\",\"path\":\".\",\"mode\":\"files\"}", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c6"},
+      {"id": "s-r6", "seqNo": 13, "createdAt": 130, "segType": "tool_result", "content": "Cargo.toml", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c6"},
+      {"id": "s-c7", "seqNo": 14, "createdAt": 140, "segType": "tool_call", "content": "{\"action\":\"search\",\"query\":\"release plan\"}", "turnId": "r2", "role": "assistant", "toolName": "conversation", "toolCallId": "c7"},
+      {"id": "s-r7", "seqNo": 15, "createdAt": 150, "segType": "tool_result", "content": "[]", "turnId": "r2", "role": "assistant", "toolName": "conversation", "toolCallId": "c7"},
+      {"id": "s-c8", "seqNo": 16, "createdAt": 160, "segType": "tool_call", "content": "{\"action\":\"get\",\"thread_id\":\"thread-42\"}", "turnId": "r2", "role": "assistant", "toolName": "conversation", "toolCallId": "c8"},
+      {"id": "s-r8", "seqNo": 17, "createdAt": 170, "segType": "tool_result", "content": "{\"title\":\"Weekly sync\",\"segments\":[]}", "turnId": "r2", "role": "assistant", "toolName": "conversation", "toolCallId": "c8"},
+      {"id": "s-c9", "seqNo": 18, "createdAt": 180, "segType": "tool_call", "content": "{\"action\":\"execute\",\"command\":\"cargo  test\\n--all\"}", "turnId": "r2", "role": "assistant", "toolName": "terminal", "toolCallId": "c9"},
+      {"id": "s-r9", "seqNo": 19, "createdAt": 190, "segType": "tool_result", "content": "Error: exit 101", "turnId": "r2", "role": "assistant", "toolName": "terminal", "toolCallId": "c9"},
+      {"id": "s-c10", "seqNo": 20, "createdAt": 200, "segType": "tool_call", "content": "{\"x\":1}", "turnId": "r2", "role": "assistant", "toolName": "mystery_tool", "toolCallId": "c10"},
+      {"id": "s-r10", "seqNo": 21, "createdAt": 210, "segType": "tool_result", "content": "{\"ok\":false}", "turnId": "r2", "role": "assistant", "toolName": "mystery_tool", "toolCallId": "c10"},
+      {"id": "s-c11", "seqNo": 22, "createdAt": 220, "segType": "tool_call", "content": "{\"prompt\":\"a cat\"}", "turnId": "r2", "role": "assistant", "toolName": "creative_image", "toolCallId": "c11"},
+      {"id": "s-r11", "seqNo": 23, "createdAt": 230, "segType": "tool_result", "content": "done", "turnId": "r2", "role": "assistant", "toolName": "creative_image", "toolCallId": "c11"},
+      {"id": "s-c12", "seqNo": 24, "createdAt": 240, "segType": "tool_call", "content": "{\"action\":\"screenshot\",\"url\":\"https://example.com\"}", "turnId": "r2", "role": "assistant", "toolName": "browser", "toolCallId": "c12"},
+      {"id": "s-r12", "seqNo": 25, "createdAt": 250, "segType": "tool_result", "content": "ISSUE_BROWSER_WRITE_DENIED: blocked", "turnId": "r2", "role": "assistant", "toolName": "browser", "toolCallId": "c12"},
+      {
+        "id": "s-c13",
+        "seqNo": 26,
+        "createdAt": 260,
+        "segType": "tool_call",
+        "content": { "$concat": ["{\"action\":\"execute\",\"action_name\":\"", { "$repeat": ["😀", 130] }, "\",\"command\":\"echo\"}"] },
+        "turnId": "r2",
+        "role": "assistant",
+        "toolName": "terminal",
+        "toolCallId": "c13"
+      },
+      {"id": "s-r13", "seqNo": 27, "createdAt": 270, "segType": "tool_result", "content": "ok", "turnId": "r2", "role": "assistant", "toolName": "terminal", "toolCallId": "c13"},
+      { "id": "a1", "turnId": "r2", "seqNo": 28, "createdAt": 280, "role": "assistant", "segType": "assistant_final", "content": "Titles done." }
+    ]
+  },
+  "inputs": {
+    "base": {
+      "locale": "zh-CN",
+      "workspace_root": "D:\\work\\repo",
+      "threads": [{ "meta": { "id": "t1", "title": "Titles", "updated_at": 100 }, "segments": { "$def": "segments" } }]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "cursor": 1, "projects": [], "conversations": [{ "$def": "conv" }], "needs": [] }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1100,
+      "device": "p1",
+      "conversation_id": "t1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 2,
+            "conversation_id": "t1",
+            "conversation": { "$def": "conv" },
+            "messages": [
+              { "id": "u1", "is_user": true, "text": "titles" },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c1", "name": "text_file", "title": "读取文件 · main.rs L1-3", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c2", "name": "read", "title": "读取文件 · lib.py L21-50", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c3", "name": "office", "title": "查看 Office 文档 · 未知文件 L1-1", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c4", "name": "text_file", "title": "搜索文件 · TODO · src", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c5", "name": "grep", "title": "搜索文件 · fn main · deep/dir · *.rs", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c6", "name": "text_file", "title": "搜索文件 · Cargo · 仅文件名", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c7", "name": "conversation", "title": "搜索对话 · release plan", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c8", "name": "conversation", "title": "读取对话 · Weekly sync", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c9", "name": "terminal", "title": "执行命令 · cargo test --all", "explore": false, "status": "failed"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c10", "name": "mystery_tool", "title": "执行工具", "explore": false, "status": "failed"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c11", "name": "creative_image", "title": "创作图片", "explore": false, "status": "ok", "deliverable": true}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c12", "name": "browser", "title": "截取网页 · https://example.com", "explore": false, "status": "failed", "deliverable": true}] },
+              {
+                "$merge": [
+                  { "$def": "tool" },
+                  { "id": "tool:c13", "name": "terminal", "title": { "$concat": [{ "$repeat": ["😀", 119] }, "…"] } }
+                ]
+              },
+              { "id": "a1", "is_user": false, "text": "Titles done.", "thinking": null }
+            ],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "daily-reminder",
+  "version": 1,
+  "tokenCost": "none",
+  "permissions": ["notification.send", "channel.send"],
+  "nameKey": "template.dailyReminder.name",
+  "descriptionKey": "template.dailyReminder.description",
+  "schedule": { "kind": "daily", "timeParam": "time" },
+  "params": [
+    {
+      "id": "title",
+      "type": "text",
+      "labelKey": "template.param.reminderTitle",
+      "required": true,
+      "defaultKey": "template.dailyReminder.defaultTitle",
+      "maxLength": 80
+    },
+    {
+      "id": "body",
+      "type": "textarea",
+      "labelKey": "template.param.reminderBody",
+      "required": false,
+      "maxLength": 500
+    },
+    {
+      "id": "time",
+      "type": "time",
+      "labelKey": "template.param.dailyTime",
+      "required": true,
+      "default": "09:00"
+    },
+    {
+      "id": "target",
+      "type": "notifyTarget",
+      "labelKey": "template.param.notifyTarget",
+      "required": true,
+      "nodeId": "notify"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      { "type": "start", "id": "start", "config": { "fields": [] } },
+      { "type": "notify", "id": "notify", "config": { "title": "$[title]", "body": "$[body]" } },
+      { "type": "end", "id": "end" }
+    ],
+    "edges": [
+      { "from": "start", "fromPort": "trigger", "to": "notify", "toPort": "trigger" },
+      { "from": "notify", "fromPort": "trigger", "to": "end", "toPort": "result" }
+    ],
+    "layout": {}
+  }
+}

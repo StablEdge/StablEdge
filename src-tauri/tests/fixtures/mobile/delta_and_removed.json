@@ -1,0 +1,121 @@
+{
+  "name": "delta_and_removed",
+  "covers": [
+    "conversation.delta：摘要变了的对话与新出现的对话按视图顺序（更新时间倒序）各一帧，广播",
+    "conversation.removed：基线里有、对话列表里没了的，在 delta 之后广播",
+    "推过之后同样的输入再 project 不出帧"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": null,
+      "title": "",
+      "updated_at": 0,
+      "status": "done",
+      "now": "",
+      "ask": null,
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "u1": {
+      "id": "t1u1",
+      "turnId": "r1",
+      "seqNo": 1,
+      "createdAt": 10,
+      "role": "user",
+      "segType": "user",
+      "content": "hi"
+    }
+  },
+  "inputs": {
+    "before": {
+      "threads": [
+        { "meta": { "id": "t1", "title": "One", "updated_at": 100 }, "segments": [{ "$def": "u1" }] },
+        { "meta": { "id": "t2", "title": "Two", "updated_at": 50 }, "segments": [] }
+      ]
+    },
+    "after": {
+      "threads": [
+        {
+          "meta": { "id": "t1", "title": "One", "updated_at": 200 },
+          "segments": [
+            { "$def": "u1" },
+            {
+              "id": "t1a1",
+              "turnId": "r2",
+              "seqNo": 2,
+              "createdAt": 20,
+              "role": "assistant",
+              "segType": "assistant_final",
+              "content": "hello"
+            }
+          ]
+        },
+        { "meta": { "id": "t3", "title": "Three", "updated_at": 150 }, "segments": [] }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "before",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [
+              { "$merge": [{ "$def": "conv" }, { "id": "t1", "title": "One", "updated_at": 100, "ask": "hi" }] },
+              { "$merge": [{ "$def": "conv" }, { "id": "t2", "title": "Two", "updated_at": 50 }] }
+            ],
+            "needs": []
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 2000,
+      "input": "after",
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 2,
+            "conversation": {
+              "$merge": [
+                { "$def": "conv" },
+                { "id": "t1", "title": "One", "updated_at": 200, "ask": "hi", "last": "hello" }
+              ]
+            }
+          }
+        },
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 3,
+            "conversation": { "$merge": [{ "$def": "conv" }, { "id": "t3", "title": "Three", "updated_at": 150 }] }
+          }
+        },
+        { "device": null, "type": "conversation.removed", "body": { "cursor": 4, "conversation_id": "t2" } }
+      ]
+    },
+    { "op": "project", "at": 3000, "input": "after", "expect": [] }
+  ]
+}

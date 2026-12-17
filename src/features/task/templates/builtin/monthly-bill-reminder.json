@@ -1,0 +1,76 @@
+{
+  "id": "monthly-bill-reminder",
+  "version": 1,
+  "tokenCost": "none",
+  "permissions": ["notification.send", "channel.send"],
+  "nameKey": "template.monthlyBill.name",
+  "descriptionKey": "template.monthlyBill.description",
+  "schedule": {
+    "kind": "monthly",
+    "dayParam": "day",
+    "leadDaysParam": "leadDays",
+    "timeParam": "time"
+  },
+  "params": [
+    {
+      "id": "title",
+      "type": "text",
+      "labelKey": "template.param.reminderTitle",
+      "required": true,
+      "defaultKey": "template.monthlyBill.defaultTitle",
+      "maxLength": 80
+    },
+    {
+      "id": "body",
+      "type": "textarea",
+      "labelKey": "template.param.reminderBody",
+      "required": false,
+      "maxLength": 500
+    },
+    {
+      "id": "day",
+      "type": "integer",
+      "labelKey": "template.param.monthDay",
+      "hintKey": "template.param.monthDayHint",
+      "required": true,
+      "default": "1",
+      "min": 1,
+      "max": 31
+    },
+    {
+      "id": "leadDays",
+      "type": "integer",
+      "labelKey": "template.param.leadDays",
+      "required": true,
+      "default": "3",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "time",
+      "type": "time",
+      "labelKey": "template.param.remindTime",
+      "required": true,
+      "default": "09:00"
+    },
+    {
+      "id": "target",
+      "type": "notifyTarget",
+      "labelKey": "template.param.notifyTarget",
+      "required": true,
+      "nodeId": "notify"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      { "type": "start", "id": "start", "config": { "fields": [] } },
+      { "type": "notify", "id": "notify", "config": { "title": "$[title]", "body": "$[body]" } },
+      { "type": "end", "id": "end" }
+    ],
+    "edges": [
+      { "from": "start", "fromPort": "trigger", "to": "notify", "toPort": "trigger" },
+      { "from": "notify", "fromPort": "trigger", "to": "end", "toPort": "result" }
+    ],
+    "layout": {}
+  }
+}

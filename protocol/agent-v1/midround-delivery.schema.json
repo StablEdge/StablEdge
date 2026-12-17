@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/agent-v1/midround-delivery.schema.json",
+  "title": "MidRoundDelivery",
+  "description": "One system delivery injected into a turn that is still running (background subagent results or questions handed in between tools and the next model step). The sidecar emits it as an agent_stream frame once per injected message; the UI writes it as a standalone user segment (systemOrigin + metadata.midRoundDelivery) so the notice renders live, survives reload and replays in history exactly as the model saw it.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "MidRoundDeliveryMarker": {
+      "description": "metadata.midRoundDelivery on the user segment written for one mid-round delivery. Its presence is what marks the notice as delivered mid-round; turns delivered after the round ended never carry it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["delivery_id", "worker_ids"],
+      "properties": {
+        "delivery_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Same value as the frame's delivery_id; the UI deduplicates segments by it."
+        },
+        "worker_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Background workers whose results or questions this delivery carries, in delivery order."
+        }
+      }
+    },
+    "MidRoundDeliveryLedger": {
+      "description": "Reconciliation list for one stream: every delivery applied in it so far, in delivery order. Carried on terminal frames (sidecar done / error, host-synthesized aborted done / disconnect error) and returned by the sidecar POST /api/v1/agent/midround-deliveries. Consumers write each delivery_id that has no segment yet (frame lost or stream broken) and skip the rest, so every delivery lands exactly once.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["midround_deliveries"],
+      "properties": {
+        "midround_deliveries": {
+          "type": "array",
+          "items": { "type": "object" },
+          "description": "MidRoundDelivery frames (the top-level shape of this schema), in delivery order; omitted from terminal frames when the stream applied none."
+        }
+      }
+    },
+    "MidRoundPeerMessage": {
+      "description": "One peer message carried by a peer interjection (system_origin=peer_message): the same view the host gives a queued peer round (PeerMessageView), so the UI renders the same bubble and writes metadata.peerMessages.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "chain_id",
+        "from_thread_id",
+        "from_title",
+        "from_workspace_uuid",
+        "to_thread_id",
+        "in_reply_to",
+        "hop",
+        "body",
+        "created_at_ms"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "chain_id": { "type": "string" },
+        "from_thread_id": { "type": "string" },
+        "from_title": { "type": "string" },
+        "from_workspace_uuid": { "type": ["string", "null"] },
+        "to_thread_id": { "type": "string" },
+        "in_reply_to": { "type": ["string", "null"] },
+        "hop": { "type": "integer", "minimum": 0 },
+        "body": { "type": "string" },
+        "created_at_ms": { "type": "integer" }
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "delivery_id",
+    "system_origin",
+    "content",
+    "model_content",
+    "worker_ids"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["midround_delivery_applied"],
+      "x-type-name": "MidRoundDeliveryEvent",
+      "description": "agent_stream frame type."
+    },
+    "delivery_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique per injected message (sidecar uuid4 hex; for a peer interjection the host claim id psteer_*, which the host settles by). Frames are emitted once; the terminal-frame ledger (MidRoundDeliveryLedger) may repeat a delivery and consumers ignore repeats by this id."
+    },
+    "system_origin": {
+      "type": "string",
+      "enum": ["subagent_results", "peer_message"],
+      "x-type-name": "MidRoundDeliveryOrigin",
+      "description": "Same value a post-turn wake round (or a queued peer round) carries in metadata.systemOrigin, so both render through the same notice. peer_message is a peer interjection: conversation send/reply with delivery=steer injected into the recipient's running turn."
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Display text: the same formatted delivery text a post-turn wake round would carry."
+    },
+    "model_content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The full message the model saw (definition foot, or the labeled text outside the definition pipeline); written to metadata.modelContent for replay."
+    },
+    "worker_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Background workers carried by this delivery, in delivery order."
+    },
+    "peer_messages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/MidRoundPeerMessage" },
+      "description": "Peer messages carried by a peer interjection (system_origin=peer_message), written to metadata.peerMessages; omitted for other origins."
+    }
+  }
+}

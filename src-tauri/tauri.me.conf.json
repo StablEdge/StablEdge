@@ -1,0 +1,76 @@
+{
+  "productName": "StablEdge Me",
+  "version": "0.4.6",
+  "mainBinaryName": "stabledge-me",
+  "identifier": "com.stabledge.me",
+  "build": {
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "StablEdge Me",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 1100,
+        "minHeight": 600,
+        "center": true,
+        "visible": false,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": true
+      }
+    ],
+    "security": {
+      "capabilities": [
+        "default",
+        "plugin-window",
+        {
+          "identifier": "me-update-policy",
+          "description": "Me 读 update-policy.json：先 stabledge.cn 备用地址，再 GitHub 最新 Release；团队版不带",
+          "webviews": ["main", "workspace-*"],
+          "permissions": [
+            {
+              "identifier": "http:default",
+              "allow": [{ "url": "https://stabledge.cn/me/*" }, { "url": "https://github.com/stabledge/*" }]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "targets": ["nsis"],
+    "fileAssociations": [],
+    "resources": {
+      "../version_content/": null,
+      "../version_content_me/": "version_content/",
+      "resources/stabledge-mh/me-data/": "me-data/",
+      "resources/me-captable/": "me-captable/"
+    },
+    "externalBin": ["binaries/agent-sidecar-me", "binaries/channel-connector-me"],
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/hooks.me.nsi"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["stabledge-me"]
+      }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI3N0VBQjdCNDk4NzAwNjAKUldSZ0FJZEplNnQrSnpFRmFGdWVpNmZ6dDlwM042YkdXRS9Ga3pHY1pJeWJqQ2RjYkMyQlZ0ZzkK",
+      "endpoints": [
+        "https://github.com/stabledge/stabledge/releases/latest/download/latest.json",
+        "https://stabledge.cn/me/latest.json"
+      ]
+    }
+  }
+}

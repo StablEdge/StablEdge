@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ToolCallBlock 搜索文件紧凑行 > 长 detail：标签与状态不收缩不换行，detail 截断（布局快照） 1`] = `
+{
+  "children": [
+    "inline-flex h-4 w-4 shrink-0 items-center justify-center",
+    "shrink-0 whitespace-nowrap font-mono leading-none",
+    "inline-flex h-4 w-4 shrink-0 items-center justify-center self-center overflow-hidden rounded-full bg-chat-link-badge ring-1 ring-chat-divider",
+    "min-w-0 truncate font-mono leading-none text-fg-muted",
+    "inline-flex shrink-0 items-center whitespace-nowrap",
+  ],
+  "row": "flex w-fit min-w-0 max-w-full select-none items-center gap-1.5 py-0.5 text-caption text-fg-subtle disabled:cursor-default enabled:cursor-pointer enabled:hover:text-fg-secondary",
+}
+`;

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>桌宠</title>
+    <link rel="stylesheet" href="pet.css" />
+    <link rel="stylesheet" href="setup.css" />
+    <script defer src="constants.js"></script>
+    <script defer src="strings.js"></script>
+    <script defer src="role-data.js"></script>
+    <script defer src="render.js"></script>
+    <script defer src="props.js"></script>
+    <script defer src="storage.js"></script>
+    <script defer src="designer.js"></script>
+    <script defer src="menu.js"></script>
+    <script defer src="ask.js"></script>
+    <script defer src="pet.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <section id="setup" class="setup" data-se-no-drag hidden></section>
+    <div id="stage" class="stage" hidden>
+      <div id="bubble" class="bubble" role="status" aria-live="polite" data-se-no-drag></div>
+      <div id="pet" class="pet" role="img">
+        <div class="breathe">
+          <div id="action" class="action">
+            <div id="figure" class="figure"></div>
+          </div>
+        </div>
+        <div class="zzz" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></div>
+      </div>
+      <button id="close" class="close" type="button" data-se-no-drag>✕</button>
+    </div>
+    <div id="menu" class="menu-card" hidden></div>
+    <p id="hint" class="hint" role="status" hidden></p>
+  </body>
+</html>

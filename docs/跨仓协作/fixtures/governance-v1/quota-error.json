@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "QUOTA_EXHAUSTED",
+    "message": "quota exhausted",
+    "retryable": false,
+    "request_id": "d578f96f-f18f-4a02-b39d-e05bdfdbec9a",
+    "snapshot_revision": "rev-fixture-43",
+    "retry_after": 3600
+  }
+}

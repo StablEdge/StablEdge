@@ -1,0 +1,21 @@
+﻿schema_version: 1
+model_id: doubao-seedream-5-0-lite-260128
+provider: volcengine
+provider_model: doubao-seedream-5-0-lite-260128
+domain: image
+status: active
+effective_from: "2026-05-08"
+currency: CNY
+amount_unit: major
+pricing_source_url: "https://www.volcengine.com/docs/82379/1572056"
+pricing_source_checked_at: "2026-05-12"
+pricing_table:
+  - field: generated_images
+    source: raw_usage
+    unit: image
+    price: 0.22
+  - field: n_outputs
+    source: normalized_usage
+    unit: image
+    price: 0.22
+    fallback_for: generated_images

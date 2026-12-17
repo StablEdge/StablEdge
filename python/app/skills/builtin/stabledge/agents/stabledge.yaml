@@ -1,0 +1,17 @@
+interface:
+  display_name: "StablEdge Guide & Troubleshooting"
+  short_description: "Official guide to StablEdge modes, settings, features and error codes"
+  default_prompt: "How do I use this StablEdge feature, and how do I fix the error I just saw?"
+i18n:
+  zh-CN:
+    display_name: "StablEdge 使用与排障手册"
+    short_description: "官方手册：模式、全部设置、功能模块与按错误码排障"
+  zh-TW:
+    display_name: "StablEdge 使用與排障手冊"
+    short_description: "官方手冊：模式、全部設定、功能模組與依錯誤碼排障"
+  zh-HK:
+    display_name: "StablEdge 使用與排障手冊"
+    short_description: "官方手冊：模式、全部設定、功能模組與依錯誤碼排障"
+  en:
+    display_name: "StablEdge Guide & Troubleshooting"
+    short_description: "Official guide to StablEdge modes, settings, features and error codes"

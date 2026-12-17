@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "request_id": "d578f96f-f18f-4a02-b39d-e05bdfdbec9a",
+  "subject": {
+    "tenant_id": "tenant-fixture",
+    "user_id": "user-fixture"
+  },
+  "capability": "agent.turn.daily",
+  "invocation_kind": "agent_turn",
+  "estimated_units": 1,
+  "snapshot_revision": "rev-fixture-42",
+  "desktop_version": "0.3.8"
+}

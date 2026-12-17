@@ -1,0 +1,34 @@
+fastapi
+uvicorn[standard]
+python-multipart
+websockets
+httpx
+# 微信 CDN 媒体的 AES 加解密（`connector_app.providers.wechat_media`）。此前只是传递依赖。
+cryptography>=42
+# 飞书长连接（`connector_app.providers.lark`）。此前只在打包清单里，开发环境跑连接器时飞书收不到消息，
+# `python -m connector_app.main --self-check` 也会因此不过。
+# 与 requirements-build.txt 同一精确版本：tap_raw 依赖私有方法，升级前先跑 connector_app/test_lark_ws.py。
+lark-oapi==1.7.2
+# SOCKS5 代理（`connector_app.net_proxy`，Slack / Discord 共用）：socksio 给 httpx，python-socks 给 websockets。
+socksio>=1.0
+python-socks>=2.4
+lancedb
+tantivy
+sentence-transformers
+# 知识库分块的 token 计数（`app.kb.chunker`）。此前只是 langchain-openai 的
+# 传递依赖，现在有直接消费点，显式声明；拿不到时 chunker 会退到估算。
+tiktoken
+pydantic>=2.0
+# 技能 `paths` 按 gitignore 语义匹配（`app.skills.registry._match_paths`）。此前未声明，
+# 打包运行时没有它，静默退到 fnmatch，`**/*.docx` 匹配不到根目录文件。
+pathspec>=0.12
+pydantic-settings
+pyyaml
+pyinstaller
+# PDF：sidecar 的 `pdf_read` 与知识库抽取只用 pypdfium2（BSD-3-Clause / Apache-2.0，wheel 自带
+# pdfium.dll，无系统依赖）。pypdf / pdfplumber 只给内置 pdf 技能脚本用（宿主内置解释器运行），
+# 这里装上是为了跑 `app/skills/test_builtin_pdf_scripts.py`。AGPL 的 PDF 库禁止引入，
+# 门禁见 `app/test_pdf_license_gate.py`。
+pypdfium2==5.14.0
+pypdf==6.21.4
+pdfplumber==0.11.10

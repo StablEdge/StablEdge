@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/studio-v1/studio-grant.schema.json",
+  "title": "StudioGrant",
+  "description": "Ephemeral Host grant for one user-confirmed Plugin Studio project root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "grant_id", "project_root", "granted_at"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "grant_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project_root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "granted_at": {
+      "type": "integer"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "fixture_version": 1,
+  "source_app_version": "0.4.4",
+  "user_schema_version": 63,
+  "auth_tenant_id": "fixture-tenant-env-groups",
+  "principal_key": "p2_fixture_user_env_groups",
+  "index_entries": [
+    {
+      "name": "OSS_ACCESS_KEY_ID",
+      "description": "OSS 访问密钥",
+      "group": "OSS_ACCESS_KEY_ID + OSS_ACCESS_KEY_SECRET"
+    },
+    {
+      "name": "OSS_ACCESS_KEY_SECRET",
+      "description": "OSS 访问密钥",
+      "group": "OSS_ACCESS_KEY_ID + OSS_ACCESS_KEY_SECRET"
+    },
+    {
+      "name": "DB_HOST",
+      "description": "服务器登录",
+      "group": "DB_HOST + DB_USER + DB_PASS"
+    },
+    {
+      "name": "DB_USER",
+      "description": "服务器登录",
+      "group": "DB_HOST + DB_USER + DB_PASS"
+    },
+    {
+      "name": "DB_PASS",
+      "description": "服务器登录",
+      "group": "DB_HOST + DB_USER + DB_PASS"
+    },
+    { "name": "OPENAI_API_KEY", "description": "单个密钥", "group": null },
+    { "name": "LEGACY_NO_GROUP", "description": "没有 group 字段" },
+    {
+      "name": "EXTRA_FIELDS",
+      "description": "带未知字段",
+      "group": null,
+      "futureField": true
+    }
+  ],
+  "expected_groups": [
+    {
+      "name": "DB_HOST + DB_USER + DB_PASS",
+      "members": ["DB_HOST", "DB_PASS", "DB_USER"]
+    },
+    {
+      "name": "OSS_ACCESS_KEY_ID + OSS_ACCESS_KEY_SECRET",
+      "members": ["OSS_ACCESS_KEY_ID", "OSS_ACCESS_KEY_SECRET"]
+    }
+  ],
+  "expected_ungrouped": ["EXTRA_FIELDS", "LEGACY_NO_GROUP", "OPENAI_API_KEY"]
+}

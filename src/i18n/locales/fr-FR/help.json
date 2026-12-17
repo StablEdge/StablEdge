@@ -1,0 +1,20 @@
+{
+  "menu.title": "Aide",
+  "menu.usageGuide": "Visite complète",
+  "menu.pageTour": "Visite de cette page",
+  "menu.userManual": "Manuel d'utilisation",
+  "menu.about": "À propos",
+  "page.title": "Aide",
+  "page.intro": "Découvrez rapidement les fonctions principales et les gestes courants de StablEdge pour ordinateur.",
+  "section.workspace.title": "Espace de conversation",
+  "section.workspace.body": "La barre supérieure permet de masquer les fichiers, la conversation et l'éditeur, et le bouton « Modifier la disposition » sert à réordonner les trois colonnes par glisser-déposer. Masquer ne fait que changer l'affichage : les onglets ouverts et le contenu des conversations sont conservés.",
+  "section.editor.title": "Espace d'édition",
+  "section.editor.body": "L'éditeur gère plusieurs onglets et la division de l'écran : utilisez le bouton de division, ou faites glisser un onglet sur un bord du panneau pour diviser vers le haut, le bas, la gauche ou la droite (4 panneaux au maximum).",
+  "section.terminal.title": "Terminal",
+  "section.terminal.body": "Vous pouvez ouvrir un onglet de terminal dans l'espace d'édition ; le shell par défaut se règle dans « Réglages > Système ». L'Agent peut aussi ouvrir ses propres sessions de shell persistantes.",
+  "section.shortcuts.title": "Raccourcis courants",
+  "shortcut.search": "{{mod}} + Maj + F : chercher dans toutes les conversations ; {{mod}} + F : chercher dans la zone active (conversation, fichiers ou éditeur)",
+  "shortcut.findPane": "{{mod}} + F : chercher dans la zone qui a le focus",
+  "shortcut.newFile": "{{mod}} + Maj + N : nouveau fichier",
+  "openDocs": "Ouvrir la documentation d'aide"
+}

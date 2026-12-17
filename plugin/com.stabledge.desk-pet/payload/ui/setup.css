@@ -1,0 +1,262 @@
+/*
+ * 「设计我的形象」卡片与通用按钮。卡片是整个插件里唯一铺满主题底色的大块（四周留 8px 透明边），
+ * 布局照 AppearanceDesigner.tsx：左预览、右页签网格、下面一排表情包。颜色只用宿主主题变量。
+ */
+.setup {
+  position: fixed;
+  inset: 0;
+}
+
+.setup-card {
+  position: absolute;
+  inset: 8px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-lg);
+  background: var(--se-surface);
+  color: var(--se-fg);
+}
+
+html.opaque .setup-card {
+  inset: 0;
+  border: 0;
+}
+
+.setup-title {
+  margin: 0;
+  font-size: var(--se-fs-title);
+  font-weight: 600;
+}
+
+.setup-hint,
+.setup-moods-title {
+  margin: 4px 0 0;
+  color: var(--se-fg-muted);
+  font-size: var(--se-fs-caption);
+}
+
+.setup-main {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.setup-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.setup-preview {
+  box-sizing: border-box;
+  width: 132px;
+  height: 132px;
+  padding: 18px;
+  border-radius: var(--se-radius-lg);
+  background: var(--se-bg);
+}
+
+.setup-preview svg,
+.setup-option svg,
+.setup-mood svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* 五个页签必须一行放下：平分右栏宽度、不换行；窗口没切到 setup 布局时横向滚动。 */
+.setup-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+}
+
+.setup-tab {
+  flex: 1 0 auto;
+  padding: 4px 6px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--se-radius-sm);
+  background: transparent;
+  color: var(--se-fg-secondary);
+  font: inherit;
+  font-size: var(--se-fs-caption);
+  cursor: pointer;
+}
+
+.setup-tab:hover {
+  background: var(--se-surface-hover);
+}
+
+.setup-tab.is-selected {
+  border-color: var(--se-border-strong);
+  background: var(--se-bg);
+  color: var(--se-fg);
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.setup-option {
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 1.5px solid var(--se-border);
+  border-radius: var(--se-radius-md);
+  background: var(--se-bg);
+  cursor: pointer;
+}
+
+.setup-option:hover {
+  border-color: var(--se-border-strong);
+}
+
+.setup-option.is-selected {
+  border-color: var(--se-accent);
+  box-shadow: 0 0 0 1px var(--se-accent);
+}
+
+.setup-mood-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-mood {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  border-radius: var(--se-radius-md);
+  background: var(--se-bg);
+}
+
+.setup-mood svg {
+  width: 48px;
+  height: 48px;
+}
+
+.setup-mood-label {
+  color: var(--se-fg-muted);
+  font-size: var(--se-fs-micro);
+}
+
+.setup-foot {
+  margin-top: auto;
+}
+
+/* 二次确认浮在设计卡片之上，只盖住卡片本身，卡片外照样透明。 */
+.setup-confirm {
+  position: fixed;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--se-radius-lg);
+  background: color-mix(in srgb, var(--se-surface) 85%, transparent);
+}
+
+html.opaque .setup-confirm {
+  inset: 0;
+}
+
+.setup-confirm-box {
+  box-sizing: border-box;
+  width: min(320px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid var(--se-border-strong);
+  border-radius: var(--se-radius-lg);
+  background: var(--se-surface-elevated);
+}
+
+.setup-confirm-title {
+  margin: 0 0 6px;
+  font-size: var(--se-fs-subtitle);
+  font-weight: 600;
+}
+
+.setup-confirm-body {
+  margin: 0 0 14px;
+  color: var(--se-fg-secondary);
+  font-size: var(--se-fs-caption);
+}
+
+.setup-swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.menu-actions,
+.setup-foot,
+.setup-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn {
+  padding: 6px 14px;
+  border-radius: var(--se-radius-md);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-primary {
+  border: 1px solid var(--se-accent);
+  background: var(--se-accent);
+  color: var(--se-accent-fg);
+}
+
+.btn-primary:hover {
+  background: var(--se-accent-hover);
+}
+
+.btn-secondary {
+  border: 1px solid var(--se-border-strong);
+  background: var(--se-surface);
+  color: var(--se-fg);
+}
+
+.btn-secondary:hover {
+  background: var(--se-surface-hover);
+}
+
+.btn:focus-visible,
+.setup-tab:focus-visible,
+.setup-option:focus-visible,
+.menu-input:focus-visible {
+  outline: 2px solid var(--se-focus-ring);
+  outline-offset: 1px;
+}
+
+/* 窗口没切到 setup 布局（只有桌宠那么大）时，卡片照样能滚动着用。 */
+@media (max-width: 300px) {
+  .setup-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .setup-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .setup-mood-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

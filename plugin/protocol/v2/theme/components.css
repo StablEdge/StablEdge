@@ -1,0 +1,353 @@
+/*
+ * 插件主题基础组件。只能引用 --se-* 变量：codegen 会拒绝裸 hex、rgb()/hsl() 等颜色函数
+ * 和命名色 / 系统色（transparent、currentColor 除外）。视觉对照 src/shared/ui：
+ * 按钮 = fieldControlStyles 的字段触发器，输入框 = FIELD_TEXT_INPUT_CLASS，
+ * 开关 = Switch.tsx 的 sm 档，徽标 = ToneTag.tsx。
+ */
+
+body {
+  margin: 0;
+  background: var(--se-bg);
+  color: var(--se-fg);
+  font-family: var(--se-font-sans);
+  font-size: var(--se-fs-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--se-font-mono);
+}
+
+/* ── 按钮 ─────────────────────────────────────────────── */
+
+.se-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 12px;
+  border: 1px solid var(--se-border-strong);
+  border-radius: var(--se-radius-md);
+  background: var(--se-surface-elevated);
+  color: var(--se-fg);
+  font: inherit;
+  font-size: var(--se-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.se-btn:hover,
+.se-btn--secondary:hover {
+  background: var(--se-surface-hover);
+}
+
+.se-btn:focus-visible {
+  outline: 2px solid var(--se-focus-ring);
+  outline-offset: 1px;
+}
+
+.se-btn:disabled,
+.se-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.se-btn--primary {
+  border-color: var(--se-accent);
+  background: var(--se-accent);
+  color: var(--se-accent-fg);
+}
+
+.se-btn--primary:hover {
+  border-color: var(--se-accent-hover);
+  background: var(--se-accent-hover);
+}
+
+.se-btn--secondary {
+  border-color: var(--se-border-strong);
+  background: var(--se-surface-elevated);
+  color: var(--se-fg);
+}
+
+.se-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--se-fg-muted);
+}
+
+.se-btn--ghost:hover {
+  background: var(--se-surface-hover);
+  color: var(--se-fg-secondary);
+}
+
+.se-btn:disabled:hover,
+.se-btn[aria-disabled="true"]:hover {
+  border-color: var(--se-border-strong);
+  background: var(--se-surface-elevated);
+}
+
+.se-btn--primary:disabled:hover {
+  border-color: var(--se-accent);
+  background: var(--se-accent);
+}
+
+.se-btn--ghost:disabled:hover {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* ── 输入框 / 下拉 / 多行 ─────────────────────────────── */
+
+.se-input,
+.se-select,
+.se-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-md);
+  background-color: var(--se-surface-elevated);
+  color: var(--se-fg);
+  font: inherit;
+  font-size: var(--se-fs-body);
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 150ms ease;
+}
+
+.se-input::placeholder,
+.se-textarea::placeholder {
+  color: var(--se-fg-subtle);
+}
+
+.se-input:focus,
+.se-select:focus,
+.se-textarea:focus {
+  border-color: var(--se-accent);
+}
+
+.se-input:disabled,
+.se-select:disabled,
+.se-textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.se-textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+/* 原生下拉在 WebView 里是系统样式：去掉后用两段渐变画向下的折角。 */
+.se-select {
+  padding-right: 28px;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--se-fg-muted) 50%),
+    linear-gradient(135deg, var(--se-fg-muted) 50%, transparent 50%);
+  background-position:
+    right 14px center,
+    right 10px center;
+  background-size:
+    4px 4px,
+    4px 4px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.se-select option {
+  background: var(--se-surface-elevated);
+  color: var(--se-fg);
+}
+
+/* ── 复选框 ───────────────────────────────────────────── */
+
+.se-checkbox {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--se-border-strong);
+  border-radius: var(--se-radius-sm);
+  background: var(--se-surface-elevated);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+/* 勾用 clip-path 裁出形状，填色走 inset 阴影，不需要图片。 */
+.se-checkbox::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  box-shadow: inset 10px 10px var(--se-accent-fg);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform: scale(0);
+  transition: transform 120ms ease;
+}
+
+.se-checkbox:checked {
+  border-color: var(--se-accent);
+  background: var(--se-accent);
+}
+
+.se-checkbox:checked::before {
+  transform: scale(1);
+}
+
+.se-checkbox:focus-visible {
+  outline: 2px solid var(--se-focus-ring);
+  outline-offset: 1px;
+}
+
+.se-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ── 开关（input type=checkbox role=switch）─────────────── */
+
+.se-switch {
+  position: relative;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--se-border-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+
+.se-switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--se-accent-fg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--se-fg) 25%, transparent);
+  transition: transform 200ms ease-out;
+}
+
+.se-switch:checked {
+  background: var(--se-accent);
+}
+
+.se-switch:checked::before {
+  transform: translateX(16px);
+}
+
+.se-switch:focus-visible {
+  outline: 2px solid var(--se-focus-ring);
+  outline-offset: 2px;
+}
+
+.se-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ── 卡片 ─────────────────────────────────────────────── */
+
+.se-card {
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-lg);
+  background: var(--se-surface);
+  color: var(--se-fg);
+}
+
+/* ── 徽标 ─────────────────────────────────────────────── */
+
+.se-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--se-radius-sm);
+  background: color-mix(in srgb, var(--se-fg-muted) 14%, transparent);
+  color: var(--se-fg-secondary);
+  font-size: var(--se-fs-micro);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.se-badge--accent {
+  background: color-mix(in srgb, var(--se-accent) 14%, transparent);
+  color: var(--se-accent);
+}
+
+.se-badge--success {
+  background: color-mix(in srgb, var(--se-success) 14%, transparent);
+  color: var(--se-success);
+}
+
+.se-badge--warning {
+  background: color-mix(in srgb, var(--se-warning) 14%, transparent);
+  color: var(--se-warning);
+}
+
+.se-badge--danger {
+  background: color-mix(in srgb, var(--se-danger) 14%, transparent);
+  color: var(--se-danger);
+}
+
+/* ── 列表 ─────────────────────────────────────────────── */
+
+.se-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.se-list__item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: var(--se-radius-md);
+  color: var(--se-fg);
+  transition: background-color 150ms ease;
+}
+
+.se-list__item:hover {
+  background: var(--se-surface-hover);
+}
+
+.se-list__item[aria-selected="true"],
+.se-list__item[aria-current="true"] {
+  background: color-mix(in srgb, var(--se-accent) 12%, transparent);
+  color: var(--se-accent);
+}

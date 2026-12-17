@@ -1,0 +1,18 @@
+{
+  "name": "stabledge-office-worker",
+  "version": "0.0.0",
+  "private": true,
+  "license": "FSL-1.1-ALv2",
+  "type": "module",
+  "description": "本地 Office 结构化处理 Node worker（PPTX 经 pptx-automizer 编辑既有文件）。随应用预装 node_modules，运行期零联网。",
+  "scripts": {
+    "probe:pptx": "node probes/automizer-probe.mjs",
+    "probe:worker": "node probes/worker-protocol-probe.mjs"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.10",
+    "jszip": "^3.10.1",
+    "pptx-automizer": "^0.8.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}

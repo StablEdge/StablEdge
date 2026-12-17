@@ -1,0 +1,115 @@
+model_id: gpt-image-2
+provider_model: gpt-image-2
+domain: image
+capabilities:
+  - image_generation
+  - image_edit
+default_params:
+  size: "1024x1024"
+  quality: medium
+  n: 1
+  response_format: b64_json
+  output_format: png
+size_constraints:
+  mode: free
+  multiple: 16
+  min_pixels: 655360
+  max_pixels: 8294400
+  max_long_edge: 3840
+  max_aspect_ratio: 3.0
+  preset_sizes_by_tier:
+    "1K":
+      "1:1":  "1024x1024"
+      "4:3":  "1024x768"
+      "3:4":  "768x1024"
+      "3:2":  "1024x672"
+      "2:3":  "672x1024"
+      "4:5":  "816x1024"
+      "5:4":  "1024x816"
+    "2K":
+      "1:1":  "2048x2048"
+      "4:3":  "2048x1536"
+      "3:4":  "1536x2048"
+      "16:9": "2048x1152"
+      "9:16": "1152x2048"
+      "3:2":  "2048x1360"
+      "2:3":  "1360x2048"
+      "4:5":  "1632x2048"
+      "5:4":  "2048x1632"
+    "3K":
+      "4:3":  "3072x2304"
+      "3:4":  "2304x3072"
+      "16:9": "3072x1728"
+      "9:16": "1728x3072"
+      "3:2":  "3072x2048"
+      "2:3":  "2048x3072"
+      "4:5":  "2448x3072"
+      "5:4":  "3072x2448"
+    "4K":
+      "16:9": "3840x2160"
+      "9:16": "2160x3840"
+constraints:
+  max_n: 10
+  supports_mask: true
+  background_values:
+    - auto
+    - transparent
+    - opaque
+  output_format_values:
+    - png
+    - jpeg
+  quality_levels:
+    - none
+    - low
+    - medium
+    - high
+  mode_required: false
+  mode_values:
+    - none
+notes: |
+  Free WIDTHxHEIGHT under multiple-of-16 alignment, total pixels in
+  [655360, 8294400], long edge ≤ 3840, aspect ratio ≤ 3:1. The 1K tier
+  drops 16:9 / 9:16 (below min_pixels); 3K drops 1:1 (above max_pixels);
+  4K is restricted to 16:9 / 9:16 because every other ratio at long-edge
+  3840 exceeds max_pixels.
+  Sizing guidance for agents: this model supports custom
+  ``WIDTHxHEIGHT`` through the ``size`` field. Prefer
+  ``preset_sizes_by_tier`` for common tier/aspect-ratio requests. Only
+  compute a custom ``WIDTHxHEIGHT`` when the user explicitly requests a
+  custom width or height, and make sure it satisfies ``multiple``,
+  ``min_pixels``, ``max_pixels``, ``max_long_edge`` and
+  ``max_aspect_ratio`` from ``size_constraints``.
+  Azure/OpenAI image APIs support 1–10 outputs via the canonical ``n``
+  parameter. Hub forwards ``n`` directly for both generations and edits.
+  Transparent output is supported by setting ``background=transparent`` with
+  ``output_format=png``. The deployed Azure endpoint rejects WebP.
+  hub aspect_ratio is not forwarded upstream; resolution intent is
+  expressed via size only.
+  ``mode``: Azure exposes a single text-to-image / image-edit path that
+  the hub already maps via the standard contract, so it advertises
+  ``mode_values: [none]`` and ``mode_required: false``. Callers MUST
+  send ``mode=none`` (the default); any other value is rejected as a
+  ``VALIDATION_ERROR`` by the application service so the field cannot
+  be silently ignored.
+  prompt language is recommended to be english.
+  Use the n attribute when generating multiple images, and disable 
+  single-round concurrency for this model.
+  Try to set quality to low or medium.High is only allowed upon user's 
+  explicit request.
+  Meanwhile, inform users that high quality usually takes 200 seconds per 
+  image and costs 5 times more than medium quality.
+  When users request generating multiple images, the n parameter should be 
+  used to specify the number of outputs. However, the prompt must describe 
+  only a single target or scene. It is not allowed to include multiple independent 
+  concepts such as storyboards or poster styles in the prompt (e.g., do not write 
+  enumerations like "divided into 1, 2, 3, 4"). The model will generate multiple 
+  variations based on the same prompt, rather than producing distinct content 
+  for each output.
+  If the user’s requirement is not about abstract diversity but explicitly 
+  provides detailed descriptions of multiple shots or posters (e.g., each 
+  shot has its own visual specification), you should inform the user that each 
+  invocation can only generate 1 image. The user may describe multiple shots or 
+  scenes in the prompt, but the model will return only a single image. Based on 
+  the generated result, the user can select a particular frame and request 
+  further refinement or a separate generation for that selected scene.
+  

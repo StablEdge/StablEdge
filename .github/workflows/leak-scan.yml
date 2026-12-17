@@ -1,0 +1,28 @@
+# 草稿（发布前删掉本段注释）：
+# - 只做泄露扫描，不需要任何仓库密钥。
+# - 开 Actions 之前：把 actions/checkout 换成提交号锁定（@<40 位 SHA>），gitleaks 镜像换成当时的确定版本号 + digest。
+# - 不用 gitleaks/gitleaks-action：组织账号用它要付费许可证，直接跑官方镜像。
+# - 内部域名、SSH 别名等「我们自己的」规则不放公开仓库（写进来等于公开它们），只在 GitHub 管理会话本机复查时用。
+name: leak-scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4 # TODO(2026-12-16): 开 Actions 前改成 SHA 锁定
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            git /repo --redact --verbose --exit-code 1
+        # TODO(2026-12-16): latest 换成确定版本号 + digest

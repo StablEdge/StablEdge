@@ -1,0 +1,173 @@
+{
+  "name": "phase_throttle",
+  "covers": [
+    "phase：thinking → tool（call_deferred_tool 解包成真实工具名）→ writing → 停下为 null",
+    "限流：同一对话 1 秒内的 phase 变化先沿用上次的值并要求稍后再投影（reschedule），到点再推",
+    "now：运行中取最近的工具调用名（外层名原样）；停下清空",
+    "运行结束（phase 变 null）不受限流"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Think",
+      "updated_at": 100,
+      "status": "running",
+      "now": "",
+      "ask": "go",
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": { "kind": "thinking" },
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "meta": { "id": "t1", "title": "Think", "updated_at": 100 },
+    "u1": { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "go" },
+    "th1": {
+      "id": "th1",
+      "turnId": "r2",
+      "seqNo": 2,
+      "createdAt": 20,
+      "role": "assistant",
+      "segType": "thinking",
+      "content": "Let me think"
+    },
+    "c1": {
+      "id": "s-c1",
+      "turnId": "r2",
+      "seqNo": 3,
+      "createdAt": 30,
+      "role": "assistant",
+      "segType": "tool_call",
+      "toolName": "call_deferred_tool",
+      "toolCallId": "c1",
+      "content": "{\"name\":\"web_fetch\",\"arguments\":\"{}\"}"
+    },
+    "r1": {
+      "id": "s-r1",
+      "turnId": "r2",
+      "seqNo": 4,
+      "createdAt": 40,
+      "role": "assistant",
+      "segType": "tool_result",
+      "toolName": "call_deferred_tool",
+      "toolCallId": "c1",
+      "content": "page text"
+    },
+    "a1": {
+      "id": "a1",
+      "turnId": "r2",
+      "seqNo": 5,
+      "createdAt": 50,
+      "role": "assistant",
+      "segType": "assistant_final",
+      "content": "Here it is"
+    },
+    "all": [{ "$def": "u1" }, { "$def": "th1" }, { "$def": "c1" }, { "$def": "r1" }, { "$def": "a1" }]
+  },
+  "inputs": {
+    "s1": { "threads": [{ "meta": { "$def": "meta" }, "streaming": true, "segments": [{ "$def": "u1" }, { "$def": "th1" }] }] },
+    "s2": {
+      "threads": [
+        { "meta": { "$def": "meta" }, "streaming": true, "segments": [{ "$def": "u1" }, { "$def": "th1" }, { "$def": "c1" }] }
+      ]
+    },
+    "s4": { "threads": [{ "meta": { "$def": "meta" }, "streaming": true, "segments": { "$def": "all" } }] },
+    "s5": { "threads": [{ "meta": { "$def": "meta" }, "streaming": false, "segments": { "$def": "all" } }] }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 10000,
+      "devices": ["p1"],
+      "input": "s1",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "cursor": 1, "projects": [], "conversations": [{ "$def": "conv" }], "needs": [] }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 10500,
+      "input": "s2",
+      "reschedule": true,
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": { "cursor": 2, "conversation": { "$merge": [{ "$def": "conv" }, { "now": "call_deferred_tool" }] } }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 11100,
+      "input": "s2",
+      "reschedule": false,
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 3,
+            "conversation": {
+              "$merge": [
+                { "$def": "conv" },
+                { "now": "call_deferred_tool", "phase": { "kind": "tool", "tool": "web_fetch" } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 11600,
+      "input": "s4",
+      "reschedule": true,
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 4,
+            "conversation": {
+              "$merge": [
+                { "$def": "conv" },
+                { "now": "call_deferred_tool", "last": "Here it is", "phase": { "kind": "tool", "tool": "web_fetch" } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 12100,
+      "input": "s5",
+      "reschedule": false,
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 5,
+            "conversation": {
+              "$merge": [{ "$def": "conv" }, { "status": "done", "last": "Here it is", "phase": null }]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

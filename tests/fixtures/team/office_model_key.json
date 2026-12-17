@@ -1,0 +1,11 @@
+{
+  "description": "办公室负责人模型的取舍：宿主 team_core::offices::pick_lead_model 与图形版 officeStore.ts::sendOfficeMessage（isAuthorizedModelKey）同口径。expected 为 null 表示跟随对话模型。",
+  "enabled": ["model-a", "model-b"],
+  "cases": [
+    { "name": "配了且可用", "lead_model": "model-a", "expected": "model-a" },
+    { "name": "前后空白照样认", "lead_model": "  model-b ", "expected": "model-b" },
+    { "name": "配了但已不可用", "lead_model": "model-gone", "expected": null },
+    { "name": "没配", "lead_model": null, "expected": null },
+    { "name": "空串", "lead_model": "   ", "expected": null }
+  ]
+}

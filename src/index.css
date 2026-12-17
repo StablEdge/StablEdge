@@ -1,0 +1,2877 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 品牌阶梯：色值的单一来源。tailwind brand.* 与下面的 --wna-primary* 都引用这里。
+     .dark 不覆盖阶梯，现有 bg-brand-500 在暗色下保持同一套蓝色。 */
+  --brand-50: #e6f4ff;
+  --brand-100: #bae0ff;
+  --brand-200: #91caff;
+  --brand-300: #69b1ff;
+  --brand-400: #4096ff;
+  --brand-500: #1677ff;
+  --brand-600: #0958d9;
+  --brand-700: #003eb3;
+  --brand-800: #002c8c;
+  --brand-900: #001d66;
+  --brand-950: #00123d;
+  /* 实色强调底（主按钮、危险按钮）上的文字。 */
+  --on-accent: #ffffff;
+
+  --wna-primary: var(--brand-500);
+  --wna-primary-hover: var(--brand-400);
+  --wna-primary-active: var(--brand-600);
+  --wna-primary-bg: var(--brand-50);
+  --wna-primary-border: var(--brand-200);
+
+  /* 语义文本中性色（light）——主色为舒适近黑(非纯黑)，四档拉开间距 */
+  --fg: #18181b;
+  --fg-secondary: #3f3f46;
+  --fg-muted: #5f5f69;
+  --fg-subtle: #6c6c76;
+  /* 对话正文链接色。 */
+  --fg-link: var(--brand-600);
+  /* 开关开启态轨道色（0092）。 */
+  --switch-on: var(--brand-600);
+  /* 未激活对话历史与一级选项：实体色，等效于白底上的 70% 黑色。 */
+  --fg-conversation-history-inactive: #4d4d4d;
+  /* 透明左侧栏始终使用该主题下的最高对比文字，不再使用低对比灰阶。 */
+  --sidebar-fg: #09090b;
+  --sidebar-fg-hover: #09090b;
+  --sidebar-fg-active: #09090b;
+  /* 当前项目整块高亮（0.4.7 设计稿 project-ui §1）：块底、发丝描边、块内行悬停叠层。 */
+  --sidebar-project-current-bg: color-mix(in srgb, var(--fg) 3.5%, transparent);
+  --sidebar-project-current-ring: color-mix(in srgb, var(--fg) 7%, transparent);
+  --sidebar-project-current-row-hover: color-mix(in srgb, var(--fg) 4%, transparent);
+  /* 块内当前对话：浅色 surface-active 与块底太接近，改成白色浮起的卡片。 */
+  --sidebar-thread-active-in-block-bg: var(--surface);
+  --sidebar-thread-active-in-block-shadow: var(--shadow-controls);
+
+  /* 下拉框文字色 */
+  --dropdown-fg: var(--fg);
+  --dropdown-fg-hover: var(--fg-secondary);
+  --dropdown-fg-active: var(--fg);
+
+  /* 语义状态色（light）：text / soft 背景 / border */
+  --success: #16a34a;
+  --success-soft: #dcfce7;
+  --success-border: #bbf7d0;
+  --warning: #d97706;
+  --warning-soft: #fef3c7;
+  --warning-border: #fde68a;
+  /* 实色 warning / danger 底上的小字（角标等）：对比度 ≥ 4.5:1。浅色 warning 配白字只有 3.2:1，改深色字。 */
+  --on-warning: #1c1917;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --danger-border: #fecaca;
+  --on-danger: #ffffff;
+  /* 计数角标（UnreadBadge）专用实色，一律白字（--on-badge）、三档对比度 ≥ 4.5:1；不复用 --danger / --warning（暗色下它们是亮色，配白字看不清）。 */
+  --badge-danger: #dc2626;
+  --badge-warning: #b45309;
+  --badge-neutral: #71717a;
+  --on-badge: #ffffff;
+  --info: #2563eb;
+  --info-soft: #dbeafe;
+  --info-border: #bfdbfe;
+  /* 「/」能力引用里的 MCP 服务 / 工具包裹（方案 A 青色），和技能的品牌蓝、@ 的信息蓝区分开。 */
+  --cap-mcp-fg: #0f766e;
+  --cap-mcp-soft: #e3f6f2;
+  --cap-mcp-border: #9fded3;
+  /* 对话内 / Office 查找：其它命中淡品牌蓝底、当前命中实色品牌蓝底（::highlight，见 features/conversation-find）；黄色只留给提醒。 */
+  --find-match-bg: var(--wna-primary-border);
+  --find-current-bg: var(--wna-primary);
+  --find-current-fg: var(--on-accent);
+  /* Word 纸面选区（features/office-docx/selection）：纸面是文档自己的底色、不跟主题，
+     所以不取主题强调色（深色主题的强调色是配深底的，叠在白纸上太重），两套主题同值。 */
+  --docx-selection: rgba(22, 119, 255, 0.24);
+  --docx-selection-inactive: rgba(24, 24, 27, 0.14);
+
+  /* 语义表面色（light）：背景 / 悬停 / 选中 / 浮层 / 应用框 / 边框。取代 bg-white·gray·zinc + dark: 手写配对，详见 docs/前端字体与颜色规范.md。 */
+  /* 系统背景按主题使用独立常量，再映射到组件消费的统一语义变量。
+     Windows 11 的系统级 Acrylic 只提供模糊与固定明暗（tint 参数被 DWM 忽略），
+     外框在此基础上的加深程度由这里的 alpha 唯一决定：想更深只加 alpha，不动 RGB；
+     alpha = 0 即纯系统 Acrylic。 */
+  --system-backdrop-bg-light: rgba(249, 250, 251, 0.88);
+  --system-backdrop-bg-dark: rgba(9, 9, 11, 0.88);
+  /* 实色兜底：窗口本身 transparent:true，上面的半透明层只有叠在系统模糊上才是"磨砂"；
+     原生背板没生效（系统关闭透明效果 / 高对比度 / 远程会话 / DWM 拒绝 / 命令失败）
+     时它不是"淡一点"，而是直接透出桌面。宿主把结果写到 <html data-native-backdrop>，
+     "none" 就切到这两个实色。 */
+  --system-backdrop-bg-light-solid: #f9fafb;
+  --system-backdrop-bg-dark-solid: #09090b;
+  /* 「窗口背景 = 透明」档，见下方 `data-backdrop-style` 规则。 */
+  --system-backdrop-bg-light-clear: rgba(249, 250, 251, 0.5);
+  --system-backdrop-bg-dark-clear: rgba(9, 9, 11, 0.55);
+  --system-backdrop-bg: var(--system-backdrop-bg-light);
+
+  --surface: #ffffff;
+  --surface-elevated: #f9fafb;
+  --surface-hover: #f3f4f6;
+  --surface-active: #e5e7eb;
+  --surface-overlay: #ffffff;
+  --user-message-bg: var(--surface-active);
+  /* 跳转落点（问题导航 / 系统卡片 / 通知 / 搜索 / Ctrl+F）闪现底色：品牌蓝混进气泡底色，气泡与 Agent 回复同色，--fg 对比度 ≥ 11:1，见 jumpHighlight.css。 */
+  --jump-highlight-bg: color-mix(in srgb, var(--wna-primary) 14%, var(--user-message-bg));
+  /* Agent 回复落点的底色层向左右 / 上下外扩的距离（不占布局）与圆角，与对话雾块同圆角。 */
+  --jump-highlight-pad-x: 0.75rem;
+  --jump-highlight-pad-y: 0.25rem;
+  --jump-highlight-radius: var(--radius-chat-block);
+  --sidebar-floating-bg: rgba(249, 248, 247, 0.68);
+  --titlebar-search-bg: #e6e5e2;
+  --overlay-scrim: rgba(0, 0, 0, 0.55);
+  --surface-app: #f9fafb;
+  /* 官方工作区中性暖色常量：组件与 pane 选择器只消费这些语义值。 */
+  --workspace-file-surface: #faf9f8;
+  --workspace-conversation-surface: #fefefd;
+  --workspace-editor-surface: #f6f5f4;
+  --workspace-terminal-surface: #f0efed;
+  --workspace-plugin-surface: #f8f7f6;
+  /* 对话界面（雾）：层次只靠底色不用描边；主题只改这一组，组件读 tailwind 的 chat-* / chat-status-* / rounded-chat-*，暗色在 .dark 覆盖。 */
+  --chat-block-bg: #f2f1ef;
+  --chat-block-inset-bg: #fefefd;
+  --chat-block-hover-bg: #ebeae7;
+  --chat-row-hover-bg: var(--chat-block-bg);
+  --chat-divider: rgba(0, 0, 0, 0.055);
+  --chat-terminal-bg: var(--chat-block-bg);
+  --chat-composer-bg: var(--chat-block-bg);
+  --chat-composer-focus-bg: var(--chat-block-hover-bg);
+  --chat-field-bg: var(--chat-block-inset-bg);
+  --chat-field-focus-bg: var(--surface);
+  --chat-selected-bg: var(--wna-primary-bg);
+  --chat-selected-fg: var(--wna-primary);
+  /* 消息浮窗选中行：中性灰同侧栏选中对话，品牌蓝只给未读圆点和标签（Q350）；比 surface-hover 深一档，深色避开 surface-overlay。 */
+  --message-row-selected-bg: #e5e7eb;
+  /* 地址前的图标徽标：深浅色都用白底圆球，彩色文件图标与深色站点图标都清楚。 */
+  --chat-link-badge-bg: #ffffff;
+  /* 跨对话来信的标识色：与子代理提示条、品牌色（都是蓝）区分开，取绿色阶。 */
+  --chat-peer-fg: var(--success);
+  --chat-peer-border: var(--success-border);
+  /* 问题导航里来信 / 子代理标签行的胶囊：只用中性灰，靠符号与收起时的形状区分，品牌色只留给当前位置。 */
+  --question-nav-chip-bg: var(--surface-active);
+  --question-nav-chip-fg: var(--fg-muted);
+  /* AI 回复底板（主题用）：默认透明且内边距 0 = 不显示；外沿不出对话列，blur>0 的规则由 themeTokenCss 按需生成。 */
+  --assistant-message-bg: transparent;
+  --assistant-message-border: transparent;
+  --radius-assistant-message: var(--radius-chat-block);
+  --space-assistant-message-padding: 0px;
+  --assistant-message-blur: 0px;
+  /* 状态标签：运行中 / 待确认用主色，成功与已结束用灰阶，红色只给失败。 */
+  --chat-status-run-fg: var(--wna-primary);
+  --chat-status-run-bg: var(--wna-primary-bg);
+  --chat-status-wait-fg: var(--wna-primary);
+  --chat-status-wait-bg: var(--wna-primary-bg);
+  --chat-status-ok-fg: var(--fg-secondary);
+  --chat-status-ok-bg: var(--chat-block-inset-bg);
+  --chat-status-bad-fg: var(--danger);
+  --chat-status-bad-bg: var(--danger-soft);
+  --chat-status-off-fg: var(--fg-subtle);
+  --chat-status-off-bg: var(--chat-block-inset-bg);
+  /* 圆角：雾块 / 按钮与选择条 / 状态标签。用户气泡与发送键保持原样不读这里。 */
+  --radius-chat-block: 8px;
+  /* 输入框外框（主输入 / 气泡编辑态 / 排队编辑框 / 排队列表上沿）：与停靠胶囊（高 30、半径 15）同一档曲率。 */
+  --radius-chat-composer: 16px;
+  --radius-chat-control: 4px;
+  --radius-chat-tag: 3px;
+  /* 下拉面板外框：比选项行大一档，选项行的 4px 圆角正好嵌在 4px 内衬里。 */
+  --radius-chat-panel: 6px;
+  --xlsx-header-bg: #f9fafb;
+  --xlsx-cell-selected-bg: #e5e7eb;
+  --xlsx-cell-active-bg: #dbeafe;
+  /* Excel 编辑公式时的引用色（编辑框彩色字、表格上同色框），按顺序循环；白底上文字对比度≥ 4.5。 */
+  --xlsx-ref-1: #1d4ed8;
+  --xlsx-ref-2: #c2410c;
+  --xlsx-ref-3: #7e22ce;
+  --xlsx-ref-4: #15803d;
+  --xlsx-ref-5: #be185d;
+  --xlsx-ref-6: #0e7490;
+  --xlsx-ref-7: #a16207;
+  --xlsx-ref-8: #b91c1c;
+  /* 边框：浅色下旧值（gray-100/200）在近白底上要么发虚、要么偏硬不协调。
+     收敛为低饱和中性灰：default 给卡片/分隔的"轻定义"，strong 给需强调的描边，
+     两档拉开一档可辨的对比。bare `.border` 经 tailwind borderColor.DEFAULT
+     指向 --border-default，故明暗自适应、不再固定 gray-200。 */
+  --border-default: #e6e7ea;
+  --border-strong: #d3d5da;
+  /* 细线：primary 文字色 8%，给能力卡 / 远端卡外框这类“不靠阴影托起”的轮廓（unslop 稿 --hair）。 */
+  --line-hairline: color-mix(in srgb, var(--fg) 8%, transparent);
+  /* 卡片里的图标块和次按钮底色。浅色沿用 surface-active；深色单独提一档，见 .dark。 */
+  --surface-card-control: var(--surface-active);
+  /* 浮层（surface-overlay）上的卡片底与悬停。原给标题栏「定时」面板用，面板已删，现无引用，去留 0.4.6 由 UIUX 定。
+     浅色沿用雾块两档；深色单独取值，见 .dark。 */
+  --surface-overlay-card: var(--chat-block-bg);
+  --surface-overlay-card-hover: var(--chat-block-hover-bg);
+  /* 浮层卡片里的按钮：雾按钮底 / 图标按钮与雾按钮的悬停。浅色沿用已有两档；深色单独取值，见 .dark。 */
+  --surface-overlay-card-control: var(--chat-block-inset-bg);
+  --surface-overlay-card-control-hover: var(--surface-active);
+
+  /* 遮罩与媒体上的内容：--on-scrim 是叠在 scrim、图片、灯箱上的文字色；
+     --scrim-soft 是图片角标、悬浮工具条这类较浅的压暗底。 */
+  --on-scrim: #ffffff;
+  --scrim-soft: rgba(0, 0, 0, 0.6);
+  /* HTML 预览 iframe 的纸面：未声明背景的网页按浏览器默认白底显示，深色皮肤也不反转。 */
+  --preview-paper: #ffffff;
+  /* 纸面上的墨色：二维码等必须在白纸（--preview-paper）上保持最高对比的内容，深色皮肤也不反转。 */
+  --preview-ink: #000000;
+  /* 文档纸面（Excel 表格区）：文件没给填充色的格子按文档默认白纸深字渲染，深色主题也不反转（照 Office），
+     否则文件里的深灰字落在深底上看不清。网格线、悬停、选区按白纸取值；行列表头和工具栏仍跟主题。 */
+  --doc-paper-bg: #ffffff;
+  --doc-paper-ink: #18181b;
+  --doc-paper-gridline: #e0e0e3;
+  --doc-paper-hover: #f3f4f6;
+  /* 独立状态色：计划待执行、续跑这类“运行中”状态（PlanCard、HarnessInterruptedCard），
+     与 brand 区分，不复用主色。 */
+  --state-running: #4f46e5;
+  /* 滚动条滑块三档：index.css、Monaco、xterm 共用同一组值。 */
+  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.25);
+  --scrollbar-thumb-active: rgba(0, 0, 0, 0.35);
+  /* 贴分界线滚动区的宽滚动条（方案 C，不分主题）：占位即可点宽度 / 滑块平时 / 鼠标在滑块上。
+     与 shared/ui/paneScrollbarMetrics.ts 一致（paneScrollbarCss.test 校验）。 */
+  --pane-scrollbar-size: 12px;
+  --pane-scrollbar-thumb: 4px;
+  --pane-scrollbar-thumb-hover: 8px;
+  /* 命令高亮（VS Code Light+）。 */
+  --syntax-fn: #795e26;
+  --syntax-string: #a31515;
+  --syntax-number: #098658;
+  --syntax-variable: #001080;
+  /* 终端前景、光标、选区；ANSI 16 色属于终端内容色，不进皮肤。 */
+  --terminal-fg: #18181b;
+  --terminal-cursor: #18181b;
+  --terminal-selection: #dbeafe;
+  --login-backdrop: #f5f5f5;
+  --focus-ring: var(--brand-500);
+  /* index.css 内部共用的阴影：浮动按钮、展开的导航、文字提示、悬浮操作条、流程图控件。 */
+  --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-float-hover: 0 2px 12px rgba(0, 0, 0, 0.15);
+  --shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.1);
+  --shadow-tooltip: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --shadow-toolbar: 0 1px 6px rgba(0, 0, 0, 0.22);
+  --shadow-controls: 0 0 2px 1px rgba(0, 0, 0, 0.08);
+  /* 对话下拉面板：无边框，靠一层远投影加一层贴边细影托起。 */
+  --shadow-chat-pop: 0 10px 30px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+  /* Tailwind 预设阴影档（shadow-sm … shadow-2xl）读这里，默认值等于 Tailwind 原值，明暗同值。 */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-default: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  /* 登录卡、改密卡：shadow-2xl 的几何，黑色 40%。 */
+  --shadow-auth-card: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+  /* 流程图节点：待审 / 配置有误（琥珀）与出错（红）的染色投影，几何同 shadow-md；进度条的蓝色辉光。 */
+  --shadow-flow-attention:
+    0 4px 6px -1px rgb(245 158 11 / 0.1), 0 2px 4px -2px rgb(245 158 11 / 0.1);
+  --shadow-flow-error: 0 4px 6px -1px rgb(239 68 68 / 0.1), 0 2px 4px -2px rgb(239 68 68 / 0.1);
+  --shadow-flow-progress: 0 0 8px rgba(59, 130, 246, 0.5);
+  /* Tailwind 预设圆角档（rounded-xs … rounded-3xl）读这里，默认值等于 Tailwind 原值；用 rem，
+   * 跟着显示设置的根字号缩放。主题覆盖时 xs → 3xl 必须单调不减；rounded-none / rounded-full 不开放。 */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.125rem;
+  --radius-default: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  /* 语义圆角：分屏面板外框、弹窗卡片、右键菜单类浮层、动作按钮、用户消息气泡。默认跟原来用的预设档。 */
+  --radius-pane: var(--radius-lg);
+  --radius-modal: var(--radius-2xl);
+  --radius-popover: var(--radius-xl);
+  --radius-button: var(--radius-lg);
+  --radius-bubble: var(--radius-lg);
+  /* 间距密度：Tailwind 的 padding / margin / gap / space 数字档乘以它（spacing 本身、宽高、inset 不变）。
+   * 按像素对齐的组件挂 .density-fixed 锁回 1。 */
+  --density: 1;
+  /* 语义间距的基准值（同样乘 --density）：分屏面板之间的缝、面板标题条左右内边距、输入框内边距、
+   * 能力卡片内边距、列表行上下内边距。 */
+  --space-pane-gap: 0.5rem;
+  --space-pane-header-padding: 0.5rem;
+  --space-composer-padding: 0.75rem;
+  --space-card-padding: 1.25rem;
+  --space-list-row: 0.75rem;
+  /* 分屏面板（岛）：外框描边与投影；标题条 / 标签条 / 悬停色从面板底色混入对比色的比例；标题条最小高度
+   * （默认等于现在的内容高度：2rem 标签 + 上下 0.375rem + 1px 底边）。对比色放在根上，主题写在 <html> 上才继承得到。 */
+  --pane-border-width: 1px;
+  --pane-border-color: var(--border-default);
+  --pane-shadow: 0 0 #0000;
+  --pane-chrome-mix: 96%;
+  --pane-tab-mix: 93%;
+  --pane-hover-mix: 89%;
+  --pane-header-height: calc(2.75rem + 1px);
+  --workspace-pane-contrast: #000000;
+  /* 浮层毛玻璃（弹窗遮罩 backdrop-blur-overlay）；低图形模式恒为 0。 */
+  --blur-overlay: 4px;
+  /* 中性底（原来写死 zinc / gray 调色板的几处）：启动失败页与引导页的底、引导页按钮悬停与公司头像底、
+   * 登录选公司行的悬停。 */
+  --surface-neutral: #fafafa;
+  --surface-neutral-muted: #f4f4f5;
+  --surface-neutral-hover: #fafafa;
+  /* 文件树、浏览器工具条这类紧凑行 / 图标按钮的悬停与选中底。 */
+  --surface-row-hover: #f3f4f6;
+  --surface-row-selected: #f3f4f6;
+  /* 侧拉抽屉与筛选下拉触发器的实底、浏览器地址栏底、CSV 表头与切换片底（及悬停）、CSV 隔行底。 */
+  --surface-panel: #ffffff;
+  --surface-field: #f9fafb;
+  --surface-tint: #f3f4f6;
+  --surface-tint-hover: #e5e7eb;
+  --surface-table-stripe: rgba(249, 250, 251, 0.5);
+  /* 明暗都是白：编辑器主页与标签里的图标底板、开关圆钮。 */
+  --icon-plate: #ffffff;
+  --switch-thumb: #ffffff;
+  /* 明暗都是纯黑的压暗底（配透明度修饰符用）：关于页公式块、终端信息按钮与浮层。 */
+  --scrim-solid: #000000;
+  /* 截图隐私遮挡块：固定纯黑，不进主题白名单，免得主题把遮挡调浅。 */
+  --privacy-mask: #000000;
+  /* 任务流编辑器画布底。 */
+  --surface-canvas: #f9fafb;
+  /* 自绘标题栏关闭按钮的悬停红，明暗同值。 */
+  --titlebar-close-hover: #ef4444;
+  /* 描边补充档：抽屉分隔、工具条底边、输入框与表格线、引导页卡片与其悬停。 */
+  --border-subtle: #e5e7eb;
+  --border-faint: #f3f4f6;
+  --border-field: #e5e7eb;
+  --border-neutral: #e4e4e7;
+  --border-neutral-hover: #d4d4d8;
+  /* 输入框上方的插件标签（已激活 / 已绑定）与账号头像兜底底色，从品牌阶梯派生。 */
+  --plugin-chip-border: var(--brand-300);
+  --plugin-chip-bg: var(--brand-50);
+  --plugin-chip-fg: var(--brand-700);
+  --plugin-chip-hover-bg: var(--brand-100);
+  --avatar-fallback-bg: var(--brand-100);
+  /* 任务编辑器的强调蓝（用户 11-28 定：和品牌色分开），明暗同值。 */
+  --task-accent: #3b82f6;
+  --task-accent-hover: #2563eb;
+  --task-accent-focus: #60a5fa;
+  /* 流程图节点：运行状态点、状态描边与选中描边，明暗同值。 */
+  --flow-status-idle: #a1a1aa;
+  --flow-status-pending: var(--brand-300);
+  --flow-status-running: #3b82f6;
+  --flow-status-running-ping: #60a5fa;
+  --flow-status-success: #10b981;
+  --flow-status-error: #ef4444;
+  --flow-status-skipped: #d4d4d8;
+  --flow-status-attention: #f59e0b;
+  --flow-node-selected: var(--flow-status-running);
+  /* 新装能力卡片彩虹光圈的色带，属于提示效果，明暗同值。 */
+  --attention-rainbow: #ff4d4f, #ffa940, #ffec3d, #52c41a, #13c2c2, #1677ff, #9254de, #ff4d4f;
+  /* 悬浮球：流式光环的偏青辅色、未读小点的描边。 */
+  --orb-glow-cool: #5fd4ff;
+  --orb-dot-ring: rgba(0, 0, 0, 0.35);
+  /* mask-image 只取 alpha，这里给一个不透明填充色，不随皮肤变化。 */
+  --mask-opaque: #000000;
+  /* 语义字号档（整数像素）。这里是默认 15px 档的首帧值，ThemeBridge 按显示设置覆盖，
+   * 对照表在 src/stores/typeScale.ts。 */
+  --fs-micro: 11px;
+  --fs-caption: 12px;
+  --fs-body: 13px;
+  --fs-body-lg: 14px;
+  --fs-subtitle: 15px;
+  --fs-title: 22px;
+  /* 小号标签（kicker）字距（tailwind `tracking-kicker`）：拉丁字母大写标签放宽，中文、日文、韩文、阿拉伯文、泰文、孟加拉文见下方 :lang 规则。 */
+  --tracking-kicker: 0.22em;
+  /* 消息列与输入框的最大宽度（tailwind `max-w-chat`）。标准档与原 max-w-3xl 相同；
+   * 对话视图里按档位与可用宽度重新计算（见下方 data-chat-tier 一节），这里是视图外的兜底。 */
+  --chat-column-max: 48rem;
+  --font-mono:
+    "JetBrains Mono", "Cascadia Mono", "Fira Code", Consolas, "Microsoft YaHei UI",
+    "Microsoft YaHei", "PingFang SC", monospace;
+  /* 界面字体族。插件主题的 --se-font-sans 也取这里（scripts/plugin-theme-codegen.mjs）。
+   * 这是默认语言（zh-CN）的首帧值，与 src/shared/theme/harmonyFont.ts 的 HARMONY_FONT_STACK 一致；
+   * 界面语言初始化 / 切换时按语言改写 <html> 上的这个变量（鸿蒙 SC 只用于简体中文和英文）。 */
+  --font-sans:
+    "HarmonyOS Sans SC", Inter, "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 中文界面（<html lang> 为 zh-CN / zh-TW / zh-HK）：汉字加字距显得松散，kicker 不加字距。 */
+:root:lang(zh) {
+  --tracking-kicker: normal;
+}
+
+/* 日文、韩文界面：CJK 加字距同样显得松散，kicker 不加字距。 */
+:root:lang(ja) {
+  --tracking-kicker: normal;
+}
+
+:root:lang(ko) {
+  --tracking-kicker: normal;
+}
+
+/* 阿拉伯文界面：加字距会打断字母连写，kicker 不加字距。 */
+:root:lang(ar) {
+  --tracking-kicker: normal;
+}
+
+/* 泰文、孟加拉文界面：加字距会让声调/元音符号错位、拆开连字，kicker 不加字距。 */
+:root:lang(th) {
+  --tracking-kicker: normal;
+}
+
+:root:lang(bn) {
+  --tracking-kicker: normal;
+}
+
+/* 暗色：ThemeBridge 通过 .dark class 切换；同挂 data-theme 以兼容既有选择器。 */
+html[data-theme="dark"],
+.dark {
+  --wna-primary: #3c89ff;
+  --wna-primary-hover: #5da0ff;
+  --wna-primary-active: #1f6fe5;
+  --wna-primary-bg: rgba(60, 137, 255, 0.15);
+  --wna-primary-border: rgba(60, 137, 255, 0.35);
+  --on-accent: #ffffff;
+
+  /* 暗色四档：主色为柔白(对标 Discord/VSCode 正文，非纯白)，避免长文本刺眼 */
+  --fg: #d8d8de;
+  --fg-secondary: #b4b4bd;
+  --fg-muted: #9a9aa4;
+  --fg-subtle: #8a8a94;
+  --fg-link: #69a6ff;
+  --switch-on: var(--wna-primary);
+  /* 未激活对话历史与一级选项：实体色，等效于黑底上的 70% 白色。 */
+  --fg-conversation-history-inactive: #b3b3b3;
+  --sidebar-fg: #ffffff;
+  --sidebar-fg-hover: #ffffff;
+  --sidebar-fg-active: #ffffff;
+  --sidebar-project-current-bg: rgba(255, 255, 255, 0.045);
+  --sidebar-project-current-ring: rgba(255, 255, 255, 0.07);
+  --sidebar-project-current-row-hover: rgba(255, 255, 255, 0.06);
+  /* 深色沿用 surface-active，在块底上已经很清楚。 */
+  --sidebar-thread-active-in-block-bg: var(--surface-active);
+  --sidebar-thread-active-in-block-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+
+  --success: #4ade80;
+  --success-soft: rgba(34, 197, 94, 0.15);
+  --success-border: rgba(34, 197, 94, 0.3);
+  --warning: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.15);
+  --warning-border: rgba(245, 158, 11, 0.3);
+  /* 暗色 warning / danger 是亮色，白字只有 1.7:1 / 2.8:1，改深色字保证 ≥ 4.5:1。 */
+  --on-warning: #1c1917;
+  --danger: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.15);
+  --danger-border: rgba(239, 68, 68, 0.3);
+  --on-danger: #450a0a;
+  /* 角标红、黄与浅色同值；灰压暗一档，免得比红黄还显眼。 */
+  --badge-danger: #dc2626;
+  --badge-warning: #b45309;
+  --badge-neutral: #52525b;
+  --on-badge: #ffffff;
+  --info: #60a5fa;
+  --info-soft: rgba(59, 130, 246, 0.15);
+  --info-border: rgba(59, 130, 246, 0.3);
+  --cap-mcp-fg: #3fd6c2;
+  --cap-mcp-soft: rgba(20, 184, 166, 0.14);
+  --cap-mcp-border: rgba(20, 184, 166, 0.34);
+  --find-match-bg: var(--wna-primary-border);
+  --find-current-bg: var(--wna-primary);
+  --find-current-fg: #18181b;
+  /* 同 light：纸面不跟主题。 */
+  --docx-selection: rgba(22, 119, 255, 0.24);
+  --docx-selection-inactive: rgba(24, 24, 27, 0.14);
+
+  /* 语义表面色（dark）：与 light 一一对应，沿用既有 zinc 口径；浮层/悬停一律不透明，避免下拉透底。 */
+  --surface: #09090b;
+  --surface-elevated: #27272a;
+  --surface-hover: #3f3f46;
+  --surface-active: #27272a;
+  --surface-overlay: #27272a;
+  --user-message-bg: var(--surface-active);
+  /* 跳转落点闪现底色（暗色）：约两成品牌蓝叠在气泡底色上，正文 --fg 对比度 ≥ 7:1。 */
+  --jump-highlight-bg: color-mix(in srgb, var(--wna-primary) 22%, var(--user-message-bg));
+  --sidebar-floating-bg: rgba(24, 24, 24, 0.68);
+  --titlebar-search-bg: #3f3f3e;
+  --overlay-scrim: rgba(0, 0, 0, 0.55);
+  --surface-app: #09090b;
+  --system-backdrop-bg: var(--system-backdrop-bg-dark);
+  --workspace-file-surface: #1f1f1f;
+  --workspace-conversation-surface: #131313;
+  --workspace-editor-surface: #171717;
+  --workspace-terminal-surface: #1b1b1b;
+  --workspace-plugin-surface: #1d1d1d;
+  --chat-block-bg: #1c1c1c;
+  --chat-block-inset-bg: #262626;
+  /* 暗色下 `--surface-active` 与导航浮层同色，胶囊单独提亮一档。 */
+  --question-nav-chip-bg: #34343b;
+  --question-nav-chip-fg: #b4b4bc;
+  /* 消息浮窗选中行：比 surface-hover 深一档，深色下避开 surface-overlay 同值（Q350）。 */
+  --message-row-selected-bg: #52525b;
+  --chat-block-hover-bg: #232323;
+  --chat-divider: rgba(255, 255, 255, 0.06);
+  --xlsx-header-bg: #27272a;
+  /* 选区底色画在文档纸面上（见 --doc-paper-*），与浅色同值。 */
+  --xlsx-cell-selected-bg: #e5e7eb;
+  --xlsx-cell-active-bg: #dbeafe;
+  --xlsx-ref-1: #60a5fa;
+  --xlsx-ref-2: #fb923c;
+  --xlsx-ref-3: #c084fc;
+  --xlsx-ref-4: #4ade80;
+  --xlsx-ref-5: #f472b6;
+  --xlsx-ref-6: #22d3ee;
+  --xlsx-ref-7: #facc15;
+  --xlsx-ref-8: #f87171;
+  /* 暗色边框沿用 zinc 口径：default 半透明轻分隔，strong 实色描边。 */
+  --border-default: rgba(63, 63, 70, 0.5);
+  --border-strong: #3f3f46;
+  --line-hairline: color-mix(in srgb, var(--fg) 8%, transparent);
+  /* 深色 surface-active 与卡片底（surface-elevated）同为 #27272a，图标块和次按钮会糊进卡片，
+     只给卡片内控件提一档；不改全局 surface-active。 */
+  --surface-card-control: #323238;
+  /* 深色雾块（#1c1c1c）比浮层（#27272a）暗，铺在浮层上会凹成黑洞；浮层上的卡片改为比浮层亮一档。 */
+  --surface-overlay-card: #303034;
+  --surface-overlay-card-hover: #37373c;
+  /* 雾块按钮底（#262626）和悬停（#232323、surface-active #27272a）都比浮层卡片暗，放在卡片上会凹成黑洞；
+     卡片里的按钮再往上提一档。 */
+  --surface-overlay-card-control: #3f3f46;
+  --surface-overlay-card-control-hover: #4b4b52;
+
+  --on-scrim: #ffffff;
+  --scrim-soft: rgba(0, 0, 0, 0.6);
+  --preview-paper: #ffffff;
+  --preview-ink: #000000;
+  --doc-paper-bg: #ffffff;
+  --doc-paper-ink: #18181b;
+  --doc-paper-gridline: #e0e0e3;
+  --doc-paper-hover: #f3f4f6;
+  --state-running: #6366f1;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.15);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.25);
+  --scrollbar-thumb-active: rgba(255, 255, 255, 0.35);
+  /* 命令高亮（VS Code Dark+）。 */
+  --syntax-fn: #dcdcaa;
+  --syntax-string: #ce9178;
+  --syntax-number: #b5cea8;
+  --syntax-variable: #9cdcfe;
+  --terminal-fg: #d8d8de;
+  --terminal-cursor: #d8d8de;
+  --terminal-selection: #343946;
+  --login-backdrop: #030306;
+  /* .dark 不覆盖品牌阶梯，焦点环与浅色同值。 */
+  --focus-ring: var(--brand-500);
+  --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-float-hover: 0 2px 12px rgba(0, 0, 0, 0.4);
+  --shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.1);
+  --shadow-tooltip: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-toolbar: 0 1px 6px rgba(0, 0, 0, 0.22);
+  --shadow-controls: 0 1px 4px rgba(0, 0, 0, 0.4);
+  /* 深色下投影看不清，补一圈 1px 浅色描边代替边框。 */
+  --shadow-chat-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --workspace-pane-contrast: #ffffff;
+  --surface-neutral: #09090b;
+  --surface-neutral-muted: #27272a;
+  --surface-neutral-hover: #27272a;
+  --surface-row-hover: rgba(39, 39, 42, 0.5);
+  --surface-row-selected: rgba(39, 39, 42, 0.6);
+  --surface-panel: #18181b;
+  --surface-canvas: #09090b;
+  --surface-field: rgba(24, 24, 27, 0.6);
+  --surface-tint: #27272a;
+  --surface-tint-hover: #3f3f46;
+  --surface-table-stripe: rgba(24, 24, 27, 0.4);
+  --border-subtle: #27272a;
+  --border-faint: rgba(39, 39, 42, 0.5);
+  --border-field: #3f3f46;
+  --border-neutral: #27272a;
+  --border-neutral-hover: #3f3f46;
+  --plugin-chip-border: var(--brand-700);
+  --plugin-chip-bg: color-mix(in srgb, var(--brand-950) 40%, transparent);
+  --plugin-chip-fg: var(--brand-300);
+  --plugin-chip-hover-bg: color-mix(in srgb, var(--brand-900) 40%, transparent);
+  --avatar-fallback-bg: color-mix(in srgb, var(--brand-500) 20%, transparent);
+  --attention-rainbow: #ff4d4f, #ffa940, #ffec3d, #52c41a, #13c2c2, #1677ff, #9254de, #ff4d4f;
+  --orb-glow-cool: #5fd4ff;
+  --orb-dot-ring: rgba(0, 0, 0, 0.35);
+  --mask-opaque: #000000;
+}
+
+/* 「窗口背景」三档（设置 › 通用；`ThemeBridge` 写 `data-backdrop-style`，低图形模式下恒为 solid）。
+   只换明 / 暗两个基色变量，`--system-backdrop-bg` 的明暗映射与下面的实色兜底照旧生效。
+   岛形态（`data-app-form="island"`）不受影响：胶囊保持 0.88 + 磨砂。
+   - clear：透明；
+   - soft：弱透明，即 :root 里的 0.88（不覆盖）；
+   - solid：纯色，宿主同时摘掉 Acrylic/Mica（status.reason = style_solid）。 */
+:root[data-backdrop-style="clear"]:not([data-app-form="island"]) {
+  --system-backdrop-bg-light: var(--system-backdrop-bg-light-clear);
+  --system-backdrop-bg-dark: var(--system-backdrop-bg-dark-clear);
+}
+:root[data-backdrop-style="solid"]:not([data-app-form="island"]) {
+  --system-backdrop-bg-light: var(--system-backdrop-bg-light-solid);
+  --system-backdrop-bg-dark: var(--system-backdrop-bg-dark-solid);
+}
+
+/* 原生磨砂不可用 → 实色兜底（见 :root 里 *-solid 的说明）。
+   `suppressed` 例外：悬浮球形态是宿主主动清掉背板、要求窗口整体透明，不能补实色。
+   `style_solid` 例外：用户选了「纯色」，实色已由 `data-backdrop-style="solid"` 负责；进岛后
+   胶囊重新套上磨砂，不能被这条规则刷成实色。 */
+:root[data-native-backdrop="none"]:not([data-native-backdrop-reason="suppressed"]):not(
+    [data-native-backdrop-reason="style_solid"]
+  ) {
+  --system-backdrop-bg: var(--system-backdrop-bg-light-solid);
+}
+:root.dark[data-native-backdrop="none"]:not([data-native-backdrop-reason="suppressed"]):not(
+    [data-native-backdrop-reason="style_solid"]
+  ) {
+  --system-backdrop-bg: var(--system-backdrop-bg-dark-solid);
+}
+
+/*
+ * 官方工作区中性柔黑灰阶。
+ *
+ * 这里只重映射子工作区内部的 surface 语义色；AppLayout 的
+ * `--system-backdrop-bg` / Acrylic 父容器完全不参与。每类 pane 用不同中性灰深度，
+ * 标题/标签条再从本 pane 基色派生一档，避免标签与正文融成一片。
+ */
+.workspace-pane {
+  --workspace-pane-surface: var(--workspace-conversation-surface);
+  --workspace-pane-chrome: color-mix(
+    in srgb,
+    var(--workspace-pane-surface) var(--pane-chrome-mix),
+    var(--workspace-pane-contrast)
+  );
+  --workspace-pane-tab: color-mix(
+    in srgb,
+    var(--workspace-pane-surface) var(--pane-tab-mix),
+    var(--workspace-pane-contrast)
+  );
+  --workspace-pane-hover: color-mix(
+    in srgb,
+    var(--workspace-pane-surface) var(--pane-hover-mix),
+    var(--workspace-pane-contrast)
+  );
+
+  --surface: var(--workspace-pane-surface);
+  --surface-elevated: var(--workspace-pane-tab);
+  --surface-hover: var(--workspace-pane-hover);
+  --surface-active: var(--workspace-pane-surface);
+  --user-message-bg: var(--workspace-pane-tab);
+  --surface-app: var(--workspace-pane-surface);
+}
+
+.workspace-pane[data-workspace-pane-kind="file"] {
+  --workspace-pane-surface: var(--workspace-file-surface);
+}
+
+.workspace-pane[data-workspace-pane-kind="conversation"] {
+  --workspace-pane-surface: var(--workspace-conversation-surface);
+}
+
+.workspace-pane[data-workspace-pane-kind="editor"] {
+  --workspace-pane-surface: var(--workspace-editor-surface);
+}
+
+.workspace-pane[data-workspace-pane-kind="terminal"] {
+  --workspace-pane-surface: var(--workspace-terminal-surface);
+}
+
+.workspace-pane[data-workspace-pane-kind="plugin"] {
+  --workspace-pane-surface: var(--workspace-plugin-surface);
+}
+
+/* 对比色 --workspace-pane-contrast 已移到 :root / .dark（主题写在 <html> 上要能继承下来）。
+   这条规则留空：plugin/protocol/v2/theme/theme-tokens.json 的 plugin-pane 暗色上下文按原文引用这个选择器。 */
+html[data-theme="dark"] .workspace-pane,
+.dark .workspace-pane {
+}
+
+.workspace-pane-header {
+  background-color: var(--workspace-pane-chrome, var(--surface));
+}
+
+/* 按像素对齐、虚拟列表用固定行高、或画布 / 编辑器自己算几何的组件：间距密度锁回 1。
+   类名常量见 src/shared/theme/constants.ts 的 DENSITY_FIXED_CLASS。 */
+.density-fixed {
+  --density: 1;
+}
+
+/* 对话区、文件区、终端区的标题条与窗口连成一片（编辑器保留独立标签条）；
+   选中标签改用原标签条底色，否则会和条融在一起。 */
+.workspace-pane[data-workspace-pane-kind="conversation"] .workspace-pane-header,
+.workspace-pane[data-workspace-pane-kind="file"] .workspace-pane-header,
+.workspace-pane[data-workspace-pane-kind="terminal"] .workspace-pane-header {
+  --surface-active: var(--workspace-pane-chrome);
+  background-color: var(--workspace-pane-surface);
+  border-bottom-color: transparent;
+}
+
+/* 下拉、菜单、级联共用的开合。整块面板从触发器一侧轻轻落下并淡入，
+   收起时按同一条路径收回。定位走 top/left，这里的 transform 不会被位移覆盖。
+   收起时长要和 OverlayShell 的 OVERLAY_EXIT_MS 保持一致。 */
+@keyframes sd-overlay-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sd-overlay-out-down {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes sd-overlay-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sd-overlay-out-up {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+@keyframes sd-overlay-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sd-overlay-out-right {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.96);
+  }
+}
+
+@keyframes sd-overlay-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sd-overlay-out-left {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(4px) scale(0.96);
+  }
+}
+
+.sd-overlay-pop {
+  transform-origin: top left;
+  animation: sd-overlay-in-down 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sd-overlay-pop[data-overlay-placement="bottom"] {
+  transform-origin: top center;
+}
+
+.sd-overlay-pop[data-overlay-placement="bottom-end"] {
+  transform-origin: top right;
+}
+
+.sd-overlay-pop[data-overlay-placement^="top"] {
+  transform-origin: bottom left;
+  animation-name: sd-overlay-in-up;
+}
+
+.sd-overlay-pop[data-overlay-placement="top"] {
+  transform-origin: bottom center;
+}
+
+.sd-overlay-pop[data-overlay-placement="top-end"] {
+  transform-origin: bottom right;
+}
+
+.sd-overlay-pop[data-overlay-placement^="right"] {
+  transform-origin: left center;
+  animation-name: sd-overlay-in-right;
+}
+
+.sd-overlay-pop[data-overlay-placement^="left"] {
+  transform-origin: right center;
+  animation-name: sd-overlay-in-left;
+}
+
+.sd-overlay-pop[data-overlay-phase="out"] {
+  animation: sd-overlay-out-down 140ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+.sd-overlay-pop[data-overlay-phase="out"][data-overlay-placement^="top"] {
+  animation-name: sd-overlay-out-up;
+}
+
+.sd-overlay-pop[data-overlay-phase="out"][data-overlay-placement^="right"] {
+  animation-name: sd-overlay-out-right;
+}
+
+.sd-overlay-pop[data-overlay-phase="out"][data-overlay-placement^="left"] {
+  animation-name: sd-overlay-out-left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-overlay-pop,
+  :where(html:not([data-motion-forced])) .sd-overlay-pop[data-overlay-phase="out"] {
+    animation: none;
+  }
+}
+
+body {
+  margin: 0;
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
+  background: transparent;
+  overflow: hidden;
+}
+
+/* 系统级操作区域默认不可选中；表单与可编辑内容保持原生文本选择能力。 */
+.sd-system-ui {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sd-system-ui :where(input, textarea, [contenteditable="true"], [data-selectable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html,
+#root {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  background: transparent;
+  overflow: hidden;
+}
+
+/*
+ * 窗口边缘缩放降载（useWindowResizeSync 挂 / 撤 class）：缩放期间每帧都要重排重绘，
+ * 暂停动画、关过渡与滤镜，避免软件合成下跟手变差。与标题栏拖动的 sd-window-dragging 互相独立。
+ */
+html.sd-window-resizing body :where(*, *::before, *::after) {
+  animation-play-state: paused !important;
+  transition: none !important;
+  filter: none !important;
+}
+
+/* Ctrl+H 极简态：界面（含挂在 body 下的弹层）全部不可见但不卸载，只留系统磨砂与窗口底色。 */
+html.se-clean-mode body {
+  background: var(--system-backdrop-bg);
+}
+html.se-clean-mode body * {
+  visibility: hidden !important;
+}
+html.se-clean-mode [data-clean-mode-surface] {
+  visibility: visible !important;
+}
+
+/* 侧边栏文字色工具类。
+   显式放在 index.css，避免 Tailwind 配置热重载失败时回退到全局继承色。 */
+.text-sidebar {
+  color: var(--sidebar-fg);
+}
+
+.text-sidebar-active {
+  color: var(--sidebar-fg-active);
+}
+
+.hover\:text-sidebar-hover:hover {
+  color: var(--sidebar-fg-hover);
+}
+
+.group:hover .group-hover\:text-sidebar-hover,
+.group:focus-within .group-focus-within\:text-sidebar-hover {
+  color: var(--sidebar-fg-hover);
+}
+
+/* Ant Design X Think：只对齐字号与颜色；思考中的 blink 流光用组件自带样式。 */
+.sd-prose .ant-think {
+  font-size: 1em;
+  line-height: inherit;
+  color: var(--fg);
+}
+
+.sd-prose .ant-think-status-wrapper,
+.sd-prose .ant-think-status-text,
+.sd-prose .ant-think-status-icon,
+.sd-prose .ant-think-status-down-icon {
+  font-size: 1em;
+  line-height: inherit;
+}
+
+.sd-prose .ant-think-content {
+  font-size: 1em;
+  line-height: inherit;
+  color: var(--fg-muted);
+}
+
+.sd-prose
+  .ant-think-content
+  :where(.wna-xmd, .wna-xmd p, .wna-xmd li, .wna-xmd blockquote, .wna-xmd code, .wna-xmd pre) {
+  color: inherit;
+}
+
+/* 与 Ant Design X Think 的 blink 同款文字流光（半透明底色 + 一道亮带扫过），
+   悬停在 .sd-blink-hover 上时才出现；.sd-shimmer-text 常驻（对话里的"等待下一步"）。
+   底色必须半透明，亮带才透得出来。 */
+.sd-blink-hover:hover .sd-blink-text,
+.sd-shimmer-text {
+  color: color-mix(in srgb, var(--fg) 45%, transparent);
+  background-image: linear-gradient(90deg, transparent, var(--fg), transparent);
+  background-size: 50%;
+  background-repeat: no-repeat;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: sd-blink 1s linear infinite;
+}
+
+@keyframes sd-blink {
+  0% {
+    background-position: -200% 100%;
+  }
+  25% {
+    background-position: -100% 100%;
+  }
+  50% {
+    background-position: 0% 100%;
+  }
+  75% {
+    background-position: 100% 100%;
+  }
+  100% {
+    background-position: 200% 100%;
+  }
+}
+
+/* 进行中的「图标 + 名称」：同一道亮带扫过，但用遮罩实现——background-clip: text 对 SVG
+   图标无效，遮罩对文字和图标都生效。暗段透明度与 .sd-shimmer-text 的底色一致。 */
+.sd-shimmer-mask {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 45%) 0%,
+    rgb(0 0 0 / 45%) 40%,
+    rgb(0 0 0) 50%,
+    rgb(0 0 0 / 45%) 60%,
+    rgb(0 0 0 / 45%) 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 45%) 0%,
+    rgb(0 0 0 / 45%) 40%,
+    rgb(0 0 0) 50%,
+    rgb(0 0 0 / 45%) 60%,
+    rgb(0 0 0 / 45%) 100%
+  );
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: sd-shimmer-mask 1.6s linear infinite;
+}
+
+@keyframes sd-shimmer-mask {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
+  }
+}
+
+/* 流式新出文字的透明到实体淡入；时长由组件按 STREAMING_FADE_MS 内联给出。 */
+.sd-fade-in {
+  animation: sd-fade-in 400ms ease-out both;
+}
+
+@keyframes sd-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 流式中新出现的段（工具卡、思考、正文块）轻微上浮淡入。只用 backwards：动画结束后
+   不残留 transform，否则段落会一直是固定定位菜单的包含块。 */
+.sd-part-enter {
+  animation: sd-part-enter 220ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+@keyframes sd-part-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-part-enter {
+    animation: none;
+  }
+}
+
+/* 子代理标签运行中：机器人图标轻轻上下点头。 */
+.sd-bot-working {
+  animation: sd-bot-working 1.1s ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+
+@keyframes sd-bot-working {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-1.5px) rotate(-8deg);
+  }
+  75% {
+    transform: translateY(-1.5px) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-bot-working {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-blink-hover:hover .sd-blink-text,
+  :where(html:not([data-motion-forced])) .sd-shimmer-text {
+    color: inherit;
+    background-image: none;
+    animation: none;
+  }
+  :where(html:not([data-motion-forced])) .sd-shimmer-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
+  :where(html:not([data-motion-forced])) .sd-fade-in {
+    animation: none;
+  }
+}
+
+/* Scrollbar：滑块颜色由 --scrollbar-thumb* 随主题切换。 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* 悬停才显露细滚动条。
+   滑块颜色不能靠 :hover 切换：WebView2 不在父元素悬停时重绘
+   ::-webkit-scrollbar-thumb，透明滑块会一直透明。宽度会触发布局，
+   所以平时收成 0，悬停再展开到与全局细条相同的 6px。滑块颜色始终给实色。
+   不用 scrollbar-color / scrollbar-width：Chromium 会因此改画系统悬浮条，
+   鼠标停在列表上并不出现。 */
+.sd-hover-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.sd-hover-scroll:hover::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sd-hover-scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-active);
+  border-radius: 3px;
+}
+
+/* 侧边栏对话历史（Q-282）：槽位恒为 6px，悬停前后布局一像素不动。
+   宽度不随悬停变（否则 scrollbar-gutter 的槽位会从 0 跳到 6px，列表往左挤）；
+   滑块平时透明，悬停时只改 height（纵向列表没有横条，不影响布局）逼滚动条重排，
+   WebView2 才会用悬停态的滑块颜色重绘。只改滑块颜色不改尺寸时滑块不出现（实测）。 */
+.sd-sidebar-thread-scroll {
+  scrollbar-gutter: stable;
+}
+
+.sd-sidebar-thread-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 0;
+}
+
+.sd-sidebar-thread-scroll:hover::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sd-sidebar-thread-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.sd-sidebar-thread-scroll:hover::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-active);
+}
+
+/* 贴着分界线的主滚动区（方案 C）：占位 = 能点到的宽度；滑块用透明边 + content-box 收窄并居中，
+   鼠标在滑块上或正在拖时透明边变窄露出粗滑块。分隔条热区只占分界线后一侧，与这里不重叠。
+   只认滑块自己的 :hover（WebView2 不在父元素悬停时重绘滑块，见上）。颜色沿用 --scrollbar-thumb*。 */
+.sd-pane-scroll::-webkit-scrollbar {
+  width: var(--pane-scrollbar-size);
+  height: var(--pane-scrollbar-size);
+}
+.sd-pane-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.sd-pane-scroll::-webkit-scrollbar-thumb {
+  border: calc((var(--pane-scrollbar-size) - var(--pane-scrollbar-thumb)) / 2) solid transparent;
+  border-radius: calc(var(--pane-scrollbar-size) / 2);
+  background-clip: content-box;
+}
+.sd-pane-scroll::-webkit-scrollbar-thumb:hover,
+.sd-pane-scroll::-webkit-scrollbar-thumb:active {
+  border-width: calc((var(--pane-scrollbar-size) - var(--pane-scrollbar-thumb-hover)) / 2);
+  background-clip: content-box;
+}
+/* 与 sd-hover-scroll 叠用（文件树）：仍是鼠标进列表才出现，展开到占位宽。 */
+.sd-hover-scroll.sd-pane-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.sd-hover-scroll.sd-pane-scroll:hover::-webkit-scrollbar {
+  width: var(--pane-scrollbar-size);
+  height: var(--pane-scrollbar-size);
+}
+
+/* Monaco 自绘滚动条：滑块全圆角（粗细会在 4 / 8 之间变，固定 px 圆角两头会方；颜色由编辑器主题给出）。 */
+.monaco-scrollable-element > .scrollbar > .slider {
+  border-radius: calc(var(--pane-scrollbar-thumb-hover) / 2);
+}
+
+/* 主编辑器与并排 diff（宿主 .sd-pane-monaco）：滑块平时按选项是 --pane-scrollbar-thumb，
+   鼠标在轨道上或正在拖（.active）时变 --pane-scrollbar-thumb-hover 并保持居中。Monaco 把滑块
+   宽高和位置写在行内样式上，只能 !important 覆盖；居中用 50% 减半宽，不按轨道宽硬算。 */
+.sd-pane-monaco .editor-scrollable > .scrollbar.vertical:hover > .slider,
+.sd-pane-monaco .editor-scrollable > .scrollbar.vertical > .slider.active {
+  left: calc(50% - var(--pane-scrollbar-thumb-hover) / 2) !important;
+  width: var(--pane-scrollbar-thumb-hover) !important;
+}
+.sd-pane-monaco .editor-scrollable > .scrollbar.horizontal:hover > .slider,
+.sd-pane-monaco .editor-scrollable > .scrollbar.horizontal > .slider.active {
+  top: calc(50% - var(--pane-scrollbar-thumb-hover) / 2) !important;
+  height: var(--pane-scrollbar-thumb-hover) !important;
+}
+
+/* Monaco 聚焦时不画外框：工作区 pane 本身已有边界，再套一层聚焦边框很突兀。 */
+.monaco-editor,
+.monaco-editor.focused,
+.monaco-editor .overflow-guard,
+.monaco-editor .inputarea,
+.monaco-editor .inputarea:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 主题把 editor.background 设成透明（底色由工作区 CSS 提供），吸顶的层级行默认跟随它，
+   滚过去的代码会透上来；这里补上所在面板的实底。 */
+.monaco-editor .sticky-widget {
+  background-color: var(--workspace-pane-surface, var(--surface)) !important;
+}
+.monaco-editor .sticky-widget .sticky-line-content:hover,
+.monaco-editor .sticky-widget .sticky-line-number:hover {
+  background-color: var(--workspace-pane-hover, var(--surface-hover)) !important;
+}
+
+/* xterm 使用自绘滚动条，不走 ::-webkit-scrollbar；只收窄真实滚动条，不启用
+   overview ruler（后者会额外绘制一条默认黑色分隔边）。 */
+.terminal-canvas-host,
+.terminal-canvas-host .xterm,
+.terminal-canvas-host .xterm-viewport,
+.terminal-canvas-host .xterm-screen {
+  background-color: var(--workspace-terminal-surface, var(--surface)) !important;
+}
+
+/* 对话里的终端：画布与外层终端雾块同底色，四周不再出现第二种颜色。 */
+.terminal-canvas-host--chat,
+.terminal-canvas-host--chat .xterm,
+.terminal-canvas-host--chat .xterm-viewport,
+.terminal-canvas-host--chat .xterm-screen {
+  background-color: var(--chat-terminal-bg) !important;
+}
+
+.xterm .xterm-scrollable-element > .scrollbar.vertical {
+  width: 6px !important;
+}
+
+.xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+  left: 0 !important;
+  width: 6px !important;
+}
+
+.xterm .xterm-scrollable-element > .scrollbar > .slider {
+  border-radius: 3px;
+}
+
+/* 终端工作区（宿主 .terminal-canvas-host--pane）贴着分界线：轨道换成宽滚动条，写法同 Monaco。
+   FitAddon 按 xterm 默认 14px 扣滚动条宽度算列数，与这里的轨道宽无关，轨道落在那 14px 里，
+   列数不变、不压文字。对话里的终端卡片不带这个类，仍是上面的 6px。 */
+.terminal-canvas-host--pane .xterm .xterm-scrollable-element > .scrollbar.vertical {
+  width: var(--pane-scrollbar-size) !important;
+}
+.terminal-canvas-host--pane .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+  left: calc(50% - var(--pane-scrollbar-thumb) / 2) !important;
+  width: var(--pane-scrollbar-thumb) !important;
+  border-radius: calc(var(--pane-scrollbar-thumb-hover) / 2);
+}
+.terminal-canvas-host--pane .xterm .xterm-scrollable-element > .scrollbar.vertical:hover > .slider,
+.terminal-canvas-host--pane
+  .xterm
+  .xterm-scrollable-element
+  > .scrollbar.vertical
+  > .slider.active {
+  left: calc(50% - var(--pane-scrollbar-thumb-hover) / 2) !important;
+  width: var(--pane-scrollbar-thumb-hover) !important;
+}
+
+/* 对话卡片里的只读 xterm：滚动条只在鼠标悬停时出现。xterm 6 的自绘滚动条在每次滚动
+   （包括新输出自动跟随）时都会加 .visible 淡入，这里在未悬停时强制藏起；悬停时交回
+   xterm 自己的 visible / invisible 状态。只限定 chat 宿主，终端工作区与临时终端不变。 */
+.terminal-canvas-host--chat:not(:hover) .xterm-scrollable-element > .scrollbar {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* 通用工作区标签栏：溢出横向滚动条仅在悬停时出现，且保持细条。 */
+.sd-workspaceTabScroller {
+  scrollbar-width: none;
+}
+
+.sd-workspaceTabScroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Scroll-to-bottom button ── */
+/* 选中文字后的浮动横条：轻微下落淡入。 */
+@keyframes sd-selection-bar-in {
+  from {
+    opacity: 0;
+    margin-top: -4px;
+  }
+  to {
+    opacity: 1;
+    margin-top: 0;
+  }
+}
+.sd-selectionBar {
+  animation: sd-selection-bar-in 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-selectionBar {
+    animation: none;
+  }
+}
+
+/* 编辑态定位行的一次性提示：横向由主色淡入透明，时间上快起慢收。 */
+@keyframes sd-caret-line-flash {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.sd-caretLineFlash {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--wna-primary) 14%, transparent) 0%,
+    color-mix(in srgb, var(--wna-primary) 9%, transparent) 35%,
+    color-mix(in srgb, var(--wna-primary) 3%, transparent) 70%,
+    transparent 100%
+  );
+  animation: sd-caret-line-flash 1200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-caretLineFlash {
+    animation-duration: 600ms;
+  }
+}
+
+/* 用户气泡展开浮层：从原气泡位置向下展开。 */
+@keyframes sd-bubble-panel-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 60% 0 round var(--radius-bubble, 8px));
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round var(--radius-bubble, 8px));
+  }
+}
+.sd-bubblePanel {
+  animation: sd-bubble-panel-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-bubblePanel {
+    animation: none;
+  }
+}
+/* 输入框上方停靠胶囊（features/chat/dock-chips）：泡泡 160ms、tooltip 120ms，
+   从下方 4px、0.98 倍淡入。 */
+@keyframes sd-dock-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sd-dockBubble {
+  animation: sd-dock-pop-in 160ms cubic-bezier(0.2, 0, 0, 1);
+  transform-origin: bottom center;
+}
+.sd-dockTip {
+  animation: sd-dock-pop-in 120ms ease-out;
+}
+/* 胶囊内容被右端截住时的 14px 渐隐遮罩。 */
+.sd-dockFadeEnd {
+  -webkit-mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 14px), transparent);
+}
+/* 待确认胶囊新出现 / 件数变多：外圈琥珀光晕柔和地亮起再退掉，3 次约 2.7 秒后停。
+   只动 box-shadow（盖在胶囊上的独立层），不改尺寸、不引起重排。 */
+@keyframes sd-dock-attention {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--wna-primary) 45%, transparent);
+  }
+}
+.sd-dockAttention {
+  animation: sd-dock-attention 900ms ease-in-out 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-dockBubble,
+  :where(html:not([data-motion-forced])) .sd-dockTip,
+  :where(html:not([data-motion-forced])) .sd-dockAttention {
+    animation: none;
+  }
+}
+/* 浮层的 z-30 只在所在轮次内部生效：每轮首块是 sticky z-10，后一轮的 sticky 头在 DOM 里更靠后，
+   会盖住前一轮的浮层；离屏历史轮次还被 useRoundVisibility 内联写上 content-visibility:auto，
+   自带的 paint containment 会把浮层裁在本轮盒子里。所以展开期间把整轮抬到 sticky 头之上，
+   并临时解除跳过（内联样式只能用 !important 覆盖）；收起后浮层卸载，规则自动失效。 */
+[data-round-id]:has(.sd-bubblePanel) {
+  position: relative;
+  z-index: theme("zIndex.20");
+  content-visibility: visible !important;
+}
+
+.sd-scrollBtn {
+  position: absolute;
+  bottom: calc(var(--chat-composer-inset, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-default);
+  background: var(--surface-overlay);
+  color: var(--fg-secondary);
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.sd-scrollBtn:hover {
+  background: var(--surface-hover);
+  box-shadow: var(--shadow-float-hover);
+}
+
+/* ── 用户问题提纲（替代旧 sd-anchorBar 小地图）──
+ * 滚动条隐藏必须无条件生效：若跟随导航显隐切换，内容出现/消失会
+ * 反复改变 clientWidth → 文本重排 → 高度越过溢出阈值 → 导航再切换，
+ * 与 ResizeObserver 形成布局振荡。 */
+.sd-anchorWrap > .overflow-y-auto {
+  scrollbar-width: none;
+}
+.sd-anchorWrap > .overflow-y-auto::-webkit-scrollbar {
+  display: none;
+}
+
+/* 问题导航：收起时只是一列刻度；悬停展开成带底色的面板，超出限高后在面板内滚动。
+   top / max-height 由 useNavPlacement 按实测容器 rect（扣掉顶部让位与输入框）写成内联样式；
+   这里只是首帧前的兜底。不再用上下 inset + margin:auto 居中：内容高于可用带时 auto margin
+   会解成负值，面板同时盖住标签栏、钻进输入框。也不用 transform，否则 position:fixed 的
+   悬停提示会以导航为参照系而错位。
+   水平方向贴在消息列表容器（.sd-anchorWrap）的行内起始边：LTR 在左、RTL 在右，用逻辑属性，
+   不按侧栏宽度硬算；展开时向行内结束方向（LTR 向右）长宽。 */
+.sd-questionNav {
+  /* 与分栏拖拽命中区（splitterMetrics 伸进后一块 5px）错开，收起刻度不压在拖拽边上。 */
+  --question-nav-inline-gap: 8px;
+  --question-nav-collapsed-width: 22px;
+  /* 与 ChatQuestionNav 的 NAV_EXPANDED_WIDTH 一致（navPlacement.test 校验），预览卡按它定位。 */
+  --question-nav-expanded-width: 200px;
+  --question-nav-expanded-end-pad: 10px;
+  --question-nav-item-end-pad: 6px;
+  /* 与 navPlacement 的 NAV_PADDING_BLOCK / NAV_ROW_GAP 一致（navPlacement.test 校验），
+     useNavPlacement 按它们把高度算成整行。 */
+  --question-nav-pad-block: 8px;
+  --question-nav-row-gap: 2px;
+  /* 各行型的固定行高，与 navVirtualConstants 的 NAV_ROW_HEIGHT 一致（navRowLayout.test 校验）：
+     虚拟列表按它们算窗口外的占位与当前项位置，行不能被内容撑高。 */
+  --question-nav-item-height: 22px;
+  --question-nav-source-height: 20px;
+  --question-nav-switch-height: 16px;
+  position: absolute;
+  top: calc(8px + var(--chat-question-nav-top-reserve, 0px));
+  inset-inline-start: calc(
+    var(--question-nav-inline-gap) + var(--chat-question-nav-inline-start-reserve, 0px)
+  );
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--question-nav-row-gap);
+  width: var(--question-nav-collapsed-width);
+  height: fit-content;
+  max-height: min(
+    60vh,
+    100% - 16px - var(--chat-question-nav-top-reserve, 0px) - var(--chat-composer-inset, 0px),
+    420px
+  );
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 虚拟列表的上下占位随窗口变高变矮：关掉滚动锚定，滚动位置只由 scrollTop 与 reveal 决定。
+     不做 scroll-snap：吸附只认已渲染的行，跳到窗口外（reveal、拖动、切 tab 恢复）会被拉回窗口边；
+     居中 / 贴边由 JS 按前缀和算（navPlacement.computeOpenScrollTop / computeRevealScrollTop）。 */
+  overflow-anchor: none;
+  /* 上下内边距由下方吸顶 / 吸底的伪元素提供（高 = 内边距 − 行间距，再加一道行间距正好是内边距）：
+     普通 padding 会随内容滚走，留白里会露出上一行的半截。 */
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    width 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+  scrollbar-width: none;
+}
+
+.sd-questionNav::before,
+.sd-questionNav::after {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  flex-shrink: 0;
+  align-self: stretch;
+  height: calc(var(--question-nav-pad-block) - var(--question-nav-row-gap));
+  background: inherit;
+}
+.sd-questionNav::before {
+  top: 0;
+}
+.sd-questionNav::after {
+  bottom: 0;
+}
+/* 虚拟列表窗口外的占位：不是行，不做滚动锚点；导航高度固定时也不能被压缩。 */
+.sd-questionNav > .sd-questionNav-spacer {
+  flex-shrink: 0;
+  align-self: stretch;
+  overflow-anchor: none;
+}
+
+.sd-questionNav::-webkit-scrollbar {
+  width: 4px;
+}
+.sd-questionNav::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: transparent;
+}
+
+/* ---- 最终产物（ArtifactDrawer）：幽灵入口 + 收起小窗 + 磨砂窗口 ---- */
+[data-artifact-entry] {
+  --artifact-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 中性的抬升底色，靠层次而不靠边框和对话区分开；不混品牌色，暗色下不发蓝。
+     用实底不用磨砂：窗口下面是整段对话（含多个 Monaco diff），backdrop-filter 在滑入动画和滚动时
+     每帧都要重算一遍模糊，是打开产物时卡顿的主要来源；原先 94% 不透明度下磨砂本就几乎看不出。 */
+  --artifact-panel-bg: var(--surface-elevated);
+}
+
+/* 产物入口栏 / 小窗 / 浮层窗口用物理 right 固定在右上角；提纲在行内起始侧，只有 RTL 下
+ * 两者同在右边，才需要让位。让开入口栏（高 28 + 间距 8，入口栏展开窗口后也常驻原位）；
+ * 小窗出现时下移到小窗下方（变量由 ArtifactDrawer 写入）。 */
+:root[dir="rtl"] [data-artifact-entry] ~ * {
+  --chat-question-nav-top-reserve: var(--artifact-peek-reserve, 36px);
+}
+
+/* RTL 下浮层窗口展开时，提纲贴到窗口左边缘：让位宽度含两侧间距，减去一侧即窗口左边。 */
+:root[dir="rtl"] [data-artifact-entry][data-artifact-open]:not([data-artifact-docked]) ~ * {
+  --chat-question-nav-inline-start-reserve: calc(var(--artifact-drawer-reserve, 12px) - 12px);
+}
+
+/* 常驻窗口：同级的消息列表与输入框让出窗口宽度（变量由 useArtifactDrawerDock 按实际宽度写入，
+ * 拖动分隔条时逐帧更新）。窗口整组固定在物理右侧（RTL 镜像留到 0.4.6），所以这里仍用 margin-right。 */
+[data-artifact-entry][data-artifact-docked] ~ * {
+  /* 不做 margin 过渡：每帧都会把整段消息列表（含 Monaco / xterm）重新排版一遍。 */
+  margin-right: var(--artifact-drawer-reserve, 0px);
+}
+
+/* 对话区排版（features/chat/wide-column）：属性与变量由 useChatColumnTier / useChatTypography
+ * 写在对话视图根节点上，只作用在对话子树；产出抽屉与右上角图标组不参与。
+ *
+ * 列宽 = min(档位上限, 可用宽 − 2 × 导航让位)；铺满不设上限：可用宽 − 2 × max(留白, 导航让位)；
+ * 自定义的档位上限取根节点上的 --chat-column-custom（对话区两侧手柄拖动 / 设置页填写）。
+ * - 可用宽：消息列表与输入框外层各是一个 inline-size 容器，`100cqw` 减两侧内边距（px-6 / p-6，
+ *   1.5rem，随字号变）。容器只挂在显式标记的 .chat-column-container 上：inline-size containment
+ *   让元素宽度不再由内容决定，给根节点所有子元素通配的话，靠内容撑宽的子元素会塌掉。
+ *   不用百分比：内容列、输入框的父元素带内边距，提示条、中断卡片的父元素不带，百分比会算出
+ *   不同的宽度；容器单位让这几处同宽。
+ * - 导航让位：问题导航可见时根节点挂 data-chat-nav-gutter，每侧让出刻度宽 22 + 间距 8，
+ *   窄窗口或停靠面板时刻度不压正文；导航不可见时为 0。
+ * - 变量都声明在容器这一层上，cqw 在用到 max-w-chat 的后代上按这一层量。
+ * 常量对照表见 wide-column/constants.ts，chatColumnTier.test 校验两边一致。 */
+[data-thread-view-active] > .chat-column-container {
+  container-type: inline-size;
+  --chat-column-pad: 1.5rem;
+  --chat-nav-gutter: 0px;
+  --chat-column-cap: 48rem;
+  --chat-column-avail: calc(100cqw - 2 * var(--chat-column-pad));
+  --chat-column-max: min(
+    var(--chat-column-cap),
+    calc(var(--chat-column-avail) - 2 * var(--chat-nav-gutter))
+  );
+}
+[data-chat-nav-gutter] > .chat-column-container {
+  --chat-nav-gutter: 30px;
+}
+[data-chat-tier="wide"] > .chat-column-container {
+  --chat-column-cap: 72rem;
+}
+/* 自定义：上限是用户拖出 / 填写的像素值（根节点行内的 --chat-column-custom），仍与可用宽度取小，
+ * 所以上限就是对话栏宽度。变量缺失时退回标准档的 48rem。 */
+[data-chat-tier="custom"] > .chat-column-container {
+  --chat-column-cap: var(--chat-column-custom, 48rem);
+}
+[data-chat-tier="fill"] > .chat-column-container {
+  --chat-column-max: calc(
+    var(--chat-column-avail) - 2 *
+      max(clamp(24px, calc(var(--chat-column-avail) * 0.03), 64px), var(--chat-nav-gutter))
+  );
+}
+[data-chat-font-family] > :not([data-artifact-entry]) {
+  font-family: var(--chat-font-family);
+}
+
+.sd-artifact-glass {
+  background: var(--artifact-panel-bg);
+}
+
+.sd-artifact-entry-tip {
+  opacity: 0;
+  transform: translate(6px, -50%);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s var(--artifact-ease);
+}
+.sd-artifact-entry:hover .sd-artifact-entry-tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* 有没看过的产物：入口右上角一颗带扩散波纹的蓝点。 */
+.sd-artifact-entry-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-500);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.sd-artifact-entry-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: sd-artifact-ping 1.6s var(--artifact-ease) infinite;
+}
+
+@keyframes sd-artifact-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* 入口上的提醒变多（新产物、待答数增加）：入口轻跳一下；减少动态效果时在下方关掉。 */
+.sd-artifact-shake {
+  animation: sd-artifact-shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes sd-artifact-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(-16deg);
+  }
+  30% {
+    transform: rotate(13deg);
+  }
+  45% {
+    transform: rotate(-9deg);
+  }
+  60% {
+    transform: rotate(6deg);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+
+.sd-artifact-drawer {
+  transition:
+    transform 0.42s var(--artifact-ease),
+    opacity 0.25s ease,
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.sd-artifact-drawer.is-closed {
+  transform: translateX(calc(100% + 20px));
+  opacity: 0;
+}
+
+.sd-artifact-segment {
+  background: color-mix(in srgb, var(--surface-hover) 80%, transparent);
+}
+.sd-artifact-group-heading {
+  background: var(--artifact-panel-bg);
+}
+/* 常驻时窗口融进界面：不要底色、阴影和磨砂，组头跟对话区同色。 */
+[data-artifact-docked] .sd-artifact-group-heading {
+  background: var(--surface);
+  backdrop-filter: none;
+}
+[data-artifact-docked] .sd-artifact-segment {
+  background: var(--surface-hover);
+}
+
+.sd-artifact-gear svg,
+.sd-artifact-pin-on svg {
+  transition: transform 0.3s var(--artifact-ease);
+}
+.sd-artifact-gear:hover svg {
+  transform: rotate(60deg);
+}
+.sd-artifact-gear[data-open] {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+.sd-artifact-gear[data-open] svg {
+  transform: rotate(90deg);
+}
+.sd-artifact-gear.is-muted {
+  opacity: 0.55;
+}
+.sd-artifact-pin-on svg {
+  transform: rotate(-45deg);
+}
+
+.sd-artifact-row {
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+  /* backwards 而非 both：入场结束后不再占着 transform，按下时的缩放反馈才生效。 */
+  animation: sd-artifact-row-in 0.42s var(--artifact-ease) backwards;
+}
+.sd-artifact-row:hover {
+  background: color-mix(in srgb, var(--surface-hover) 85%, transparent);
+}
+/* 当前对话产出的行：常亮一层接近悬停的浅底，悬停时再加深。 */
+.sd-artifact-row[data-here] {
+  background: color-mix(in srgb, var(--surface-hover) 50%, transparent);
+}
+.sd-artifact-row[data-here]:hover {
+  background: var(--surface-hover);
+}
+.sd-artifact-row:active:not(:has(button:active)) {
+  transform: scale(0.98);
+}
+/* 行与行之间留 3px，连续几条「本对话」的浅底不会粘成一块。 */
+.sd-artifact-row-list > .sd-artifact-row + .sd-artifact-row {
+  margin-top: 3px;
+}
+.sd-artifact-row-actions {
+  opacity: 0.45;
+  transition: opacity 0.18s ease;
+}
+.sd-artifact-row:hover .sd-artifact-row-actions,
+.sd-artifact-row:focus-within .sd-artifact-row-actions {
+  opacity: 1;
+}
+.sd-artifact-source:hover span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@keyframes sd-artifact-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 没看过的产物：行右上角的蓝色呼吸灯。 */
+.sd-artifact-unseen {
+  animation: sd-artifact-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes sd-artifact-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-500) 55%, transparent);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-500) 0%, transparent);
+  }
+}
+
+.sd-artifact-peek {
+  transform-origin: top right;
+  transition:
+    top 0.2s var(--artifact-ease),
+    transform 0.35s var(--artifact-ease),
+    opacity 0.22s ease;
+}
+.sd-artifact-peek.is-hidden {
+  transform: translateX(12px) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+}
+.sd-artifact-peek-dismiss {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 0.2s var(--artifact-ease),
+    opacity 0.15s ease;
+}
+.sd-artifact-row:hover .sd-artifact-peek-dismiss,
+.sd-artifact-row:focus-within .sd-artifact-peek-dismiss {
+  max-width: 20px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-artifact-entry-dot::after,
+  :where(html:not([data-motion-forced])) .sd-artifact-shake,
+  :where(html:not([data-motion-forced])) .sd-artifact-row,
+  :where(html:not([data-motion-forced])) .sd-artifact-unseen {
+    animation: none;
+  }
+  :where(html:not([data-motion-forced])) .sd-artifact-drawer,
+  :where(html:not([data-motion-forced])) .sd-artifact-peek,
+  :where(html:not([data-motion-forced])) .sd-artifact-row,
+  :where(html:not([data-motion-forced])) [data-artifact-entry][data-artifact-docked] ~ * {
+    transition: none;
+  }
+  :where(html:not([data-motion-forced])) .sd-artifact-row:active:not(:has(button:active)),
+  :where(html:not([data-motion-forced])) .sd-artifact-card,
+  :where(html:not([data-motion-forced])) .sd-artifact-card:hover {
+    transform: none;
+  }
+}
+
+.sd-anchorWrap:hover .sd-questionNav,
+.sd-questionNav.is-busy {
+  opacity: 1;
+}
+
+/* is-busy：跳转补页期间（QuestionNavBusy）保持展开，鼠标移开也不收起。 */
+.sd-questionNav:hover,
+.sd-questionNav.is-busy {
+  width: var(--question-nav-expanded-width);
+  padding-inline-end: var(--question-nav-expanded-end-pad);
+  border-color: var(--border-default);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-popover);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.sd-questionNav:hover::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+}
+
+.sd-questionNav-item:hover {
+  background: var(--surface-hover);
+}
+
+.sd-questionNav:hover .sd-questionNav-label,
+.sd-questionNav.is-busy .sd-questionNav-label {
+  opacity: 1;
+  max-width: 160px;
+}
+
+.sd-questionNav-item {
+  position: relative;
+  display: flex;
+  /* DOM 顺序仍是「标签 → 胶囊 → 刻度」（读屏先读文字）；反向排列让刻度落在行内起始侧，
+     收起时溢出的标签被挤到结束侧裁掉。 */
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  height: var(--question-nav-item-height);
+  flex-shrink: 0;
+  padding: 0;
+  padding-inline-end: var(--question-nav-item-end-pad);
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--fg-muted);
+}
+
+.sd-questionNav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+  font-size: var(--fs-caption);
+  line-height: 20px;
+  opacity: 0;
+  max-width: 0;
+  transition:
+    opacity 0.15s ease,
+    max-width 0.2s ease;
+}
+
+.sd-questionNav-tick {
+  flex-shrink: 0;
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.sd-questionNav-item.is-active {
+  color: var(--wna-primary);
+}
+
+.sd-questionNav-item.is-active .sd-questionNav-tick {
+  height: 2px;
+  background: var(--wna-primary);
+}
+
+.sd-questionNav-item:hover .sd-questionNav-label,
+.sd-questionNav-item.is-active .sd-questionNav-label {
+  color: inherit;
+}
+
+/* 模型切换标记：插在切换后的第一条问题上方，收起时只剩一个小图标。 */
+.sd-questionNav-switch {
+  height: var(--question-nav-switch-height);
+  color: var(--fg-subtle);
+}
+
+.sd-questionNav-switch .sd-questionNav-label {
+  font-size: var(--fs-micro);
+  line-height: 16px;
+}
+
+.sd-questionNav-switchIcon {
+  flex-shrink: 0;
+  width: 8px;
+}
+
+/* 来信 / 子代理结论：各成一种标签行。展开时小字摘要 + 中性灰胶囊；收起时只剩刻度，
+   靠形状区分（来信空心圆、子代理实心菱形），不靠颜色；只有当前位置用品牌色。 */
+.sd-questionNav-item.is-peer,
+.sd-questionNav-item.is-subagent {
+  height: var(--question-nav-source-height);
+}
+/* 连续来源行合成的组行：与来源行同高、同刻度形状，标签稍加粗以区别于单条来源行。 */
+.sd-questionNav-item.sd-questionNav-group .sd-questionNav-label {
+  font-weight: 500;
+}
+.sd-questionNav-item.is-peer .sd-questionNav-label,
+.sd-questionNav-item.is-subagent .sd-questionNav-label {
+  font-size: var(--fs-micro);
+  color: var(--fg-subtle);
+}
+.sd-questionNav-chip {
+  display: none;
+  flex-shrink: 0;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: var(--fs-micro);
+  line-height: 16px;
+  background: var(--question-nav-chip-bg);
+  color: var(--question-nav-chip-fg);
+}
+.sd-questionNav:hover .sd-questionNav-chip,
+.sd-questionNav.is-busy .sd-questionNav-chip {
+  display: inline-block;
+}
+
+/* 盖在展开导航上的磨砂加载层：与预览卡同为 fixed，层级高于 nav（10）、低于预览卡（60）。 */
+.sd-questionNav-busy {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-overlay) 55%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--fg-muted);
+  cursor: progress;
+}
+.sd-questionNav-item.is-peer .sd-questionNav-tick {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  opacity: 0.7;
+}
+.sd-questionNav-item.is-subagent .sd-questionNav-tick {
+  width: 6px;
+  height: 6px;
+  margin: 0 1px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+  opacity: 0.7;
+}
+.sd-questionNav-item.is-peer.is-active .sd-questionNav-tick {
+  height: 7px;
+  border-color: var(--wna-primary);
+  background: var(--wna-primary);
+  opacity: 1;
+}
+.sd-questionNav-item.is-subagent.is-active .sd-questionNav-tick {
+  height: 6px;
+  background: var(--wna-primary);
+  opacity: 1;
+}
+.sd-questionNav-item.is-peer.is-active .sd-questionNav-label,
+.sd-questionNav-item.is-subagent.is-active .sd-questionNav-label {
+  color: var(--wna-primary);
+}
+
+/* top 由组件按实测高度夹在窗口内，不再 translateY(-50%)。行数截断放在内层 tipText：
+   外层带内边距，若在外层 line-clamp，被截掉的下一行会从底部内边距里露出半行。 */
+.sd-questionNav-tip {
+  position: fixed;
+  z-index: 60;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--fg);
+  font-size: var(--fs-caption);
+  line-height: calc(var(--fs-caption) + 6px);
+  text-align: start;
+  white-space: pre-line;
+  word-break: break-word;
+  pointer-events: none;
+  display: block;
+}
+.sd-questionNav-tipText {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* 来信 / 子代理行的提示：首行是「来源 · 名称 · 时间」，正文只露前两行。 */
+.sd-questionNav-tipText.is-source {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* ── 新装能力卡片的彩虹光圈 ──
+   装完技能/插件会跳回「已装载」，网格里可能已有几十张卡片，必须让新的那张自己喊出来。
+   两个伪元素都压到卡片背景之下（isolation + z-index:-1）：::before 铺整圈渐变，::after
+   再用卡片自身的背景色盖回内部，只留外圈那一条彩虹。::after 用 `inherit` 取色，卡片
+   hover 变色时光圈内部依然跟着变，不会糊成一块死色。
+   进场淡入交给 CSS（锚在卡片挂载那一刻），离场淡出由 `features/skills/abilityRing.ts`
+   加 `.sd-ability-new-leaving` 触发——高亮 store 的计时器从"安装成功"起算，比卡片挂载早
+   好几百毫秒，让它直接摘掉 class 就是一下子消失。 */
+@property --sd-ability-new-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.sd-ability-new {
+  position: relative;
+  isolation: isolate;
+  /* 同时作为不支持 @property 的引擎的兜底取值：光圈静止但依然是彩虹。 */
+  --sd-ability-new-angle: 0deg;
+  /* 卡片自身圆角（`SkillCatalogCard` 的 rounded-2xl = 1rem）与光圈外扩宽度。同心圆角
+     必须"外圈 = 内圈 + 外扩"，否则四角处外边界会缩到内边界里侧，彩虹在拐角断掉——这正是
+     光圈看着突兀的原因。改卡片圆角时这里要跟着改。 */
+  --sd-ability-new-radius: 1rem;
+  --sd-ability-new-width: 2.5px;
+}
+
+.sd-ability-new::before,
+.sd-ability-new::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sd-ability-new::before {
+  inset: calc(-1 * var(--sd-ability-new-width));
+  border-radius: calc(var(--sd-ability-new-radius) + var(--sd-ability-new-width));
+  background: conic-gradient(from var(--sd-ability-new-angle), var(--attention-rainbow));
+  /* 淡入用 animation 且**不带 fill-mode**：填充态会盖住下面那条 opacity 过渡，离场就淡不动。 */
+  animation:
+    sd-ability-new-spin 2.4s linear infinite,
+    sd-ability-new-in 420ms ease-out;
+  transition: opacity var(--sd-ability-new-fade, 900ms) ease-out;
+}
+
+.sd-ability-new-leaving::before {
+  opacity: 0;
+}
+
+.sd-ability-new::after {
+  inset: 0;
+  border-radius: inherit;
+  background-color: inherit;
+}
+
+@keyframes sd-ability-new-spin {
+  to {
+    --sd-ability-new-angle: 360deg;
+  }
+}
+
+@keyframes sd-ability-new-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 只停旋转：淡入淡出不是位移，留着才不至于又变成"凭空出现又凭空消失"。 */
+  :where(html:not([data-motion-forced])) .sd-ability-new::before {
+    animation: sd-ability-new-in 420ms ease-out;
+  }
+}
+
+/* ── 卡片网格渐进出现：子卡片挂载时逐张淡入上浮（Q393，unslop 动效规则）──
+   一种缓动（无弹簧、无 overshoot）、360ms、上浮 8px，只动 opacity / transform；
+   前 6 张每张错开 50ms，第 7 张起与第 6 张同一档，不再加延迟。
+   只用 backwards 填充：动画结束后不残留 opacity / transform，不压住卡片自己的样式。 */
+.sd-card-stagger > * {
+  animation: sd-card-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 250ms;
+}
+.sd-card-stagger > :nth-child(1) {
+  animation-delay: 0ms;
+}
+.sd-card-stagger > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.sd-card-stagger > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.sd-card-stagger > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.sd-card-stagger > :nth-child(5) {
+  animation-delay: 200ms;
+}
+
+@keyframes sd-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-card-stagger > * {
+    animation: none;
+  }
+}
+
+/* ── Workflow edge animation ── */
+@keyframes wf-flow-dash {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+/* ── React Flow 主题：只读语义变量，明暗共用一份规则 ── */
+.react-flow__background {
+  background-color: var(--surface-app);
+}
+.react-flow__background pattern line,
+.react-flow__background pattern circle {
+  stroke: color-mix(in srgb, var(--fg) 8%, transparent);
+  fill: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.react-flow__edge-path {
+  stroke: var(--fg-subtle);
+}
+.react-flow__connection-path {
+  stroke: var(--fg-muted);
+}
+.react-flow__controls {
+  background: var(--surface-overlay);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-controls);
+}
+.react-flow__controls-button {
+  background: var(--surface-overlay);
+  border-color: var(--border-strong);
+  fill: var(--fg-secondary);
+}
+.react-flow__controls-button:hover {
+  background: var(--surface-hover);
+}
+.react-flow__controls-button svg {
+  fill: var(--fg-secondary);
+}
+.react-flow__minimap {
+  background: var(--surface-overlay);
+  border-color: var(--border-strong);
+}
+.react-flow__minimap-mask {
+  fill: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.react-flow__minimap-node {
+  fill: var(--surface-hover);
+  stroke: var(--border-strong);
+}
+.react-flow__attribution {
+  background: color-mix(in srgb, var(--surface-overlay) 80%, transparent);
+}
+.react-flow__attribution a {
+  color: var(--fg-muted);
+}
+.react-flow__handle {
+  border-color: var(--surface-overlay);
+}
+
+/*
+ * 连接点悬停 / 连线中：仅变蓝 + 光晕，禁止改 transform。
+ * React Flow Handle 依赖 translate(-50%, -50%) 居中；任何 scale
+ * 都会造成视觉位移，因此这里绝不碰 transform。
+ */
+.react-flow__handle {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+}
+.react-flow__handle:hover,
+.react-flow__handle.connectingfrom,
+.react-flow__handle.connectingto,
+.react-flow__handle.clickconnecting,
+.react-flow__handle.valid {
+  background-color: var(--info) !important;
+  border-color: var(--surface-overlay) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 45%, transparent);
+  opacity: 1 !important;
+}
+.react-flow__selection {
+  background: color-mix(in srgb, var(--info) 10%, transparent);
+  border-color: color-mix(in srgb, var(--info) 40%, transparent);
+}
+
+[contenteditable][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+
+/* 文本知识库编辑器：行内格式的可视样式；Markdown 符号本身不显示（见 text-kb/editor/inlineDom.ts）。 */
+.kb-editable code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.kb-editable a {
+  color: var(--wna-primary);
+  text-decoration: underline;
+}
+.kb-editable .kb-inline-raw {
+  color: var(--fg-muted);
+  background: color-mix(in srgb, var(--fg-subtle) 12%, transparent);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+/* ── Markdown prose 规模（与 chrome 对齐）──
+ * 正文 = chrome body（--fs-body），标题在正文上加固定像素分级，行高同样是字号 + 固定像素，
+ * 全程整数像素、随显示设置缩放，不出现小数字号。
+ * 字族继承根（显示设置生效），代码用 mono。颜色复用语义 token。
+ * 双类名提升特异性以覆盖 @ant-design/x-markdown 自带样式，避免 !important。
+ * 详见 docs/前端字体与颜色规范.md。
+ */
+.sd-prose {
+  font-size: var(--fs-body);
+  line-height: calc(var(--fs-body) + 9px);
+  color: var(--fg);
+}
+.sd-prose.sd-prose h1 {
+  font-size: calc(var(--fs-body) + 8px);
+  font-weight: 600;
+  line-height: calc(var(--fs-body) + 14px);
+  margin: 0.8em 0 0.5em;
+}
+.sd-prose.sd-prose h2 {
+  font-size: calc(var(--fs-body) + 5px);
+  font-weight: 600;
+  line-height: calc(var(--fs-body) + 11px);
+  margin: 0.8em 0 0.5em;
+}
+.sd-prose.sd-prose h3 {
+  font-size: calc(var(--fs-body) + 3px);
+  line-height: calc(var(--fs-body) + 10px);
+  font-weight: 600;
+  margin: 0.7em 0 0.4em;
+}
+.sd-prose.sd-prose h4 {
+  font-size: calc(var(--fs-body) + 1px);
+  font-weight: 600;
+  margin: 0.6em 0 0.3em;
+}
+.sd-prose.sd-prose h5 {
+  font-size: 1em;
+  font-weight: 600;
+  margin: 0.6em 0 0.3em;
+}
+.sd-prose.sd-prose h6 {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--fg-muted);
+  margin: 0.6em 0 0.3em;
+}
+.sd-prose.sd-prose p {
+  margin: 0.5em 0;
+}
+/* 流式定稿块各自是一个 XMarkdown 根，根内首尾元素的外边距被清零；块间补回段落间距。 */
+.sd-md-blocks > .x-markdown + .x-markdown {
+  margin-top: 0.5em;
+}
+/* KaTeX 公式（markdown-math）：块级公式过宽时横向滚动，不撑破气泡。 */
+.sd-math-block {
+  margin: 0.5em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.sd-math-block .katex-display,
+.sd-math-inline .katex-display {
+  margin: 0.25em 0;
+}
+.sd-math-inline .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* 正文链接常驻淡下划线；文件路径链接（MarkdownPathLink）保持自身样式，不参与。 */
+.sd-prose.sd-prose a:not([data-testid="chat-path-link"]) {
+  color: var(--fg-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--fg-link) 40%, transparent);
+}
+.sd-prose.sd-prose a:not([data-testid="chat-path-link"]):hover {
+  text-decoration-color: var(--fg-link);
+}
+.sd-prose.sd-prose code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.sd-prose.sd-prose pre {
+  font-size: var(--fs-caption);
+  line-height: calc(var(--fs-caption) + 7px);
+}
+.sd-prose.sd-prose pre code {
+  padding: 0;
+  background: transparent;
+}
+/* CodeHighlighter（@ant-design/x，底层 react-syntax-highlighter / PrismLight）
+   的 token 颜色由内联 style 决定，CSS 选择器压不住；token 配色统一在
+   markdownConfig.ts 里通过 `highlightProps.style` 传入黑白主题。这里只负责
+   代码块**容器**的边框/底色，与系统黑白风格一致。 */
+.sd-prose.sd-prose .ant-codeHighlighter {
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  /* rounded-lg 对齐 ToolCallBlock；overflow-hidden 让内部 header/code 的圆角
+     统一裁切到容器边界，消除圆角错位。 */
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.sd-prose.sd-prose .ant-codeHighlighter-code {
+  color: var(--fg);
+  background: transparent;
+  /* 去掉组件库给 code 区的内层 border 与独立圆角，避免与容器双边框/错位。 */
+  border: none;
+  border-radius: 0;
+}
+/* header（语言名 + 复制按钮）对齐 ToolCallBlock 头部尺寸：
+   padding=py-1.5/px-3、字号=caption(0.75rem)、图标 12px。去掉组件库默认的
+   填充背景块，改用一条底分隔线，与工具调用展开区的 border-t 呼应。 */
+.sd-prose.sd-prose .ant-codeHighlighter-header {
+  padding: 0.375rem 0.75rem;
+  min-height: 0;
+  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg-secondary);
+}
+.sd-prose.sd-prose .ant-codeHighlighter-header-title {
+  font-size: var(--fs-caption);
+  line-height: calc(var(--fs-caption) + 6px);
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+/* 复制按钮外层 `.ant-actions-item` 自带 padding、手形光标和悬停底色，点击却只挂在里面的 button 上，
+   悬停框边上点了没反应（0.4.6-3 用户报，所有平台都有）。去掉外层 padding、让 button 撑满外层，
+   悬停框多大就能点多大；外层高度仍是组件库的 24px，宽度 = 图标 12px + 左右各 5px。
+   antd Typography 在外层和 button 之间还夹了一层 `.ant-actions-copy-actions`（行内 span），
+   只给 button 写 height:100% 撑不开它，button 实际只有图标那 12px 高（12-09 用户报）：
+   外层和夹层都改成 inline-flex 并拉伸，button 跟着拉满整块悬停区；图标不接收指针。 */
+.sd-prose.sd-prose .ant-codeHighlighter-header .ant-actions-item {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+}
+.sd-prose.sd-prose .ant-codeHighlighter-header .ant-actions-copy-actions {
+  display: inline-flex;
+  align-items: stretch;
+  margin: 0;
+}
+.sd-prose.sd-prose .ant-codeHighlighter-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  height: auto;
+  margin: 0;
+  width: auto;
+  min-width: 0;
+  padding: 0 5px;
+  border-radius: inherit;
+  color: var(--fg-muted);
+}
+.sd-prose.sd-prose .ant-codeHighlighter-header button:hover {
+  color: var(--fg-secondary);
+}
+.sd-prose.sd-prose .ant-codeHighlighter-header button .anticon,
+.sd-prose.sd-prose .ant-codeHighlighter-header button svg {
+  font-size: 12px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+.sd-prose.sd-prose blockquote {
+  margin: 0.6em 0;
+  padding-left: 0.9em;
+  border-left: 3px solid var(--fg-subtle);
+  color: var(--fg-muted);
+}
+.sd-prose.sd-prose ul,
+.sd-prose.sd-prose ol {
+  margin: 0.5em 0;
+  padding-left: 1.4em;
+}
+.sd-prose.sd-prose li {
+  margin: 0.2em 0;
+}
+.sd-prose.sd-prose hr {
+  margin: 1em 0;
+  border: none;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+/* 编辑器行号槽 git diff 变更条（与 components/editor/constants.ts 的
+   GIT_GUTTER_CLASS 配对）：新增=绿 / 修改=蓝 / 删除=红。装饰元素铺满该行高度，
+   用一条左侧竖条表达，明暗主题随语义色变量自适应。 */
+.sd-git-gutter-added,
+.sd-git-gutter-modified,
+.sd-git-gutter-deleted {
+  margin-left: 3px;
+  width: 3px !important;
+}
+.sd-git-gutter-added {
+  border-left: 3px solid var(--success);
+}
+/* 改写行与新增行同色（绿）：改动即绿，不用蓝。 */
+.sd-git-gutter-modified {
+  border-left: 3px solid var(--success);
+}
+/* 删除点：红色，并在底部加一段加粗，提示该行附近有基线行被删除。 */
+.sd-git-gutter-deleted {
+  border-left: 3px solid var(--danger);
+}
+
+/* 只相对 git HEAD、不在任何对话待审列表里的改动（与 features/editor/pending-edits/constants.ts
+   的 HEAD_GUTTER_CLASS 配对）：中性灰色条，和待审的绿 / 红区分开，避免被当成已保留。
+   删除点用虚线，与新增 / 修改的实线区分。 */
+.sd-git-gutter-head-added,
+.sd-git-gutter-head-modified,
+.sd-git-gutter-head-deleted {
+  margin-left: 3px;
+  width: 3px !important;
+}
+.sd-git-gutter-head-added,
+.sd-git-gutter-head-modified {
+  border-left: 3px solid var(--fg-subtle);
+}
+.sd-git-gutter-head-deleted {
+  border-left: 3px dashed var(--fg-subtle);
+}
+
+/* 整行 diff 底色（VS Code 风格，与 GIT_DIFF_LINE_CLASS 配对）：
+   新增=浅绿底 / 修改=浅蓝底 / 删除=当前行上沿一条红线（表示此处有基线行被移除）。
+   用半透明语义色，明暗主题自适应，不掩盖语法高亮。 */
+.sd-git-line-added {
+  background-color: color-mix(in srgb, var(--success) 16%, transparent);
+}
+/* 改写行同样标绿（与新增一致），不再用蓝。 */
+.sd-git-line-modified {
+  background-color: color-mix(in srgb, var(--success) 16%, transparent);
+}
+/* 净删除点：当前行上沿一条红线，提示此处有基线行被移除。 */
+.sd-git-line-deleted {
+  box-shadow: inset 0 2px 0 0 color-mix(in srgb, var(--danger) 70%, transparent);
+}
+
+/* 主编辑器删除/替换块的「红色旧行」view zone（与 components/editor/constants.ts 的
+   GIT_HUNK_CLASS 配对）：在改动位置上方以红底逐行预览被删除/被替换的 HEAD 旧行，
+   字体由 monacoGitGutter 按编辑器 fontInfo 内联，对齐正文。 */
+.sd-git-deleted-zone {
+  width: 100%;
+  background-color: color-mix(in srgb, var(--danger) 12%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--danger) 70%, transparent);
+  overflow: hidden;
+  white-space: pre;
+}
+.sd-git-deleted-zone-line {
+  padding-left: 8px;
+  color: color-mix(in srgb, var(--danger) 85%, var(--fg));
+}
+.sd-git-deleted-zone-more {
+  padding-left: 8px;
+  font-style: italic;
+  opacity: 0.7;
+}
+
+/* 悬浮 hunk 操作条：浮在修改块下方的小胶囊工具条。不用红绿实心块（和红绿 diff 底色撞色、
+   很抢眼）：「保留」是主色实心小按钮，「撤销」是灰字幽灵按钮，悬停才显红。
+   pointer-events 显式打开，确保 overflow widgets 层可点击。 */
+.sd-git-hunk-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-toolbar);
+  pointer-events: auto;
+  z-index: 40;
+}
+.sd-git-hunk-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.sd-git-hunk-btn-confirm {
+  background-color: var(--wna-primary);
+  color: var(--on-accent);
+}
+.sd-git-hunk-btn-confirm:hover {
+  background-color: var(--wna-primary-hover);
+}
+.sd-git-hunk-btn-cancel {
+  color: var(--fg-secondary);
+}
+.sd-git-hunk-btn-cancel:hover {
+  background-color: var(--surface-hover);
+  color: var(--danger);
+}
+
+/* ── Titlebar Siri-like assistant orb ──
+ * 参考「中空等离子球」效果：暗色内腔 + 明暗不均、缓慢流动的光环 + 球面点阵。
+ * 尺寸由 --sd-siri-size 驱动，光环厚度/点阵间距随尺寸等比缩放。
+ * 色彩取自 tailwind.config.ts 的 brand 阶梯（品牌蓝），cool 略偏青以拉开层次。
+ */
+.sd-siri-orb {
+  --sd-siri-size: 20px;
+  --sd-siri-rim: max(1.3px, calc(var(--sd-siri-size) * 0.05));
+  --sd-siri-dot-gap: max(2.2px, calc(var(--sd-siri-size) / 30));
+  --sd-siri-c-hot: #f0f8ff; /* 高光，近白微蓝 */
+  --sd-siri-c-bright: #91caff; /* brand-200 */
+  --sd-siri-c-mid: #1677ff; /* brand-500 */
+  --sd-siri-c-deep: #003eb3; /* brand-700 */
+  --sd-siri-c-cool: #5fd4ff; /* 偏青的辅色，避免光环单调 */
+  --sd-siri-c-void: #030b24; /* 深海军蓝内腔 */
+  position: relative;
+  display: inline-flex;
+  width: var(--sd-siri-size);
+  height: var(--sd-siri-size);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.sd-siri-orb:focus-visible {
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sd-siri-c-mid) 60%, transparent);
+}
+
+.sd-siri-orb__visual {
+  display: contents;
+}
+
+/* 外圈呼吸光晕（原 __halo）用户 12-09 定了去掉；球外沿靠 __void 的外阴影和光环的 drop-shadow 收边。 */
+.sd-siri-orb__core {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  border-radius: 999px;
+  transition: transform 180ms ease;
+}
+
+/* 暗色内腔：中心最暗，靠近边缘泛出一层紫色内反射 */
+.sd-siri-orb__void {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--sd-siri-c-void) 92%, transparent) 0%,
+    color-mix(in srgb, var(--sd-siri-c-void) 88%, var(--sd-siri-c-deep)) 58%,
+    color-mix(in srgb, var(--sd-siri-c-deep) 55%, var(--sd-siri-c-void)) 84%,
+    color-mix(in srgb, var(--sd-siri-c-mid) 70%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 0 calc(var(--sd-siri-size) * 0.18)
+      color-mix(in srgb, var(--sd-siri-c-deep) 65%, transparent),
+    0 0 calc(var(--sd-siri-size) * 0.12) color-mix(in srgb, var(--sd-siri-c-mid) 55%, transparent),
+    0 0 calc(var(--sd-siri-size) * 0.45) color-mix(in srgb, var(--sd-siri-c-deep) 40%, transparent);
+}
+
+/* 球面点阵：中心几乎不可见，靠近光环处密集发亮 */
+.sd-siri-orb__mesh {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--sd-siri-c-bright) 62%, transparent) 0,
+    color-mix(in srgb, var(--sd-siri-c-bright) 62%, transparent) calc(var(--sd-siri-dot-gap) * 0.16),
+    transparent calc(var(--sd-siri-dot-gap) * 0.34)
+  );
+  background-size: var(--sd-siri-dot-gap) var(--sd-siri-dot-gap);
+  -webkit-mask: radial-gradient(
+    circle,
+    transparent 18%,
+    rgba(0, 0, 0, 0.3) 52%,
+    rgba(0, 0, 0, 0.8) 80%,
+    #000 96%
+  );
+  mask: radial-gradient(
+    circle,
+    transparent 18%,
+    rgba(0, 0, 0, 0.3) 52%,
+    rgba(0, 0, 0, 0.8) 80%,
+    #000 96%
+  );
+  opacity: 0.9;
+  animation: sd-siri-orb-spin 42s linear infinite;
+}
+
+/* 流动光环：锥形渐变里布置几处“热点”，旋转时形成边缘明暗流动。
+   带滤镜 / 遮罩 / 混合模式，只能动 transform、opacity；border-radius 等不可合成的动画会逐帧重绘。 */
+.sd-siri-orb__rim {
+  position: absolute;
+  inset: calc(var(--sd-siri-rim) * -0.5);
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--sd-siri-rim) * 2.8),
+    #000 calc(100% - var(--sd-siri-rim) * 1.3),
+    #000 calc(100% - var(--sd-siri-rim) * 0.5),
+    transparent 100%
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--sd-siri-rim) * 2.8),
+    #000 calc(100% - var(--sd-siri-rim) * 1.3),
+    #000 calc(100% - var(--sd-siri-rim) * 0.5),
+    transparent 100%
+  );
+  filter: blur(calc(var(--sd-siri-rim) * 0.22)) saturate(1.25)
+    drop-shadow(
+      0 0 calc(var(--sd-siri-rim) * 1.6) color-mix(in srgb, var(--sd-siri-c-mid) 70%, transparent)
+    );
+  pointer-events: none;
+}
+
+/* 主光环：大半段是半透明的深紫，只有两段“热点”被点亮，旋转时亮斑沿边缘游走 */
+.sd-siri-orb__rim-a {
+  background: conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--sd-siri-c-mid) 55%, transparent) 0deg,
+    var(--sd-siri-c-hot) 16deg,
+    var(--sd-siri-c-bright) 38deg,
+    color-mix(in srgb, var(--sd-siri-c-deep) 45%, transparent) 105deg,
+    color-mix(in srgb, var(--sd-siri-c-mid) 50%, transparent) 155deg,
+    var(--sd-siri-c-bright) 188deg,
+    color-mix(in srgb, var(--sd-siri-c-hot) 85%, var(--sd-siri-c-bright)) 202deg,
+    color-mix(in srgb, var(--sd-siri-c-deep) 40%, transparent) 265deg,
+    color-mix(in srgb, var(--sd-siri-c-cool) 60%, transparent) 320deg,
+    color-mix(in srgb, var(--sd-siri-c-mid) 55%, transparent) 360deg
+  );
+  animation: sd-siri-orb-spin 7.5s linear infinite;
+}
+
+.sd-siri-orb__rim-b {
+  --sd-siri-rim: max(1px, calc(var(--sd-siri-size) * 0.032));
+  opacity: 0.8;
+  mix-blend-mode: screen;
+  background: conic-gradient(
+    from 120deg,
+    transparent 0deg,
+    var(--sd-siri-c-bright) 30deg,
+    var(--sd-siri-c-hot) 48deg,
+    transparent 90deg,
+    transparent 200deg,
+    var(--sd-siri-c-mid) 240deg,
+    var(--sd-siri-c-bright) 262deg,
+    transparent 300deg,
+    transparent 360deg
+  );
+  animation: sd-siri-orb-spin-reverse 11s linear infinite;
+}
+
+/* 顶部高光弧：单独慢速游走，模拟被光源正照的那段亮边 */
+.sd-siri-orb__glint {
+  position: absolute;
+  inset: calc(var(--sd-siri-rim) * -0.15);
+  border-radius: 50%;
+  border: var(--sd-siri-rim) solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.95);
+  border-right-color: color-mix(in srgb, var(--sd-siri-c-bright) 65%, transparent);
+  filter: blur(calc(var(--sd-siri-rim) * 0.25));
+  opacity: 0.85;
+  animation: sd-siri-orb-glint 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* 玻璃反光：靠上位置一小片柔光，让内腔更像球体 */
+.sd-siri-orb__shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 42% 22%,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.04) 30%,
+    transparent 52%
+  );
+  pointer-events: none;
+}
+
+/* 主窗口失焦时暂停循环动画（`AssistantOrbVisual` 的 `pauseWhenBlurred`），悬停时恢复 */
+.sd-siri-orb__visual[data-orb-paused="true"] * {
+  animation-play-state: paused;
+}
+
+.sd-siri-orb:hover .sd-siri-orb__visual[data-orb-paused="true"] * {
+  animation-play-state: running;
+}
+
+.sd-siri-orb:hover .sd-siri-orb__core {
+  transform: scale(1.06);
+}
+
+.sd-siri-orb:active .sd-siri-orb__core {
+  transform: scale(0.94);
+}
+
+/* 亮色模式下内腔略微提亮，避免在浅色标题栏上成为一个黑洞 */
+:root:not(.dark) .sd-siri-orb__void {
+  --sd-siri-c-void: #0f2452;
+}
+
+@keyframes sd-siri-orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sd-siri-orb-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes sd-siri-orb-glint {
+  0% {
+    transform: rotate(-30deg);
+    opacity: 0.55;
+  }
+  40% {
+    transform: rotate(35deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotate(-30deg);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-siri-orb__mesh,
+  :where(html:not([data-motion-forced])) .sd-siri-orb__rim,
+  :where(html:not([data-motion-forced])) .sd-siri-orb__glint {
+    animation: none;
+  }
+
+  :where(html:not([data-motion-forced])) .sd-siri-orb:hover .sd-siri-orb__core {
+    transform: none;
+  }
+}
+
+/*
+ * 折纸燕子 entry 变体（新建对话页大燕子，落地说明 6.3）：基础色是蓝，这里只描述黑白灰那一端，
+ * 颜色取每条路径内联的 --sd-fold-rest；时长、延迟、缓动和「减少动画」在 FoldSwallowMark 的类和内联样式上。
+ * 重播 a / b 内容相同，只为换名字让动画从头开始；37.5% = 退回黑白灰 120ms / 每列 320ms。
+ */
+@keyframes sd-fold-enter {
+  from {
+    fill: var(--sd-fold-rest);
+  }
+}
+
+@keyframes sd-fold-replay-a {
+  37.5% {
+    fill: var(--sd-fold-rest);
+  }
+}
+
+@keyframes sd-fold-replay-b {
+  37.5% {
+    fill: var(--sd-fold-rest);
+  }
+}

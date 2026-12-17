@@ -1,0 +1,426 @@
+{
+  "scope": [
+    "src/**",
+    "src-tauri/src/**",
+    "src-tauri/storage-locator/**",
+    "tui/src/**",
+    "python/app/**"
+  ],
+  "skip": ["src/generated/**"],
+  "entries": [
+    {
+      "file": "src-tauri/src/commands/window.rs",
+      "match": ".tooltip(\"StablEdge\")",
+      "category": "display-default",
+      "reason": "默认品牌原值；非默认品牌由 brand::apply_tray_tooltip 建好托盘后覆盖。internal 线上这一行已改为 flavor::DISPLAY_NAME，不在 domode 上动它以免合并冲突"
+    },
+    {
+      "file": "src-tauri/src/commands/window_workspace.rs",
+      "match": ".title(\"StablEdge\")",
+      "category": "display-default",
+      "reason": "默认品牌原值；非默认品牌由 brand::apply_window_title 建窗后覆盖。internal 线上这一行已改为 flavor::DISPLAY_NAME，不在 domode 上动它以免合并冲突"
+    },
+    {
+      "file": "tui/src/flavor.rs",
+      "match": "pub const PRODUCT_NAME: &str = \"StablEdge",
+      "category": "display-default",
+      "reason": "终端版（独立的 tui crate）的字标与状态栏按构建形态取产品名（团队版 / StablEdge Me），不读品牌生成物；0.4.6 不做终端版白标，待主题会话定"
+    },
+    {
+      "file": "tui/src/headless/acp/init.rs",
+      "match": "const AGENT_TITLE: &str = \"StablEdge\";",
+      "category": "display-default",
+      "reason": "stabledge acp 的 initialize 应答 agentInfo.title（Q-316 对齐稿 v1.1），同终端版字标：tui crate 不读品牌生成物，0.4.6 不做终端版白标，待主题会话定"
+    },
+    {
+      "file": "src/components/Auth/*.tsx",
+      "match": "AboutStablEdgeArticle",
+      "category": "asset",
+      "reason": "组件名（登录页「关于」文章），标识符不是显示文案"
+    },
+    {
+      "file": "src/shared/theme/customFont.ts",
+      "match": "CUSTOM_FONT_FACE",
+      "category": "asset",
+      "reason": "自定义字体的 @font-face 名，样式内部标识"
+    },
+    {
+      "file": "src-tauri/storage-locator/src/layout.rs",
+      "match": "DATA_DIR_NAME",
+      "category": "identity",
+      "reason": "应用数据目录名，身份层（0.4.6 锁定）"
+    },
+    {
+      "file": "tui/src/bridge.rs",
+      "match": "DATA_DIR_NAME",
+      "category": "identity",
+      "reason": "终端版定位桌面端数据目录，身份层（0.4.6 锁定）"
+    },
+    {
+      "file": "src-tauri/src/storage/db/constants.rs",
+      "match": "STABLEDGE_HOME_DIR",
+      "category": "identity",
+      "reason": "数据库所在的应用数据目录名，身份层"
+    },
+    {
+      "file": "src-tauri/src/crash/paths.rs",
+      "match": "PRODUCT_DIR",
+      "category": "identity",
+      "reason": "崩溃记录所在的应用数据目录名，身份层"
+    },
+    {
+      "file": "src-tauri/src/autostart/constants.rs",
+      "match": "RUN_VALUE_NAME",
+      "category": "identity",
+      "reason": "开机启动注册表值名，改了会丢已有用户的开机启动设置"
+    },
+    {
+      "file": "src-tauri/src/cicd/constants.rs",
+      "match": "DOWNLOAD_APP_DIR",
+      "category": "identity",
+      "reason": "下载目录下的应用子目录名，与数据目录同属身份层"
+    },
+    {
+      "file": "src-tauri/src/ai_runtime/install.rs",
+      "match": "dir.join(\"StablEdge\")",
+      "category": "identity",
+      "reason": "本机缓存目录名（Cache/ai-uv），身份层"
+    },
+    {
+      "file": "src/platform/dialog.ts",
+      "match": "KNOWLEDGE_BASE_SEGMENTS",
+      "category": "identity",
+      "reason": "知识库默认目录路径段，与已有用户数据位置绑定"
+    },
+    {
+      "file": "src-tauri/src/plugin/manifest/reserved_names.rs",
+      "match": "\"StablEdge",
+      "category": "identity",
+      "reason": "插件保留名，防止第三方插件冒充官方"
+    },
+    {
+      "file": "python/app/agent/prompts/core.py",
+      "match": "PRODUCT_NAME",
+      "category": "identity",
+      "reason": "系统提示词里智能体的自称；0.4.6 不换正文产品名"
+    },
+    {
+      "file": "src-tauri/src/app_lifecycle/startup_steps.rs",
+      "match": "Starting StablEdge...",
+      "category": "identity",
+      "reason": "启动日志文本，只写进应用数据目录的日志，不面向用户"
+    },
+    {
+      "file": "src-tauri/src/git_worktree/sandbox/shadow_rules.rs",
+      "match": "# StablEdge 影子仓库排除规则",
+      "category": "identity",
+      "reason": "应用私有影子仓库里排除规则文件的头注释，不面向用户"
+    },
+    {
+      "file": "src-tauri/src/security/**",
+      "match": "StablEdge application data",
+      "category": "identity",
+      "reason": "安全网关拦截提示，说的是本产品的应用数据目录（身份层，0.4.6 锁定）；正文换名放 0.4.7"
+    },
+    {
+      "file": "src-tauri/src/security/**",
+      "match": "StablEdge's application data",
+      "category": "identity",
+      "reason": "脚本沙盒拦截提示，说的是本产品的应用数据 / 安装目录（身份层）；正文换名放 0.4.7"
+    },
+    {
+      "file": "src-tauri/src/security/**",
+      "match": "StablEdge 应用数据目录",
+      "category": "identity",
+      "reason": "产品私有目录拦截提示，说的是应用数据目录（身份层）；正文换名放 0.4.7"
+    },
+    {
+      "file": "src-tauri/src/security/**",
+      "match": "StablEdge source repository",
+      "category": "identity",
+      "reason": "拦截访问本产品源码仓库的提示，指的是产品自身（身份层）"
+    },
+    {
+      "file": "src-tauri/src/security/**",
+      "match": "StablEdge Sidecar",
+      "category": "identity",
+      "reason": "Sidecar 自保护拦截提示，指的是本产品的进程（身份层）"
+    },
+    {
+      "file": "src-tauri/src/security/skill_script/error.rs",
+      "match": "StablEdge retries on next start",
+      "category": "identity",
+      "reason": "脚本沙盒权限恢复提示，说的是本产品的应用数据目录（身份层）；正文换名放 0.4.7"
+    },
+    {
+      "file": "python/app/tools/skill_script_action.py",
+      "match": "StablEdge 的应用数据",
+      "category": "identity",
+      "reason": "脚本沙盒给模型的提示，说的是本产品的应用数据 / 安装目录（身份层）；正文换名放 0.4.7"
+    },
+    {
+      "file": "python/app/tools/skill_script_action.py",
+      "match": "启动 StablEdge",
+      "category": "identity",
+      "reason": "脚本沙盒给模型的提示（下次启动本产品时恢复数据目录权限）；正文换名放 0.4.7"
+    },
+    {
+      "file": "python/app/tools/skill_script_action.py",
+      "match": "重启 StablEdge",
+      "category": "identity",
+      "reason": "脚本沙盒给模型的提示（请用户重启本产品后再运行）；正文换名放 0.4.7"
+    },
+    {
+      "file": "python/app/tools/skill_script_action.py",
+      "match": "StablEdge 被关闭",
+      "category": "identity",
+      "reason": "脚本沙盒给模型的提示（本产品进程被关闭导致权限准备中断）；正文换名放 0.4.7"
+    },
+    {
+      "file": "python/app/plugins/constants.py",
+      "match": "X-StablEdge-Plugin-Token",
+      "category": "protocol",
+      "reason": "插件 broker 鉴权 header，跨进程协议常量"
+    },
+    {
+      "file": "src/api/auth/serverRegistry.ts",
+      "match": "const _K = ",
+      "category": "protocol",
+      "reason": "服务器清单解密密钥，由 scripts/encrypt-servers.mjs 打包前回写，不是显示名"
+    },
+    {
+      "file": "src-tauri/src/plugin/registry_preview_anchor.rs",
+      "match": "PREVIEW_ANCHOR_PUBLISHER",
+      "category": "protocol",
+      "reason": "插件工作室预览包的固定发布者锚点，注册表据此识别预览包"
+    },
+    {
+      "file": "src-tauri/src/crash/report.rs",
+      "match": "StablEdge host panic",
+      "category": "protocol",
+      "reason": "崩溃报告文件的格式头，诊断工具按它识别"
+    },
+    {
+      "file": "src-tauri/src/mcp/result.rs",
+      "match": "TRUNCATION_MARKER",
+      "category": "protocol",
+      "reason": "MCP 工具结果截断标记，模型与测试按它识别"
+    },
+    {
+      "file": "src-tauri/src/mcp/client/launch.rs",
+      "match": "belongs to StablEdge",
+      "category": "protocol",
+      "reason": "宿主保留环境变量不下传给 MCP 进程的诊断说明，指的是宿主保留的变量名空间"
+    },
+    {
+      "file": "src-tauri/src/mcp/config/interpolate.rs",
+      "match": "belongs to StablEdge",
+      "category": "protocol",
+      "reason": "宿主保留环境变量展开为空的诊断说明，指的是宿主保留的变量名空间"
+    },
+    {
+      "file": "src/features/**/*.ts*",
+      "match": "name: \"StablEdge ",
+      "category": "protocol",
+      "reason": "文件对话框里生态包格式名（.seplugin / .seworker / 能力包），与包格式绑定"
+    },
+    {
+      "file": "python/app/tools/plugin_pack.py",
+      "match": "StablEdge plugin",
+      "category": "protocol",
+      "reason": "工具 docstring 里的插件包格式名（生态格式）"
+    },
+    {
+      "file": "python/app/tools/theme_tools.py",
+      "match": "StablEdge theme",
+      "category": "protocol",
+      "reason": "工具 docstring 里的主题包格式名（生态格式）"
+    },
+    {
+      "file": "src-tauri/src/theme/manifest_check.rs",
+      "match": "不是 StablEdge 主题包",
+      "category": "protocol",
+      "reason": "主题包格式校验提示，指的是生态包格式"
+    },
+    {
+      "file": "src-tauri/src/theme/manifest_check.rs",
+      "match": "这个主题需要更新版本的 StablEdge",
+      "category": "poweredBy",
+      "reason": "主题声明的引擎版本要求，指的是底层 StablEdge 平台版本"
+    },
+    {
+      "file": "src-tauri/src/forge/constants.rs",
+      "match": "USER_AGENT",
+      "category": "external-client",
+      "reason": "访问代码托管平台的 HTTP User-Agent"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/constants.rs",
+      "match": "HTTP_USER_AGENT",
+      "category": "external-client",
+      "reason": "任务同步访问外部平台的 HTTP User-Agent"
+    },
+    {
+      "file": "src-tauri/src/web_research/constants.rs",
+      "match": "StablEdge-WebResearch/",
+      "category": "external-client",
+      "reason": "联网检索的 HTTP User-Agent"
+    },
+    {
+      "file": "src-tauri/src/mcp/constants_text.rs",
+      "match": "CLIENT_NAME",
+      "category": "external-client",
+      "reason": "MCP initialize 里的 clientInfo.name"
+    },
+    {
+      "file": "src-tauri/src/mcp/oauth/http.rs",
+      "match": "PROBE_BODY",
+      "category": "external-client",
+      "reason": "MCP OAuth 探测请求里的 clientInfo.name"
+    },
+    {
+      "file": "src-tauri/src/mcp/constants_oauth.rs",
+      "match": "OAUTH_CLIENT_NAME",
+      "category": "external-client",
+      "reason": "MCP OAuth 动态注册的客户端名"
+    },
+    {
+      "file": "src-tauri/src/mcp/constants_oauth.rs",
+      "match": "OAUTH_CALLBACK_HTML_",
+      "category": "external-client",
+      "reason": "MCP OAuth 回调页（本机回环地址返回给浏览器）；与 OAuth 客户端名一致，0.4.6 不换"
+    },
+    {
+      "file": "src-tauri/src/plugin/oauth/authorize.rs",
+      "match": "return to StablEdge",
+      "category": "external-client",
+      "reason": "插件 OAuth 回调页文案（本机回环地址返回给浏览器）；与 OAuth 客户端名一致，0.4.6 不换"
+    },
+    {
+      "file": "src-tauri/src/plugin/oauth/authorize.rs",
+      "match": "Return to StablEdge",
+      "category": "external-client",
+      "reason": "插件 OAuth 回调页文案（本机回环地址返回给浏览器）；与 OAuth 客户端名一致，0.4.6 不换"
+    },
+    {
+      "file": "src/stores/authCredentialActions.ts",
+      "match": "deviceName: \"StablEdge Desktop\"",
+      "category": "external-client",
+      "reason": "登录时上报给用户后端的设备名"
+    },
+    {
+      "file": "src-tauri/src/tui_bridge/auth.rs",
+      "match": "DEVICE_NAME",
+      "category": "external-client",
+      "reason": "终端版登录上报给用户后端的设备名"
+    },
+    {
+      "file": "src-tauri/src/mobile/service/app_bound.rs",
+      "match": "FALLBACK_COMPUTER_NAME",
+      "category": "external-client",
+      "reason": "取不到主机名时给手机端展示的设备名兜底"
+    },
+    {
+      "file": "src-tauri/src/forge/token_pages.rs",
+      "match": "=StablEdge",
+      "category": "external-client",
+      "reason": "去代码托管平台创建访问令牌时预填的令牌名（同前端 forgeTokenLinks.ts 的 FORGE_TOKEN_NAME）"
+    },
+    {
+      "file": "python/app/office_docx/constants.py",
+      "match": "DOCX_AGENT_REVISION_AUTHOR",
+      "category": "external-client",
+      "reason": "写进用户 Word 文档的修订作者名"
+    },
+    {
+      "file": "src-tauri/src/git_ops/commit_constants.rs",
+      "match": "PLACEHOLDER_IDENTITY_NAME",
+      "category": "external-client",
+      "reason": "写进 git 提交的占位作者名"
+    },
+    {
+      "file": "src-tauri/src/git_worktree/**",
+      "match": "user.name=StablEdge Agent",
+      "category": "external-client",
+      "reason": "沙箱 / 影子仓库提交用的 git 作者名"
+    },
+    {
+      "file": "src-tauri/src/channel/wechat_login_http.rs",
+      "match": "BOT_AGENT",
+      "category": "external-client",
+      "reason": "微信登录接口要求的 bot_agent 字段"
+    },
+    {
+      "file": "src-tauri/src/terminal/bootstrap.rs",
+      "match": "TERM_PROGRAM",
+      "category": "external-client",
+      "reason": "内置终端的 TERM_PROGRAM，命令行工具据此识别终端"
+    },
+    {
+      "file": "src/features/settings/tabs/access/forgeTokenLinks.ts",
+      "match": "FORGE_TOKEN_NAME",
+      "category": "external-client",
+      "reason": "去代码托管平台创建访问令牌时预填的令牌名"
+    },
+    {
+      "file": "src/features/remote-control/slackManifest.ts",
+      "match": "SLACK_APP_NAME",
+      "category": "external-client",
+      "reason": "Slack 应用清单里的应用名"
+    },
+    {
+      "file": "src-tauri/src/issues/**",
+      "match": "[StablEdge",
+      "category": "external-client",
+      "reason": "任务派发 / 接收回执 / 拒绝回复：发到外部协作平台、标明来源的消息前缀"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/agent_constants.rs",
+      "match": "AGENT_NOTICE_FROM_TITLE",
+      "category": "external-client",
+      "reason": "发给外部智能体的待接受通知来源标题"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_constants.rs",
+      "match": "StablEdge 本机任务",
+      "category": "external-client",
+      "reason": "写到飞书项目状态变更里的原因，标明来源"
+    },
+    {
+      "file": "src-tauri/src/issues/push_guard/constants.rs",
+      "match": "refused by StablEdge",
+      "category": "external-client",
+      "reason": "git push 拦截时返回给 git 客户端的错误来源"
+    },
+    {
+      "file": "src-tauri/src/screenshot/win/native/constants.rs",
+      "match": "StablEdgeScreenshotOverlay",
+      "category": "identity",
+      "reason": "截图遮罩的 Win32 窗口类名（RegisterClassW），只在进程内注册与查找，用户看不到；改品牌不改它"
+    },
+    {
+      "file": "src-tauri/src/flavor.rs",
+      "match": "pub const DISPLAY_NAME: &str = \"StablEdge",
+      "category": "identity",
+      "reason": "me 分支的构建形态产品名（团队版 / StablEdge Me 两个独立产品，按 cargo feature 二选一），身份层；白标品牌生成物只覆盖团队版的显示名"
+    },
+    {
+      "file": "src-tauri/src/flavor.rs",
+      "match": "OTHER_PRODUCT_DIRS",
+      "category": "identity",
+      "reason": "Me 形态要避开的其他产品数据目录名（正式版、内部版），防止误读写别家数据，身份层"
+    },
+    {
+      "file": "src/platform/buildFlavor.ts",
+      "match": "export const DISPLAY_NAME = IS_ME_BUILD",
+      "category": "identity",
+      "reason": "前端的构建形态产品名，与 src-tauri/src/flavor.rs 的 DISPLAY_NAME 一一对应（me 分支专有），身份层"
+    },
+    {
+      "file": "tui/src/flavor.rs",
+      "match": "pub const DATA_DIR_NAME: &str = \"StablEdge",
+      "category": "identity",
+      "reason": "终端版按构建形态定位桌面端数据目录（团队版 / StablEdge Me），与 storage-locator 的 DATA_DIR_NAME 由测试核对一致，身份层"
+    }
+  ]
+}

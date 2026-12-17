@@ -1,0 +1,1 @@
+export { DocxFind } from "./DocxFind";

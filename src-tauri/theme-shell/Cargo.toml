@@ -1,0 +1,43 @@
+[package]
+name = "stabledge-theme-shell"
+version = "0.4.6"
+edition = "2021"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "Windows 资源管理器里 .sdt 主题包的缩略图和悬停提示（COM 进程内服务器）"
+
+# 独立包：不挂 workspace，src-tauri 主 crate 不依赖它；只在 Windows 上有内容（lib.rs 顶部 #![cfg(windows)]），
+# Linux 门禁即使被调用 cargo check 也只得到一个空库。
+[lib]
+name = "stabledge_theme_shell"
+crate-type = ["cdylib"]
+
+# 版本只用 src-tauri/Cargo.lock 里已有的，不引入新 crate。
+[target.'cfg(windows)'.dependencies]
+stabledge-theme-peek = { path = "../theme-peek" }
+png = "0.17.16"
+windows-core = "0.61.2"
+windows = { version = "0.61.3", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Registry",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+winresource = "0.1.31"
+
+# 必须保持 unwind：abort 时 catch_unwind 失效，悬停提示跑在 explorer.exe 进程内，一次 panic 就是资源管理器闪退。
+# scripts/check-panic-strategy.mjs 会拦截这里出现 abort。
+[profile.release]
+panic = "unwind"
+
+[profile.dev]
+panic = "unwind"

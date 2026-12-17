@@ -1,0 +1,27 @@
+/* 主题图标的宿主元素（themedIcon.tsx 的 THEMED_ICON_CLASS / THEMED_ICON_VAR）。
+   全部包在 :where() 里，特异性为 0：组件上原有的 h-4 / w-4 / text-* / shrink-0 等工具类照样覆盖，
+   与 lucide 的 width / height 属性被类名覆盖的行为一致。尺寸与地址由组件写进内联变量。 */
+:where(.se-themed-icon) {
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--se-themed-icon-w);
+  height: var(--se-themed-icon-h);
+}
+
+/* 单色：图形当遮罩，颜色取 currentColor（或组件传入的 color），悬停、选中、明暗自动跟随。 */
+:where(.se-themed-icon--mask) {
+  background-color: var(--se-themed-icon-color, currentColor);
+  -webkit-mask-image: var(--se-themed-icon-url);
+  mask-image: var(--se-themed-icon-url);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* 彩色：按原图显示，等比缩进图标框。 */
+:where(.se-themed-icon--image) {
+  object-fit: contain;
+}

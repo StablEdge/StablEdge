@@ -1,0 +1,11 @@
+{
+  "name": "kb.doc validates the uuid before any request",
+  "frame": { "type": "kb.doc", "body": { "object_uuid": "not-a-uuid" } },
+  "storage": [],
+  "ack": {
+    "ok": false,
+    "code": "bad_request",
+    "message": "object_uuid must be a 32-character hex uuid"
+  },
+  "hit_count": 0
+}

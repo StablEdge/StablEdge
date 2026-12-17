@@ -1,0 +1,147 @@
+{
+  "name": "status_i18n",
+  "covers": [
+    "状态行 `@i18n:<key>[:<arg>…]` 按宿主语言（zh-CN）翻好再发（bridgeStatusText.ts phoneStatusText + localizedStatus.ts）",
+    "位置参数按 `Number(arg) || 0`：0x10 → 16、1e1 → 10、abc → 0",
+    "未知键、空键回落「思考中」（status.thinking）；不带前缀的原样发；只在运行中覆盖 now"
+  ],
+  "notes": [
+    "兜底二选一选的是「思考中」文案，不是键名最后一段：TS localizedStatus 对未知 / 空键就是这样回落，键名末段（llmRetry）是英文标识，对手机用户没有意义",
+    "回落链：前端「该语言 → en-US → zh-CN」（扩展语言）且跳过空串，宿主 chat 命名空间走终端客户端的「该语言 → zh-CN」；只在某语言缺键 / 空值时分岔，mobile_fixtures 的文案完整性测试保证 15 种语言这些键都齐"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": null,
+      "title": "",
+      "updated_at": 0,
+      "status": "running",
+      "now": "",
+      "ask": "go",
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": { "kind": "thinking" },
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "segments": [
+      { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "go" },
+      { "id": "th1", "turnId": "r2", "seqNo": 2, "createdAt": 20, "role": "assistant", "segType": "thinking", "content": "Hmm" }
+    ]
+  },
+  "inputs": {
+    "base": {
+      "locale": "zh-CN",
+      "threads": [
+        {
+          "meta": { "id": "s1", "title": "Retry", "updated_at": 80 },
+          "streaming": true,
+          "status_text": "@i18n:status.llmRetry:2:5",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s2", "title": "Numbers", "updated_at": 70 },
+          "streaming": true,
+          "status_text": "@i18n:status.llmRetry:0x10:1e1",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s3", "title": "Unknown", "updated_at": 60 },
+          "streaming": true,
+          "status_text": "@i18n:status.noSuchKey",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s4", "title": "Empty key", "updated_at": 50 },
+          "streaming": true,
+          "status_text": "@i18n:",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s5", "title": "Sandbox", "updated_at": 40 },
+          "streaming": true,
+          "status_text": "@i18n:status.sandboxPreparing:abc",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s6", "title": "Raw", "updated_at": 30 },
+          "streaming": true,
+          "status_text": "Compiling crate",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s7", "title": "Tools", "updated_at": 20 },
+          "streaming": true,
+          "status_text": "@i18n:status.runningTools",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s8", "title": "Stopped", "updated_at": 10 },
+          "status_text": "@i18n:status.runningTools",
+          "segments": { "$def": "segments" }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [
+              {
+                "$merge": [
+                  { "$def": "conv" },
+                  { "id": "s1", "title": "Retry", "updated_at": 80, "now": "模型服务暂时繁忙，正在自动重试（2/5）" }
+                ]
+              },
+              {
+                "$merge": [
+                  { "$def": "conv" },
+                  { "id": "s2", "title": "Numbers", "updated_at": 70, "now": "模型服务暂时繁忙，正在自动重试（16/10）" }
+                ]
+              },
+              { "$merge": [{ "$def": "conv" }, { "id": "s3", "title": "Unknown", "updated_at": 60, "now": "思考中…" }] },
+              { "$merge": [{ "$def": "conv" }, { "id": "s4", "title": "Empty key", "updated_at": 50, "now": "思考中…" }] },
+              {
+                "$merge": [
+                  { "$def": "conv" },
+                  {
+                    "id": "s5",
+                    "title": "Sandbox",
+                    "updated_at": 40,
+                    "now": "正在为项目准备 Skill 脚本沙箱权限，只需一次（已处理 0 项）"
+                  }
+                ]
+              },
+              { "$merge": [{ "$def": "conv" }, { "id": "s6", "title": "Raw", "updated_at": 30, "now": "Compiling crate" }] },
+              { "$merge": [{ "$def": "conv" }, { "id": "s7", "title": "Tools", "updated_at": 20, "now": "正在执行工具" }] },
+              {
+                "$merge": [
+                  { "$def": "conv" },
+                  { "id": "s8", "title": "Stopped", "updated_at": 10, "status": "done", "phase": null }
+                ]
+              }
+            ],
+            "needs": []
+          }
+        }
+      ]
+    }
+  ]
+}

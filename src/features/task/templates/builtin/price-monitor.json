@@ -1,0 +1,123 @@
+{
+  "id": "price-monitor",
+  "version": 1,
+  "tokenCost": "none",
+  "permissions": ["net.request", "process.execute", "notification.send", "channel.send"],
+  "nameKey": "template.priceMonitor.name",
+  "descriptionKey": "template.priceMonitor.description",
+  "schedule": { "kind": "interval", "minutesParam": "intervalMinutes" },
+  "params": [
+    {
+      "id": "url",
+      "type": "url",
+      "labelKey": "template.param.url",
+      "hintKey": "template.param.urlHint",
+      "required": true,
+      "maxLength": 2000
+    },
+    {
+      "id": "valuePath",
+      "type": "text",
+      "labelKey": "template.param.valuePath",
+      "hintKey": "template.param.valuePathHint",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "id": "operator",
+      "type": "enum",
+      "labelKey": "template.param.operator",
+      "required": true,
+      "default": "gt",
+      "options": [
+        { "value": "gt", "labelKey": "template.operator.gt", "display": ">" },
+        { "value": "ge", "labelKey": "template.operator.ge", "display": ">=" },
+        { "value": "lt", "labelKey": "template.operator.lt", "display": "<" },
+        { "value": "le", "labelKey": "template.operator.le", "display": "<=" }
+      ]
+    },
+    {
+      "id": "threshold",
+      "type": "number",
+      "labelKey": "template.param.threshold",
+      "required": true
+    },
+    {
+      "id": "intervalMinutes",
+      "type": "integer",
+      "labelKey": "template.param.intervalMinutes",
+      "required": true,
+      "default": "5",
+      "min": 1,
+      "max": 1440
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "labelKey": "template.param.alertTitle",
+      "required": true,
+      "defaultKey": "template.priceMonitor.defaultTitle",
+      "maxLength": 80
+    },
+    {
+      "id": "target",
+      "type": "notifyTarget",
+      "labelKey": "template.param.notifyTarget",
+      "required": true,
+      "nodeId": "notify"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      { "type": "start", "id": "start", "config": { "fields": [] } },
+      {
+        "type": "http_request",
+        "id": "fetch",
+        "config": {
+          "method": "GET",
+          "url": "$[url]",
+          "headers": {},
+          "bodyType": "none",
+          "body": "",
+          "timeoutSecs": 30,
+          "retryCount": 1
+        }
+      },
+      {
+        "type": "code",
+        "id": "extract",
+        "config": {
+          "language": "javascript",
+          "code": "const path = $json[valuePath];\nconst data = typeof input === \"string\" ? JSON.parse(input) : input;\nlet current = data;\nfor (const segment of path.replace(/\\[(\\d+)\\]/g, \".$1\").split(\".\").filter(Boolean)) {\n  if (current === null || typeof current !== \"object\") { current = undefined; break; }\n  current = current[segment];\n}\nif (current === undefined) throw new Error(\"value path not found: \" + path);\nreturn current;"
+        }
+      },
+      {
+        "type": "condition",
+        "id": "check",
+        "config": {
+          "logicalOperator": "and",
+          "conditions": [{ "left": "", "operator": "$[operator]", "right": "$[threshold]" }],
+          "maxPasses": 5
+        }
+      },
+      {
+        "type": "notify",
+        "id": "notify",
+        "config": {
+          "title": "$[title]",
+          "body": "{{extract.output}} $text[operator] $[threshold]"
+        }
+      },
+      { "type": "end", "id": "end" }
+    ],
+    "edges": [
+      { "from": "start", "fromPort": "trigger", "to": "fetch", "toPort": "trigger" },
+      { "from": "fetch", "fromPort": "body", "to": "extract", "toPort": "input" },
+      { "from": "extract", "fromPort": "output", "to": "check", "toPort": "data" },
+      { "from": "check", "fromPort": "true", "to": "notify", "toPort": "trigger" },
+      { "from": "check", "fromPort": "false", "to": "end", "toPort": "result" },
+      { "from": "notify", "fromPort": "trigger", "to": "end", "toPort": "result" }
+    ],
+    "layout": {}
+  }
+}

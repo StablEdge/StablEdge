@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelOutboundRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "delivery_id",
+    "request_id",
+    "provider",
+    "account_id",
+    "peer",
+    "operation",
+    "message",
+    "attachment_refs",
+    "reply_target"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "delivery_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "webhook",
+        "telegram",
+        "lark",
+        "dingtalk",
+        "wechat",
+        "discord",
+        "qq",
+        "wecom",
+        "slack"
+      ],
+      "x-type-name": "ChannelProvider"
+    },
+    "account_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "peer": { "type": "object" },
+    "operation": {
+      "type": "string",
+      "enum": ["send", "edit", "reaction", "typing", "file"],
+      "x-type-name": "ChannelOperation"
+    },
+    "message": {
+      "type": "object",
+      "x-fields": {
+        "dedupe_key": {
+          "type": "string",
+          "description": "跨设备稳定的去重键：宿主按 sha256(trigger_id + \":\" + effect_kind) 的十六进制计算（effect_kind：回执 / 接入通知 / 拒绝通知），重试与多台设备上取值相同。provider 只透传，超过平台上限时截断（飞书 uuid 取前 50 字符）。不带时不做平台侧去重。"
+        },
+        "reply_in_thread": {
+          "type": "boolean",
+          "description": "true 表示挂在 reply_target.message_id 那条原消息下回复（飞书 POST /im/v1/messages/{id}/reply，引用回复，不开话题）。不带或 false 时按原来的方式发到会话。"
+        }
+      }
+    },
+    "attachment_refs": { "type": "array", "items": { "type": "string" } },
+    "reply_target": {
+      "type": "object",
+      "x-fields": {
+        "message_id": {
+          "type": "string",
+          "description": "要回复的那条平台消息 id，来自入站事件的 reply_target.message_id。"
+        }
+      }
+    }
+  }
+}

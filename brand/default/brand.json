@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "default",
+  "displayName": "StablEdge",
+  "publisher": "",
+  "copyright": "",
+  "shortDescription": "",
+  "website": "",
+  "supportEmail": "",
+  "icons": { "dir": null },
+  "aboutLogo": null,
+  "license": { "file": null },
+  "legalLinks": {
+    "terms": "https://github.com/stabledge/stabledge/blob/main/LICENSE",
+    "privacy": "https://github.com/stabledge/stabledge/blob/main/PRIVACY.md",
+    "download": "https://github.com/stabledge/stabledge/releases/latest"
+  },
+  "poweredBy": false,
+  "updater": { "mode": "env" },
+  "installer": {
+    "theme": "stabledge",
+    "colors": null,
+    "orb": null,
+    "logo": null,
+    "hero": null,
+    "copy": {},
+    "nsis": { "headerImage": null, "sidebarImage": null, "installerIcon": null }
+  },
+  "identity": {
+    "identifier": "com.agent-desktop.app",
+    "productName": "StablEdge",
+    "deepLinkScheme": "stabledge",
+    "dataDirName": "StablEdge",
+    "runValueName": "StablEdge"
+  }
+}

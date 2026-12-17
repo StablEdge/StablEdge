@@ -1,0 +1,33 @@
+schema_version: 1
+model_id: doubao-seedance-2-0-fast-260128
+provider: seedance
+provider_model: doubao-seedance-2-0-fast-260128
+domain: video
+status: active
+effective_from: "2026-07-02"
+currency: CNY
+amount_unit: yuan
+pricing_source: official_seedance_2_resource_package
+pricing_source_checked_at: "2026-07-02"
+pricing_table:
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 22
+    conditions:
+      has_reference_video: true
+      resolution:
+        - 480p
+        - 720p
+  - field: usage.completion_tokens
+    source: raw_usage
+    unit: million_tokens
+    price_yuan: 37
+    conditions:
+      has_reference_video: false
+      resolution:
+        - 480p
+        - 720p
+notes: |
+  Official resource-package deduction price. 0.022 CNY / thousand tokens
+  with video input, 0.037 CNY / thousand tokens without video input.

@@ -1,0 +1,3420 @@
+{
+  "$schemaNote": "P7-7 PR-W1 自动生成；勿手工编辑。规则与口径见 scripts/refresh-loc-baseline.mjs 顶部注释。",
+  "generatedBy": "scripts/refresh-loc-baseline.mjs",
+  "thresholds": {
+    "assessmentLower": 300,
+    "hardLimit": 500
+  },
+  "entries": [
+    {
+      "path": "src/platform/commands.ts",
+      "lines": 4505,
+      "tier": "hard"
+    },
+    {
+      "path": "python/app/api/agent/test_stream_routes.py",
+      "lines": 1810,
+      "tier": "hard"
+    },
+    {
+      "path": "python/app/llm/proxy/test_stream.py",
+      "lines": 1095,
+      "tier": "hard"
+    },
+    {
+      "path": "python/app/api/agent/test_invocation_cache_boundary.py",
+      "lines": 931,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/runtime.rs",
+      "lines": 918,
+      "tier": "hard"
+    },
+    {
+      "path": "python/app/agent/services/test_project_instruction_preflight.py",
+      "lines": 745,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/plugin_scheduler.rs",
+      "lines": 645,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/security/credential_registry.rs",
+      "lines": 624,
+      "tier": "hard"
+    },
+    {
+      "path": "src/stores/editorStore.test.ts",
+      "lines": 602,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/commands/data_recovery/tests.rs",
+      "lines": 595,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/security/server/mod.rs",
+      "lines": 594,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/commands/data_recovery/session.rs",
+      "lines": 577,
+      "tier": "hard"
+    },
+    {
+      "path": "src/stores/renderTurns.test.ts",
+      "lines": 567,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_credential/store.rs",
+      "lines": 561,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/plugin/manifest/tests.rs",
+      "lines": 561,
+      "tier": "hard"
+    },
+    {
+      "path": "src/platform/errorCodes.ts",
+      "lines": 552,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/mobile/server.rs",
+      "lines": 548,
+      "tier": "hard"
+    },
+    {
+      "path": "src/features/issues/board/IssueBoardView.test.tsx",
+      "lines": 547,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/intake_colleague_tests.rs",
+      "lines": 539,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/tests.rs",
+      "lines": 535,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/ipc/constants.rs",
+      "lines": 523,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/project_instructions/tests.rs",
+      "lines": 506,
+      "tier": "hard"
+    },
+    {
+      "path": "python/app/tools/test_skill_tool.py",
+      "lines": 504,
+      "tier": "hard"
+    },
+    {
+      "path": "python/app/api/agent/test_message_builder.py",
+      "lines": 503,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/project_instructions/mod.rs",
+      "lines": 499,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_profile.rs",
+      "lines": 498,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/project_instructions.py",
+      "lines": 497,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/ai_runtime/install.rs",
+      "lines": 496,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/test_mcp_adapter.py",
+      "lines": 495,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/workspace_convert.rs",
+      "lines": 494,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/skills/registry.py",
+      "lines": 491,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/agent/request/tests.rs",
+      "lines": 489,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/rule_proposal.rs",
+      "lines": 489,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/mobile-companion/snapshot.ts",
+      "lines": 489,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/scripts.rs",
+      "lines": 487,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/mobile-companion/mobileBridge.test.ts",
+      "lines": 486,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/window.rs",
+      "lines": 485,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/store.rs",
+      "lines": 483,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/invocation.py",
+      "lines": 482,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/skill_tool.py",
+      "lines": 482,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/ui_font.rs",
+      "lines": 482,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin_events.rs",
+      "lines": 481,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin_worker/control/tests.rs",
+      "lines": 481,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/window_form/mod.rs",
+      "lines": 480,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Skills/SkillDetailModal.tsx",
+      "lines": 477,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/mobile-companion/mobileBridge.ts",
+      "lines": 477,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/focus/focusStore.ts",
+      "lines": 475,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/skills/thirdparty.rs",
+      "lines": 474,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/terminal/manager.rs",
+      "lines": 474,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin_worker/broker.rs",
+      "lines": 473,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/user_schema_contract.rs",
+      "lines": 473,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/fs_local_ops.rs",
+      "lines": 472,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/kb/test_store.py",
+      "lines": 471,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/remote/connection.rs",
+      "lines": 468,
+      "tier": "assess"
+    },
+    {
+      "path": "src/shared/ui/SteppedSlider.tsx",
+      "lines": 468,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/test_context_fork.py",
+      "lines": 467,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/chatCards/ToolPermissionCard.test.tsx",
+      "lines": 466,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/test_harness_nodes.py",
+      "lines": 465,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/fs_transfer_io.rs",
+      "lines": 465,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/state/paths.rs",
+      "lines": 464,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_download.rs",
+      "lines": 463,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/feishu_project_intake_tests.rs",
+      "lines": 462,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/rule_proposal_schema.rs",
+      "lines": 461,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/ai_runtime/progress.rs",
+      "lines": 460,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_memory_tools.py",
+      "lines": 458,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/knowledge-plugins/PluginManagerSection.tsx",
+      "lines": 458,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/html_preview/tests.rs",
+      "lines": 456,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/projectFiles/CompositeFileColumns.tsx",
+      "lines": 456,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/test_scope_guard.py",
+      "lines": 453,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/system_schema.rs",
+      "lines": 453,
+      "tier": "assess"
+    },
+    {
+      "path": "src/shared/ui/SteppedSlider.test.tsx",
+      "lines": 453,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/service/login.rs",
+      "lines": 452,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/forge/tests_platforms.rs",
+      "lines": 452,
+      "tier": "assess"
+    },
+    {
+      "path": "src/platform/events.ts",
+      "lines": 452,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/ai_runtime.rs",
+      "lines": 451,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/team/test_team_policy.py",
+      "lines": 449,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/workspace_composite.rs",
+      "lines": 449,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/kb_routes.py",
+      "lines": 448,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/data_recovery/merge_db.rs",
+      "lines": 446,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/test_usage_log.py",
+      "lines": 445,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/pack/tests.rs",
+      "lines": 445,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/sync.rs",
+      "lines": 441,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/enterpriseEntitlementStore.test.ts",
+      "lines": 441,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/test_background_compact.py",
+      "lines": 439,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/task/components/graph/TaskNodeConfigPanel.tsx",
+      "lines": 437,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/useChatScroll.ts",
+      "lines": 435,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-xlsx/model/xlsxModel.ts",
+      "lines": 435,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/codegen.rs",
+      "lines": 433,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/agent-team/AgentTeamPage.test.tsx",
+      "lines": 433,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/file_ops.py",
+      "lines": 432,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/thread_paging.rs",
+      "lines": 432,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/authStore.pendingSession.test.ts",
+      "lines": 432,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/file.rs",
+      "lines": 430,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-xlsx/ui/XlsxGrid.tsx",
+      "lines": 430,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/types.rs",
+      "lines": 429,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/ChatQuestionNav.test.tsx",
+      "lines": 429,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/projectFiles/ProjectFilePanel.tsx",
+      "lines": 428,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/ui/SettingsRows.tsx",
+      "lines": 428,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_browser_tool.py",
+      "lines": 427,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/chatCards/PlanCard.tsx",
+      "lines": 427,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/rule_proposal/decision.rs",
+      "lines": 426,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/kb/store.py",
+      "lines": 425,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/table.rs",
+      "lines": 424,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/BrowserTabBody.tsx",
+      "lines": 424,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/task_storage/types.rs",
+      "lines": 423,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/browserTabActions.ts",
+      "lines": 422,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/test_agent_node_thinking.py",
+      "lines": 421,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/provider_state.rs",
+      "lines": 421,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/authStore.accountSwitch.test.ts",
+      "lines": 420,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/workspaceLayoutTree.ts",
+      "lines": 420,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/model.rs",
+      "lines": 418,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/identity_scope.rs",
+      "lines": 418,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_delegate.py",
+      "lines": 417,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/plugin-workspace/pluginWorkspaceStore.ts",
+      "lines": 416,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/agent_node.py",
+      "lines": 415,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/llm/proxy/test_errors.py",
+      "lines": 415,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Skills/SkillStore.tsx",
+      "lines": 415,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/skills/test_loader.py",
+      "lines": 414,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/account_inbound.rs",
+      "lines": 414,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/memory.rs",
+      "lines": 414,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/attachments.rs",
+      "lines": 413,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/global_worker/manager/invoke.rs",
+      "lines": 413,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/skills/loader.py",
+      "lines": 412,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/ChatMessageList.tsx",
+      "lines": 412,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/system_browser/windows.rs",
+      "lines": 411,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/memory.rs",
+      "lines": 410,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/modelStore.ts",
+      "lines": 410,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/message_builder.py",
+      "lines": 409,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/cli.rs",
+      "lines": 409,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/constants.ts",
+      "lines": 409,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/office/pptx/model/pptxOoxmlStyle.ts",
+      "lines": 409,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/sendActions.ts",
+      "lines": 408,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/usage_log.py",
+      "lines": 407,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/github_tests.rs",
+      "lines": 407,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/memory_admin_tests.rs",
+      "lines": 407,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/state/initialize.rs",
+      "lines": 407,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/state/paths_tests.rs",
+      "lines": 406,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_artifact_tool.py",
+      "lines": 405,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_output/tests.rs",
+      "lines": 405,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/rule_proposal/store.rs",
+      "lines": 405,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/harness_protocol.py",
+      "lines": 404,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/test_audit.py",
+      "lines": 403,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/tests.rs",
+      "lines": 403,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/threadLoadAction.test.ts",
+      "lines": 403,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/io/size_walk.rs",
+      "lines": 402,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/channel_threads.rs",
+      "lines": 400,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Auth/LoginPage.test.tsx",
+      "lines": 400,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/remote-control/RemoteControlPage.detail.test.tsx",
+      "lines": 400,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/thread_content_tests.rs",
+      "lines": 399,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/conversation.rs",
+      "lines": 398,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/skills/builtin/skill-creator/scripts/init_skill.py",
+      "lines": 397,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/text_encoding_stream_tests.rs",
+      "lines": 397,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/ChatThreadView.tsx",
+      "lines": 397,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/sandbox/branches.rs",
+      "lines": 396,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/ModelCascader.tsx",
+      "lines": 396,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/useChatScroll.test.tsx",
+      "lines": 396,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/agent-team/officeFeed.test.ts",
+      "lines": 396,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/llm/proxy/errors.py",
+      "lines": 395,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/workspace/context.rs",
+      "lines": 395,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/test_definition_reissue.py",
+      "lines": 393,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/thread_content.rs",
+      "lines": 393,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/stream_routes.py",
+      "lines": 392,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/test_mode_policy.py",
+      "lines": 391,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/asr_client/flow_tests.rs",
+      "lines": 391,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/installer.rs",
+      "lines": 391,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/lifecycle.rs",
+      "lines": 390,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/ext_cli_adapter_tests.rs",
+      "lines": 390,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_office_version_tool.py",
+      "lines": 389,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/sandbox/windows_wfp.rs",
+      "lines": 389,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/streamHandlers/streamEnd.test.ts",
+      "lines": 389,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/browser_tool.rs",
+      "lines": 388,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/editorPersistence.ts",
+      "lines": 388,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/cache_boundary.py",
+      "lines": 387,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/fts_key_tests.rs",
+      "lines": 387,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/skill_install/bundle_manual_store_tests.rs",
+      "lines": 387,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/KnowledgeBase/KBPanel.test.tsx",
+      "lines": 387,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/readable_sync.rs",
+      "lines": 386,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/exec_cap_tests.rs",
+      "lines": 386,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/upload.rs",
+      "lines": 385,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/edit_cache/handover_tests.rs",
+      "lines": 383,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/remote-control/RemoteControlSetupWizard.test.tsx",
+      "lines": 382,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_delegate_queue.py",
+      "lines": 381,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/service/mod.rs",
+      "lines": 381,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/plugins/workers.rs",
+      "lines": 381,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/skills/test_bundled.py",
+      "lines": 380,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/thread_db/tests.rs",
+      "lines": 380,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/remote/sftp.rs",
+      "lines": 380,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/messages/approval/ApprovalDetail.test.tsx",
+      "lines": 380,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/authStoreContext.ts",
+      "lines": 380,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/graph.py",
+      "lines": 379,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/chatCards/AskQuestionCard.tsx",
+      "lines": 379,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/threadHydrateAction.baseline.test.ts",
+      "lines": 379,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/gitStore.test.ts",
+      "lines": 379,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/shell_tool.py",
+      "lines": 378,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/skills/marketplace.rs",
+      "lines": 377,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/window_backdrop.rs",
+      "lines": 377,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/ext_cli_gitlab_mr_tests.rs",
+      "lines": 377,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/oauth/tests.rs",
+      "lines": 377,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/test_llm_retry.py",
+      "lines": 376,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/llm/proxy/test_model_fallback.py",
+      "lines": 376,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/knowledge/test_reading.py",
+      "lines": 375,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/test_agent_node_background_compact.py",
+      "lines": 374,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/system_edge.rs",
+      "lines": 374,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/terminal/logs.rs",
+      "lines": 374,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/skill_install/staging.rs",
+      "lines": 373,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/plugin_schema.rs",
+      "lines": 373,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/service/tests.rs",
+      "lines": 372,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/cli_plugin.rs",
+      "lines": 372,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/shell.rs",
+      "lines": 372,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/sync/notifications_contract_tests.rs",
+      "lines": 372,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/ask_user_tool.py",
+      "lines": 371,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_output/service.rs",
+      "lines": 371,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/browser_tool/types.rs",
+      "lines": 371,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/skill_script/sealed.rs",
+      "lines": 371,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/ai_runtime/spec.rs",
+      "lines": 370,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/data_recovery/merge_threads.rs",
+      "lines": 370,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/thread_db.rs",
+      "lines": 370,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/useChatAttachments.test.tsx",
+      "lines": 370,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/page-intro/scenes/automationScene.ts",
+      "lines": 370,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/critic.py",
+      "lines": 369,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/share_context/test_colleague_policy.py",
+      "lines": 369,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/edge/actions.rs",
+      "lines": 369,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/external_comment_tests.rs",
+      "lines": 369,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/office/pptx/render/pptxChartLayout.ts",
+      "lines": 369,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/settings_routes.py",
+      "lines": 368,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/skills/test_presentation.py",
+      "lines": 368,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/state/sidecar_runtime/tests.rs",
+      "lines": 368,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/knowledge-plugins/PluginCard.test.tsx",
+      "lines": 367,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/test_project_instructions.py",
+      "lines": 366,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_ops/workflow_tests.rs",
+      "lines": 366,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/plugin_workspace.rs",
+      "lines": 366,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/messages/message-center/messageFoldSent.test.tsx",
+      "lines": 366,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/SettingsPage.test.tsx",
+      "lines": 366,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/audit_db.py",
+      "lines": 365,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/test_settings_routes.py",
+      "lines": 365,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/desktop-notification/turnSummaryNotifications.test.ts",
+      "lines": 365,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/UserMessageBubble.editSession.test.tsx",
+      "lines": 364,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/skills/LoadedSkillsManualBundle.test.tsx",
+      "lines": 364,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/state/migrate_v1_v2.rs",
+      "lines": 363,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/KnowledgeBase/CloudFilePreviewModal.tsx",
+      "lines": 363,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/plugin-window/PluginWindowShell.test.tsx",
+      "lines": 363,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatModeTransition.test.ts",
+      "lines": 363,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/ai_runtime/endpoint.rs",
+      "lines": 362,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/adopt_flow_tests.rs",
+      "lines": 362,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/ChatComposer.tsx",
+      "lines": 362,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/background-subagents/backgroundSubagentPoller.test.ts",
+      "lines": 362,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_tab/lifecycle.rs",
+      "lines": 361,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-xlsx/ui/xlsxGridUtils.ts",
+      "lines": 361,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/ai_runtime/request.rs",
+      "lines": 360,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/background_wake.rs",
+      "lines": 360,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/ext_cli_spec_tests.rs",
+      "lines": 360,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/identity_scope_tests.rs",
+      "lines": 360,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/workspaceSidebar/ChatSidebar.test.tsx",
+      "lines": 360,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/memory_mutation.rs",
+      "lines": 359,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/asr_client/errors.rs",
+      "lines": 358,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/deferred_tests.rs",
+      "lines": 358,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/rule_proposal/tests.rs",
+      "lines": 357,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/thread_scope/tests.rs",
+      "lines": 356,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/tool_turns.py",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/external_editor_specs.rs",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/tap_data.rs",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/lifecycle.rs",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/secrets.rs",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/memory_schema.rs",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/team/tests.rs",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/focus/components/FocusComposerBar.tsx",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/task/components/graph/BuilderPanel.test.tsx",
+      "lines": 355,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/mode_policy.py",
+      "lines": 354,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/intake/store.rs",
+      "lines": 354,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat-workspace/ChatWorkspaceLayoutView.test.tsx",
+      "lines": 354,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/team/member_run.py",
+      "lines": 353,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/host_net/tests.rs",
+      "lines": 353,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/remote/profile.rs",
+      "lines": 353,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/issues/list/IssueListPage.test.tsx",
+      "lines": 353,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/terminal.rs",
+      "lines": 352,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/observability.rs",
+      "lines": 352,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/memory_tests.rs",
+      "lines": 352,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/mobile-companion/bridgeKb.ts",
+      "lines": 352,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/prompts/test_chat_mode_prompt.py",
+      "lines": 351,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/test_image_injection.py",
+      "lines": 351,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/ext_sync_stub.rs",
+      "lines": 351,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/scope.rs",
+      "lines": 351,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/projectFiles/FileContextMenu.tsx",
+      "lines": 351,
+      "tier": "assess"
+    },
+    {
+      "path": "src/platform/sidecar.ts",
+      "lines": 351,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/editorTabs.ts",
+      "lines": 351,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/delegate_background.py",
+      "lines": 350,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_delegate_worktree.py",
+      "lines": 350,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/exec_cap_route_tests.rs",
+      "lines": 350,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/tui_bridge/capabilities_shape.rs",
+      "lines": 350,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/peer-inbox/peerInboxDeliverer.test.ts",
+      "lines": 350,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/tabs/memory-prompts/MemorySection.test.tsx",
+      "lines": 350,
+      "tier": "assess"
+    },
+    {
+      "path": "src/shared/ui/WorkspaceTabBar.tsx",
+      "lines": 350,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/compact_registry.py",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/model_failover.py",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/agent_node_background_compact.py",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/tool_execution.py",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/cicd/types.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/cli/service.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/issue_colleague_dispatch_tests.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/ub_client.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/service_runtime.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/view/needs.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/office_worker/docx_layout_types.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/window/ops.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/sync/push/tests/loop_tests.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/cicd/cicdStore.ts",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-docx/ui/docxPagination.ts",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/remote-control/RemoteControlPage.test.tsx",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/plugins/schedules.rs",
+      "lines": 348,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/workspace/types.rs",
+      "lines": 348,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/rule_proposal/scope.rs",
+      "lines": 348,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/tui_bridge/manage/mcp.rs",
+      "lines": 348,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/page-intro/scenes/remoteScene.ts",
+      "lines": 348,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/historyBuilder.test.ts",
+      "lines": 348,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/prompts/scope_hint.py",
+      "lines": 347,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/fs_local.rs",
+      "lines": 347,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/memory.rs",
+      "lines": 347,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/knowledge-base/text-kb/TextKbView.test.tsx",
+      "lines": 347,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/thread_search_core_tests.rs",
+      "lines": 346,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/colleague_act_tests.rs",
+      "lines": 346,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatModeByThread.test.ts",
+      "lines": 346,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/orchestrator.py",
+      "lines": 345,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/service/sharing.rs",
+      "lines": 345,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/forge/tests.rs",
+      "lines": 345,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/types.rs",
+      "lines": 345,
+      "tier": "assess"
+    },
+    {
+      "path": "src/shared/ui/overlay/FloatingWindowShell.test.tsx",
+      "lines": 345,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/streamHandlers/streamMisc.ts",
+      "lines": 345,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/harness.py",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/prompts/definition.py",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/test_image_payload_store.py",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/global_worker/manager/rpc.rs",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/config/credentials.rs",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/view/notices.rs",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/registry_tests.rs",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/KnowledgeBase/KBPanel.tsx",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/knowledge-plugins/PluginCredentials.tsx",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src/shared/ui/useTabPointerDrag.ts",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/tool_confirm.py",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/tool_protocol.py",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/edge/process.rs",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/ext_writeback.rs",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/feishu_project_mirror.rs",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/ext_audit_upload_tests.rs",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/install/tests.rs",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/product_scope.rs",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/team/tasks.rs",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/workspaceSidebar/ChatSidebar.tsx",
+      "lines": 343,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_identity.rs",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/focus/file_watch.rs",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/derive.rs",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/view/types.rs",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/task_sched/dispatch.rs",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/markdownConfig.ts",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/MiniMonacoDiff.tsx",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/agent-team/officeFeed.ts",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/mobile-companion/fixtures.parity.test.ts",
+      "lines": 342,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/contracts.py",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/llm/proxy/stream_events.py",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/task_storage/validate_tests.rs",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/sandbox/tests.rs",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/outbox.rs",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/kb_client/tests/write_tests.rs",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/manager.rs",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/issue.rs",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/workspaceSidebar/NewProjectModal.test.tsx",
+      "lines": 341,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/forge/client.rs",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/process.rs",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/project_instructions/contracts.rs",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/format_version.rs",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/tui_bridge/manage/views.rs",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/issues/board/boardRules.test.ts",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/page-intro/scenes/issuesScene.ts",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/plugin-workers/PluginWorkerManager.tsx",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/tabs/access/IssueIntakeSection.test.tsx",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/task/builder/taskBuilderConversationActions.ts",
+      "lines": 340,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/test_tool_node_file_approval.py",
+      "lines": 339,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/sync/scheduler.rs",
+      "lines": 339,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/terminal/shell_integration.rs",
+      "lines": 339,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/island/islandAutoCollapse.test.ts",
+      "lines": 339,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/project_instruction_preflight.py",
+      "lines": 338,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_plugin_workspace_tool.py",
+      "lines": 338,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/data_recovery/merge.rs",
+      "lines": 338,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/cli_spec/types.rs",
+      "lines": 338,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/editor/pending-edits/pendingEditLookup.test.tsx",
+      "lines": 338,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/tabs/memory-prompts/MemorySection.tsx",
+      "lines": 338,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/issue_tool.py",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/sandbox/shadow.rs",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/lifecycle_tests.rs",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/keyring/mobile_secret.rs",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/thread_safety/mod.rs",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src/api/storageApi.test.ts",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src/api/storageDocumentsApi.test.ts",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/useChatAutocomplete.ts",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/collab/colleague-share/types.ts",
+      "lines": 337,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/delegate_run.py",
+      "lines": 336,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/colleague/reassign.rs",
+      "lines": 336,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/schema_check.rs",
+      "lines": 336,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/task_graph/persist.rs",
+      "lines": 336,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/chatCards/ToolCallBlock.test.tsx",
+      "lines": 336,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/plugin-topbar/PluginTopbarSurface.test.tsx",
+      "lines": 336,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/text_encoding_stream.rs",
+      "lines": 335,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/thread_scope.rs",
+      "lines": 335,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/agent-outputs/ArtifactDrawer.test.tsx",
+      "lines": 335,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/test_model_failover.py",
+      "lines": 334,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_file_ops.py",
+      "lines": 334,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/smoke_tests.rs",
+      "lines": 334,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/headless/needs.rs",
+      "lines": 334,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/sync/notifications.rs",
+      "lines": 334,
+      "tier": "assess"
+    },
+    {
+      "path": "src/api/storageDocumentsApi.ts",
+      "lines": 334,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/gitStore.ts",
+      "lines": 334,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/compact_summary.py",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/browser_tool.py",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/delegate_worktree.py",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/tests/inventory.rs",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/colleague/accept.rs",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/stabledge_origin_backfill.rs",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/remote_text_tests.rs",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/user_db_pool_tests.rs",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/office/pptx/model/pptxChart.ts",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatStore.test.ts",
+      "lines": 333,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/test_definition_replay.py",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/edge/backend.rs",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/edge/file_guard/tests.rs",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/focus/log_scan.rs",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/window/spec.rs",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/example-prompts/ChatExamplePrompts.test.tsx",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/collab/colleague-share/api/mockShareGateway.ts",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/streamHandlers/index.ts",
+      "lines": 332,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/tool_node.py",
+      "lines": 331,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/intake/flow.rs",
+      "lines": 331,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/config/credentials_tests.rs",
+      "lines": 331,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/view/render_turns.rs",
+      "lines": 331,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/flow/canvas/variableRef/VariableRefInputBase.tsx",
+      "lines": 331,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/project_instructions/remote_find.rs",
+      "lines": 330,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/KnowledgeBase/useCloudKnowledge.ts",
+      "lines": 330,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/question-nav/navPlacement.test.ts",
+      "lines": 330,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/threadLoadAction.ts",
+      "lines": 330,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/delegate.py",
+      "lines": 329,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/edit_cache/changes.rs",
+      "lines": 329,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/client/connection.rs",
+      "lines": 329,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/rules_tests.rs",
+      "lines": 329,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/queue/useQueuedMessages.test.tsx",
+      "lines": 329,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/git-actions/BranchPicker.tsx",
+      "lines": 329,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/tokens.py",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/image_payload_store.py",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_tab/create.rs",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/confirm_cards/share_exec.rs",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/enterprise_skills/inventory.rs",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/sandbox/branch_tests.rs",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/intake_channel_backfill_tests.rs",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/KnowledgeBase/CloudKnowledgeView.actions.test.tsx",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/capability-mention/menu/useCapabilityMenu.test.tsx",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/renderTurns.ts",
+      "lines": 328,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/conversations.rs",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/exec_live.rs",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/skill_install/mod.rs",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/skill_install/staging_tests.rs",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/workspaceSidebar/WorkspaceDrawer.test.tsx",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/turn-fold/assistantPartNodes.tsx",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/issues/intake/IntakePanel.test.tsx",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/tabs/memory-prompts/PromptOverrideSection.test.tsx",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/commands_core.rs",
+      "lines": 326,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/cloud_drive/tests.rs",
+      "lines": 326,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_ops/suggest.rs",
+      "lines": 326,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/peer.rs",
+      "lines": 326,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/web_research/serp.rs",
+      "lines": 326,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/delegate_dialog.py",
+      "lines": 325,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_delegate_stream.py",
+      "lines": 325,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/collab/share/redaction.rs",
+      "lines": 325,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/workspace/blob.rs",
+      "lines": 325,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/team_core/offices.rs",
+      "lines": 325,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/collab/share/live_smoke_support.rs",
+      "lines": 324,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/cli_adapter/adapter.rs",
+      "lines": 324,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/memory_kind_tests.rs",
+      "lines": 324,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/rule_admin/mod.rs",
+      "lines": 324,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/MessageBubble.systemTurn.test.tsx",
+      "lines": 324,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/draft/useComposerDraftPersistence.test.tsx",
+      "lines": 324,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/editor/html-annotations/HtmlAnnotationLayer.tsx",
+      "lines": 324,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/memory_tools.py",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/skills/sidecar_pull.rs",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/credentials/broker/tests/renewal.rs",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/headless/queue.rs",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/recall.rs",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/skill_bundle.rs",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/launch_integrity.rs",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/sync/push/tests/supervisor_tests.rs",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/chatCards/ToolCallBlock.standard.test.tsx",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/agent-team/RoleEditor.tsx",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/master-slave/MasterCapsule.test.tsx",
+      "lines": 323,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/agent_node_invoke.py",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/llm/proxy/context.py",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/agent/stream.rs",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/update_release_image.rs",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/delivery.rs",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/auth/identity.rs",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/settings_core/user_config.rs",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/tabs/data-recovery/DataRecoverySection.tsx",
+      "lines": 322,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/test_harness_protocol_v2.py",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/image_analysis.py",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/intake/decide.rs",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/relay/noise.rs",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/thread_link/service.rs",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/chatCards/ToolCallBlock.tsx",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/issues/intake/IntakeDetail.tsx",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/messages/approval/approvalView.ts",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/install_approval/test_ticket.py",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/view/bridge.rs",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/keyring/backend/file_vault_tests.rs",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/task_sched/thread/store_run.rs",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src/api/storageDocumentsApi.write.test.ts",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Auth/LoginPage.tsx",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/navigation.ts",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/updates/updateStore.notify.test.ts",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/streamHandlers/streamTool.ts",
+      "lines": 320,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/gate.rs",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/ext_decide.rs",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/service_admin.rs",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/manifest/ai_runtime.rs",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/user_config.rs",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/tui_bridge/settings_write/safety.rs",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/useBubbleEditSession.ts",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/AppGitStatusBar.test.tsx",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/issues/colleague/pendingOffersStore.test.ts",
+      "lines": 319,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/knowledge/reading.py",
+      "lines": 318,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/thread-schedule/scheduleDeliverer.test.ts",
+      "lines": 318,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/test_image_injection_mcp.py",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/auto_deliver.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/cloud_drive/upload/tests.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/office_worker/manager.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/fts_key.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/approval_ticket/gate.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/skill_install/remote.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/domains/registry_tests.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/cli/install/package.rs",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/cli/service_tests.rs",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/window_workspace.rs",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/view/approval_ability.rs",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/sync/scheduler_tests.rs",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/thread_question/agent_tests.rs",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/office/pptx/editing/pptxChangeSet.ts",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/island/islandController.ts",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/image_injection.py",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/skills/thirdparty_extract.rs",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/task_storage/var_refs.rs",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/sandbox/apply_commit.rs",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/stabledge_delete_tests.rs",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/relay_host.rs",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/host_net/address_policy_tests.rs",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/fs_guard/scope.rs",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/workspaceSidebar/NewProjectModal.tsx",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/authStore.scopeCleanup.test.ts",
+      "lines": 315,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/prompts/test_scope_hint.py",
+      "lines": 314,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/project_instructions/discovery.rs",
+      "lines": 314,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/terminal/mod.rs",
+      "lines": 314,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/artifactOutputStore.test.ts",
+      "lines": 314,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/ai_runtime/model.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/intake/types.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/ext_decide_store.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/host_net/address_policy.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/conversation_page_tests.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/keyring.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/migration.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/thread_question.rs",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src/api/client.ts",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/messages/message-center/timeline/ConversationTimelineView.test.tsx",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-xlsx/canvas/drawCells.ts",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/browserTabManager.ts",
+      "lines": 313,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/service.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/agent/stream_tests.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/sandbox/maintain.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/colleague_confirm.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/starter/resolve_tests.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/runtime_bin.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/product_scope/tests.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/enterprise_skill_schema.rs",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/fileTypes.ts",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat-workspace/ChatWorkspaceLayoutView.tsx",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/master-slave/SlaveMenuDrag.test.tsx",
+      "lines": 312,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/test_hard_line_cut_compact.py",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/cicd.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/headless/extras.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/thread_safety_flow.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/office_version/mod.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/peer/service.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/approval_ticket/decide_tests.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/settings_core/user_config_tests.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/issues/IssueCreateDialog.tsx",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/background_compact.py",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/skills/bundled.py",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/ext_context_store.rs",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mobile/business/view/approval_kit.rs",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin_events/inbox.rs",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/workspace/sdk_script.rs",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/project_instructions/index.rs",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "src/entities/errors/dabError.test.ts",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/flow/nodes/defs/nodeSpec.ts",
+      "lines": 310,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/nodes/test_agent_node_skill_result_retry.py",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/fs_guard/tests/decision.rs",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/agent-team/officeScreens.tsx",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/workspace-create/useProjectCreation.existing.test.tsx",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/streamRecovery.ts",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/threadActions.ts",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/editorLayoutActions.ts",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/streamHandlers/streamDefinition.test.ts",
+      "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/cli/identity_rules.rs",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/intake_gate_tests.rs",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/plugin_workspace_tests.rs",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/skill_install.rs",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/subagent_state_tests.rs",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/user_config_tests.rs",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/updates/updateStore.ts",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/emptyThreadCloseAction.test.ts",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/workspaceStore.ts",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/git_worktree/sandbox/pool.rs",
+      "lines": 307,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/tests/intake_sink_tests.rs",
+      "lines": 307,
+      "tier": "assess"
+    },
+    {
+      "path": "src/app/shell/AppShell.tsx",
+      "lines": 307,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/chat/master-slave/sidebar/SidebarMasterRowInteractions.test.tsx",
+      "lines": 307,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/thread-schedule/scheduleDeliverer.ts",
+      "lines": 307,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/llm/engine.py",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_delegate_dialog.py",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/cicd/workflows.rs",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/collab/share/views.rs",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/mcp/policy.rs",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/code_run.rs",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/tui_bridge/host_api.rs",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/fileIcons/fileIcons.generated.ts",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/context/compact.py",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/team/policy.py",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/api/agent/test_compact_replay.py",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/pdf_tool.py",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/capture.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/billing_client/mod.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/cicd/token_env.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/cloud_drive/upload/transfer.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/thread_export/render.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/platform/ext_context_prepare.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/self_start_tests.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/tests/sync_route_migration_tests.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/keyring_channel_tests.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/thread_question/agent.rs",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/editor/EditorPane.tsx",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/ime-anchor/imeReanchor.ts",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "src/shared/ui/ListEditor.tsx",
+      "lines": 305,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/agent/services/tool_permissions.py",
+      "lines": 304,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/cookies/source_tests.rs",
+      "lines": 304,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/data_recovery/merge_db_tests.rs",
+      "lines": 304,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/window/geometry.rs",
+      "lines": 304,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/agent-team/TeamIntro.tsx",
+      "lines": 304,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/issue_ext_context.py",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/stabledge_store.rs",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/security/server/routes/subagent_idle.rs",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/workspace_ops.rs",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/thread_safety/tests.rs",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/chatCards/FileToolCallCard.tsx",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/cicd/CicdRunTabBody.tsx",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-xlsx/data/blockCache.ts",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatActions/sendModelGate.test.ts",
+      "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/thread_link.rs",
+      "lines": 302,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/projectFiles/FileTreeNode.tsx",
+      "lines": 302,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/projectFiles/useFileTreeActions.ts",
+      "lines": 302,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/kb/extract.py",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/outbound_attachment.rs",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/agent/models.rs",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/voice_input/segmenter.rs",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/intake/public_gate.rs",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/kb_client/http.rs",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/memory_admin.rs",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/tui_bridge/mod.rs",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Layout/AppLayout.tsx",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src/entities/chat/coreTypes.ts",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/task/builder/graphOpApplier.ts",
+      "lines": 301,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/config.rs",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/collab/share/client_tests.rs",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/crash/session.rs",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/rows.rs",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/issues/sync/stabledge_mirror.rs",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/user_schema/sql.rs",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/storage/db/user_schema/tests/v15_heal.rs",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/focus/focusAutoTurn.test.ts",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/issues/useIssueHostEvents.test.tsx",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-docx/ui/DocxRunSpan.tsx",
+      "lines": 300,
+      "tier": "assess"
+    },
+    {
+      "path": "src/stores/chatPersistence.test.ts",
+      "lines": 300,
+      "tier": "assess"
+    }
+  ]
+}

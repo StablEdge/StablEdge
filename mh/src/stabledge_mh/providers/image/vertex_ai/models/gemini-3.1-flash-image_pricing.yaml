@@ -1,0 +1,64 @@
+schema_version: 1
+model_id: gemini-3.1-flash-image
+provider: vertex_ai
+provider_model: gemini-3.1-flash-image-preview
+domain: image
+status: active
+effective_from: "2026-05-08"
+currency: USD
+amount_unit: major
+# Source-of-truth pricing reference. ``checked_at`` records when the
+# values below were last manually reconciled against the upstream
+# price page; bump it whenever you edit a ``price`` so reviewers
+# can spot stale entries.
+#
+# Google bills this model on three independent axes (Standard tier):
+#
+# * Input (text, image)                $0.50 / M  -> prompt_token_count
+# * Text output (response and reasoning) $3   / M  -> thoughts_token_count
+# * Image Output                       $60   / M  -> candidates_token_count
+#
+# The per-image-by-size table the YAML previously carried
+# (0.045 / 0.067 / 0.101 / 0.15 USD for 512 / 1K / 2K / 4K) was a
+# pre-computed shorthand of "$60/M times each tier's typical output
+# token count" -- the upstream actually charges by output tokens, not
+# by tier. The Image Output row below is the correct representation
+# and handles arbitrary aspect_ratio sizes that fell outside the
+# four hardcoded tiers (where the old YAML would have to fall back
+# to ``default_size_tier`` and silently mis-price).
+pricing_source_url: "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+pricing_source_checked_at: "2026-05-12"
+pricing_table:
+  # Input (text + image input tokens) — Google footnote: 1120 tokens
+  # per input image. We do not split text-vs-image because
+  # ``prompt_token_count`` is already the combined figure billed at a
+  # single $/M rate.
+  - field: prompt_token_count
+    source: raw_usage
+    unit: million_tokens
+    price: 0.5
+
+  # Text output (response and reasoning) — Google's "Text output"
+  # bucket. ``thoughts_token_count`` is populated only when the model
+  # actually runs thinking; image-preview surface currently rejects
+  # ``thinking_config`` so we default to 0 via ``missing_value`` and
+  # the row contributes nothing today. The row is kept so the moment
+  # upstream enables thinking we already bill correctly.
+  - field: thoughts_token_count
+    source: raw_usage
+    unit: million_tokens
+    price: 3
+    missing_value: 0
+
+  # Image Output — Google's "Image Output" bucket at $60/M. For
+  # image-preview models the candidate is the decoded image, so
+  # ``candidates_token_count`` IS the billable image-output token
+  # count (deterministic by image resolution: 747 / 1120 / 1680 /
+  # 2520 tokens for 512 / 1K / 2K / 4K respectively, per the public
+  # pricing footnote). If a future revision returns mixed text+image
+  # candidates, this single rate will over-bill the text portion --
+  # acceptable known limitation; revisit when that happens.
+  - field: candidates_token_count
+    source: raw_usage
+    unit: million_tokens
+    price: 60

@@ -1,0 +1,54 @@
+{
+  "algorithm": "root_id = hex(sha256(utf8(normalized)))[0..16]; normalized = strip leading \\\\?\\, replace '\\' with '/', trim trailing '/' except drive root 'X:/', lowercase (Unicode) when case_fold (Windows)",
+  "generator": "Python hashlib.sha256, see report of commit fix(browser-tab) preview protocol",
+  "vectors": [
+    {
+      "raw": "D:\\Projects\\Demo",
+      "case_fold": true,
+      "normalized": "d:/projects/demo",
+      "root_id": "f7a8b8ecc49440bf"
+    },
+    {
+      "raw": "\\\\?\\D:\\Projects\\Demo",
+      "case_fold": true,
+      "normalized": "d:/projects/demo",
+      "root_id": "f7a8b8ecc49440bf"
+    },
+    {
+      "raw": "d:/projects/demo/",
+      "case_fold": true,
+      "normalized": "d:/projects/demo",
+      "root_id": "f7a8b8ecc49440bf"
+    },
+    {
+      "raw": "C:\\Users\\张三\\工作区\\站点",
+      "case_fold": true,
+      "normalized": "c:/users/张三/工作区/站点",
+      "root_id": "0e9a36eb097f0442"
+    },
+    {
+      "raw": "C:\\",
+      "case_fold": true,
+      "normalized": "c:/",
+      "root_id": "508e9f1d9b22d570"
+    },
+    {
+      "raw": "/Users/alice/Projects/Demo",
+      "case_fold": false,
+      "normalized": "/Users/alice/Projects/Demo",
+      "root_id": "3d4b624b4fa7ea4e"
+    },
+    {
+      "raw": "/Users/alice/Projects/Demo/",
+      "case_fold": false,
+      "normalized": "/Users/alice/Projects/Demo",
+      "root_id": "3d4b624b4fa7ea4e"
+    },
+    {
+      "raw": "/Users/alice/项目/Site",
+      "case_fold": false,
+      "normalized": "/Users/alice/项目/Site",
+      "root_id": "a299eaed171b326b"
+    }
+  ]
+}

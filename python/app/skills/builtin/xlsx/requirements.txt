@@ -1,0 +1,3 @@
+# 内置技能 Python 依赖声明（约定见 docs/builtin-skill-python-deps.md）：发版时预装进内置解释器并签名。
+# 本技能没有脚本，SKILL.md 让 Agent 直接写代码调用下面的库。
+openpyxl==3.1.5

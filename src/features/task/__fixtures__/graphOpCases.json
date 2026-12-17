@@ -1,0 +1,156 @@
+{
+  "description": "改图操作对照用例：图形版 graphOpApplier.ts 与宿主 src-tauri/src/task_graph/applier.rs 都从空白图（start / end）起，按顺序套用 steps，逐步核对结果或错误文字；code 只有宿主核对。",
+  "nowMs": 1767225600000,
+  "steps": [
+    {
+      "operation": "graph_add_node",
+      "arguments": { "node_type": "llm", "after": "start" },
+      "error": "节点或端口不存在，或端口类型不兼容",
+      "code": "TASK_GRAPH_OP_PORT_INCOMPATIBLE"
+    },
+    {
+      "operation": "graph_add_node",
+      "arguments": { "node_type": "script", "after": "start" },
+      "result": { "nodeId": "script_mjuohs00_2", "connectedAfter": "start" }
+    },
+    {
+      "operation": "graph_add_node",
+      "arguments": { "node_type": "text_input", "config": { "content": "hi" } },
+      "result": { "nodeId": "text_input_mjuohs00_3" }
+    },
+    {
+      "operation": "graph_connect",
+      "arguments": {
+        "from_node": "text_input_mjuohs00_3",
+        "from_port": "text",
+        "to_node": "end",
+        "to_port": "result"
+      },
+      "result": { "edgeId": "text_input_mjuohs00_3:text->end:result" }
+    },
+    {
+      "operation": "graph_add_node",
+      "arguments": { "node_type": "start" },
+      "error": "start 节点只能存在一个",
+      "code": "TASK_GRAPH_OP_INVARIANT"
+    },
+    {
+      "operation": "graph_remove_node",
+      "arguments": { "node_id": "start" },
+      "error": "start / end 结构锚点不可删除",
+      "code": "TASK_GRAPH_OP_INVARIANT"
+    },
+    {
+      "operation": "graph_remove_node",
+      "arguments": { "node_id": "ghost" },
+      "error": "节点不存在：ghost",
+      "code": "TASK_GRAPH_OP_NODE_NOT_FOUND"
+    },
+    {
+      "operation": "graph_update_node_config",
+      "arguments": { "node_id": "script_mjuohs00_2", "patch": { "bogus": 1 } },
+      "error": "节点 script 包含未知配置字段：bogus",
+      "code": "TASK_GRAPH_OP_INVALID"
+    },
+    {
+      "operation": "graph_update_node_config",
+      "arguments": { "node_id": "script_mjuohs00_2", "patch": { "sourceDraft": "print(1)" } },
+      "result": { "nodeId": "script_mjuohs00_2" }
+    },
+    {
+      "operation": "graph_add_node",
+      "arguments": { "node_type": "code" },
+      "result": { "nodeId": "code_mjuohs00_4" }
+    },
+    {
+      "operation": "graph_add_node",
+      "arguments": { "node_type": "code" },
+      "result": { "nodeId": "code_mjuohs00_5" }
+    },
+    {
+      "operation": "graph_connect",
+      "arguments": {
+        "from_node": "code_mjuohs00_4",
+        "from_port": "output",
+        "to_node": "code_mjuohs00_5",
+        "to_port": "input"
+      },
+      "result": { "edgeId": "code_mjuohs00_4:output->code_mjuohs00_5:input" }
+    },
+    {
+      "operation": "graph_connect",
+      "arguments": {
+        "from_node": "code_mjuohs00_5",
+        "from_port": "output",
+        "to_node": "code_mjuohs00_4",
+        "to_port": "input"
+      },
+      "error": "连接会形成环，任务图首期仅支持无环图",
+      "code": "TASK_GRAPH_OP_CYCLE"
+    },
+    {
+      "operation": "graph_disconnect",
+      "arguments": {
+        "from_node": "code_mjuohs00_5",
+        "from_port": "output",
+        "to_node": "code_mjuohs00_4",
+        "to_port": "input"
+      },
+      "error": "未找到指定连接",
+      "code": "TASK_GRAPH_OP_NODE_NOT_FOUND"
+    },
+    {
+      "operation": "graph_set_task_meta",
+      "arguments": { "schedule": { "kind": "weekly" } },
+      "error": "schedule.kind 必须是 none、interval 或 daily",
+      "code": "TASK_GRAPH_OP_INVALID"
+    },
+    {
+      "operation": "graph_set_task_meta",
+      "arguments": { "name": "日报", "schedule": { "kind": "daily", "expr": "09:00" } },
+      "result": {
+        "meta": {
+          "name": "日报",
+          "description": "",
+          "scheduleKind": "daily",
+          "scheduleExpr": "09:00",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "operation": "graph_bogus",
+      "arguments": {},
+      "error": "不支持的 Task Builder 操作：graph_bogus",
+      "code": "TASK_GRAPH_OP_UNKNOWN"
+    },
+    {
+      "operation": "graph_add_node",
+      "arguments": { "node_type": "nope" },
+      "error": "未知任务节点类型：nope",
+      "code": "TASK_GRAPH_OP_UNKNOWN"
+    },
+    {
+      "operation": "graph_remove_node",
+      "arguments": { "node_id": "code_mjuohs00_5" },
+      "result": { "nodeId": "code_mjuohs00_5" }
+    }
+  ],
+  "final": {
+    "nodes": [
+      ["start", "start"],
+      ["end", "end"],
+      ["script_mjuohs00_2", "script"],
+      ["text_input_mjuohs00_3", "text_input"],
+      ["code_mjuohs00_4", "code"]
+    ],
+    "edges": [
+      ["start", "trigger", "script_mjuohs00_2", "trigger"],
+      ["text_input_mjuohs00_3", "text", "end", "result"]
+    ],
+    "configs": {
+      "script_mjuohs00_2": { "sourceDraft": "print(1)" },
+      "text_input_mjuohs00_3": { "content": "hi" }
+    }
+  }
+}

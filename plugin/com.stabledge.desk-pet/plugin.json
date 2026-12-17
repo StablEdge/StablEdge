@@ -1,0 +1,117 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.desk-pet",
+  "name": "Desk Pet",
+  "display_name": "桌宠",
+  "description": "用「团队」里角色同款的外观，给自己设计一个桌面小伙伴：形象定下来后，它会眨眼、打瞌睡，还能替你问 Agent 一句。",
+  "plugin_type": "workspace",
+  "icon": { "resource_id": "icon" },
+  "i18n": {
+    "default_locale": "zh-CN",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "简体中文",
+        "display_name": "桌宠",
+        "description": "用「团队」里角色同款的外观，给自己设计一个桌面小伙伴：形象定下来后，它会眨眼、打瞌睡，还能替你问 Agent 一句。",
+        "workspaces": { "pet_ui": { "title": "桌宠" } },
+        "ui_catalog": "payload/i18n/zh-CN.json"
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "Desk Pet",
+        "description": "Design a desktop buddy with the same Appearance options as roles in Teams. Once its look is set, it blinks, naps and can ask the Agent for you.",
+        "workspaces": { "pet_ui": { "title": "Desk Pet" } },
+        "ui_catalog": "payload/i18n/en-US.json"
+      }
+    ]
+  },
+  "version": "0.1.0",
+  "minimum_app_version": "0.4.5",
+  "contributions": {
+    "resources": [
+      {
+        "id": "icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      }
+    ],
+    "workspaces": [
+      {
+        "id": "pet_ui",
+        "title": "桌宠",
+        "entrypoint": "payload/ui/pet.html",
+        "bridge_version": "1.0",
+        "allowed_placements": ["replace_editor"],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "windows": [
+      {
+        "id": "pet",
+        "title": "桌宠",
+        "workspace": "pet_ui",
+        "chrome": "none",
+        "resizable": false,
+        "always_on_top": true,
+        "transparent": true,
+        "shadow": false,
+        "size": { "width": 180, "height": 200 },
+        "min_size": { "width": 180, "height": 200 },
+        "max_size": { "width": 460, "height": 520 },
+        "position": "bottom_right",
+        "remember_bounds": true,
+        "single_instance": true,
+        "launch": "window",
+        "layouts": [
+          {
+            "id": "pet",
+            "size": { "width": 180, "height": 200 },
+            "anchor": "bottom_right"
+          },
+          {
+            "id": "menu",
+            "size": { "width": 380, "height": 260 },
+            "anchor": "bottom_right"
+          },
+          {
+            "id": "setup",
+            "size": { "width": 460, "height": 520 },
+            "anchor": "bottom_right"
+          }
+        ]
+      }
+    ]
+  },
+  "workers": [],
+  "requested_permissions": [
+    { "permission": "ui.window", "worker": "host", "optional": false },
+    { "permission": "ui.window.transparent", "worker": "host", "optional": true },
+    { "permission": "ui.window.always_on_top", "worker": "host", "optional": true },
+    { "permission": "storage.kv", "worker": "host", "optional": false },
+    { "permission": "agent.lite", "worker": "host", "optional": true }
+  ],
+  "required_services": [],
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64"],
+  "files": {
+    "payload/i18n/en-US.json": "fd72124c26baf0dac520059d5dee8a225305e507218b207a3dd5cd310a38e569",
+    "payload/i18n/zh-CN.json": "9af9a1850061eb54eec8d8b12fd55fab3b1dfddc57cc0ab8e11fa643e8deb6be",
+    "payload/resources/icon.png": "fcc2d513ed6c64c53b7989c3451f79551420ae4c6eba9c993cb079343efa7d2e",
+    "payload/ui/app.js": "09d5be100c2632b9ced06cbb4a123fdb8fcb3711197e3b8b2627ee3540911dd7",
+    "payload/ui/ask.js": "f51f24e18fc4ce93a5403efdaddc61fe7d85555d89976f989994ece460ae70f5",
+    "payload/ui/constants.js": "64fc152abc69f2ca28fbbfe209545d15f0e1bc525303c581fcb2f165cfaca930",
+    "payload/ui/designer.js": "18cdb30dea547e662b5aad147ee256e5bceef010277d99fe91938f8f20e0433f",
+    "payload/ui/menu.js": "5169cc560595ba8abb0a8902afd816f9e8e7940a51dfb75dfe3bed4bb9f27d8a",
+    "payload/ui/pet.css": "1b3826fcfbba60569530fa36b89310439d3892005e0c0219681bcd33af7dbdb1",
+    "payload/ui/pet.html": "7802c80f2c5f9549c28f3ae3ddb338f969af608adcc05a1650ea09a6bf909e77",
+    "payload/ui/pet.js": "03ce61643182b1c8c342f3453ee3aeb51a7f94e325721e070d261ffac984e48f",
+    "payload/ui/props.js": "3420042d909d79c02c0d9cee2d2090143cec721ecbd956eb3b351357e2217698",
+    "payload/ui/render.js": "27c6fcd877048b9507faffeb6a4f0d319303ea12c4d1732bdfb8eda92f08b3ac",
+    "payload/ui/role-data.js": "3e15064d014c127b55482bd53ef3ce483267dfc6a1ad3e6a91f01183c2142323",
+    "payload/ui/setup.css": "3742da12a171a814bf28c6555c0306606026aef3500cf51996761626d5b3a836",
+    "payload/ui/storage.js": "a86d987457fcb360f91182179c2e702f34eefe0a2a6bf0ed80df20df97a77bed",
+    "payload/ui/strings.js": "acc57c2cd327da0c5b7b7dea5b846add07f9c5f86f4c40d9a1a9c1ece5a0760d"
+  },
+  "publisher": "StablEdge"
+}

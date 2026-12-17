@@ -1,0 +1,24 @@
+/* 编辑器对比视图（并排 / 单栏）的 diff 配色：沿用单栏行号槽同一套语义色
+   （src/index.css 的 .sd-git-line-* / .sd-git-deleted-zone），深浅主题随 --success /
+   --danger 自适应。Monaco 把这些变量挂在 .monaco-editor / .monaco-diff-editor 上，
+   这里多一层容器类提高优先级覆盖。容器类与 constants.ts 的 SIDE_BY_SIDE_DIFF_ROOT_CLASS 配对。 */
+.sd-side-by-side-diff .monaco-diff-editor,
+.sd-side-by-side-diff .monaco-editor {
+  --vscode-diffEditor-insertedLineBackground: color-mix(in srgb, var(--success) 16%, transparent);
+  --vscode-diffEditor-insertedTextBackground: color-mix(in srgb, var(--success) 30%, transparent);
+  --vscode-diffEditorGutter-insertedLineBackground: color-mix(
+    in srgb,
+    var(--success) 22%,
+    transparent
+  );
+  --vscode-diffEditor-removedLineBackground: color-mix(in srgb, var(--danger) 12%, transparent);
+  --vscode-diffEditor-removedTextBackground: color-mix(in srgb, var(--danger) 26%, transparent);
+  --vscode-diffEditorGutter-removedLineBackground: color-mix(
+    in srgb,
+    var(--danger) 18%,
+    transparent
+  );
+  --vscode-diffEditor-insertedTextBorder: transparent;
+  --vscode-diffEditor-removedTextBorder: transparent;
+  --vscode-diffEditor-border: var(--line);
+}

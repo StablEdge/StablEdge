@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConnectorFrame",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "payload"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "kind": {
+      "type": "string",
+      "enum": ["status", "inbound", "ack", "attachment", "state", "backfill"],
+      "x-type-name": "ConnectorFrameKind"
+    },
+    "payload": { "type": "object" }
+  }
+}

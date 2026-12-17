@@ -1,0 +1,54 @@
+schema_version: 1
+model_id: veo-3.1-generate-001
+provider: veo3
+provider_model: veo-3.1-generate-001
+domain: video
+status: active
+effective_from: "2026-06-24"
+currency: USD
+amount_unit: dollar
+pricing_source: official_google_vertex_ai_pricing
+pricing_source_checked_at: "2026-07-08"
+pricing_table:
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.20
+    conditions:
+      model: veo-3.1-generate-001
+      resolution:
+        - 720p
+        - 1080p
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.40
+    conditions:
+      model: veo-3.1-generate-001
+      generate_audio: true
+      resolution:
+        - 720p
+        - 1080p
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.40
+    conditions:
+      model: veo-3.1-generate-001
+      resolution:
+        - 4k
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.60
+    conditions:
+      model: veo-3.1-generate-001
+      generate_audio: true
+      resolution:
+        - 4k
+notes: |
+  Veo 3.1 pricing is per-second of generated video.
+  720p/1080p same price: $0.20/s (video only), $0.40/s (video+audio).
+  4K: $0.40/s (video only), $0.60/s (video+audio).
+  Price = price_per_second x duration_seconds x sample_count.
+  Prices in USD. Source: Google Cloud Vertex AI pricing page.

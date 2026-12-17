@@ -1,0 +1,2 @@
+# 内置技能 Python 依赖声明（约定见 docs/builtin-skill-python-deps.md）：发版时预装进内置解释器并签名。
+PyYAML==6.0.3  # import: yaml

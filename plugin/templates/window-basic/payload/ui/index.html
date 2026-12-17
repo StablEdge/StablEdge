@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StablEdge Plugin Window</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1 id="surface">Plugin</h1>
+      <div class="actions">
+        <button id="open" class="se-btn se-btn--primary" type="button">Open in window</button>
+        <button id="close" class="se-btn se-btn--secondary" type="button" hidden>Close window</button>
+      </div>
+      <label>
+        Window title
+        <input id="title" class="se-input" maxlength="80" />
+      </label>
+      <button id="rename" class="se-btn se-btn--secondary" type="button" hidden>Update title</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

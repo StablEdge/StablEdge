@@ -1,0 +1,8 @@
+{
+  "name": "signed out wins over frame validation",
+  "signed_in": false,
+  "frame": { "type": "kb.list", "body": { "page_size": 0 } },
+  "storage": [],
+  "ack": { "ok": false, "code": "desktop_unavailable", "message": "电脑上没有登录云端账号" },
+  "hit_count": 0
+}

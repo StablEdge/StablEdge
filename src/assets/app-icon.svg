@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>StablEdge</title>
+  <rect width="512" height="512" rx="83" fill="#0077FF"/>
+  <path fill="#FFFFFF" shape-rendering="crispEdges" d="M256 76h90v45h-90zM166 121h135v45h-135zM166 166h180v45h-180zM76 211h360v45h-360zM121 256h270v45h-270zM211 301h135v45h-135zM256 346h135v45h-135zM346 391h90v45h-90z"/>
+</svg>

@@ -1,0 +1,68 @@
+{
+  "name": "kb.list maps object fields, accepts 2.0 as a page and keeps total",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a", "page": 2.0 } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "a", "page": "2", "page_size": "50" },
+      "header_has": { "authorization": "Bearer t1" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "uuid": "o1",
+              "name": "报告.pdf",
+              "object_kind": "file",
+              "is_dir": false,
+              "size_bytes": 1024,
+              "mime_type": "application/pdf",
+              "updated_at": "2025-11-01T00:00:00Z",
+              "created_by": { "display_name": "张三" },
+              "capabilities": { "can_update": true, "can_delete": false }
+            },
+            { "uuid": "f1", "name": "资料", "object_kind": "folder", "is_dir": true }
+          ],
+          "total": 7
+        }
+      }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "items": [
+        {
+          "uuid": "o1",
+          "name": "报告.pdf",
+          "object_kind": "file",
+          "is_dir": false,
+          "size_bytes": 1024,
+          "mime_type": "application/pdf",
+          "updated_at": "2025-11-01T00:00:00Z",
+          "created_by_name": "张三",
+          "can_write": true,
+          "can_delete": false
+        },
+        {
+          "uuid": "f1",
+          "name": "资料",
+          "object_kind": "folder",
+          "is_dir": true,
+          "size_bytes": 0,
+          "mime_type": null,
+          "updated_at": null,
+          "created_by_name": null,
+          "can_write": false,
+          "can_delete": false
+        }
+      ],
+      "total": 7
+    }
+  },
+  "hit_count": 1,
+  "query_seen": ["parent_uuid=a&page=2&page_size=50"]
+}

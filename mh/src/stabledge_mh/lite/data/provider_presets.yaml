@@ -1,0 +1,574 @@
+# Provider presets of the Me core (model page data structure v0.2 §2).
+#
+# Everything that differs between vendors lives here: provider type, default
+# address, how the model list is fetched and in which format, logo key and
+# texts. Code only follows "format" and "protocol"; it never names a vendor.
+#
+# connections: the first one is the default. type must be an active provider
+# type of this distribution; otherwise that connection is skipped with a
+# warning (a preset left without connections is skipped).
+# base_url: null = the type's default_base_url; "" = the user must enter one.
+# auth_style: null = the type's default.
+# model_list.url: only {base_url} and {origin}; must start with one of them.
+# logo: file name of the desktop icon without .svg.
+# suggested_models: same fields as a discovered model; fills gaps of a listed
+# model with the same id (hint_source: preset) and is the candidate list when
+# no list can be fetched. Context windows are written only where the official
+# docs state them; verify against the vendor docs before changing.
+# model_list.detail (object form, capability fields r3 §2): "fields" maps the
+# generic capability fields onto dotted paths of the upstream JSON. Without a
+# "request" the paths read the list item; with one they read the detail answer
+# first and the list item for whatever it left out.
+# model_list.price_keys: where a list item carries its own price.
+# path: the price object in the item; unit: per_token | per_thousand |
+# per_million; currency: ISO code (never converted); fields: input / output /
+# cache_read -> paths inside the price object (input and output required).
+# Discovery returns the object unchanged plus decimal strings per million
+# tokens; a price that is not one non-negative number leaves them out.
+# effort_wire: how a bare effort level name found upstream (or in the local
+# capability table) is sent. effort_levels: the service's level names; a
+# thinking model with no menu of its own inherits them. thinking_switch: how thinking is turned on / off;
+# read by general_completions only (Messages bodies carry thinking.type natively).
+# wire_rules: how one compatible service differs from the protocol
+# baseline (app/domain/models/wire_rules.py); a provider or model entry may
+# override single keys. Every key left out keeps the baseline.
+# Field names and paths below come from the vendors' own API docs (P-005
+# vendor check sheet); no third-party data, so this file carries no NOTICE.
+schema_version: 1
+
+# Use of a model judged by its name, vendor-neutral. Python re, case-insensitive;
+# every rule starts at a separator so short words (tts, asr) do not hit inside names.
+kind_rules:
+  - {kind: embedding, pattern: "(^|[-_/:.])(embed|embedding|bge|e5|gte|m3e|rerank)"}
+  - {kind: audio, pattern: "(^|[-_/:.])(whisper|tts|asr|speech|audio)"}
+  - {kind: image, pattern: "(^|[-_/:.])(dall-e|gpt-image|seedream|flux|stable-diffusion|sdxl|wanx|cogview)"}
+  - {kind: video, pattern: "(^|[-_/:.])(sora|veo|seedance|kling|cogvideo)"}
+
+# Paths read from every listed model of every list format, after the
+# connection's own model_list.detail fields (those win); they only fill what is
+# still empty. Same syntax as detail.fields: dotted paths, the first valid one
+# counts. An input-only limit counts as the context window (what compaction
+# needs). Add a name here when several services share it, otherwise to the
+# preset; the discovery log line "model_list_fields" shows an unfamiliar
+# list's field names (never values).
+model_list_defaults:
+  fields:
+    context_window:
+      - context_length
+      - context_window
+      - max_model_len
+      - max_context_length
+      - input_token_limit
+      - inputTokenLimit
+      - max_input_tokens
+      - limit.context
+
+presets:
+  # ----- local & self-hosted -----
+  # Ollama's native connection (/api/chat with num_ctx) is added in batch 2
+  # together with the ollama_native type, as the first (default) connection.
+  - id: ollama
+    group: local
+    order: 10
+    label: {zh-CN: Ollama, en-US: Ollama}
+    subtitle: {zh-CN: 本机运行开源模型, en-US: Run open models locally}
+    logo: ollama
+    key: {required: false}
+    probe: {url: "http://127.0.0.1:11434/api/version", expect_json_key: version}
+    start_hint:
+      zh-CN: 打开 Ollama 应用，或在终端运行 ollama serve
+      en-US: Open the Ollama app, or run `ollama serve` in a terminal
+    docs_url: https://github.com/ollama/ollama
+    connections:
+      - id: openai
+        label: {zh-CN: OpenAI 兼容（/v1）, en-US: OpenAI-compatible (/v1)}
+        type: general_completions
+        base_url: http://127.0.0.1:11434/v1
+        auth_style: none
+        # ollama_show also reads thinking.values / thinking.default as the levels.
+        model_list: {format: ollama_tags, url: "{origin}/api/tags", detail: ollama_show}
+        thinking_switch: {field: reasoning_effort, on: medium, off: none}
+        effort_wire: {field: reasoning_effort, type: string}
+
+  - id: lm-studio
+    group: local
+    order: 20
+    label: {zh-CN: LM Studio, en-US: LM Studio}
+    subtitle: {zh-CN: 桌面应用，本机运行模型, en-US: Desktop app for local models}
+    logo: lmstudio
+    key: {required: false}
+    probe: {url: "http://127.0.0.1:1234/v1/models", expect_json_key: data}
+    start_hint:
+      zh-CN: 打开 LM Studio，在 Developer 页启动本地服务（端口 1234）
+      en-US: Open LM Studio and start the local server on the Developer tab (port 1234)
+    docs_url: https://lmstudio.ai/docs/app/api
+    connections:
+      - id: default
+        type: general_completions
+        base_url: http://127.0.0.1:1234/v1
+        auth_style: none
+        # The native list gives every model's capabilities in one call.
+        # No thinking_switch until the /v1 behaviour is verified (T6).
+        model_list:
+          format: json_list
+          url: "{origin}/api/v1/models"
+          items_path: models
+          id_path: key
+          label_path: display_name
+          detail:
+            fields:
+              context_window: max_context_length
+              capabilities.vision: capabilities.vision
+              capabilities.tools: capabilities.trained_for_tool_use
+              thinking_efforts: {path: capabilities.reasoning.allowed_options, levels: true}
+              thinking_efforts.default: capabilities.reasoning.default
+        effort_wire: {field: reasoning_effort, type: string}
+
+  - id: vllm
+    group: local
+    order: 30
+    label: {zh-CN: vLLM, en-US: vLLM}
+    subtitle: {zh-CN: 高吞吐推理服务, en-US: High-throughput inference server}
+    logo: vllm-color
+    key: {required: false}
+    probe: {url: "http://127.0.0.1:8000/v1/models", expect_json_key: data}
+    start_hint:
+      zh-CN: 在终端运行 vllm serve <模型名>（默认端口 8000）
+      en-US: Run `vllm serve <model>` in a terminal (default port 8000)
+    docs_url: https://docs.vllm.ai/en/latest/serving/online_serving/
+    connections:
+      - id: default
+        type: general_completions
+        base_url: http://127.0.0.1:8000/v1
+        auth_style: none
+        model_list:
+          format: openai_models
+          url: "{base_url}/models"
+          detail:
+            fields:
+              context_window: max_model_len
+        thinking_switch: {field: reasoning_effort, on: medium, off: none}
+        effort_wire: {field: reasoning_effort, type: string}
+
+  - id: llama-cpp
+    group: local
+    order: 40
+    label: {zh-CN: llama.cpp, en-US: llama.cpp}
+    subtitle: {zh-CN: llama-server 本机服务, en-US: llama-server on this machine}
+    logo: llamacpp
+    key: {required: false}
+    probe: {url: "http://127.0.0.1:8080/v1/models", expect_json_key: data}
+    start_hint:
+      zh-CN: 在终端运行 llama-server -m <模型文件>（默认端口 8080）
+      en-US: Run `llama-server -m <model file>` in a terminal (default port 8080)
+    docs_url: https://github.com/ggml-org/llama.cpp/tree/master/tools/server
+    connections:
+      - id: default
+        type: general_completions
+        base_url: http://127.0.0.1:8080/v1
+        auth_style: none
+        # /props is one call per server; its per-slot n_ctx is the usable
+        # context, the list item's n_ctx_train the fallback.
+        model_list:
+          format: openai_models
+          url: "{base_url}/models"
+          detail:
+            request: {method: GET, path: /props, scope: instance}
+            fields:
+              context_window: [default_generation_settings.n_ctx, meta.n_ctx_train]
+              input_modalities: architecture.input_modalities
+              thinking_efforts: {path: chat_template_caps.reasoning_effort_levels, levels: true}
+        thinking_switch: {field: reasoning_effort, on: medium, off: none}
+        effort_wire: {field: reasoning_effort, type: string}
+
+  - id: xinference
+    group: local
+    order: 50
+    label: {zh-CN: Xinference, en-US: Xinference}
+    subtitle: {zh-CN: 本机或集群部署模型, en-US: Serve models locally or on a cluster}
+    logo: xinference-color
+    key: {required: false}
+    probe: {url: "http://127.0.0.1:9997/v1/models", expect_json_key: data}
+    start_hint:
+      zh-CN: 在终端运行 xinference-local（默认端口 9997），再启动一个模型
+      en-US: Run `xinference-local` in a terminal (default port 9997), then launch a model
+    docs_url: https://inference.readthedocs.io/
+    connections:
+      - id: default
+        type: general_completions
+        base_url: http://127.0.0.1:9997/v1
+        auth_style: none
+        # Only "hybrid" models can turn thinking off; only models that declare
+        # reasoning_effort levels accept the parameter (others answer 501).
+        model_list:
+          format: openai_models
+          url: "{base_url}/models"
+          detail:
+            request: {method: GET, path: "{base_url}/models/{id}"}
+            fields:
+              context_window: context_length
+              capabilities.tools: {path: model_ability, contains: tools}
+              capabilities.vision: {path: model_ability, contains: vision}
+              capabilities.thinking: {path: model_ability, contains: reasoning}
+              supports_thinking_disabled: {path: model_ability, contains: hybrid}
+              thinking_efforts: {path: reasoning_effort.values, levels: true}
+        thinking_switch: {field: enable_thinking, on: true, off: false}
+        effort_wire: {field: reasoning_effort, type: string}
+
+  - id: localai
+    group: local
+    order: 60
+    label: {zh-CN: LocalAI, en-US: LocalAI}
+    subtitle: {zh-CN: 本机 OpenAI 兼容服务, en-US: Local OpenAI-compatible server}
+    logo: localai
+    key: {required: false}
+    probe: {url: "http://127.0.0.1:8080/v1/models", expect_json_key: data}
+    start_hint:
+      zh-CN: 启动 LocalAI（默认端口 8080）
+      en-US: Start LocalAI (default port 8080)
+    docs_url: https://localai.io/
+    connections:
+      - id: default
+        type: general_completions
+        base_url: http://127.0.0.1:8080/v1
+        auth_style: none
+        # A superset of /models with every model's capabilities in one call;
+        # vision follows input_modalities.
+        model_list:
+          format: json_list
+          url: "{base_url}/models/capabilities"
+          items_path: data
+          id_path: id
+          detail:
+            fields:
+              context_window: context_size
+              input_modalities: input_modalities
+              capabilities.tools: {path: capabilities, contains: tools}
+              capabilities.thinking: {path: capabilities, contains: thinking}
+        thinking_switch: {field: reasoning_effort, on: medium, off: none}
+        effort_wire: {field: reasoning_effort, type: string}
+
+  # ----- cloud services -----
+  - id: deepseek
+    group: cloud
+    order: 10
+    label: {zh-CN: DeepSeek, en-US: DeepSeek}
+    subtitle: {zh-CN: DeepSeek 官方, en-US: Official API}
+    logo: deepseek-color
+    key: {required: true, get_url: "https://platform.deepseek.com/api_keys"}
+    docs_url: https://api-docs.deepseek.com/
+    connections:
+      - id: default
+        type: general_completions
+        base_url: https://api.deepseek.com
+        auth_style: bearer
+        model_list:
+          format: openai_models
+          url: "{base_url}/models"
+          detail:
+            fields:
+              context_window: context_window
+              max_output_tokens: max_output_tokens
+              input_modalities: input_modalities
+              thinking_efforts: {path: effort.supported_levels, levels: true}
+              thinking_efforts.default: effort.default_level
+        effort_wire: {field: reasoning_effort, type: string}
+        thinking_switch: {field: thinking.type, on: enabled, off: disabled}
+        wire_rules:
+          max_tokens_field: max_tokens
+          reasoning_history: echo
+          reasoning_placeholder_on_tool_calls: true
+          metadata_forwarding: drop
+          usage_cache_fields: extended
+          finish_reason_map: {insufficient_system_resource: length}
+    suggested_models:
+      - {id: deepseek-flash, label: DeepSeek-V4.1-Flash, context_window: 1048576, capabilities: {tools: true, vision: true, thinking: true}}
+      - {id: deepseek-v4-pro, label: DeepSeek-V4-Pro, context_window: 1048576, capabilities: {tools: true, vision: false, thinking: true}}
+
+  - id: qwen
+    group: cloud
+    order: 20
+    label: {zh-CN: 通义千问, en-US: Qwen}
+    subtitle: {zh-CN: 阿里云百炼, en-US: Alibaba Cloud Model Studio}
+    logo: qwen-color
+    # get_url must not carry a query (loader rule); the console's key page needs one,
+    # so link the official "get an API key" guide instead.
+    key: {required: true, get_url: "https://help.aliyun.com/zh/model-studio/get-api-key"}
+    docs_url: https://help.aliyun.com/zh/model-studio/
+    connections:
+      - id: default
+        type: general_completions
+        base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+        auth_style: bearer
+        model_list: {format: openai_models, url: "{base_url}/models"}
+        # Model Studio Chat docs: reasoning_effort (exclusive with thinking_budget)
+        # on the models whose capability table lists levels; sent as is.
+        effort_wire: {field: reasoning_effort, type: string}
+        thinking_switch: {field: enable_thinking, on: true, off: false}
+        wire_rules:
+          max_tokens_field: max_tokens
+          reasoning_history: echo
+          thinking_on_extra: {preserve_thinking: true}
+          usage_cache_fields: extended
+    suggested_models:
+      # Model Studio (China) recommended models, checked 2026-12-13 against the
+      # text-generation model pages (context length 1000000 stated as an integer).
+      # Thinking details (switch, levels) live in the local capability table.
+      - {id: qwen4-max, label: Qwen4-Max, context_window: 1000000, capabilities: {tools: true, vision: true, thinking: true}}
+      - {id: qwen3.7-plus, label: Qwen3.7-Plus, context_window: 1000000, capabilities: {tools: true, vision: true, thinking: true}}
+      - {id: qwen3.8-flash, label: Qwen3.8-Flash, context_window: 1000000, capabilities: {tools: true, vision: true, thinking: true}}
+
+  - id: openai
+    group: cloud
+    order: 30
+    label: {zh-CN: OpenAI, en-US: OpenAI}
+    subtitle: {zh-CN: OpenAI 官方, en-US: Official API}
+    logo: openai
+    key: {required: true, get_url: "https://platform.openai.com/api-keys"}
+    docs_url: https://platform.openai.com/docs/models
+    connections:
+      - id: default
+        type: general_responses
+        base_url: https://api.openai.com/v1
+        auth_style: bearer
+        model_list: {format: openai_models, url: "{base_url}/models"}
+
+  - id: anthropic
+    group: cloud
+    order: 40
+    label: {zh-CN: Anthropic, en-US: Anthropic}
+    subtitle: {zh-CN: Claude 官方, en-US: Claude official API}
+    logo: anthropic
+    key: {required: true, get_url: "https://console.anthropic.com/settings/keys"}
+    docs_url: https://docs.anthropic.com/en/docs/about-claude/models/overview
+    connections:
+      - id: default
+        type: general_messages
+        base_url: https://api.anthropic.com
+        auth_style: x_api_key
+        model_list:
+          format: anthropic_models
+          url: "{base_url}/v1/models"
+          detail:
+            fields:
+              context_window: max_input_tokens
+              max_output_tokens: max_tokens
+              capabilities.vision: capabilities.image_input.supported
+              capabilities.thinking: capabilities.thinking.supported
+              supports_thinking_disabled: capabilities.thinking.types.disabled.supported
+        effort_wire: {field: effort, type: string}
+        # The official API rejects oneOf / anyOf / allOf at the root of a tool input_schema,
+        # and caches only the prefixes a request marks with cache_control.
+        wire_rules:
+          strict_tool_schemas: true
+          auto_cache_breakpoints: true
+
+  - id: kimi
+    group: cloud
+    order: 50
+    label: {zh-CN: Kimi, en-US: Kimi}
+    subtitle: {zh-CN: 月之暗面, en-US: Moonshot AI}
+    logo: kimi-color
+    key: {required: true, get_url: "https://platform.moonshot.cn/console/api-keys"}
+    docs_url: https://platform.moonshot.cn/docs
+    connections:
+      - id: default
+        type: general_completions
+        base_url: https://api.moonshot.cn/v1
+        auth_style: bearer
+        model_list:
+          format: openai_models
+          url: "{base_url}/models"
+          detail:
+            fields:
+              context_window: context_length
+              capabilities.vision: supports_image_in
+              capabilities.thinking: supports_reasoning
+        effort_wire: {field: reasoning_effort, type: string}
+        thinking_switch: {field: thinking.type, on: enabled, off: disabled}
+        wire_rules:
+          reasoning_history: echo
+          reasoning_placeholder_on_tool_calls: true
+          sampling_policy_applies: true
+          reasoning_effort_passthrough: false
+          metadata_forwarding: drop
+          usage_cache_fields: extended
+
+  - id: zhipu
+    group: cloud
+    order: 60
+    # en-US names from the official English site: the brand is
+    # Z.ai (zhipuai.cn/en, docs.z.ai); the platform is listed as "Bigmodel".
+    label: {zh-CN: 智谱 GLM, en-US: Z.ai}
+    subtitle: {zh-CN: 智谱开放平台, en-US: Bigmodel}
+    logo: zhipu-color
+    key: {required: true, get_url: "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"}
+    docs_url: https://docs.bigmodel.cn/
+    connections:
+      - id: default
+        type: general_completions
+        base_url: https://open.bigmodel.cn/api/paas/v4
+        auth_style: bearer
+        model_list: {format: openai_models, url: "{base_url}/models"}
+        thinking_switch: {field: thinking.type, on: enabled, off: disabled}
+        effort_wire: {field: thinking_effort, type: string}
+        wire_rules:
+          max_tokens_field: max_tokens
+          reasoning_history: echo
+          thinking_on_extra: {thinking.clear_thinking: false}
+          tool_choice_allowed: [auto]
+          drop_request_fields: [frequency_penalty, presence_penalty, logprobs, top_logprobs, seed]
+          metadata_forwarding: drop
+          usage_cache_fields: extended
+          finish_reason_map: {sensitive: content_filter, model_context_window_exceeded: length}
+    suggested_models:
+      # Model overview of docs.bigmodel.cn, checked 2026-12-13. The docs only say
+      # "1M"; 1000000 is the lower reading (1M could also mean 1048576), so the
+      # client compacts a little early instead of overrunning the window.
+      # GLM-5.x thinks by default and cannot turn it off: see the capability table.
+      - {id: glm-5.4, label: GLM-5.4, context_window: 1000000, capabilities: {tools: true, vision: true, thinking: true}}
+      - {id: glm-5.3, label: GLM-5.3, context_window: 1000000, capabilities: {tools: true, vision: false, thinking: true}}
+      - {id: glm-5.3-flash, label: GLM-5.3-Flash, context_window: 1000000, capabilities: {tools: true, vision: true, thinking: true}}
+
+  # Doubao has no first-party runtime in MH yet (ark_official is a placeholder):
+  # it goes through the OpenAI-compatible endpoint of Volcengine Ark. No model
+  # list until the data-plane /models is verified with a real key (T2); the
+  # suggestions are the candidates.
+  - id: doubao
+    group: cloud
+    order: 70
+    label: {zh-CN: 豆包, en-US: Doubao}
+    # Ark has no English site; only the company brand Volcengine is official (P-026).
+    subtitle: {zh-CN: 火山方舟, en-US: Volcengine}
+    logo: doubao-color
+    key: {required: true, get_url: "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey"}
+    docs_url: https://www.volcengine.com/docs/82379
+    connections:
+      - id: default
+        type: general_completions
+        base_url: https://ark.cn-beijing.volces.com/api/v3
+        auth_style: bearer
+        # GET /api/v3/models (Ark API docs); lengths only, the thinking menu
+        # and input types stay with the local capability table.
+        model_list:
+          format: openai_models
+          url: "{base_url}/models"
+          detail:
+            fields:
+              context_window: [context_window, token_limits.context_window]
+              max_output_tokens: [max_output_tokens, token_limits.max_output_token_length]
+        thinking_switch: {field: thinking.type, on: enabled, off: disabled}
+        effort_wire: {field: reasoning_effort, type: string}
+    suggested_models:
+      - {id: doubao-seed-2-1-pro-260915, label: Doubao-Seed-2.1-pro, context_window: 1048576, capabilities: {tools: true, vision: true, thinking: true}}
+      - {id: doubao-seed-2-1-lite-260915, label: Doubao-Seed-2.1-lite, context_window: 1048576, capabilities: {tools: true, vision: true, thinking: true}}
+
+  # The official list gives ids only; capabilities come from the local table.
+  - id: minimax
+    group: cloud
+    order: 80
+    label: {zh-CN: MiniMax, en-US: MiniMax}
+    subtitle: {zh-CN: MiniMax 官方, en-US: Official API}
+    logo: minimax-color
+    key: {required: true, get_url: "https://platform.minimaxi.com/user-center/basic-information/interface-key"}
+    docs_url: https://platform.minimaxi.com/docs
+    connections:
+      - id: default
+        type: general_messages
+        base_url: https://api.minimaxi.com/anthropic
+        auth_style: bearer
+        # The Messages address ends in /anthropic, so the list is addressed from the origin.
+        model_list: {format: openai_models, url: "{origin}/v1/models"}
+        # output_config.effort and its levels as the official API docs list them;
+        # a thinking model without its own menu inherits these levels.
+        effort_wire: {field: effort, type: string}
+        effort_levels: [low, medium, high, xhigh, max]
+        wire_rules:
+          tool_choice_allowed: [auto, none]
+          thinking_types: [adaptive, disabled]
+          effort_without_explicit_thinking: true
+    suggested_models:
+      - {id: MiniMax-M4, label: MiniMax-M4, context_window: 1048576, capabilities: {tools: true, vision: true, thinking: true}}
+      - {id: MiniMax-M3.1-Flash, label: MiniMax-M3.1-Flash, context_window: 1048576, capabilities: {tools: true, thinking: true}}
+
+  # Aggregator: one key for many vendors' models. The list carries the
+  # capabilities and the prices of every model (USD per token, as strings).
+  - id: openrouter
+    group: cloud
+    order: 90
+    label: {zh-CN: OpenRouter, en-US: OpenRouter}
+    subtitle: {zh-CN: 一个 Key 调用多家模型, en-US: Many vendors' models with one key}
+    logo: openrouter
+    key: {required: true, get_url: "https://openrouter.ai/settings/keys"}
+    docs_url: https://openrouter.ai/docs
+    connections:
+      - id: default
+        type: general_completions
+        base_url: https://openrouter.ai/api/v1
+        auth_style: bearer
+        model_list:
+          format: openai_models
+          url: "{base_url}/models"
+          detail:
+            fields:
+              context_window: [top_provider.context_length, context_length]
+              max_output_tokens: top_provider.max_completion_tokens
+              input_modalities: architecture.input_modalities
+              capabilities.tools: {path: supported_parameters, contains: tools}
+              capabilities.thinking: {path: supported_parameters, contains: reasoning}
+              thinking_forced: reasoning.mandatory
+              thinking_efforts: {path: reasoning.supported_efforts, levels: true}
+              thinking_efforts.default: reasoning.default_effort
+          price_keys:
+            path: pricing
+            unit: per_token
+            currency: USD
+            fields: {input: prompt, output: completion, cache_read: input_cache_read}
+        # The nested reasoning.effort has the max level; the top-level
+        # reasoning_effort does not.
+        thinking_switch: {field: reasoning.enabled, on: true, off: false}
+        effort_wire: {field: reasoning.effort, type: string}
+
+  # ----- self-hosted gateways -----
+  - id: new-api
+    group: gateway
+    order: 10
+    label: {zh-CN: New API / One API, en-US: New API / One API}
+    subtitle: {zh-CN: 自建的模型网关, en-US: Your own model gateway}
+    logo: newapi-color
+    key: {required: true}
+    docs_url: https://github.com/QuantumNous/new-api
+    connections:
+      - id: default
+        type: general_completions
+        base_url: ""
+        auth_style: bearer
+        model_list: {format: openai_models, url: "{base_url}/models"}
+
+  # ----- custom -----
+  - id: custom
+    group: custom
+    order: 10
+    label: {zh-CN: 自定义, en-US: Custom}
+    subtitle: {zh-CN: 任意 OpenAI 或 Anthropic 兼容服务, en-US: Any OpenAI- or Anthropic-compatible service}
+    logo: generic
+    key: {required: false}
+    connections:
+      - id: openai
+        label: {zh-CN: OpenAI 兼容, en-US: OpenAI-compatible}
+        type: general_completions
+        base_url: ""
+        auth_style: null
+        model_list: {format: openai_models, url: "{base_url}/models"}
+      - id: anthropic
+        label: {zh-CN: Anthropic 兼容, en-US: Anthropic-compatible}
+        type: general_messages
+        base_url: ""
+        auth_style: null
+        model_list: {format: anthropic_models, url: "{base_url}/v1/models"}
+        # A relay may serve the official API, which rejects root oneOf / anyOf /
+        # allOf in tool schemas (the flattened schema is accepted everywhere) and
+        # caches only marked prefixes. A model entry may turn either key off.
+        wire_rules:
+          strict_tool_schemas: true
+          auto_cache_breakpoints: true

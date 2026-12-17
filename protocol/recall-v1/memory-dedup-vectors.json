@@ -1,0 +1,44 @@
+[
+  {
+    "name": "fullwidth",
+    "kind": "experience",
+    "text": "ＡＢＣ　１２３",
+    "normalized": "abc 123",
+    "sha256": "cddca0f9456ecab0812b96007221c3666ba37e3ea21026a00b4c4be027fb2381"
+  },
+  {
+    "name": "markdown_inline",
+    "kind": "experience",
+    "text": "- **发布前**先打 `tag`。",
+    "normalized": "发布前先打 tag",
+    "sha256": "268a7b1097110ad751155aa41448b355f79d10bb91bb2a32ea59d9f053d49576"
+  },
+  {
+    "name": "cjk_spaces",
+    "kind": "experience",
+    "text": "用户 11-25 定： 不要 耦合 供应商 。",
+    "normalized": "用户 11-25 定: 不要耦合供应商",
+    "sha256": "9016c4c2b887a2395718a615e24eeaaa44233206189ffab8cef818e3a4e46d69"
+  },
+  {
+    "name": "multiline_headings",
+    "kind": "experience",
+    "text": "# 规则\n> 先对齐数据结构\n\n* 再开工！",
+    "normalized": "规则先对齐数据结构再开工",
+    "sha256": "d93c0881da5654b51b7648050efecba32f34770ff257c58627219c87fa185884"
+  },
+  {
+    "name": "case_and_period",
+    "kind": "experience",
+    "text": "Use Edge for Screenshots.",
+    "normalized": "use edge for screenshots",
+    "sha256": "217b12f26f07fa6dbe9e2e7a7bb648d8a4e987b951de347d30bae89d6b452cba"
+  },
+  {
+    "name": "deep_mixed_script",
+    "kind": "deep",
+    "text": "PowerShell 里用 git grep",
+    "normalized": "powershell 里用 git grep",
+    "sha256": "8b11e2454e1cdf47ff6d6b1bf24929d51f6b372dc4997b8e1a1a6c66ac06d995"
+  }
+]

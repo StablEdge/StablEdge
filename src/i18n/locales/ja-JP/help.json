@@ -1,0 +1,20 @@
+{
+  "menu.title": "ヘルプ",
+  "menu.usageGuide": "全体ガイド",
+  "menu.pageTour": "このページのガイド",
+  "menu.userManual": "操作説明",
+  "menu.about": "このアプリについて",
+  "page.title": "ヘルプ",
+  "page.intro": "StablEdge デスクトップ版の主な機能とよく使う操作を手早く確認できます。",
+  "section.workspace.title": "会話ワークスペース",
+  "section.workspace.body": "上部バーからファイル、会話エリア、エディターを非表示にでき、「レイアウトを編集」で 3 つのペインの順序をドラッグして調整できます。非表示は表示だけに影響し、開いているタブや会話の内容は失われません。",
+  "section.editor.title": "編集ワークスペース",
+  "section.editor.body": "エディターは複数タブと画面分割に対応しています。分割ボタンで分割するか、タブをペインの四辺にドラッグすると上下左右に分割できます（最大 4 分割）。",
+  "section.terminal.title": "ターミナル",
+  "section.terminal.body": "編集ワークスペースでターミナルのタブを新規作成できます。既定のシェルの種類は「設定 > システム」で決まります。エージェントも永続的なシェルセッションを作成できます。",
+  "section.shortcuts.title": "よく使うショートカット",
+  "shortcut.search": "{{mod}} + Shift + F：すべての会話を検索；{{mod}} + F：現在のペイン内を検索（会話／ファイル／エディター）",
+  "shortcut.findPane": "{{mod}} + F：現在フォーカスしているペイン内を検索",
+  "shortcut.newFile": "{{mod}} + Shift + N：新規ファイル",
+  "openDocs": "ヘルプドキュメントを開く"
+}

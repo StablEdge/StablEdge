@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Starter Cards Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <h1 id="title">上次的笔记</h1>
+      <p id="hint">这个面板由示例卡「打开插件」打开：宿主调 Worker 的 starter.open_last，它返回 opens 请宿主打开这里。</p>
+      <textarea id="note" rows="8"></textarea>
+      <button id="insert-chip" type="button">把这条笔记放进对话</button>
+      <p id="insert-status" role="status"></p>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>

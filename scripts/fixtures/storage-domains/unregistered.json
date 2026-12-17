@@ -1,0 +1,32 @@
+[
+  {
+    "name": "sqlite",
+    "language": "rust",
+    "source": "const DB_FILE: &str = \"forgotten.db\";",
+    "expected": "unregistered database: forgotten.db"
+  },
+  {
+    "name": "directory",
+    "language": "rust",
+    "source": "const FORGOTTEN: &str = \"forgotten_dir\";\nlet _ = user_root.join(FORGOTTEN);",
+    "expected": "unregistered user-root directory: forgotten_dir"
+  },
+  {
+    "name": "literal-key",
+    "language": "typescript",
+    "source": "localStorage.setItem(\"forgotten.key\", \"1\");",
+    "expected": "unregistered frontend storage key: forgotten.key"
+  },
+  {
+    "name": "persist-name",
+    "language": "typescript",
+    "source": "persist(() => ({}), { name: \"forgotten.persist\" });",
+    "expected": "unregistered Zustand persist key: forgotten.persist"
+  },
+  {
+    "name": "dynamic-key",
+    "language": "typescript",
+    "source": "localStorage.getItem(`forgotten.${id}`);",
+    "expected": "dynamic storage key must use src/platform/storage.ts"
+  }
+]

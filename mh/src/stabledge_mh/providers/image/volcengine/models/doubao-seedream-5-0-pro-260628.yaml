@@ -1,0 +1,64 @@
+model_id: doubao-seedream-5-0-pro-260628
+provider_model: doubao-seedream-5-0-pro-260628
+domain: image
+capabilities:
+  - image_generation
+  - image_edit
+
+default_params:
+  size: "2K"
+  quality: none
+  n: 1
+  response_format: url
+  output_format: jpeg
+  watermark: false
+
+size_constraints:
+  mode: free
+  min_pixels: 921600
+  max_pixels: 4624220
+  max_aspect_ratio: 16.0
+  preset_sizes_by_tier:
+    "1K":
+      "1:1": "1024x1024"
+      "4:3": "1152x864"
+      "3:4": "864x1152"
+      "16:9": "1424x800"
+      "9:16": "800x1424"
+      "3:2": "1248x832"
+      "2:3": "832x1248"
+      "21:9": "1568x672"
+    "2K":
+      "1:1": "2048x2048"
+      "4:3": "2368x1776"
+      "3:4": "1776x2368"
+      "16:9": "2816x1584"
+      "9:16": "1584x2816"
+      "3:2": "2496x1664"
+      "2:3": "1664x2496"
+      "21:9": "3136x1344"
+
+constraints:
+  max_n: 1
+  max_reference_images: 10
+  supports_sequential: false
+  supports_web_search: false
+  supports_mask: false
+  supports_multi_image_edit: true
+  quality_levels:
+    - none
+  mode_required: true
+  mode_values:
+    - text_to_image: "文生单图"
+    - image_to_image: "单图生单图"
+    - images_to_image: "多图生单图"
+
+notes: |
+  Seedream 5.0 Pro 仅生成一张图片，不支持组图、流式输出或联网搜索。
+  支持文本生成、单张参考图编辑，以及 2 至 10 张参考图融合；参考图可使用
+  可访问 URL 或 data URI。size 支持 1K、2K 或合法 WIDTHxHEIGHT，像素总量
+  需在 [921600, 4624220]，宽高比范围为 [1/16, 16]。
+  上游支持通过坐标、框选和箭头等方式进行交互式编辑；当前 model-hub 对外仍
+  使用 prompt 与 image_urls，尚未定义坐标、框选或箭头的结构化请求字段。
+  output_format 支持 jpeg、png；response_format 支持 url、b64_json。上游
+  optimize_prompt_options 默认 standard，也支持 fast，但当前通用接口未暴露该参数。

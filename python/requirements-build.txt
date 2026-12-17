@@ -1,0 +1,50 @@
+# Minimal dependencies for PyInstaller sidecar build.
+# This is NOT the full dev requirements – only what the sidecar
+# actually imports at runtime.
+
+# --- Web server ---
+fastapi
+uvicorn[standard]
+python-multipart
+
+# --- HTTP / data ---
+httpx
+pydantic>=2.0
+pydantic-settings
+pyyaml
+
+# --- Skills ---
+# 技能 `paths` 按 gitignore 语义匹配（`app.skills.registry._match_paths`），没有回退：
+# 打包版缺它时，历史里一出现文件路径，每次请求都 500。
+pathspec>=0.12
+
+# --- PDF ---
+# `pdf_read` 与知识库 PDF 抽取（app/tools/pdf_backend.py）。BSD-3-Clause / Apache-2.0；wheel 自带
+# pdfium 动态库，PyInstaller 由 pyinstaller-hooks-contrib 的 hook 收进包里。
+pypdfium2==5.14.0
+
+# --- Image (multimodal attachment compression; see image_payload_store.py) ---
+# 打包版缺 PIL 时大图(base64 超单图上限)会被静默跳过,模型"看不到图"——必须随包携带。
+pillow>=10.0
+
+# --- Channel connector (channel-connector binary) ---
+# websockets：钉钉 Stream 模式的长连接。uvicorn[standard] 会顺带装上它，但连接器不该
+# 依赖另一个包的可选 extra——那种依赖一旦上游调整就变成打包后才发现的 ImportError。
+websockets
+# lark-oapi：飞书长连接握手后是**protobuf 帧**，官方 SDK 是唯一实现（自带纯 Python
+# protobuf 运行时，不额外引 protobuf）。只有入站用它，出站是普通 REST。
+# 锁精确版本：providers/lark_ws.py 的 tap_raw 依赖私有方法 EventDispatcherHandler._do_without_validation
+# 取原始 JSON（补回机器人发送者 app_id）。升级前必须先跑 connector_app/test_lark_ws.py。
+lark-oapi==1.7.2
+# cryptography：微信 CDN 的媒体字节是客户端自己 AES-128-ECB 加解密的（providers/wechat_media.py）。
+# 开发环境里它是别的包的传递依赖，打包 venv 里没有——缺它时微信收发图片 / 文件全部失败，且入站
+# 侧被吞成"附件没能取到"，看不出是缺包。
+cryptography>=42
+# socksio / python-socks：SOCKS5 代理（connector_app/net_proxy.py，Slack / Discord 共用）。httpx 与
+# websockets 都在用到 socks 时才动态导入它们，打包版缺了只会在用户填了 socks5 代理时才炸；
+# 连接器在 start 时检测并报 CHANNEL_PROXY_URL_INVALID，自检（self_check）也会点名。
+socksio>=1.0
+python-socks>=2.4
+
+# --- Build tool ---
+pyinstaller

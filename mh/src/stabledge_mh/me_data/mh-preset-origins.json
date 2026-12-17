@@ -1,0 +1,41 @@
+{
+  "default_origins": [
+    "http://127.0.0.1:11434",
+    "http://127.0.0.1:1234",
+    "http://127.0.0.1:8000",
+    "http://127.0.0.1:8080",
+    "http://127.0.0.1:9997",
+    "https://api.anthropic.com",
+    "https://api.deepseek.com",
+    "https://api.minimaxi.com",
+    "https://api.moonshot.cn",
+    "https://api.openai.com",
+    "https://ark.cn-beijing.volces.com",
+    "https://dashscope.aliyuncs.com",
+    "https://open.bigmodel.cn",
+    "https://openrouter.ai"
+  ],
+  "local_probes": [
+    {
+      "origin": "http://127.0.0.1:11434",
+      "path": "/api/version"
+    },
+    {
+      "origin": "http://127.0.0.1:1234",
+      "path": "/v1/models"
+    },
+    {
+      "origin": "http://127.0.0.1:8000",
+      "path": "/v1/models"
+    },
+    {
+      "origin": "http://127.0.0.1:8080",
+      "path": "/v1/models"
+    },
+    {
+      "origin": "http://127.0.0.1:9997",
+      "path": "/v1/models"
+    }
+  ],
+  "schema_version": 1
+}

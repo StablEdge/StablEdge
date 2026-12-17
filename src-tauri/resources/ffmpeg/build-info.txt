@@ -1,0 +1,53 @@
+ffmpeg_version=9.0.2
+ffmpeg_source=https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+ffmpeg_source_sha256=8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e
+opus_version=1.6.1
+opus_source=https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz
+opus_source_sha256=6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
+toolchain=gcc.exe (Rev7, Built by MSYS2 project) 16.2.0
+nasm=NASM version 3.02 compiled on Jul  4 2026
+exe_size_bytes=2995192
+exe_sha256=673baa4a9fbaf1477c2ad7d5bf52f91d81db85c68f3ce7e61a35d675f0c51bd1
+license=LGPL v2.1 or later（ffmpeg -L 已核对）
+dll_imports=api-ms-win-crt-conio-l1-1-0.dll api-ms-win-crt-convert-l1-1-0.dll api-ms-win-crt-environment-l1-1-0.dll api-ms-win-crt-filesystem-l1-1-0.dll api-ms-win-crt-heap-l1-1-0.dll api-ms-win-crt-locale-l1-1-0.dll api-ms-win-crt-math-l1-1-0.dll api-ms-win-crt-private-l1-1-0.dll api-ms-win-crt-runtime-l1-1-0.dll api-ms-win-crt-stdio-l1-1-0.dll api-ms-win-crt-string-l1-1-0.dll api-ms-win-crt-time-l1-1-0.dll api-ms-win-crt-utility-l1-1-0.dll bcrypt.dll KERNEL32.dll SHELL32.dll 
+---- ffmpeg -version ----
+ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers
+built with gcc 16.2.0 (Rev7, Built by MSYS2 project)
+configuration: --prefix=<build-root>/prefix --pkg-config=pkgconf --pkg-config-flags=--static --extra-cflags=-I<build-root>/prefix/include --extra-ldflags='-L<build-root>/prefix/lib -static' --enable-static --disable-shared --enable-small --disable-everything --disable-autodetect --disable-network --disable-doc --disable-debug --disable-ffplay --disable-ffprobe --disable-avdevice --disable-swscale --enable-libopus --enable-protocol='file,pipe' --enable-demuxer='mov,matroska,avi,asf,flv,mpegts,mpegps,ogg,wav,w64,mp3,aac,flac,aiff,caf,amr,ac3,eac3' --enable-parser='aac,aac_latm,mpegaudio,opus,vorbis,flac,ac3' --enable-decoder='aac,aac_latm,mp3,mp3float,mp2,mp2float,opus,vorbis,flac,alac,ac3,eac3,wmav1,wmav2,wmapro,wmavoice,amrnb,amrwb,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s32le,pcm_f32le,pcm_u8,pcm_alaw,pcm_mulaw,adpcm_ima_wav,adpcm_ms' --enable-encoder='libopus,flac,pcm_s16le' --enable-muxer='ogg,opus,flac,wav,segment,null' --enable-filter='aresample,aformat,anull,volumedetect'
+libavutil      61.  1.102 / 61.  1.102
+libavcodec     63.  1.102 / 63.  1.102
+libavformat    63.  1.102 / 63.  1.102
+libavfilter    12.  1.102 / 12.  1.102
+libswresample   7.  1.102 /  7.  1.102
+
+Exiting with exit code 0
+---- ffmpeg -buildconf ----
+
+  configuration:
+    --prefix=<build-root>/prefix
+    --pkg-config=pkgconf
+    --pkg-config-flags=--static
+    --extra-cflags=-I<build-root>/prefix/include
+    --extra-ldflags='-L<build-root>/prefix/lib -static'
+    --enable-static
+    --disable-shared
+    --enable-small
+    --disable-everything
+    --disable-autodetect
+    --disable-network
+    --disable-doc
+    --disable-debug
+    --disable-ffplay
+    --disable-ffprobe
+    --disable-avdevice
+    --disable-swscale
+    --enable-libopus
+    --enable-protocol='file,pipe'
+    --enable-demuxer='mov,matroska,avi,asf,flv,mpegts,mpegps,ogg,wav,w64,mp3,aac,flac,aiff,caf,amr,ac3,eac3'
+    --enable-parser='aac,aac_latm,mpegaudio,opus,vorbis,flac,ac3'
+    --enable-decoder='aac,aac_latm,mp3,mp3float,mp2,mp2float,opus,vorbis,flac,alac,ac3,eac3,wmav1,wmav2,wmapro,wmavoice,amrnb,amrwb,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s32le,pcm_f32le,pcm_u8,pcm_alaw,pcm_mulaw,adpcm_ima_wav,adpcm_ms'
+    --enable-encoder='libopus,flac,pcm_s16le'
+    --enable-muxer='ogg,opus,flac,wav,segment,null'
+    --enable-filter='aresample,aformat,anull,volumedetect'
+
+Exiting with exit code 0

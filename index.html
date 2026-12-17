@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 默认界面字体常规字重提前加载，缩短 font-display: swap 的回退字体时段（见 src/shared/theme/harmonyFont.css）。 -->
+    <link
+      rel="preload"
+      href="/fonts/harmonyos-sans-sc/HarmonyOS_Sans_SC_Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <title>StablEdge</title>
+  </head>
+  <body class="bg-transparent text-fg antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

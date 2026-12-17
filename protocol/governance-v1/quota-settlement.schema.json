@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/governance-v1/quota-settlement.schema.json",
+  "title": "QuotaSettlement",
+  "description": "Authoritative quota reservation settlement relayed from AgentBackend through the Agent Sidecar to the Host.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "state",
+    "reservation_id",
+    "actual_units",
+    "snapshot_revision",
+    "error_code"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "type": "string",
+      "enum": ["reserved", "committed", "released", "failed"],
+      "x-type-name": "QuotaSettlementState"
+    },
+    "reservation_id": {
+      "type": ["string", "null"]
+    },
+    "actual_units": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "snapshot_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "error_code": {
+      "type": ["string", "null"]
+    }
+  }
+}

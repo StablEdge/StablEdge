@@ -1,0 +1,23 @@
+{
+  "name": "a 401 renews the lease once and retries with the new token",
+  "tokens": ["t1", "t2"],
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "header_has": { "authorization": "Bearer t1" },
+      "status": 401,
+      "json": { "code": 401, "message": "token expired", "data": null }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "header_has": { "authorization": "Bearer t2" },
+      "status": 200,
+      "json": { "code": 0, "message": "ok", "data": { "items": [], "total": 0 } }
+    }
+  ],
+  "ack": { "ok": true, "body": { "items": [], "total": 0 } },
+  "hit_count": 2
+}

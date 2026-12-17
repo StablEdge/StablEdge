@@ -1,0 +1,116 @@
+{
+  "name": "budget_conversations",
+  "covers": [
+    "快照对话字节预算（40 KiB）：按更新时间倒序收、放不下的跳过，在跑 / 等待中的必留且先占预算",
+    "待处理项字节预算（16 KiB）：放不下的不带，needs_dropped 记数",
+    "必留的对话停下后让出预算：新放得下的对话发 delta；没删的对话不发 removed"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": null,
+      "title": { "$def": "long_title" },
+      "updated_at": 0,
+      "status": "done",
+      "now": "",
+      "ask": null,
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "long_title": { "$repeat": ["题", 4000] },
+    "need_title": { "$repeat": ["问", 2000] },
+    "need": {
+      "id": "",
+      "conversation_id": "c1",
+      "conversation_title": "c1",
+      "created_at": 10,
+      "title": { "$def": "need_title" },
+      "kind": "question",
+      "questions": [],
+      "options": [],
+      "answerable": true,
+      "decision": { "no": 1 }
+    },
+    "needs": [
+      { "$merge": [{ "$def": "need" }, { "id": "d:x1" }] },
+      { "$merge": [{ "$def": "need" }, { "id": "d:x2", "decision": { "no": 2 } }] },
+      { "$merge": [{ "$def": "need" }, { "id": "d:x3", "decision": { "no": 3 } }] }
+    ],
+    "kept_needs": [
+      { "$merge": [{ "$def": "need" }, { "id": "d:x1" }] },
+      { "$merge": [{ "$def": "need" }, { "id": "d:x2", "decision": { "no": 2 } }] }
+    ],
+    "c1": { "meta": { "id": "c1", "title": { "$def": "long_title" }, "updated_at": 400 }, "segments": [] },
+    "c2": { "meta": { "id": "c2", "title": { "$def": "long_title" }, "updated_at": 300 }, "segments": [] },
+    "c3": { "meta": { "id": "c3", "title": { "$def": "long_title" }, "updated_at": 200 }, "segments": [] },
+    "c4_meta": { "id": "c4", "title": { "$def": "long_title" }, "updated_at": 100 }
+  },
+  "inputs": {
+    "running": {
+      "threads": [
+        { "$def": "c1" },
+        { "$def": "c2" },
+        { "$def": "c3" },
+        { "meta": { "$def": "c4_meta" }, "streaming": true, "segments": [] }
+      ],
+      "needs": { "$def": "needs" }
+    },
+    "stopped": {
+      "threads": [{ "$def": "c1" }, { "$def": "c2" }, { "$def": "c3" }, { "meta": { "$def": "c4_meta" }, "segments": [] }],
+      "needs": { "$def": "needs" }
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "running",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [
+              { "$merge": [{ "$def": "conv" }, { "id": "c1", "updated_at": 400 }] },
+              { "$merge": [{ "$def": "conv" }, { "id": "c2", "updated_at": 300 }] },
+              {
+                "$merge": [
+                  { "$def": "conv" },
+                  { "id": "c4", "updated_at": 100, "status": "running", "phase": { "kind": "thinking" } }
+                ]
+              }
+            ],
+            "needs": { "$def": "kept_needs" },
+            "needs_dropped": 1
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 2000,
+      "input": "stopped",
+      "reschedule": false,
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": { "cursor": 2, "conversation": { "$merge": [{ "$def": "conv" }, { "id": "c3", "updated_at": 200 }] } }
+        }
+      ]
+    }
+  ]
+}

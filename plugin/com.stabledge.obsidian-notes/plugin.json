@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.obsidian-notes",
+  "name": "Obsidian Notes",
+  "display_name": "Obsidian Notes",
+  "description": "Local Markdown notes vault with an Agent-aware workspace.",
+  "plugin_type": "workspace",
+  "icon": { "resource_id": "app-icon" },
+  "i18n": {
+    "default_locale": "en-US",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "简体中文",
+        "display_name": "黑曜石笔记",
+        "description": "本地 Markdown 笔记库，工作区可直接交给 Agent 处理。",
+        "workspaces": { "main": { "title": "笔记" } },
+        "ui_catalog": "payload/i18n/zh-CN.json"
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "Obsidian Notes",
+        "description": "Local Markdown notes vault with an Agent-aware workspace.",
+        "workspaces": { "main": { "title": "Notes" } },
+        "ui_catalog": "payload/i18n/en-US.json"
+      }
+    ]
+  },
+  "version": "0.3.2",
+  "minimum_app_version": "0.3.8",
+  "contributions": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "Obsidian Notes",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "worker": "main",
+        "allowed_placements": ["replace_files", "replace_editor", "replace_both"],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "skills": [{ "id": "agent", "entrypoint": "payload/agent/SKILL.md" }],
+    "resources": [
+      {
+        "id": "app-icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      },
+      {
+        "id": "i18n-zh-cn",
+        "path": "payload/i18n/zh-CN.json",
+        "media_type": "application/json"
+      },
+      {
+        "id": "i18n-en-us",
+        "path": "payload/i18n/en-US.json",
+        "media_type": "application/json"
+      }
+    ]
+  },
+  "workers": [
+    {
+      "id": "main",
+      "entrypoint": "payload/worker/main.mjs",
+      "protocol_version": "2.0",
+      "isolation": "sandboxed_plugin",
+      "activation": "on_demand",
+      "resource_limits": {
+        "memory_mb": 128,
+        "cpu_percent": 25,
+        "max_inflight": 2
+      }
+    }
+  ],
+  "requested_permissions": [
+    { "permission": "storage.kv", "worker": "main", "optional": true },
+    { "permission": "storage.blob", "worker": "main", "optional": true },
+    { "permission": "agent.context", "worker": "main", "optional": true },
+    { "permission": "agent.events", "worker": "main", "optional": true }
+  ],
+  "required_services": [],
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64", "linux-x86_64"],
+  "files": {
+    "payload/agent/SKILL.md": "f52fd08f0e1179ba881eaf8b72de061559c6867a07aa90893e8b6c60c21ceb00",
+    "payload/i18n/en-US.json": "4e89bdfe1a440783d4716131888f788772ea2e5a25c45d5a9797daea16610806",
+    "payload/i18n/zh-CN.json": "c9d1b635376c7a6144c3345e0ae5ba1719744e13c54091e1bacd7afa2d0678c8",
+    "payload/resources/icon.png": "fe6f1c3ab835d5e5bc0c19e5d7c58adc95b552a6a663a4358613ab9bd0261fea",
+    "payload/ui/app.js": "407b4dca177de7f9851c15bc8a3ce306b61ee8ab34b77ff71546e7f668b95970",
+    "payload/ui/index.html": "b7cd3ced3214d5cb035007c1e2db5d284fd9ccc11687158c460a13808ae4aa9f",
+    "payload/ui/marked.min.js": "f3a4ec14fd7666050ccedb276a171011cf69a12290a820f6fa4fc88270f03b59",
+    "payload/ui/styles.css": "44211a405d3510168c1996eeebf6e19a643797850298551560b97d12d8b7a86d",
+    "payload/worker/main.mjs": "6a3c78506217bda125011889dff60162e3d1b8f69afb8e12549799fd1ae3eed2"
+  },
+  "publisher": "wuzejian"
+}

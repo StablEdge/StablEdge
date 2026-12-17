@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Float Agent Demo</title>
+    <link rel="stylesheet" href="./float.css" />
+    <script src="./float.js" defer></script>
+  </head>
+  <body>
+    <main class="card">
+      <header data-se-drag-region>
+        <strong>悬浮助手</strong>
+        <span id="balance" class="chip" title="本月余额">余额 —</span>
+      </header>
+      <form id="composer" data-se-no-drag>
+        <textarea id="message" rows="2" placeholder="输入后按 Ctrl+Enter 发送" required></textarea>
+        <div class="actions">
+          <button class="se-btn se-btn--primary" id="send" type="submit">发送</button>
+          <button class="se-btn se-btn--ghost" id="stop" type="button" disabled>停止</button>
+          <button class="se-btn se-btn--ghost" id="reveal" type="button" disabled>在主窗口查看</button>
+        </div>
+      </form>
+      <p id="status" class="status" aria-live="polite">就绪</p>
+      <pre id="reply" class="reply" data-se-no-drag></pre>
+      <footer id="usage" class="usage">本月用量 —</footer>
+    </main>
+  </body>
+</html>

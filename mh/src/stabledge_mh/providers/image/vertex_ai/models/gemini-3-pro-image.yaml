@@ -1,0 +1,90 @@
+model_id: gemini-3-pro-image
+# Poixe exposes the Gemini-compatible preview endpoint while the public
+# hub model_id remains the stable Gemini name above.
+provider_model: gemini-3-pro-image-preview
+domain: image
+capabilities:
+  - image_generation
+  - image_edit
+default_params:
+  size: "2K"
+  quality: none
+  response_modalities:
+    - TEXT
+    - IMAGE
+# preset_sizes_by_tier 子值是 hub 对外统一的 WIDTHxHEIGHT；父级 tier
+# key (1K/2K/4K) 同时也是 Gemini SDK ImageConfig.image_size 接受的合法
+# 短码。Vertex request builder 在收到 WxH 时会用父级 key 反查为短码再
+# 发给上游，详见 image_request_builder.resolve_image_size。
+size_constraints:
+  mode: free
+  preset_sizes_by_tier:
+    "1K":
+      "1:1":  "1024x1024"
+      "4:3":  "1200x896"
+      "3:4":  "896x1200"
+      "16:9": "1376x768"
+      "9:16": "768x1376"
+      "3:2":  "1264x848"
+      "2:3":  "848x1264"
+      "4:5":  "928x1152"
+      "5:4":  "1152x928"
+      "21:9": "1584x672"
+    "2K":
+      "1:1":  "2048x2048"
+      "4:3":  "2400x1792"
+      "3:4":  "1792x2400"
+      "16:9": "2752x1536"
+      "9:16": "1536x2752"
+      "3:2":  "2528x1696"
+      "2:3":  "1696x2528"
+      "4:5":  "1856x2304"
+      "5:4":  "2304x1856"
+      "21:9": "3168x1344"
+    "4K":
+      "1:1":  "4096x4096"
+      "4:3":  "4800x3584"
+      "3:4":  "3584x4800"
+      "16:9": "5504x3072"
+      "9:16": "3072x5504"
+      "3:2":  "5056x3392"
+      "2:3":  "3392x5056"
+      "4:5":  "3712x4608"
+      "5:4":  "4608x3712"
+      "21:9": "6336x2688"
+constraints:
+  max_reference_images: 11 #Up to 6 images of objects with high-fidelity to include in the final image, Up to 5 images of characters to maintain character consistency
+  supports_mask: false
+  quality_levels:
+    - none
+  mode_required: false
+  mode_values:
+    - none
+notes: |
+  High-quality image preview surface. Same SDK entry point as the flash
+  variant but supports only 1K / 2K / 4K image_size tiers (no 512) and a
+  10-aspect subset (no extreme 1:4 / 4:1 / 1:8 / 8:1 ratios). Default
+  size 2K is hub-opinionated above the upstream default 1K to bias
+  toward higher quality without forcing callers to opt in.
+  Sizing guidance for agents: do not invent arbitrary ``WIDTHxHEIGHT``
+  values for this model. Although hub exposes concrete sizes in
+  ``preset_sizes_by_tier`` for UI consistency, upstream accepts
+  ``image_size`` tiers plus ``aspect_ratio`` rather than free custom
+  dimensions. Choose ``size`` only from ``preset_sizes_by_tier`` for the
+  requested tier/aspect ratio.
+  thinking_level / include_thoughts are intentionally not exposed:
+  current image preview surface rejects thinking_config. quality is not
+  consumed upstream — see 模型YAML编写规范.md §5.3 for the hub-side drop
+  rule.
+  ``mode``: Vertex AI Gemini image preview surfaces have no
+  Volcengine-style group modes here, so this model advertises
+  ``mode_values: [none]`` and ``mode_required: false``. Callers MUST
+  send ``mode=none`` (the default); any other value is rejected as a
+  ``VALIDATION_ERROR``. ``n>1`` is currently fanned out on the client
+  side (Vertex API returns one candidate per call).
+  ``max_reference_images``: Gemini 3 Pro Image Preview is capped at
+  11 reference images in the hub, matching the official sub-quotas:
+  up to 6 high-fidelity object references plus up to 5 character
+  references. Hub does not split these sub-buckets at the schema layer
+  — the upstream enforces them at request time, and hub only caps the
+  total count.

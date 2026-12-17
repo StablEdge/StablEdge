@@ -1,0 +1,22 @@
+{
+  "locale": "en-US",
+  "messages": {
+    "sidebar.label": "Note list",
+    "sidebar.importVault": "Import Obsidian vault",
+    "sidebar.newNote": "New note",
+    "sidebar.toggleTheme": "Toggle theme",
+    "sidebar.searchPlaceholder": "Search notes…",
+    "status.initializing": "Starting…",
+    "editor.titlePlaceholder": "Untitled",
+    "editor.bodyPlaceholder": "Start writing Markdown…",
+    "editor.viewModeLabel": "View mode",
+    "editor.mode.edit": "Edit",
+    "editor.mode.split": "Split",
+    "editor.mode.preview": "Preview",
+    "editor.previewLabel": "Markdown preview",
+    "editor.insertImage": "Insert image",
+    "editor.delete": "Delete",
+    "editor.save": "Save",
+    "footer.agentHint": "Agent actions show up here"
+  }
+}

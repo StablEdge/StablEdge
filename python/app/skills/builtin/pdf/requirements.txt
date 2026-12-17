@@ -1,0 +1,5 @@
+# 内置技能 Python 依赖声明（约定见 docs/builtin-skill-python-deps.md）：发版时预装进内置解释器并签名。
+pypdf==6.21.4
+pdfplumber==0.11.10
+pypdfium2==5.14.0
+openpyxl==3.1.5

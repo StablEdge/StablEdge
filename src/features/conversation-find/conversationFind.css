@@ -1,0 +1,49 @@
+/* 对话内查找：命中高亮（CSS Custom Highlight）与胶囊动画。
+   名称需与 constants.ts 的 FIND_HIGHLIGHT_* / FIND_CAPSULE_*_CLASS 一致；颜色读 index.css 的 --find-* token。 */
+::highlight(sd-find-match) {
+  background-color: var(--find-match-bg);
+}
+::highlight(sd-find-current) {
+  background-color: var(--find-current-bg);
+  color: var(--find-current-fg);
+}
+
+/* 时长由组件按常量写进 --sd-find-capsule-ms；只动 transform / opacity，不触发布局。 */
+@keyframes sd-find-capsule-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--sd-find-capsule-shift));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sd-find-capsule-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(var(--sd-find-capsule-shift));
+  }
+}
+.sd-find-capsule {
+  --sd-find-capsule-shift: 1rem;
+}
+.sd-find-capsule-enter {
+  animation: sd-find-capsule-in var(--sd-find-capsule-ms) cubic-bezier(0.2, 0, 0, 1) both;
+}
+.sd-find-capsule-exit {
+  animation: sd-find-capsule-out var(--sd-find-capsule-ms) ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-find-capsule-enter,
+  :where(html:not([data-motion-forced])) .sd-find-capsule-exit {
+    animation: none;
+  }
+}
+html[data-low-graphics] :is(.sd-find-capsule-enter, .sd-find-capsule-exit) {
+  animation: none !important;
+}

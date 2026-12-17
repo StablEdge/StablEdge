@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Window Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1 id="surface">窗口能力示例</h1>
+      <p id="support" class="hint"></p>
+      <section class="actions" id="opener">
+        <button class="se-btn se-btn--primary" id="open-app" type="button">打开应用窗口</button>
+        <button class="se-btn se-btn--secondary" id="open-float" type="button">打开悬浮窗</button>
+        <button class="se-btn se-btn--secondary" id="open-system" type="button">打开系统标题栏窗口</button>
+      </section>
+      <section class="actions" id="in-window" hidden>
+        <label>
+          窗口标题
+          <input class="se-input" id="title" maxlength="80" value="窗口能力示例" />
+        </label>
+        <button class="se-btn se-btn--primary" id="rename" type="button">更新标题</button>
+        <button class="se-btn se-btn--secondary" id="close" type="button">关闭本窗口</button>
+      </section>
+      <section class="actions">
+        <label>
+          信息条状态
+          <input class="se-input" id="status-text" maxlength="48" value="示例运行中" />
+        </label>
+        <button class="se-btn se-btn--primary" id="set-status" type="button">更新信息条</button>
+        <button class="se-btn se-btn--secondary" id="clear-status" type="button">清除</button>
+      </section>
+      <h2>能力</h2>
+      <pre id="caps">—</pre>
+      <h2>事件</h2>
+      <ol id="events"></ol>
+      <p id="error" role="alert"></p>
+    </main>
+  </body>
+</html>

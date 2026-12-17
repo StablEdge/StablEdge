@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/prompt-v1/prompt-override.schema.json",
+  "title": "PromptOverride",
+  "description": "User addition attached to one system-prompt pipeline slot. Appended after the resolved slot (enterprise template or built-in default), never replacing it: the built-in role text carries tool discipline that silently breaks the agent when dropped, and replacing it would also mask every later enterprise template update.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "pipeline", "slot", "content", "enabled", "updated_at"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "pipeline": {
+      "type": "string",
+      "enum": ["chat", "agent", "complex", "subagent", "subagent_operator"],
+      "x-type-name": "PromptPipeline"
+    },
+    "slot": {
+      "type": "string",
+      "enum": ["role"],
+      "x-type-name": "PromptSlot",
+      "description": "Attachment point, not a replacement target."
+    },
+    "content": {
+      "type": "string",
+      "description": "Appended after the resolved slot content. Blank or whitespace-only means no addition."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Lets the user park an addition without deleting its text."
+    },
+    "updated_at": {
+      "type": "integer"
+    }
+  }
+}

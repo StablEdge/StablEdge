@@ -1,0 +1,155 @@
+{
+  "name": "budget_messages",
+  "covers": [
+    "conversation.messages 字节预算（40 KiB）：从最新往前收，放不下就停，more_on_desktop 为真",
+    "单条正文超过 4000 码元截断补「…」并标 truncated",
+    "条数上限：只带最近 40 条（Chatty 的 42 条同一 turnId，算一轮，不受旧手机整窗「最近 6 轮」影响，§6.26）",
+    "ask / last 摘要截到 160 码元补「…」"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": null,
+      "title": "",
+      "updated_at": 0,
+      "status": "done",
+      "now": "",
+      "ask": null,
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "zi": { "$repeat": ["字", 4000] },
+    "wen": { "$repeat": ["文", 4000] },
+    "t1_conv": {
+      "$merge": [
+        { "$def": "conv" },
+        {
+          "id": "t1",
+          "title": "Long",
+          "updated_at": 200,
+          "ask": { "$concat": [{ "$repeat": ["字", 160] }, "…"] },
+          "last": { "$concat": [{ "$repeat": ["文", 160] }, "…"] }
+        }
+      ]
+    },
+    "t2_conv": { "$merge": [{ "$def": "conv" }, { "id": "t2", "title": "Chatty", "updated_at": 100, "ask": "msg 41" }] }
+  },
+  "inputs": {
+    "base": {
+      "threads": [
+        {
+          "meta": { "id": "t1", "title": "Long", "updated_at": 200 },
+          "segments": [
+            { "id": "m1", "turnId": "b1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": { "$def": "zi" } },
+            {
+              "id": "m2",
+              "turnId": "b2",
+              "seqNo": 2,
+              "createdAt": 20,
+              "role": "assistant",
+              "segType": "assistant_final",
+              "content": { "$def": "wen" }
+            },
+            { "id": "m3", "turnId": "b3", "seqNo": 3, "createdAt": 30, "role": "user", "segType": "user", "content": { "$def": "zi" } },
+            {
+              "id": "m4",
+              "turnId": "b4",
+              "seqNo": 4,
+              "createdAt": 40,
+              "role": "assistant",
+              "segType": "assistant_final",
+              "content": { "$repeat": ["文", 4001] }
+            }
+          ]
+        },
+        {
+          "meta": { "id": "t2", "title": "Chatty", "updated_at": 100 },
+          "segments": {
+            "$range": {
+              "start": 0,
+              "count": 42,
+              "item": {
+                "id": "g{i}",
+                "turnId": "gt",
+                "seqNo": { "$i": 1 },
+                "createdAt": { "$i": 1 },
+                "role": "user",
+                "segType": "user",
+                "content": "msg {i}"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "cursor": 1, "projects": [], "conversations": [{ "$def": "t1_conv" }, { "$def": "t2_conv" }], "needs": [] }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1100,
+      "device": "p1",
+      "conversation_id": "t1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 2,
+            "conversation_id": "t1",
+            "conversation": { "$def": "t1_conv" },
+            "messages": [
+              { "id": "m2", "is_user": false, "text": { "$def": "wen" }, "thinking": null },
+              { "id": "m3", "is_user": true, "text": { "$def": "zi" } },
+              { "id": "m4", "is_user": false, "text": { "$concat": [{ "$def": "wen" }, "…"] }, "truncated": true, "thinking": null }
+            ],
+            "more_on_desktop": true
+          }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1200,
+      "device": "p1",
+      "conversation_id": "t2",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 3,
+            "conversation_id": "t2",
+            "conversation": { "$def": "t2_conv" },
+            "messages": { "$range": { "start": 2, "count": 40, "item": { "id": "g{i}", "is_user": true, "text": "msg {i}" } } },
+            "more_on_desktop": true
+          }
+        }
+      ]
+    }
+  ]
+}

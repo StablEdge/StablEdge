@@ -1,0 +1,51 @@
+schema_version: 1
+model_id: veo-3.1-lite-generate-001
+provider: veo3
+provider_model: veo-3.1-lite-generate-001
+domain: video
+status: active
+effective_from: "2026-06-24"
+currency: USD
+amount_unit: dollar
+pricing_source: official_google_vertex_ai_pricing
+pricing_source_checked_at: "2026-07-08"
+pricing_table:
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.03
+    conditions:
+      model: veo-3.1-lite-generate-001
+      resolution:
+        - 720p
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.05
+    conditions:
+      model: veo-3.1-lite-generate-001
+      generate_audio: true
+      resolution:
+        - 720p
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.05
+    conditions:
+      model: veo-3.1-lite-generate-001
+      resolution:
+        - 1080p
+  - field: duration
+    source: raw_usage
+    unit: second
+    price_yuan: 0.08
+    conditions:
+      model: veo-3.1-lite-generate-001
+      generate_audio: true
+      resolution:
+        - 1080p
+notes: |
+  Veo 3.1 Lite pricing is per-second of generated video.
+  Lowest cost tier: 720p $0.03/s (video only), $0.05/s (video+audio).
+  1080p $0.05/s (video only), $0.08/s (video+audio).
+  Prices in USD. Source: Google Cloud Vertex AI pricing page.

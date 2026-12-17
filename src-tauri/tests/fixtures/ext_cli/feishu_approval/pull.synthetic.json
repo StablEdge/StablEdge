@@ -1,0 +1,29 @@
+{
+  "_synthetic": true,
+  "_note": "合成样本，不是真机输出；字段位置按 specs/feishu_approval.json 推断，待 P0 真机样本替换。",
+  "ok": true,
+  "data": {
+    "tasks": [
+      {
+        "task_id": "tk1",
+        "process_code": "inst-1",
+        "title": "报销 300 元",
+        "status": "PENDING",
+        "urls": { "pc": "https://applink.example.com/approval?task=tk1" },
+        "initiators": ["ou_x"],
+        "initiator_names": ["李四"],
+        "support_api_operate": true
+      },
+      {
+        "task_id": "tk2",
+        "process_code": "inst-2",
+        "title": "已撤回的申请",
+        "status": "CANCELED",
+        "initiators": ["ou_y"],
+        "support_api_operate": false
+      }
+    ],
+    "page_token": "",
+    "has_more": false
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.index-tts",
+  "name": "IndexTTS Studio",
+  "display_name": "IndexTTS Studio",
+  "description": "Host-managed IndexTTS2 deployment for local voice cloning and emotional speech synthesis.",
+  "plugin_type": "workspace",
+  "i18n": {
+    "default_locale": "zh-CN",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "\u7b80\u4f53\u4e2d\u6587",
+        "display_name": "IndexTTS \u8bed\u97f3\u5de5\u4f5c\u5ba4",
+        "description": "\u7531 StablEdge \u81ea\u52a8\u90e8\u7f72\u5e76\u6258\u7ba1\u672c\u673a IndexTTS2\uff0c\u7528\u4e8e\u97f3\u8272\u514b\u9686\u4e0e\u60c5\u611f\u8bed\u97f3\u5408\u6210\u3002",
+        "workspaces": { "main": { "title": "IndexTTS \u8bed\u97f3\u5de5\u4f5c\u5ba4" } },
+        "ui_catalog": "payload/i18n/zh-CN.json"
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "IndexTTS Studio",
+        "description": "Deploy and manage IndexTTS2 locally with StablEdge for voice cloning and emotional speech synthesis.",
+        "workspaces": { "main": { "title": "IndexTTS Studio" } },
+        "ui_catalog": "payload/i18n/en-US.json"
+      }
+    ]
+  },
+  "version": "0.3.15",
+  "minimum_app_version": "0.4.5",
+  "contributions": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "IndexTTS Studio",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "worker": "main",
+        "allowed_placements": [
+          "replace_files",
+          "replace_editor",
+          "replace_both"
+        ],
+        "default_placement": "replace_editor",
+        "drops": {
+          "extensions": ["wav", "mp3", "flac", "m4a", "ogg"],
+          "max_files": 4,
+          "max_bytes": 67108864
+        }
+      }
+    ],
+    "skills": [{ "id": "agent", "entrypoint": "payload/agent/SKILL.md" }],
+    "resources": [
+      {
+        "id": "indextts-license",
+        "path": "payload/resources/INDEXTTS-LICENSE.txt",
+        "media_type": "text/plain"
+      },
+      {
+        "id": "companion-server",
+        "path": "payload/resources/companion/stabledge_indextts_api.py",
+        "media_type": "text/x-python"
+      }
+    ]
+  },
+  "workers": [
+    {
+      "id": "main",
+      "entrypoint": "payload/worker/main.mjs",
+      "protocol_version": "2.0",
+      "isolation": "sandboxed_plugin",
+      "activation": "on_demand",
+      "resource_limits": {
+        "memory_mb": 128,
+        "cpu_percent": 25,
+        "max_inflight": 2
+      }
+    }
+  ],
+  "requested_permissions": [
+    { "permission": "storage.kv", "worker": "main", "optional": true },
+    { "permission": "storage.blob", "worker": "main", "optional": false },
+    { "permission": "runtime.ai", "worker": "main", "optional": false },
+    { "permission": "agent.context", "worker": "main", "optional": true },
+    { "permission": "agent.events", "worker": "main", "optional": true }
+  ],
+  "required_services": [],
+  "ai_runtime": {
+    "source": {
+      "repository": "https://github.com/index-tts/index-tts.git",
+      "revision": "13495845e3028f0bb6ca1462ad22aa0e76349e40"
+    },
+    "python": {
+      "version": "3.11",
+      "extras": ["webui"],
+      "packages": ["imageio-ffmpeg==0.6.0"],
+      "torch_backend": { "gpu": "auto", "cpu": "cpu" }
+    },
+    "companion": {
+      "resource_id": "companion-server",
+      "entry": "stabledge_indextts_api.py",
+      "working_directory": "src",
+      "python_paths": ["src"],
+      "gpu_args": ["--fp16"],
+      "token_env_aliases": ["STABLEDGE_INDEXTTS_TOKEN"]
+    },
+    "model": {
+      "repository": "IndexTeam/IndexTTS-2",
+      "revision": "740dcaff396282ffb241903d150ac011cd4b1ede",
+      "approx_gib": 5.9,
+      "legacy_dir": "checkpoints",
+      "modelscope": {
+        "repository": "IndexTeam/IndexTTS-2",
+        "revision": "master"
+      },
+      "files": [
+        "config.yaml",
+        "bpe.model",
+        "gpt.pth",
+        "s2mel.pth",
+        "feat1.pt",
+        "feat2.pt",
+        "wav2vec2bert_stats.pt",
+        "qwen0.6bemo4-merge/config.json",
+        "qwen0.6bemo4-merge/model.safetensors",
+        "qwen0.6bemo4-merge/tokenizer.json",
+        "qwen0.6bemo4-merge/tokenizer_config.json"
+      ]
+    },
+    "hardware": { "min_vram_gib": 6, "install_gib": { "gpu": 8, "cpu": 2 } },
+    "headroom_gib": 32,
+    "endpoints": {
+      "health": "/v1/health",
+      "requests": {
+        "synthesize": {
+          "path": "/v1/synthesize",
+          "timeout_secs": 900,
+          "confirmations": ["rights_confirmed"],
+          "fields": [
+            { "name": "text", "required": true },
+            { "name": "emotion_mode", "required": false, "default": "speaker" },
+            { "name": "emotion_alpha", "required": false, "default": "0.65" },
+            { "name": "emotion_text", "required": false },
+            { "name": "target_duration_seconds", "required": false }
+          ],
+          "constants": { "rights_confirmed": "true" },
+          "blobs": [
+            {
+              "name": "speaker_audio",
+              "required": true,
+              "file_name": "speaker.wav"
+            },
+            {
+              "name": "emotion_audio",
+              "required": false,
+              "file_name": "emotion.wav"
+            }
+          ],
+          "response": {
+            "kind": "blob",
+            "file_name": "indextts-output.wav",
+            "headers": [
+              "x-indextts-duration-seconds",
+              "x-indextts-generation-ms",
+              "x-indextts-duration-mode"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64"],
+  "files": {
+    "payload/agent/SKILL.md": "d0f15fa022db76a9fba8580f51e3276083ba5636f970435402f8b505f3dd586a",
+    "payload/i18n/en-US.json": "51829f16b4add36714090a9fc429d15cca5fee0d7c1d46bdd6f4607b3d35795e",
+    "payload/i18n/zh-CN.json": "bcc3a0a915830d1d294a9d47c367a65e00b6eea4b66a00101a13ec84e94622fd",
+    "payload/resources/companion/stabledge_indextts_api.py": "dec449e3d454c1e212e2cf2ba398726f3460b4a65fb926b6952aab322707d89d",
+    "payload/resources/INDEXTTS-LICENSE.txt": "c337ff8ba65b7b866ebe18d320d49c2ff35b4c1c583568b4be9c034cac1ebf98",
+    "payload/ui/app.js": "88346ff6b0a19bd63fe931d829db660dc7f591dc16a36befc7bb901c732f3373",
+    "payload/ui/index.html": "b45def3ce986b79212a3c28583d8b13cedc13e4f945f1ee2d5fa73044371e622",
+    "payload/ui/styles.css": "a46dc1256b98f89d71c71638e9ba9b4e3fbb0713f9599a98daed8f782c5302d8",
+    "payload/worker/main.mjs": "f386b1ad579200b316989babc74040580cd68f0096f92bf4cfd90d1c5d0178dc"
+  },
+  "publisher": "wuzejian"
+}

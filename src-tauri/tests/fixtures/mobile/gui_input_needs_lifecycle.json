@@ -1,0 +1,19 @@
+{
+  "name": "gui_input_needs_lifecycle",
+  "covers": [
+    "图形版宿主投影（齐5）：needs_lifecycle 的步骤按窗口的送法喂给 WindowProjection（整份输入 + 动作，合并推送靠 tick），期望帧与原夹具逐帧一致",
+    "mark_declined / mark_resolved 走 declined_by_phone / resolved_by_phone 动作；限时卡过期在 tick 时随投影关掉",
+    "补充步骤：重放同一 / 更旧的 seq 整份丢掉不出帧；连上后空 tick 不出帧，下次唤醒是限时卡截止 + 1 秒，待处理项变了只报一次",
+    "输入对拍（mobileParity.test.ts）：TS buildBridgeInput 拼出的输入与 inputs 逐字段一致"
+  ],
+  "base": "needs_lifecycle.json",
+  "notes": [
+    "图形版不送 needs（待确定项改送待答表原样 decision_items，由宿主现算），这里沿用 base 的 needs 只给 Rust 跑道用；needs 与 answered_decisions 不参与输入对拍"
+  ],
+  "extra_steps": [
+    { "after": 0, "op": "replay", "seq_delta": 0, "expect": [] },
+    { "after": 0, "op": "replay", "seq_delta": -1, "expect": [] },
+    { "after": 0, "op": "tick", "at": 2500, "needs_changed": true, "next_wake": 62000, "expect": [] },
+    { "after": 0, "op": "tick", "at": 2600, "needs_changed": false, "expect": [] }
+  ]
+}

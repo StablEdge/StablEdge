@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConnectorStatus",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "state",
+    "attempt",
+    "pid",
+    "error_code",
+    "retryable",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "state": {
+      "type": "string",
+      "enum": ["disabled", "stopped", "starting", "healthy", "degraded", "backoff", "failed"],
+      "x-type-name": "ConnectorLifecycleState"
+    },
+    "attempt": { "type": "integer", "minimum": 0 },
+    "pid": { "type": ["string", "null"] },
+    "error_code": { "type": ["string", "null"] },
+    "retryable": { "type": "boolean" },
+    "updated_at": { "type": "integer", "minimum": 0 }
+  }
+}

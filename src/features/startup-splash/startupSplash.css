@@ -1,0 +1,180 @@
+/*
+ * 启动加载动画（第七版，logo-design/loading/接入说明.md）。
+ * 时长都由组件按 splashConstants.ts 写进根节点的变量，这里不写数字时长；
+ * 流光 5 档透明度（45% / 59% / 73% / 86% / 100%）和关键帧位置照说明第四节。
+ * 根节点要不透明（bg-app）并 isolation: isolate，视频层的 screen / multiply 混合才等于背景本身。
+ */
+.sd-splash {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  transition: opacity var(--sd-splash-leave-ms) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 用 data 属性而不是 class：is-waiting / is-static 由播放器直接加在 classList 上，React 改 className 会冲掉。 */
+.sd-splash[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sd-splash__field,
+.sd-splash__lines,
+.sd-splash__mark,
+.sd-splash__cell {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* 视频里混沌区是纯黑：滤色叠在背景上，黑的地方就是背景本身。 */
+.sd-splash__field {
+  opacity: 0;
+  visibility: hidden;
+  mix-blend-mode: screen;
+}
+
+.sd-splash__field video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+/* 浅色主题同一条视频反相（黑变白、灰白字变深灰字），正片叠底，白的地方就是背景本身。 */
+.sd-splash[data-tone="light"] .sd-splash__field {
+  mix-blend-mode: multiply;
+}
+
+.sd-splash[data-tone="light"] .sd-splash__field video {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* 窗口比最大一档视频还大：四边虚化，不留硬边。遮罩只看不透明度，颜色本身不显示。 */
+.sd-splash.is-feather .sd-splash__field {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent),
+    linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+
+.sd-splash__lines {
+  display: block;
+}
+
+.sd-splash__cell {
+  opacity: 0;
+}
+
+/* 折纸三色：与标题栏、新建对话页同值，取自 foldSwallowConstants 的 FOLD_REST_COLORS。 */
+.sd-splash__cell[data-part="left"] {
+  background: var(--sd-splash-fold-left);
+}
+
+.sd-splash__cell[data-part="crease"] {
+  background: var(--sd-splash-fold-crease);
+}
+
+.sd-splash__cell[data-part="right"] {
+  background: var(--sd-splash-fold-right);
+}
+
+/* 按格子走的流光：每格任一时刻一个纯色，只在 5 档之间跳，只动 opacity，由合成线程跑。 */
+.sd-splash.is-waiting .sd-splash__cell {
+  animation:
+    sd-splash-cell-settle var(--sd-splash-settle-ms) step-end var(--d) both,
+    sd-splash-cell-wave var(--sd-splash-wave-ms) step-end
+      calc(var(--d) + var(--sd-splash-wave-offset-ms)) infinite;
+}
+
+/* 登录后的等待、减少动态效果：标志整体淡入（只写起点，终点是它本来的透明度）。 */
+.sd-splash.is-static .sd-splash__mark {
+  animation: sd-splash-fade-in var(--sd-splash-fade-ms) cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+
+/*
+ * 设备级登录页主题换了标志（brand.logo）：不画格子和线条，换成一张图居中淡入；
+ * 主题自带启动画面（splash.media）时整屏放视频或图片，等比放入、不裁切，四周是主题底色。
+ * 淡入时长由播放器 / ThemedSplash 写进 --splash-fade-ms。
+ */
+.sd-splash[data-brand-logo] .sd-splash__lines,
+.sd-splash[data-brand-logo] .sd-splash__mark {
+  visibility: hidden;
+}
+
+.sd-splash__logo,
+.sd-splash__media {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  object-fit: contain;
+  pointer-events: none;
+  animation: sd-splash-fade-in var(--splash-fade-ms, 250ms) cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+
+.sd-splash__logo {
+  width: min(24vmin, 12rem);
+  height: min(24vmin, 12rem);
+}
+
+.sd-splash__media {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes sd-splash-cell-settle {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.86;
+  }
+  50% {
+    opacity: 0.73;
+  }
+  75% {
+    opacity: 0.59;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes sd-splash-cell-wave {
+  0% {
+    opacity: 0.59;
+  }
+  3% {
+    opacity: 0.73;
+  }
+  6% {
+    opacity: 0.86;
+  }
+  9% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.86;
+  }
+  15% {
+    opacity: 0.73;
+  }
+  18% {
+    opacity: 0.59;
+  }
+  21%,
+  100% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes sd-splash-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-splash.is-waiting .sd-splash__cell {
+    animation: none;
+  }
+}

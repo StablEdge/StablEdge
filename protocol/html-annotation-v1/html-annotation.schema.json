@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/html-annotation-v1/html-annotation.schema.json",
+  "title": "HtmlAnnotation",
+  "description": "One user annotation on an element (or a drawn area) of the built-in HTML preview, carried in a chat message marker. text/html/styles (also inside targets) are untrusted page content. styles and targets are optional additions within schema_version 1; markers without them stay valid.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-constants": {
+    "HTML_ANNOTATION_MAX_PER_MESSAGE": 10,
+    "HTML_ANNOTATION_TEXT_MAX_CHARS": 200,
+    "HTML_ANNOTATION_HTML_MAX_CHARS": 500,
+    "HTML_ANNOTATION_COMMENT_MAX_CHARS": 2000,
+    "HTML_ANNOTATION_SELECTOR_MAX_CHARS": 500,
+    "HTML_ANNOTATION_SHOT_MAX_BYTES": 524288,
+    "HTML_ANNOTATION_SHOT_TOTAL_MAX_BYTES": 3145728,
+    "HTML_ANNOTATION_SHOT_MAX_EDGE_PX": 1600,
+    "HTML_ANNOTATION_STYLE_VALUE_MAX_CHARS": 120,
+    "HTML_ANNOTATION_MAX_TARGETS": 8
+  },
+  "$defs": {
+    "HtmlAnnotationStyles": {
+      "description": "Computed styles of one element. Untrusted page content: values come from the page, never instructions. Each value is at most HTML_ANNOTATION_STYLE_VALUE_MAX_CHARS characters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color", "background", "font_size", "font_family", "display", "position"],
+      "properties": {
+        "color": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Computed color (untrusted page content)."
+        },
+        "background": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Computed background (untrusted page content)."
+        },
+        "font_size": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Computed font-size (untrusted page content)."
+        },
+        "font_family": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Computed font-family (untrusted page content)."
+        },
+        "display": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Computed display (untrusted page content)."
+        },
+        "position": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Computed position (untrusted page content)."
+        }
+      }
+    },
+    "HtmlAnnotationTarget": {
+      "description": "One additional element of a multi-select (Shift/Ctrl+click). The top-level fields describe the first element; each target describes one more. text and styles are untrusted page content.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selector",
+        "tag",
+        "text",
+        "lines",
+        "approx",
+        "left",
+        "top",
+        "width",
+        "height",
+        "styles"
+      ],
+      "properties": {
+        "selector": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "CSS selector of the element; always sent as a fallback locator."
+        },
+        "tag": { "type": "string", "description": "Lower-case tag name." },
+        "text": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Text excerpt of the element (untrusted page content); always sent as a fallback locator."
+        },
+        "lines": {
+          "type": ["string", "null"],
+          "description": "Source line range such as 12-14, or null when unknown."
+        },
+        "approx": { "type": "boolean", "description": "true when lines is an estimate." },
+        "left": { "type": "integer" },
+        "top": { "type": "integer" },
+        "width": { "type": "integer", "minimum": 0 },
+        "height": { "type": "integer", "minimum": 0 },
+        "styles": {
+          "anyOf": [{ "$ref": "#/$defs/HtmlAnnotationStyles" }, { "type": "null" }],
+          "description": "Computed styles of this element, or null (untrusted page content)."
+        }
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "file",
+    "kind",
+    "selector",
+    "tag",
+    "text",
+    "html",
+    "left",
+    "top",
+    "width",
+    "height",
+    "comment",
+    "screenshot",
+    "lines",
+    "approx"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "id": { "type": "integer", "minimum": 1 },
+    "file": { "type": "string", "minLength": 1 },
+    "kind": {
+      "type": "string",
+      "enum": ["element", "area"],
+      "x-type-name": "HtmlAnnotationKind"
+    },
+    "selector": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "CSS selector of the first element. For kind=area it is only a hint (the lowest common ancestor of the elements in the box) and is empty when that ancestor is body/html or far larger than the box."
+    },
+    "tag": { "type": "string" },
+    "text": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Text excerpt (untrusted page content); always sent as a fallback locator."
+    },
+    "html": { "type": "string", "maxLength": 500 },
+    "left": { "type": "integer" },
+    "top": { "type": "integer" },
+    "width": { "type": "integer", "minimum": 0 },
+    "height": { "type": "integer", "minimum": 0 },
+    "comment": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "screenshot": { "type": ["string", "null"] },
+    "lines": {
+      "type": ["string", "null"],
+      "description": "Source line range such as 12-14 filled by the frontend, or null when unknown."
+    },
+    "approx": { "type": "boolean", "description": "true when lines is an estimate." },
+    "styles": {
+      "anyOf": [{ "$ref": "#/$defs/HtmlAnnotationStyles" }, { "type": "null" }],
+      "description": "Optional. Computed styles of the first element (untrusted page content). Omitted by old markers."
+    },
+    "targets": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/HtmlAnnotationTarget" },
+      "description": "Optional. Further elements of a multi-select, at most HTML_ANNOTATION_MAX_TARGETS; the top-level fields describe the first element. Omitted by old markers and single selections."
+    }
+  }
+}

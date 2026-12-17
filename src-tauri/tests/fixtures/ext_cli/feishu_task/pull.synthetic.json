@@ -1,0 +1,35 @@
+{
+  "_synthetic": true,
+  "_note": "合成样本，不是真机输出；字段位置按 specs/feishu_task.json 推断，待 P0 真机样本替换。",
+  "ok": true,
+  "data": {
+    "items": [
+      {
+        "guid": "t-guid-1",
+        "summary": "合同审阅",
+        "description": "看第三节",
+        "status": "todo",
+        "due": { "timestamp": "1767225600000" },
+        "updated_at": "1767139200000",
+        "url": "https://applink.example.com/task?guid=t-guid-1",
+        "creator": { "id": "ou_creator" },
+        "members": [{ "id": "ou_a" }, { "id": "ou_b" }]
+      },
+      {
+        "guid": "t-guid-2",
+        "summary": "旧任务",
+        "status": "done",
+        "url": "http://insecure.example.com/t-guid-2",
+        "creator": { "id": "ou_creator" }
+      },
+      {
+        "guid": "t-guid-3",
+        "summary": "状态不认识",
+        "status": "archived",
+        "creator": { "id": "ou_creator" }
+      }
+    ],
+    "page_token": "pt_next_1",
+    "has_more": true
+  }
+}

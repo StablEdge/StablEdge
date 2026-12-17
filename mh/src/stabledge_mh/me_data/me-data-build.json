@@ -1,0 +1,12 @@
+{
+  "files": {
+    "mh-auth-styles.json": "1a1c8bef158940aa0a095de8db9c1a1d3b65c57ef8bb4784d5106e56c398d717",
+    "mh-preset-origins.json": "11f7b0dc097bd727d8f756eafe3d3ad4a204e145a2c0a114cd7ff74916f96292"
+  },
+  "kind": "release",
+  "mh_commit": "0dda5d658c327da5e802794a2f330fefeef515f0",
+  "mh_version": "0.4.6",
+  "mh_worktree_dirty": false,
+  "schema_version": 1,
+  "wheel": "stabledge_mh-0.4.6-py3-none-any.whl"
+}

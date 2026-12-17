@@ -1,0 +1,12 @@
+{
+  "$schema": "../.schema/desktop-schema.json",
+  "identifier": "dev-overrides",
+  "description": "Dev-only HTTP allows for the staging backend host. Copy to src-tauri/capabilities/dev.json and replace staging.example with the real staging address.",
+  "webviews": ["main", "workspace-*"],
+  "permissions": [
+    {
+      "identifier": "http:default",
+      "allow": [{ "url": "http://staging.example:*" }]
+    }
+  ]
+}

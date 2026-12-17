@@ -1,0 +1,280 @@
+# Model capability data (0.4.7 "MH capability data" alignment doc, sections 2.2, 2.3 and 3).
+#
+# Business code reads facts about vendors and model names from this file only;
+# it never branches on a provider or a model name itself. The standalone
+# service and the Lite core share the file (it ships inside the wheel).
+# Loader and validation: app/services/capability_data.py.
+#
+# normalize  provider_model_name -> family key: lowercase first, then each
+#            regex substitution in order.
+# families   matched against the family key with re.search (write ^ to
+#            anchor); the first match wins. Gives the model's brand (the
+#            model family the desktop looks icons up by; NOT model_vendor,
+#            which is the company shown on the public price list).
+# offerings  site key + family key -> prompt-cache behaviour. The site key is
+#            the MH provider type for now. Rules are tried in order and the
+#            first match wins, so a rule with id_pattern must come before the
+#            provider-wide rule of the same provider (the loader rejects
+#            unreachable rules). Provider types without a rule get
+#            observe_only.
+#            prompt_cache_ttls: literals a request may send ("5m", "1h"); an
+#            empty list means the caller cannot pick a duration. Only
+#            anthropic_breakpoint can carry durations. The default is one of
+#            the list, or null when the list is empty.
+#            thinking_off: what MH sends upstream when a caller turns thinking
+#            off: full = a real
+#            off; between_tools = thinking.type=between_tools, which is not a
+#            full off; switch = only the declared thinking_switch, so off works
+#            only when that switch has an off value; none = nothing is sent.
+#            The catalogue publishes supports_thinking_disabled only for full
+#            (or switch with an off value). Provider types without a rule
+#            count as none. Turn a value to full only after the upstream has
+#            been seen to accept the off parameter.
+#
+# Every entry carries source_url and verified_at. null means "not re-checked":
+# the coverage table lists those as to be reviewed.
+version: 1
+
+normalize:
+  # "vendor/model", "Pro/deepseek-ai/model" -> "model"
+  - {pattern: '^.*/', replace: ''}
+  # Bedrock-style "us.anthropic.claude-..." -> "claude-..."
+  - {pattern: '^(?:[a-z]{2}\.)?anthropic\.', replace: ''}
+
+families:
+  - id_pattern: '^claude'
+    brand: {id: claude, name: Claude}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^(?:gpt|chatgpt)|^o[1-9](?:-|$)'
+    brand: {id: gpt, name: GPT}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^deepseek'
+    brand: {id: deepseek, name: DeepSeek}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^(?:kimi|moonshot)'
+    brand: {id: kimi, name: Kimi}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^(?:qwen|qwq|qvq)'
+    brand: {id: qwen, name: Qwen}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^doubao'
+    brand: {id: doubao, name: 豆包}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^(?:minimax|abab)'
+    brand: {id: minimax, name: MiniMax}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^(?:glm|chatglm)'
+    brand: {id: glm, name: GLM}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^hunyuan'
+    brand: {id: hunyuan, name: 混元}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^gemini'
+    brand: {id: gemini, name: Gemini}
+    source_url: null
+    verified_at: null
+  - id_pattern: '^mimo'
+    brand: {id: mimo, name: MiMo}
+    source_url: null
+    verified_at: null
+
+# Cache values moved from the provider table and the model-name branch that
+# used to live in app/services/cache_capability.py (values unchanged). No
+# duration has been verified on any site yet, so every list is empty.
+offerings:
+  # Model-specific rules first.
+  - provider: codex
+    id_pattern: '^gpt-5\.[56]'
+    cache_mode: prefix_with_affinity
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  - provider: codex-completions
+    id_pattern: '^gpt-5\.[56]'
+    cache_mode: prefix_with_affinity
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: none
+    source_url: null
+    verified_at: null
+  # Claude Sonnet 5.5 rejects thinking.type=disabled; between_tools is the
+  # closest it takes (moved from the model-name list in thinking_gating.py).
+  - provider: anthropic
+    id_pattern: '^claude-sonnet-5[.-]5$'
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: between_tools
+    source_url: null
+    verified_at: null
+  - provider: general_messages
+    id_pattern: '^claude-sonnet-5[.-]5$'
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: between_tools
+    source_url: null
+    verified_at: null
+  - provider: simpletest_messages
+    id_pattern: '^claude-sonnet-5[.-]5$'
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: between_tools
+    source_url: null
+    verified_at: null
+  # Kimi K3 family always thinks; MH keeps sending a reasoning effort.
+  - provider: moonshot
+    id_pattern: '^kimi-k3'
+    cache_mode: prefix_with_affinity
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: none
+    source_url: null
+    verified_at: null
+
+  # Anthropic Messages protocol: explicit cache_control breakpoints.
+  - provider: anthropic
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching
+    verified_at: null
+  - provider: minimax
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  - provider: general_messages
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  - provider: simpletest_messages
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  - provider: tencent_tokenhub
+    cache_mode: anthropic_breakpoint
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+
+  # Automatic prefix cache plus a routing key (prompt_cache_key).
+  - provider: moonshot
+    cache_mode: prefix_with_affinity
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+
+  # Automatic prefix cache, input tokens include the cached part.
+  # openai reaches the upstream through the Responses bridge, which sends
+  # reasoning=None instead of an off. ark takes the same bridge but its adapter
+  # also sends Ark's own thinking.type switch (disabled only where the model
+  # data allows it); verified 2026-12-13: off returned no thinking, reasoning_tokens=0.
+  - provider: openai
+    cache_mode: automatic_prefix
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: none
+    source_url: https://platform.openai.com/docs/guides/prompt-caching
+    verified_at: null
+  - provider: ark
+    cache_mode: automatic_prefix
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  - provider: general_responses
+    cache_mode: automatic_prefix
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  - provider: codex
+    cache_mode: automatic_prefix
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+
+  # The upstream caches on its own; nothing to send.
+  - provider: deepseek
+    cache_mode: provider_auto
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: https://api-docs.deepseek.com/guides/kv_cache
+    verified_at: null
+  - provider: qwen
+    cache_mode: provider_auto
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  - provider: zai
+    cache_mode: provider_auto
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null
+  # Generic Chat Completions: off works only through a declared thinking_switch.
+  - provider: general_completions
+    cache_mode: provider_auto
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: switch
+    source_url: null
+    verified_at: null
+  # These two only leave reasoning_effort out; the upstream still thinks.
+  - provider: codex-completions
+    cache_mode: provider_auto
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: none
+    source_url: null
+    verified_at: null
+  - provider: gemini_completions
+    cache_mode: provider_auto
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: none
+    source_url: null
+    verified_at: null
+
+  # No cache rule yet (same as having no rule); listed for thinking_off.
+  - provider: mimo
+    cache_mode: observe_only
+    prompt_cache_ttls: []
+    prompt_cache_ttl_default: null
+    thinking_off: full
+    source_url: null
+    verified_at: null

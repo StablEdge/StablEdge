@@ -1,0 +1,23 @@
+# 随包 Windows Terminal 便携版（0.4.6 起）。本目录装到安装目录 wt\，也随纯终端版 zip 分发。
+# 除 .portable、LICENSE、CASCADIA-LICENSE、build-info.txt、SHA256SUMS 外，其余文件都是下面这个
+# 官方 zip 顶层目录 terminal-1.25.3131.0/ 里的原件，未修改、未重签（exe / dll 上是 Microsoft
+# Corporation 的 Authenticode 签名）；逐文件 SHA-256 见 SHA256SUMS，check:release 的
+# scripts/check-release-wt.mjs 逐个核对。
+# .portable 是空文件：WindowsTerminal.exe 同目录有它就进便携模式，设置写在同目录 settings\ 下，
+# 不读写用户自己的 Windows Terminal 配置，也不注册成系统应用。
+wt_version=1.25.3131.0
+wt_binary_version=1.25.261109001
+source_url=https://github.com/microsoft/terminal/releases/download/v1.25.3131.0/Microsoft.WindowsTerminal_1.25.3131.0_x64.zip
+zip_sha256=273d6f1502eca1b5bd95c43f5d4d7ec72cc503df340102f8659717e5bead3437
+zip_size=12126938
+zip_root=terminal-1.25.3131.0
+fetched_at=2026-11-25
+license=MIT
+license_file=LICENSE
+license_source=https://raw.githubusercontent.com/microsoft/terminal/v1.25.3131.0/LICENSE
+third_party_notices=NOTICE.html
+fonts=Cascadia Code / Cascadia Mono 2407.024
+fonts_license=SIL Open Font License 1.1
+fonts_license_file=CASCADIA-LICENSE
+fonts_license_source=https://raw.githubusercontent.com/microsoft/cascadia-code/v2407.24/LICENSE
+manifest=SHA256SUMS

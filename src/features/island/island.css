@@ -1,0 +1,462 @@
+/* ── 岛形态（桌面球 / 胶囊）──
+ * 窗口本身已被宿主缩成小球 / 胶囊尺寸且透明无阴影；这里画圆角卡片与小球。
+ * 具体尺寸来自「岛尺寸」偏好：`IslandShell` 把档位写成 `--sd-island-orb-*` 内联变量，
+ * 同一张表（`islandPrefs.ts` 的 ISLAND_SIZE_METRICS）也下发给宿主定窗口几何。
+ *
+ * 球体与窗口的比例不能随意改：窗口保持 ≥ 2 × 球径，球外那一圈留给状态环、状态点和光环的柔边
+ *（12-09 起去掉了原来外扩 0.42 倍球径的呼吸光晕，比例照旧，窗口几何不跟着改）。
+ */
+
+html[data-app-form="island"],
+html[data-app-form="island"] body,
+html[data-app-form="island"] #root {
+  background: transparent;
+}
+
+/* 形态切换的空档期（`islandController` 的 beginFormSwap / endFormSwap）：宿主已经改了
+ * 窗口几何，React 还没换完渲染根。这时旧界面会被裁在新尺寸的窗口里闪一下，所以整棵树
+ * 先藏起来，新根绘制完再淡入。 */
+#root {
+  transition: opacity 120ms ease;
+}
+
+html[data-island-swap] #root {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+.sd-island-root {
+  /* 兜底档位（medium）；`IslandShell` 的内联变量优先。 */
+  --sd-island-orb-ball: 52px;
+  --sd-island-orb-window: 112px;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* ── 小球 ── */
+/* 靠右下摆放而不是居中：窗口锚点就是右下角，收起 / 展开时窗口一大一小，只有贴着锚点
+ * 的角才能保证小球在屏幕上的位置一动不动（否则会从中心"跳"到角上）。 */
+.sd-island-root[data-layout="orb"] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+/* 即将向右弹提示条（`islandController.predictHintSide`）：宿主先把窗口向右撑宽，小球要先贴左边，
+ * 否则在布局切到 hint 之前会向右跳一下。orb 尺寸的窗口里靠左靠右看起来一样。 */
+.sd-island-root[data-layout="orb"][data-hint-side="right"] {
+  justify-content: flex-start;
+}
+
+.sd-island-orb {
+  position: relative;
+  /* 固定成小球窗口的尺寸：收起动画期间窗口还是胶囊大小，不能跟着一起铺满。 */
+  width: var(--sd-island-orb-window);
+  height: var(--sd-island-orb-window);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-user-select: none;
+  user-select: none;
+  animation: sd-island-orb-in 200ms ease-out;
+}
+
+/* 选择器带上父级：`index.css` 的 `.sd-siri-orb { --sd-siri-size: 20px }` 同特异度，
+ * 只靠加载顺序压不住，必须更具体。 */
+.sd-island-orb .sd-siri-orb.sd-island-orb__button {
+  --sd-siri-size: var(--sd-island-orb-ball);
+  cursor: grab;
+  touch-action: none;
+}
+
+.sd-island-orb__button:active {
+  cursor: grabbing;
+}
+
+.sd-island-orb__button:focus-visible {
+  box-shadow: none;
+}
+
+/* 状态环：默认隐形；流式时转动的渐变弧，等待用户时呼吸红。 */
+/* 用 inset 居中而不是 translate：转动动画占用了 transform。 */
+.sd-island-orb__ring {
+  position: absolute;
+  inset: calc((100% - var(--sd-island-orb-ball) - 8px) / 2);
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.sd-island-orb[data-status="streaming"] .sd-island-orb__ring {
+  opacity: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--orb-glow-cool) 85%, transparent) 90deg,
+    transparent 180deg,
+    color-mix(in srgb, var(--brand-500) 75%, transparent) 270deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    var(--mask-opaque) calc(100% - 2px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    var(--mask-opaque) calc(100% - 2px)
+  );
+  animation: sd-island-ring-spin 1.4s linear infinite;
+}
+
+.sd-island-orb[data-status="attention"] .sd-island-orb__ring {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--danger) 85%, transparent),
+    0 0 14px 2px color-mix(in srgb, var(--danger) 55%, transparent);
+  animation: sd-island-ring-breathe 1.2s ease-in-out infinite;
+}
+
+/* 完成未读：右上角一颗小点。 */
+.sd-island-orb__dot {
+  position: absolute;
+  /* 贴在球体右上 45° 的边上。 */
+  top: calc((100% - var(--sd-island-orb-ball)) / 2 + 2px);
+  right: calc((100% - var(--sd-island-orb-ball)) / 2 + 2px);
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--success);
+  box-shadow: 0 0 0 2px var(--orb-dot-ring);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+  pointer-events: none;
+}
+
+.sd-island-orb[data-status="unread"] .sd-island-orb__dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@keyframes sd-island-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sd-island-ring-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 小球按自己的中心缩放；胶囊以右下角为原点（那里是窗口锚点，也是小球所在的角）。 */
+@keyframes sd-island-orb-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sd-island-capsule-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sd-island-capsule-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+/* ── 提示条（收起后有新回复 / 待处理）──
+ * 窗口是「小球 + 提示条」的横向条带，由宿主按工作区摆在小球左边，贴屏幕左边缘时改到右边
+ * （`WindowFormState.hintSide`）。宽度必须与宿主 `window_form::geometry::HINT_WIDTH` 一致：
+ * 小球那一份是固定宽度，提示条吃掉剩下全部。 */
+.sd-island-root[data-layout="hint"] {
+  /* 提示条与球体底部对齐：球体在小球窗口里居中，球底离窗口底是两者差的一半。 */
+  --sd-island-hint-gap: calc((var(--sd-island-orb-window) - var(--sd-island-orb-ball)) / 2);
+  display: flex;
+  align-items: flex-end;
+}
+
+/* 默认提示条在小球左边：DOM 顺序是小球在前，靠 order 把提示条排到左边。 */
+.sd-island-root[data-layout="hint"] .sd-island-orb {
+  order: 2;
+}
+
+.sd-island-root[data-layout="hint"] .sd-island-hint {
+  order: 1;
+}
+
+.sd-island-root[data-layout="hint"][data-hint-side="right"] .sd-island-orb {
+  order: 1;
+}
+
+.sd-island-root[data-layout="hint"][data-hint-side="right"] .sd-island-hint {
+  order: 2;
+}
+
+.sd-island-hint {
+  flex: 1;
+  min-width: 0;
+  /* 与球体等高、底部对齐（小 / 标准 / 大三档都成立），左右留出球体光晕的位置。 */
+  height: var(--sd-island-orb-ball);
+  margin: 0 6px var(--sd-island-hint-gap) 0;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-overlay);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--fg) 12%, transparent);
+  animation: sd-island-hint-in-left 180ms ease-out;
+}
+
+.sd-island-root[data-hint-side="right"] .sd-island-hint {
+  margin: 0 0 var(--sd-island-hint-gap) 6px;
+  animation-name: sd-island-hint-in-right;
+}
+
+.sd-island-hint:hover {
+  background: var(--surface-elevated);
+}
+
+.sd-island-hint__dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--success);
+}
+
+.sd-island-hint[data-kind="attention"] .sd-island-hint__dot {
+  background: var(--danger);
+}
+
+.sd-island-hint__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sd-island-hint__label {
+  font-size: var(--fs-micro);
+  color: var(--fg-muted);
+}
+
+.sd-island-hint__text {
+  font-size: var(--fs-caption);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes sd-island-hint-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sd-island-hint-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── 胶囊 ── */
+.sd-island-capsule {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  /* HWND 已由 DWM 统一裁成系统圆角；这里再画一层 CSS 圆角会在边缘形成两条
+   * 不同半径的弧线。内容直接铺满窗口，只保留系统这一层裁切。 */
+  border-radius: 0;
+  overflow: hidden;
+  /* 与完整工作区的 AppLayout 使用同一层半透明底色；真正的模糊由宿主 Acrylic /
+   * Vibrancy 提供。不能用不透明 `--surface`，否则系统磨砂完全透不出来。 */
+  background: var(--system-backdrop-bg);
+  color: var(--fg);
+  border: 0;
+  box-shadow: none;
+  transform-origin: bottom right;
+  animation: sd-island-capsule-in 180ms ease-out;
+}
+
+/* 收起中：脱离布局盖在已经就位的小球上淡出，播完由 `IslandShell` 卸载。 */
+.sd-island-capsule[data-phase="out"] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: sd-island-capsule-out 150ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html:not([data-motion-forced])) .sd-island-orb,
+  :where(html:not([data-motion-forced])) .sd-island-capsule,
+  :where(html:not([data-motion-forced])) .sd-island-capsule[data-phase="out"],
+  :where(html:not([data-motion-forced])) .sd-island-hint {
+    animation-duration: 1ms;
+  }
+}
+
+.sd-island-capsule__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px 0 10px;
+  flex-shrink: 0;
+  /* 外壳已经铺了半透明磨砂底；再次覆盖会把两层 alpha 叠成近似实色。 */
+  background: transparent;
+  border-bottom: 1px solid var(--border-default);
+  cursor: default;
+}
+
+/* 头部左侧的小球：岛展开后本体不消失，缩到标题左边；点它收回小球。 */
+.sd-island-capsule .sd-siri-orb.sd-island-capsule__orb {
+  --sd-siri-size: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* 标题 = 对话切换器按钮：只占文字宽度（长标题省略），右边的空白留给拖动窗口。 */
+.sd-island-capsule__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.sd-island-capsule__title:hover,
+.sd-island-capsule__title[aria-expanded="true"] {
+  background: var(--surface-hover);
+}
+
+.sd-island-capsule__title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-island-capsule__title-chevron {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+
+/* 标题不再撑满：靠 margin-left: auto 把按钮组推到最右，中间空白可拖动窗口。 */
+.sd-island-capsule__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.sd-island-capsule__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.sd-island-capsule__action:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+/* 固定中：与「未固定」要一眼可分，否则用户会以为失焦收起坏了。 */
+.sd-island-capsule__action[data-active="true"] {
+  background: color-mix(in srgb, var(--brand-500) 16%, transparent);
+  color: var(--brand-500);
+}
+
+.sd-island-capsule__action[data-active="true"]:hover {
+  background: color-mix(in srgb, var(--brand-500) 24%, transparent);
+  color: var(--brand-500);
+}
+
+.sd-island-capsule__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sd-island-capsule__body > .bg-surface {
+  /* ChatThreadView 默认给根节点铺不透明 surface；岛胶囊由外壳统一铺磨砂底。 */
+  background-color: transparent;
+}
+
+.sd-island-capsule__body > * {
+  flex: 1;
+  min-height: 0;
+}

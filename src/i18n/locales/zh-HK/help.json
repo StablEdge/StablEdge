@@ -1,0 +1,20 @@
+{
+  "menu.title": "說明",
+  "menu.usageGuide": "整體導覽",
+  "menu.pageTour": "本頁導覽",
+  "menu.userManual": "使用說明",
+  "menu.about": "關於",
+  "page.title": "說明",
+  "page.intro": "快速瞭解 StablEdge 桌面版的主要功能與常用操作。",
+  "section.workspace.title": "對話工作區",
+  "section.workspace.body": "頂部欄可隱藏檔案、對話區、編輯器，並可透過「編輯版面配置」拖曳調整三欄次序。隱藏只影響顯示，已開啟的分頁與對話內容不會遺失。",
+  "section.editor.title": "編輯工作區",
+  "section.editor.body": "編輯器支援多分頁與分割畫面：可用分割按鈕拆分，或將分頁拖到窗格四邊以觸發上下左右分割（最多 4 個分割畫面）。",
+  "section.terminal.title": "終端機",
+  "section.terminal.body": "可在編輯工作區新增終端機分頁；預設 shell 類型由「設定 > 系統」決定。Agent 亦可建立常駐 shell 工作階段。",
+  "section.shortcuts.title": "常用快捷鍵",
+  "shortcut.search": "{{mod}} + Shift + F：搜尋所有對話；{{mod}} + F：在現時欄尋找（對話/檔案/編輯器）",
+  "shortcut.findPane": "{{mod}} + F：按現時聚焦欄尋找",
+  "shortcut.newFile": "{{mod}} + Shift + N：新增檔案",
+  "openDocs": "開啟說明文件"
+}

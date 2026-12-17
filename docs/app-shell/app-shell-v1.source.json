@@ -1,0 +1,809 @@
+{
+  "format_version": 1,
+  "id": "app-shell-v1",
+  "title": "StablEdge GUI 壳协议 v1（桥协议核心集）",
+  "since_protocol_version": "1.8.0",
+  "capability": "app_shell.v1",
+  "limits": {
+    "constants_file": "src-tauri/src/tui_bridge/protocol_attachments.rs",
+    "max_images_per_turn": {
+      "const": "MAX_IMAGE_ATTACHMENTS_PER_TURN",
+      "value": 10,
+      "schema_path": ["methods", "turn.send", "params", "properties", "attachments", "maxItems"],
+      "code": "TUI_BRIDGE_TOO_MANY_ATTACHMENTS",
+      "meaning": "turn.send 一次最多几张图片；超了回 TUI_BRIDGE_TOO_MANY_ATTACHMENTS，error 另带 limit（张数），什么都没写。"
+    },
+    "max_image_bytes": {
+      "const": "MAX_IMAGE_ATTACHMENT_BYTES",
+      "value": 20971520,
+      "code": "TUI_BRIDGE_ATTACHMENT_TOO_LARGE",
+      "meaning": "每张图片文件最多多少字节（压缩前的原文件）；超了回 TUI_BRIDGE_ATTACHMENT_TOO_LARGE，error 另带 path 和 limit（字节），什么都没写。"
+    }
+  },
+  "$defs": {
+    "AuthStatus": {
+      "type": "object",
+      "required": ["logged_in"],
+      "properties": {
+        "logged_in": { "type": "boolean" },
+        "username": { "type": "string" },
+        "principal_kind": { "type": "string", "enum": ["personal", "enterprise"], "description": "登录后才有（0.4.6 起）。personal 是一家企业都没有的个人账号，这时 company_uuid 是空串、没有 company_name；旧宿主不带，按 enterprise 处理" },
+        "company_uuid": { "type": "string" },
+        "company_name": { "type": "string" },
+        "must_change_password": { "type": "boolean" },
+        "restore": { "type": "string", "description": "只在没登录时有：pending / none / failed，不认识的按 pending" },
+        "credential_store": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "type": "string", "description": "system / file" },
+            "path": { "type": "string" },
+            "session_saved": { "type": "boolean" },
+            "save_error": { "type": "string" }
+          }
+        }
+      }
+    },
+    "NeedsCompany": {
+      "type": "object",
+      "required": ["needs_company"],
+      "properties": {
+        "needs_company": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "uuid", "name"],
+            "properties": {
+              "index": { "type": "integer" },
+              "uuid": { "type": "string" },
+              "name": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "LoginOutcome": {
+      "oneOf": [{ "$ref": "#/$defs/AuthStatus" }, { "$ref": "#/$defs/NeedsCompany" }]
+    },
+    "HomeStatus": {
+      "type": "object",
+      "required": ["configured"],
+      "properties": {
+        "configured": { "type": "boolean" },
+        "path": { "type": ["string", "null"] },
+        "availability": { "type": "string", "description": "available / unavailable" }
+      }
+    },
+    "UpdatePolicy": {
+      "type": ["object", "null"],
+      "description": "null 表示没有更新要求；force_update 为 true 时 turn.send 回 TUI_BRIDGE_UPDATE_REQUIRED",
+      "properties": {
+        "force_update": { "type": "boolean" },
+        "latest_version": { "type": "string" },
+        "download_url": { "type": "string" },
+        "install_source": { "type": "string" },
+        "channel": { "type": "string" },
+        "check_failed": { "type": "boolean" },
+        "without_package": { "type": "boolean" }
+      }
+    },
+    "ChangedFile": {
+      "type": "object",
+      "required": ["path", "kind", "added", "removed", "binary"],
+      "properties": {
+        "path": { "type": "string" },
+        "kind": { "type": "string", "enum": ["created", "modified", "deleted"] },
+        "added": { "type": "integer" },
+        "removed": { "type": "integer" },
+        "binary": { "type": "boolean" }
+      }
+    },
+    "Attachment": {
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "path": { "type": "string", "description": "本机绝对路径；只收图片" },
+        "name": { "type": "string" },
+        "mime_type": { "type": "string" }
+      }
+    },
+    "SubmitResult": {
+      "type": "object",
+      "required": ["success"],
+      "properties": {
+        "success": { "type": "boolean", "description": "false：卡片已过期或已在别处答过" }
+      }
+    },
+    "Empty": { "type": "object", "properties": {} },
+    "ErrorObject": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "message_key": { "type": "string" },
+        "params": { "type": "object" }
+      }
+    }
+  },
+  "methods": {
+    "hello": {
+      "summary": "握手，必须是第一条。走 stdio 转发器时不带 token，由转发器填上。",
+      "params": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "description": "只在直连 TCP 时自己带" },
+          "client_protocol_version": { "type": "string" },
+          "client_info": {
+            "type": "object",
+            "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["protocol_version", "min_client_protocol_version", "app_version", "auth"],
+        "properties": {
+          "protocol_version": { "type": "string" },
+          "min_client_protocol_version": { "type": "string" },
+          "app_version": { "type": "string" },
+          "headless": { "type": "boolean" },
+          "auth": { "$ref": "#/$defs/AuthStatus" },
+          "home": { "$ref": "#/$defs/HomeStatus" },
+          "update": { "$ref": "#/$defs/UpdatePolicy" },
+          "ui_locale": { "type": "string" },
+          "threads_changed": { "type": "boolean" },
+          "host": {
+            "type": "object",
+            "properties": {
+              "capabilities": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "带 app_shell.v1 才支持本协议"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "params": {
+            "client_protocol_version": "1.8.0",
+            "client_info": { "name": "my-shell", "version": "0.1.0" }
+          },
+          "result": {
+            "protocol_version": "1.8.0",
+            "min_client_protocol_version": "1.0.0",
+            "app_version": "0.4.6",
+            "headless": false,
+            "auth": { "logged_in": true, "username": "demo-user", "company_uuid": "c0ffee00-0000-0000-0000-000000000000", "must_change_password": false },
+            "home": { "configured": true, "path": "D:\\Projects", "availability": "available" },
+            "update": null,
+            "ui_locale": "zh-CN",
+            "threads_changed": true,
+            "host": { "capabilities": ["app_shell.v1"] }
+          }
+        }
+      ]
+    },
+    "auth.status": {
+      "summary": "当前登录状态。",
+      "params": { "$ref": "#/$defs/Empty" },
+      "result": { "$ref": "#/$defs/AuthStatus" },
+      "examples": [
+        { "params": {}, "result": { "logged_in": false, "restore": "none", "credential_store": { "kind": "system" } } }
+      ]
+    },
+    "auth.login": {
+      "summary": "账号密码登录；多企业账号回 needs_company，接着在同一连接上调 auth.select_company。",
+      "params": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": { "type": "string" },
+          "password": { "type": "string" },
+          "company": { "type": "string", "description": "企业 uuid、企业名或序号（从 \"1\" 起）" },
+          "session_days": { "type": "integer" }
+        }
+      },
+      "result": { "$ref": "#/$defs/LoginOutcome" },
+      "examples": [
+        {
+          "params": { "username": "demo-user", "password": "fake-password" },
+          "result": { "needs_company": [{ "index": 1, "uuid": "c0ffee00-0000-0000-0000-000000000001", "name": "示例企业甲" }] }
+        }
+      ]
+    },
+    "auth.select_company": {
+      "summary": "多企业账号登录到一半时选企业。",
+      "params": {
+        "type": "object",
+        "required": ["company"],
+        "properties": { "company": { "type": "string" } }
+      },
+      "result": { "$ref": "#/$defs/LoginOutcome" },
+      "examples": [
+        {
+          "params": { "company": "1" },
+          "result": { "logged_in": true, "username": "demo-user", "company_uuid": "c0ffee00-0000-0000-0000-000000000001", "must_change_password": false, "company_name": "示例企业甲" }
+        }
+      ]
+    },
+    "auth.logout": {
+      "summary": "退出登录；账号是宿主全局的，所有连接和图形版都会变成未登录。",
+      "params": { "$ref": "#/$defs/Empty" },
+      "result": {
+        "type": "object",
+        "required": ["cleared"],
+        "properties": { "cleared": { "type": "string", "description": "deleted / deferred / none，不认识的按 deleted" } }
+      },
+      "examples": [{ "params": {}, "result": { "cleared": "deleted" } }]
+    },
+    "threads.list": {
+      "summary": "最近的对话，按更新时间从新到旧。",
+      "params": {
+        "type": "object",
+        "properties": { "limit": { "type": "integer", "description": "默认 20" } }
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "title", "updated_at"],
+          "properties": {
+            "id": { "type": "string" },
+            "title": { "type": "string" },
+            "updated_at": { "type": "integer", "description": "Unix 毫秒" },
+            "msg_count": { "type": "integer" },
+            "workspace_uuid": { "type": ["string", "null"] },
+            "busy": { "type": "boolean" },
+            "mode": { "type": ["string", "null"] }
+          }
+        }
+      },
+      "examples": [
+        {
+          "params": { "limit": 2 },
+          "result": [{ "id": "thread-0123456789abcdef0123456789abcdef", "title": "整理周报", "updated_at": 1735718400000, "msg_count": 6, "workspace_uuid": null, "busy": false }]
+        }
+      ]
+    },
+    "threads.create": {
+      "summary": "新建一条空对话（图形版侧栏同步出现）。",
+      "params": {
+        "type": "object",
+        "properties": {
+          "workspace": { "type": "string", "description": "项目 uuid 或项目名" },
+          "title": { "type": "string" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" }, "workspace_uuid": { "type": ["string", "null"] } }
+      },
+      "examples": [
+        { "params": { "title": "壳协议示例" }, "result": { "id": "thread-89abcdef0123456789abcdef01234567", "workspace_uuid": null } }
+      ]
+    },
+    "threads.messages": {
+      "summary": "一条对话的历史，精简成段，取最后 limit 段；next_before 往前翻页。",
+      "params": {
+        "type": "object",
+        "required": ["thread_id"],
+        "properties": {
+          "thread_id": { "type": "string" },
+          "limit": { "type": "integer" },
+          "before": { "type": "string" }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["segments", "omitted"],
+        "properties": {
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["role", "seg_type", "content"],
+              "properties": {
+                "role": { "type": "string" },
+                "seg_type": { "type": "string", "description": "不认识的按普通文本显示" },
+                "turn_id": { "type": ["string", "null"] },
+                "tool_name": { "type": ["string", "null"] },
+                "content": { "type": ["string", "null"] },
+                "truncated": { "type": "boolean" }
+              }
+            }
+          },
+          "omitted": { "type": "integer" },
+          "model": { "type": ["string", "null"] },
+          "next_before": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        {
+          "params": { "thread_id": "thread-89abcdef0123456789abcdef01234567", "limit": 50 },
+          "result": { "segments": [{ "role": "user", "seg_type": "user", "turn_id": null, "tool_name": null, "content": "你好", "truncated": false }], "omitted": 0, "model": null, "next_before": null, "has_more": false }
+        }
+      ]
+    },
+    "workspaces.list": {
+      "summary": "已登记的项目。",
+      "params": { "$ref": "#/$defs/Empty" },
+      "result": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["uuid", "name"],
+          "properties": {
+            "uuid": { "type": "string" },
+            "name": { "type": "string" },
+            "path": { "type": ["string", "null"] },
+            "kind": { "type": "string", "description": "项目类型，不认识的按本机项目显示" }
+          }
+        }
+      },
+      "examples": [
+        { "params": {}, "result": [{ "uuid": "a1b2c3d4-0000-0000-0000-000000000000", "name": "demo", "path": "D:\\Projects\\demo", "kind": "local" }] }
+      ]
+    },
+    "workspaces.open": {
+      "summary": "把一个本机目录登记成项目。",
+      "params": {
+        "type": "object",
+        "required": ["path"],
+        "properties": { "path": { "type": "string" }, "name": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["uuid", "name", "path"],
+        "properties": { "uuid": { "type": "string" }, "name": { "type": "string" }, "path": { "type": "string" } }
+      },
+      "examples": [
+        { "params": { "path": "D:\\Projects\\demo" }, "result": { "uuid": "a1b2c3d4-0000-0000-0000-000000000000", "name": "demo", "path": "D:\\Projects\\demo" } }
+      ]
+    },
+    "models.list": {
+      "summary": "当前账号可用的模型，以及某条对话当前的模型和思考强度。",
+      "params": {
+        "type": "object",
+        "properties": { "thread_id": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["keys", "items"],
+        "properties": {
+          "keys": { "type": "array", "items": { "type": "string" } },
+          "current": { "type": ["string", "null"] },
+          "current_effort": { "type": ["string", "null"] },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["key", "display_name"],
+              "properties": {
+                "key": { "type": "string" },
+                "display_name": { "type": "string" },
+                "description": { "type": "string" },
+                "thinking_efforts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": { "id": { "type": "string" }, "display_name": { "type": "string" }, "is_default": { "type": "boolean" } }
+                  }
+                },
+                "capabilities": {
+                  "type": "object",
+                  "properties": {
+                    "is_multimodal": { "type": "boolean", "description": "能不能收图片附件" },
+                    "context_window_tokens": { "type": ["integer", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "params": {},
+          "result": {
+            "keys": ["model-a"],
+            "current": null,
+            "current_effort": null,
+            "items": [{ "key": "model-a", "display_name": "示例模型 A", "description": "", "thinking_efforts": [{ "id": "medium", "display_name": "中", "is_default": true }], "capabilities": { "is_multimodal": true, "context_window_tokens": 128000 } }]
+          }
+        }
+      ]
+    },
+    "thread.model.set": {
+      "summary": "给对话换模型，可顺带换思考强度。",
+      "params": {
+        "type": "object",
+        "required": ["thread_id", "model"],
+        "properties": { "thread_id": { "type": "string" }, "model": { "type": "string" }, "effort": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["model"],
+        "properties": { "model": { "type": "string" }, "effort": { "type": "string" } }
+      },
+      "examples": [
+        { "params": { "thread_id": "thread-89abcdef0123456789abcdef01234567", "model": "model-a" }, "result": { "model": "model-a", "effort": "medium" } }
+      ]
+    },
+    "turn.send": {
+      "summary": "发一句话，起一轮；很快返回 stream_id，内容随后以 stream 推送到达，最后是 turn_end。",
+      "params": {
+        "type": "object",
+        "required": ["thread_id", "text"],
+        "properties": {
+          "thread_id": { "type": "string", "description": "不存在就新建" },
+          "text": { "type": "string" },
+          "model": { "type": "string" },
+          "effort": { "type": "string" },
+          "mode": { "type": "string", "description": "agent_lite（缺省）/ agent_complex / chat / plan" },
+          "display_text": { "type": "string" },
+          "attachments": {
+            "type": "array",
+            "maxItems": 10,
+            "items": { "$ref": "#/$defs/Attachment" },
+            "description": "只收图片，张数和单张大小见 limits"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "required": ["stream_id", "thread_id", "model"],
+        "properties": {
+          "stream_id": { "type": "string" },
+          "thread_id": { "type": "string" },
+          "model": { "type": "string" },
+          "effort": { "type": "string" },
+          "mode": { "type": "string" }
+        }
+      },
+      "examples": [
+        {
+          "params": { "thread_id": "thread-89abcdef0123456789abcdef01234567", "text": "看看这张图", "attachments": [{ "path": "C:\\Users\\demo\\Desktop\\a.png" }] },
+          "result": { "stream_id": "5f0c2b1e-0000-4000-8000-000000000000", "thread_id": "thread-89abcdef0123456789abcdef01234567", "model": "model-a", "effort": "medium", "mode": "agent_lite" }
+        }
+      ]
+    },
+    "turn.approve": {
+      "summary": "回答审批卡（stream 帧 tool_permission_request）。",
+      "params": {
+        "type": "object",
+        "required": ["approval_id", "approved"],
+        "properties": {
+          "approval_id": { "type": "string" },
+          "approved": { "type": "boolean" },
+          "tool_name": { "type": "string" },
+          "scope": { "type": "string", "enum": ["once", "category", "turn"] }
+        }
+      },
+      "result": { "$ref": "#/$defs/SubmitResult" },
+      "examples": [
+        { "params": { "approval_id": "appr-0001", "approved": true, "tool_name": "write_file", "scope": "once" }, "result": { "success": true } }
+      ]
+    },
+    "turn.answer": {
+      "summary": "回答提问卡（stream 帧 ask_user_question）。",
+      "params": {
+        "type": "object",
+        "required": ["question_id", "answers"],
+        "properties": {
+          "question_id": { "type": "string" },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["question_id", "selected", "free_text"],
+              "properties": {
+                "question_id": { "type": "string", "description": "帧里 questions[].id" },
+                "selected": { "type": "array", "items": { "type": "string" } },
+                "free_text": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "result": { "$ref": "#/$defs/SubmitResult" },
+      "examples": [
+        { "params": { "question_id": "q-0001", "answers": [{ "question_id": "q1", "selected": ["周报"], "free_text": "" }] }, "result": { "success": true } }
+      ]
+    },
+    "turn.abort": {
+      "summary": "中止正在跑的一轮；不论结果，最后都会推 turn_end。",
+      "params": {
+        "type": "object",
+        "required": ["stream_id"],
+        "properties": { "stream_id": { "type": "string" } }
+      },
+      "result": {
+        "type": "object",
+        "required": ["found", "accepted", "final_state"],
+        "properties": {
+          "found": { "type": "boolean" },
+          "accepted": { "type": "boolean" },
+          "final_state": { "type": "string", "description": "cancellation_requested / cancelled / cancel_pending_registration / no_active_streams" }
+        }
+      },
+      "examples": [
+        { "params": { "stream_id": "5f0c2b1e-0000-4000-8000-000000000000" }, "result": { "found": true, "accepted": true, "final_state": "cancellation_requested" } }
+      ]
+    },
+    "changes.list": {
+      "summary": "对话自上次「保留」以来改过的全部文件。",
+      "params": {
+        "type": "object",
+        "required": ["thread_id"],
+        "properties": { "thread_id": { "type": "string" } }
+      },
+      "result": { "type": "array", "items": { "$ref": "#/$defs/ChangedFile" } },
+      "examples": [
+        { "params": { "thread_id": "thread-89abcdef0123456789abcdef01234567" }, "result": [{ "path": "notes/周报.md", "kind": "created", "added": 12, "removed": 0, "binary": false }] }
+      ]
+    }
+  },
+  "events": {
+    "stream": {
+      "summary": "本连接发起的那一轮的一帧流式内容；data.type 是帧类型（见帧表），按 stream_id 归属。",
+      "data": {
+        "type": "object",
+        "required": ["type", "stream_id"],
+        "properties": {
+          "type": { "type": "string" },
+          "stream_id": { "type": "string" },
+          "stream_thread_id": { "type": "string" }
+        }
+      },
+      "examples": [
+        { "type": "token", "content": "你好", "model_iteration_id": "it-1", "stream_id": "5f0c2b1e-0000-4000-8000-000000000000", "stream_thread_id": "thread-89abcdef0123456789abcdef01234567" }
+      ]
+    },
+    "turn_end": {
+      "summary": "一轮真正结束（转录已保存、改动已统计）。判断一轮结束只看它。",
+      "data": {
+        "type": "object",
+        "required": ["stream_id", "thread_id", "error", "changed"],
+        "properties": {
+          "stream_id": { "type": "string" },
+          "thread_id": { "type": "string" },
+          "error": { "type": ["string", "null"] },
+          "changed": { "type": "array", "items": { "$ref": "#/$defs/ChangedFile" } }
+        }
+      },
+      "examples": [
+        { "stream_id": "5f0c2b1e-0000-4000-8000-000000000000", "thread_id": "thread-89abcdef0123456789abcdef01234567", "error": null, "changed": [] }
+      ]
+    },
+    "threads_changed": {
+      "summary": "对话在别处被改了（图形版、手机、别的壳，也包括本连接自己）；不带正文，按需重拉。",
+      "data": {
+        "type": "object",
+        "required": ["kinds"],
+        "properties": {
+          "thread_id": { "type": "string" },
+          "kinds": { "type": "array", "items": { "type": "string" }, "description": "created / messages / model / title / deleted / turn_started / turn_ended，不认识的忽略" }
+        }
+      },
+      "examples": [{ "thread_id": "thread-89abcdef0123456789abcdef01234567", "kinds": ["messages", "model"] }]
+    },
+    "auth_changed": {
+      "summary": "登录态变了（别处登录、登出、会话失效）；data 同 auth.status。",
+      "data": { "$ref": "#/$defs/AuthStatus" },
+      "examples": [{ "logged_in": false, "restore": "none" }]
+    },
+    "update_policy": {
+      "summary": "更新策略变了；data 同 hello 的 update。",
+      "data": { "$ref": "#/$defs/UpdatePolicy" },
+      "examples": [{ "force_update": false, "latest_version": "0.4.7", "download_url": "https://example.com/download", "install_source": "installer", "channel": "gui" }]
+    },
+    "ui_locale_changed": {
+      "summary": "界面语言变了；壳可以跟着换，也可以忽略。",
+      "data": {
+        "type": "object",
+        "required": ["ui_locale"],
+        "properties": { "ui_locale": { "type": "string" } }
+      },
+      "examples": [{ "ui_locale": "en-US" }]
+    }
+  },
+  "frames": {
+    "token": {
+      "concept": "Codex agentMessage delta；Claude text_delta",
+      "data": {
+        "type": "object",
+        "required": ["content"],
+        "properties": { "content": { "type": "string" }, "model_iteration_id": { "type": "string" } }
+      },
+      "examples": [{ "content": "你好", "model_iteration_id": "it-1" }]
+    },
+    "thinking": {
+      "concept": "Codex reasoning delta；Claude thinking",
+      "data": {
+        "type": "object",
+        "required": ["content"],
+        "properties": { "content": { "type": "string" }, "model_iteration_id": { "type": "string" } }
+      },
+      "examples": [{ "content": "先看看目录结构", "model_iteration_id": "it-1" }]
+    },
+    "token_retract": {
+      "concept": "（无对应）撤回这次迭代已显示的正文",
+      "data": {
+        "type": "object",
+        "properties": { "model_iteration_id": { "type": "string" }, "scope": { "type": "string", "description": "attempt：连工具调用一起撤" } }
+      },
+      "examples": [{ "model_iteration_id": "it-1" }]
+    },
+    "tool_start": {
+      "concept": "Codex item started（工具）；Claude tool_use",
+      "data": {
+        "type": "object",
+        "required": ["tool", "call_id"],
+        "properties": { "tool": { "type": "string" }, "call_id": { "type": "string" }, "input": { "description": "JSON 串或对象" } }
+      },
+      "examples": [{ "tool": "read_file", "call_id": "call-1", "input": { "path": "README.md" } }]
+    },
+    "tool_result": {
+      "concept": "Codex item completed（工具）；Claude tool_result",
+      "data": {
+        "type": "object",
+        "required": ["call_id"],
+        "properties": {
+          "tool": { "type": "string" },
+          "call_id": { "type": "string" },
+          "output": { "description": "可能被截断" },
+          "executed": { "type": "boolean", "description": "false：被拦下没有执行" }
+        }
+      },
+      "examples": [{ "tool": "read_file", "call_id": "call-1", "output": "# demo" }]
+    },
+    "file_output": {
+      "concept": "Codex 文件类 item",
+      "data": {
+        "type": "object",
+        "required": ["file_name"],
+        "properties": { "file_name": { "type": "string" }, "title": { "type": "string" }, "stored_path": { "type": "string" } }
+      },
+      "examples": [{ "file_name": "周报.md", "title": "周报", "stored_path": "D:\\Projects\\demo\\周报.md" }]
+    },
+    "tool_permission_request": {
+      "concept": "Codex 审批请求；Claude can_use_tool。用 turn.approve 回答",
+      "data": {
+        "type": "object",
+        "required": ["approval_id", "tool_name"],
+        "properties": {
+          "approval_id": { "type": "string" },
+          "tool_name": { "type": "string" },
+          "tool_input": { "description": "对象或 JSON 串" },
+          "session_key": { "type": "string" },
+          "turn_wide_allowed": { "type": "boolean" },
+          "timeout_seconds": { "type": "integer", "description": "0 表示不限时" },
+          "timeout_category": { "type": "string" },
+          "kind": { "type": "string" }
+        }
+      },
+      "examples": [{ "approval_id": "appr-0001", "tool_name": "write_file", "tool_input": { "path": "hello.txt" }, "turn_wide_allowed": true, "timeout_seconds": 300 }]
+    },
+    "ask_user_question": {
+      "concept": "Codex 用户输入请求；Claude AskUserQuestion。用 turn.answer 回答",
+      "data": {
+        "type": "object",
+        "required": ["question_id", "questions"],
+        "properties": {
+          "question_id": { "type": "string" },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "question"],
+              "properties": {
+                "id": { "type": "string" },
+                "question": { "type": "string" },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "object", "required": ["label"], "properties": { "label": { "type": "string" }, "description": { "type": "string" } } }
+                    ]
+                  }
+                },
+                "allow_multiple": { "type": "boolean" },
+                "input_kind": { "type": "string", "description": "credential：要输入凭据，壳不要收集" }
+              }
+            }
+          },
+          "timeout_seconds": { "type": "integer" }
+        }
+      },
+      "examples": [{ "question_id": "q-0001", "questions": [{ "id": "q1", "question": "要哪种格式？", "options": [{ "label": "周报" }, "日报"], "allow_multiple": false }] }]
+    },
+    "error": {
+      "concept": "Codex error 通知；Claude error",
+      "data": {
+        "type": "object",
+        "required": ["message"],
+        "properties": { "message": { "type": "string" }, "code": { "type": "string" } }
+      },
+      "examples": [{ "message": "上游连接中断", "code": "UPSTREAM_DISCONNECT" }]
+    },
+    "done": {
+      "concept": "Codex turn completed；Claude result。一轮是否结束仍以 turn_end 为准",
+      "data": {
+        "type": "object",
+        "properties": { "reason": { "type": "string", "description": "aborted：被 turn.abort 中止" } }
+      },
+      "examples": [{}, { "reason": "aborted" }]
+    }
+  },
+  "codes": [
+    "TUI_BRIDGE_UNAUTHORIZED",
+    "TUI_BRIDGE_BAD_REQUEST",
+    "TUI_BRIDGE_UNKNOWN_METHOD",
+    "TUI_BRIDGE_NOT_READY",
+    "TUI_BRIDGE_LOGIN_FAILED",
+    "TUI_BRIDGE_LOGIN_THROTTLED",
+    "TUI_BRIDGE_NO_COMPANY",
+    "TUI_BRIDGE_NO_PENDING_LOGIN",
+    "TUI_BRIDGE_LOGOUT_FAILED",
+    "TUI_BRIDGE_NO_MODEL",
+    "TUI_BRIDGE_NOT_FOUND",
+    "TUI_BRIDGE_STORAGE_FAILED",
+    "TUI_BRIDGE_UPDATE_REQUIRED",
+    "TUI_BRIDGE_PROTOCOL_TOO_OLD",
+    "TUI_BRIDGE_PROTOCOL_TOO_NEW",
+    "TUI_BRIDGE_MODE_UNSUPPORTED",
+    "TUI_BRIDGE_TURN_BUSY",
+    "TUI_BRIDGE_TOO_MANY_ATTACHMENTS",
+    "TUI_BRIDGE_ATTACHMENT_TOO_LARGE"
+  ],
+  "forwarder": {
+    "constants_file": "tui/src/app_server/codes.rs",
+    "events": {
+      "app_server.host_lost": {
+        "const": "HOST_LOST_EVENT",
+        "summary": "宿主断开（退出或重启）。转发器推完这一条就退出（EXIT_HOST_LOST），要不要重新拉起由壳决定。",
+        "data": {
+          "type": "object",
+          "required": ["reason"],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "enum": ["closed", "io_error"],
+              "description": "closed：宿主关了连接；io_error：读写出错。以后可能加值，不认识的按 closed"
+            }
+          }
+        },
+        "examples": [{ "reason": "closed" }, { "reason": "io_error" }]
+      }
+    },
+    "codes": {
+      "APP_SERVER_HOST_UNAVAILABLE": {
+        "const": "APP_SERVER_HOST_UNAVAILABLE",
+        "meaning": "拉不起宿主，或者超时没等到桥文件。",
+        "handling": "把 message 给用户看；转发器随后退出，不要立刻重新拉起。",
+        "exit": "EXIT_HOST_UNAVAILABLE"
+      },
+      "APP_SERVER_HELLO_REQUIRED": {
+        "const": "APP_SERVER_HELLO_REQUIRED",
+        "meaning": "壳发的第一行不是 hello。",
+        "handling": "壳的缺陷，按协议先发 hello；转发器回完这一条就退出。",
+        "exit": "EXIT_HELLO_REQUIRED"
+      }
+    },
+    "exit_codes": {
+      "EXIT_OK": { "value": 0, "meaning": "stdin 读到 EOF，正常结束（这条连接起的轮次随之中止）。" },
+      "EXIT_HELLO_REQUIRED": { "value": 2, "meaning": "第一行不是 hello。" },
+      "EXIT_HOST_UNAVAILABLE": { "value": 3, "meaning": "宿主拉不起来或连不上。" },
+      "EXIT_HOST_LOST": { "value": 4, "meaning": "宿主断开（已先推 app_server.host_lost）；壳可以重新拉起转发器。" },
+      "EXIT_HANDSHAKE_REJECTED": { "value": 5, "meaning": "握手被拒：令牌重试一次后仍不对，或协议版本不兼容。" },
+      "EXIT_NOT_PIPED": { "value": 6, "meaning": "stdin / stdout 不是管道或文件（在控制台里直接运行）；提示写在 stderr。" }
+    }
+  }
+}

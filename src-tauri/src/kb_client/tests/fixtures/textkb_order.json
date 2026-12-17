@@ -1,0 +1,114 @@
+{
+  "name": "kb.textkb picks the exact container, orders kbs by op=tree and counts docs at any depth",
+  "frame": { "type": "kb.textkb", "body": { "entry_uuid": "entry" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "entry", "object_kind": "folder", "name": "文本知识库" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "uuid": "decoy", "name": "文本知识库备份", "object_kind": "folder", "is_dir": true },
+            { "uuid": "c", "name": "文本知识库", "object_kind": "folder", "is_dir": true }
+          ],
+          "total": 2
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "query_has": { "parent_uuid": "c", "object_kind": "folder" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            { "uuid": "k1", "name": "A", "object_kind": "folder", "is_dir": true },
+            { "uuid": "k3", "name": "0", "object_kind": "folder", "is_dir": true },
+            { "uuid": "k2", "name": "B", "object_kind": "folder", "is_dir": true }
+          ],
+          "total": 3
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree", "folder_uuid": "entry" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "folder_uuid": "entry",
+              "children": [
+                {
+                  "object_uuid": "c",
+                  "name": "文本知识库",
+                  "is_dir": true,
+                  "children": [
+                    {
+                      "object_uuid": "k1",
+                      "name": "A",
+                      "is_dir": true,
+                      "children": [
+                        {
+                          "object_uuid": "d1",
+                          "name": "x",
+                          "is_dir": false,
+                          "children": [{ "object_uuid": "d2", "name": "y", "is_dir": false }]
+                        }
+                      ]
+                    },
+                    { "object_uuid": "k2", "name": "B", "is_dir": true, "children": [] }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/documents",
+      "body_has": { "op": "tree", "folder_uuid": "c" },
+      "status": 200,
+      "json": {
+        "code": 0,
+        "message": "ok",
+        "data": {
+          "items": [
+            {
+              "folder_uuid": "c",
+              "children": [
+                { "object_uuid": "k2", "name": "B", "is_dir": true },
+                { "object_uuid": "k1", "name": "A", "is_dir": true }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ack": {
+    "ok": true,
+    "body": {
+      "container_uuid": "c",
+      "kbs": [
+        { "uuid": "k2", "name": "B", "doc_count": 0 },
+        { "uuid": "k1", "name": "A", "doc_count": 2 },
+        { "uuid": "k3", "name": "0", "doc_count": null }
+      ]
+    }
+  },
+  "hit_count": 4
+}

@@ -1,0 +1,2 @@
+# Configuration subpackage
+"""Configuration package."""

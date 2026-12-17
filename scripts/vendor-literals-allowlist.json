@@ -1,0 +1,791 @@
+{
+  "$comment": "check:vendor-literals 的存量白名单（docs/0.4.7-外部任务平台CLI来源方案.md §10 U11）：只减不增。pattern 是供应商名，count 是该文件里此供应商名在非注释、非测试代码中的命中数；新增条目或调大 count 即失败，命中变少后用 `node scripts/check-vendor-literals.mjs --write-allowlist` 下调。",
+  "entries": [
+    {
+      "file": "src-tauri/src/connect_hub/catalog.rs",
+      "pattern": "github",
+      "count": 8,
+      "reason": "0.4.5 存量：连接中心平台目录按平台写死的条目与 match 分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）；其中 2 处是 0.4.7 P1/P2 在本检查落地前合入的 task_source / 平台条目（P1 前为 6），按新代码口径应优先清掉"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/catalog.rs",
+      "pattern": "feishu",
+      "count": 4,
+      "reason": "0.4.5 存量：连接中心平台目录按平台写死的条目与 match 分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）；其中 3 处是 0.4.7 P1/P2 在本检查落地前合入的 task_source / 平台条目（P1 前为 1），按新代码口径应优先清掉"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/catalog.rs",
+      "pattern": "lark",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心平台目录按平台写死的条目与 match 分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/catalog.rs",
+      "pattern": "dingtalk",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心平台目录按平台写死的条目与 match 分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/catalog.rs",
+      "pattern": "linear",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心平台目录按平台写死的条目与 match 分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）；其中 1 处是 0.4.7 P1/P2 在本检查落地前合入的 task_source / 平台条目（P1 前为 1），按新代码口径应优先清掉"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/catalog.rs",
+      "pattern": "gitlab",
+      "count": 8,
+      "reason": "0.4.5 存量：连接中心平台目录按平台写死的条目与 match 分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）；其中 1 处是 0.4.7 P1/P2 在本检查落地前合入的 task_source / 平台条目（P1 前为 7），按新代码口径应优先清掉"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/constants.rs",
+      "pattern": "lark",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/forge_view.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/service.rs",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/service.rs",
+      "pattern": "feishu",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/service.rs",
+      "pattern": "lark",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/task_view.rs",
+      "pattern": "github",
+      "count": 17,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/task_view.rs",
+      "pattern": "feishu",
+      "count": 9,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/task_view.rs",
+      "pattern": "lark",
+      "count": 3,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/types.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/types.rs",
+      "pattern": "feishu",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/types.rs",
+      "pattern": "lark",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/types.rs",
+      "pattern": "dingtalk",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/types.rs",
+      "pattern": "linear",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/connect_hub/types.rs",
+      "pattern": "gitlab",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心按平台写死的视图 / 状态分支，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/codes.rs",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.4 存量：按平台命名的错误码常量，码值已对前端 / 日志发布，改名需兼容（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/codes.rs",
+      "pattern": "feishu",
+      "count": 4,
+      "reason": "0.4.4 存量：按平台命名的错误码常量，码值已对前端 / 日志发布，改名需兼容（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/forge_credential.rs",
+      "pattern": "github",
+      "count": 24,
+      "reason": "0.4.5 存量：代码托管账号凭据（GitHub forge 账号），待并入规格表 Credential::ForgeAccount 通用路径（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/forge_credential_constants.rs",
+      "pattern": "github",
+      "count": 3,
+      "reason": "0.4.5 存量：代码托管账号凭据（GitHub forge 账号），待并入规格表 Credential::ForgeAccount 通用路径（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/forge_credential_view.rs",
+      "pattern": "github",
+      "count": 14,
+      "reason": "0.4.5 存量：代码托管账号凭据（GitHub forge 账号），待并入规格表 Credential::ForgeAccount 通用路径（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_backfill.rs",
+      "pattern": "feishu",
+      "count": 7,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_backfill_runtime.rs",
+      "pattern": "lark",
+      "count": 2,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_check.rs",
+      "pattern": "feishu",
+      "count": 15,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_check.rs",
+      "pattern": "lark",
+      "count": 4,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_constants.rs",
+      "pattern": "feishu",
+      "count": 1,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_constants.rs",
+      "pattern": "lark",
+      "count": 2,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_hook.rs",
+      "pattern": "feishu",
+      "count": 9,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_hook.rs",
+      "pattern": "lark",
+      "count": 2,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_reply.rs",
+      "pattern": "feishu",
+      "count": 9,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/channel_reply.rs",
+      "pattern": "lark",
+      "count": 1,
+      "reason": "0.4.5 存量：飞书群消息（channel）准入的回填 / 校验 / 回复，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/constants.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/constants.rs",
+      "pattern": "feishu",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/credentials.rs",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/credentials.rs",
+      "pattern": "feishu",
+      "count": 3,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/followup_comments.rs",
+      "pattern": "github",
+      "count": 7,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/forge_check.rs",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/gate.rs",
+      "pattern": "github",
+      "count": 3,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/gate.rs",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/handoff_constants.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/handoff_constants.rs",
+      "pattern": "feishu",
+      "count": 2,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/poller.rs",
+      "pattern": "github",
+      "count": 16,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/poller.rs",
+      "pattern": "feishu",
+      "count": 9,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/public_constants.rs",
+      "pattern": "github",
+      "count": 3,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/public_gate.rs",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/service.rs",
+      "pattern": "github",
+      "count": 13,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/settings.rs",
+      "pattern": "github",
+      "count": 22,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/settings.rs",
+      "pattern": "feishu",
+      "count": 15,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/settings_store.rs",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/sources/constants.rs",
+      "pattern": "github",
+      "count": 3,
+      "reason": "0.4.4 存量：GitHub 准入源实现，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/sources/github.rs",
+      "pattern": "github",
+      "count": 8,
+      "reason": "0.4.4 存量：GitHub 准入源实现，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/sources/github_parse.rs",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.4 存量：GitHub 准入源实现，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/sources/mod.rs",
+      "pattern": "github",
+      "count": 5,
+      "reason": "0.4.4 存量：GitHub 准入源实现，属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/types.rs",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.4 存量：IntakeSource 内置变体与线上字符串（github / feishu / feishu_project），是持久化与前后端协议值，改动需迁移（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/types.rs",
+      "pattern": "feishu",
+      "count": 8,
+      "reason": "0.4.4 存量：IntakeSource 内置变体与线上字符串（github / feishu / feishu_project），是持久化与前后端协议值，改动需迁移（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/writeback_constants.rs",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/writeback_constants.rs",
+      "pattern": "feishu",
+      "count": 3,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/writeback_send.rs",
+      "pattern": "github",
+      "count": 18,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/intake/writeback_send.rs",
+      "pattern": "feishu",
+      "count": 7,
+      "reason": "0.4.4 / 0.4.5 存量：准入层按内置来源（GitHub / 飞书 / 飞书项目）写的分支与设置字段，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/model.rs",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.4 存量：IssueSource 内置变体与线上字符串，是持久化与前后端协议值，改动需迁移（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/model.rs",
+      "pattern": "feishu",
+      "count": 4,
+      "reason": "0.4.4 存量：IssueSource 内置变体与线上字符串，是持久化与前后端协议值，改动需迁移（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/pending_item/intake_item.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.5 存量：待接受条目按 GitHub 来源特判可读标题，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/push_guard/constants.rs",
+      "pattern": "gitlab",
+      "count": 1,
+      "reason": "0.4.5 存量：推送守卫复用 cicd 的 GITLAB_TOKEN_ENV 环境变量名（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/adopt.rs",
+      "pattern": "github",
+      "count": 13,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/bindings.rs",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/constants.rs",
+      "pattern": "github",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/constants.rs",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_change.rs",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_client.rs",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_constants.rs",
+      "pattern": "feishu",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_intake.rs",
+      "pattern": "feishu",
+      "count": 2,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_intake_constants.rs",
+      "pattern": "feishu",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_mapping.rs",
+      "pattern": "feishu",
+      "count": 2,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_mirror.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_mirror.rs",
+      "pattern": "feishu",
+      "count": 14,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_pull.rs",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_reply.rs",
+      "pattern": "feishu",
+      "count": 9,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_verify.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/feishu_project_verify.rs",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/github_constants.rs",
+      "pattern": "github",
+      "count": 6,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/github_cred.rs",
+      "pattern": "github",
+      "count": 18,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/github_mirror.rs",
+      "pattern": "github",
+      "count": 10,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/github_pull.rs",
+      "pattern": "github",
+      "count": 9,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/github_write.rs",
+      "pattern": "github",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：单平台同步实现（文件名即平台），属平台适配器性质，待迁入 issues/platform/adapters/（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/mod.rs",
+      "pattern": "github",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/mod.rs",
+      "pattern": "feishu",
+      "count": 10,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/remote_text.rs",
+      "pattern": "feishu",
+      "count": 2,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/route_constants.rs",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/route_defaults.rs",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/runner.rs",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/runner.rs",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/service.rs",
+      "pattern": "github",
+      "count": 18,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/sink.rs",
+      "pattern": "github",
+      "count": 9,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/sink.rs",
+      "pattern": "feishu",
+      "count": 8,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src-tauri/src/issues/sync/types.rs",
+      "pattern": "github",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：同步层按平台（GitHub / 飞书项目）写的分支与常量，待改为按 SourceId 查 PlatformSpec 规格表（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/ConnectHubPlatformCard.tsx",
+      "pattern": "lark",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/connectHubModel.ts",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/connectHubModel.ts",
+      "pattern": "feishu",
+      "count": 4,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/connectHubModel.ts",
+      "pattern": "lark",
+      "count": 8,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/connectHubModel.ts",
+      "pattern": "dingtalk",
+      "count": 4,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/connectHubModel.ts",
+      "pattern": "linear",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/connectHubModel.ts",
+      "pattern": "gitlab",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/wizard/ConnectWizardFlow.tsx",
+      "pattern": "github",
+      "count": 5,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/wizard/ConnectWizardLoginStep.tsx",
+      "pattern": "github",
+      "count": 9,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/wizard/connectWizardModel.ts",
+      "pattern": "github",
+      "count": 6,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/wizard/connectWizardModel.ts",
+      "pattern": "feishu",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/wizard/connectWizardModel.ts",
+      "pattern": "gitlab",
+      "count": 2,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/wizard/connectWizardStatus.ts",
+      "pattern": "github",
+      "count": 5,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/connect-hub/wizard/useConnectWizardData.ts",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.5 存量：连接中心前端按平台写死的卡片 / 向导分支，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/intake/constants.ts",
+      "pattern": "github",
+      "count": 3,
+      "reason": "0.4.4 存量：准入设置前端按内置来源写死的常量与 GitHub 账号联动，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/intake/constants.ts",
+      "pattern": "feishu",
+      "count": 4,
+      "reason": "0.4.4 存量：准入设置前端按内置来源写死的常量与 GitHub 账号联动，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/intake/intakeStore.ts",
+      "pattern": "github",
+      "count": 8,
+      "reason": "0.4.4 存量：准入设置前端按内置来源写死的常量与 GitHub 账号联动，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/list/SourceIcon.tsx",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.5 存量：来源标签 / 图标 / 筛选按内置来源写死的映射，待改为读 platformSpec.ts 的 ui 字段（另排）"
+    },
+    {
+      "file": "src/features/issues/list/filterConstants.ts",
+      "pattern": "github",
+      "count": 4,
+      "reason": "0.4.5 存量：来源标签 / 图标 / 筛选按内置来源写死的映射，待改为读 platformSpec.ts 的 ui 字段（另排）"
+    },
+    {
+      "file": "src/features/issues/list/filterConstants.ts",
+      "pattern": "feishu",
+      "count": 6,
+      "reason": "0.4.5 存量：来源标签 / 图标 / 筛选按内置来源写死的映射，待改为读 platformSpec.ts 的 ui 字段（另排）"
+    },
+    {
+      "file": "src/features/issues/list/sourceIconConstants.ts",
+      "pattern": "github",
+      "count": 2,
+      "reason": "0.4.5 存量：来源标签 / 图标 / 筛选按内置来源写死的映射，待改为读 platformSpec.ts 的 ui 字段（另排）"
+    },
+    {
+      "file": "src/features/issues/list/sourceIconConstants.ts",
+      "pattern": "feishu",
+      "count": 1,
+      "reason": "0.4.5 存量：来源标签 / 图标 / 筛选按内置来源写死的映射，待改为读 platformSpec.ts 的 ui 字段（另排）"
+    },
+    {
+      "file": "src/features/issues/list/sourceIconConstants.ts",
+      "pattern": "lark",
+      "count": 1,
+      "reason": "0.4.5 存量：来源标签 / 图标 / 筛选按内置来源写死的映射，待改为读 platformSpec.ts 的 ui 字段（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/IssueSyncBindingForm.tsx",
+      "pattern": "feishu",
+      "count": 5,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/IssueSyncGithubAccount.tsx",
+      "pattern": "github",
+      "count": 10,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/IssueSyncGithubCredential.tsx",
+      "pattern": "github",
+      "count": 22,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/IssueSyncSection.tsx",
+      "pattern": "github",
+      "count": 6,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/SyncRouteField.tsx",
+      "pattern": "github",
+      "count": 1,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/constants.ts",
+      "pattern": "github",
+      "count": 3,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/constants.ts",
+      "pattern": "feishu",
+      "count": 3,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/githubSyncCredential.ts",
+      "pattern": "github",
+      "count": 35,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    },
+    {
+      "file": "src/features/issues/sync/issueSyncLogic.ts",
+      "pattern": "github",
+      "count": 3,
+      "reason": "0.4.4 / 0.4.5 存量：待办同步设置按平台写死的表单与 GitHub 凭据组件，待改为读 src/generated/platformSpec.ts（另排）"
+    }
+  ]
+}

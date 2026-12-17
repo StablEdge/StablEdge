@@ -1,0 +1,24 @@
+{
+  "_synthetic": true,
+  "_note": "合成样本，不是真机输出；字段位置按 specs/dingtalk_todo.json 推断，待 P0 真机样本替换。",
+  "todoCards": [
+    {
+      "taskId": "td1",
+      "subject": "交周报",
+      "isDone": false,
+      "dueTime": 1767225600000,
+      "modifiedTime": 1767139200000,
+      "detailUrl": { "pcUrl": "https://todo.example.com/td1" },
+      "creatorId": "union_c",
+      "executorIds": ["union_a", "union_b"]
+    },
+    {
+      "taskId": "td2",
+      "subject": "已完成的待办",
+      "isDone": true,
+      "dueTime": 0,
+      "creatorId": "union_c"
+    }
+  ],
+  "nextToken": "nt_2"
+}

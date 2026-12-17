@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelOutboundAck",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "delivery_id",
+    "status",
+    "provider_message_id",
+    "retryable",
+    "error_code",
+    "completed_at"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "delivery_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "status": {
+      "type": "string",
+      "enum": ["accepted", "delivered", "failed"],
+      "x-type-name": "ChannelDeliveryStatus"
+    },
+    "provider_message_id": { "type": ["string", "null"] },
+    "retryable": { "type": "boolean" },
+    "error_code": { "type": ["string", "null"] },
+    "completed_at": { "type": "integer", "minimum": 0 }
+  }
+}

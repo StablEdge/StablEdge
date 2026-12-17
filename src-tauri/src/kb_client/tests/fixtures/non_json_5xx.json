@@ -1,0 +1,14 @@
+{
+  "name": "a 5xx without an envelope (gateway page) is internal with HTTP status",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 502,
+      "text": "<html><body>502 Bad Gateway</body></html>"
+    }
+  ],
+  "ack": { "ok": false, "code": "internal", "message": "HTTP 502" },
+  "hit_count": 1
+}

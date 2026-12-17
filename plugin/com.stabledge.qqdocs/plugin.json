@@ -1,0 +1,82 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.qqdocs",
+  "name": "QQ Docs",
+  "version": "0.2.2",
+  "minimum_app_version": "0.4.1",
+  "contributions": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "QQ Docs",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "worker": "main",
+        "allowed_placements": [
+          "replace_files",
+          "replace_editor",
+          "replace_both"
+        ],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "skills": [{ "id": "agent", "entrypoint": "payload/agent/SKILL.md" }]
+  },
+  "workers": [
+    {
+      "id": "main",
+      "entrypoint": "payload/worker/main.mjs",
+      "protocol_version": "2.0",
+      "isolation": "sandboxed_plugin",
+      "activation": "on_demand",
+      "resource_limits": {
+        "memory_mb": 128,
+        "cpu_percent": 25,
+        "max_inflight": 2
+      }
+    }
+  ],
+  "credentials": [
+    {
+      "id": "qqdocs-oauth",
+      "label": "\u817e\u8baf\u6587\u6863\u8d26\u6237",
+      "kind": "oauth2",
+      "worker": "main",
+      "allowed_origins": ["https://docs.qq.com"],
+      "injection": { "location": "header", "name": "Access-Token" },
+      "oauth2": {
+        "authorization_endpoint": "https://docs.qq.com/oauth/v2/authorize",
+        "token_endpoint": "https://docs.qq.com/oauth/v2/token",
+        "client_id": "stabledge-desktop-qqdocs",
+        "scopes": ["all"],
+        "callback_mode": "custom_scheme",
+        "client_auth": "client_secret_post",
+        "token_method": "get",
+        "token_request_encoding": "form",
+        "response": { "metadata": { "open_id": "/user_id" } },
+        "authorization_params": { "new_login": "1" }
+      }
+    }
+  ],
+  "requested_permissions": [
+    { "permission": "storage.kv", "worker": "main", "optional": true },
+    { "permission": "agent.context", "worker": "main", "optional": true },
+    { "permission": "agent.events", "worker": "main", "optional": true },
+    {
+      "permission": "net.fetch",
+      "worker": "main",
+      "optional": true,
+      "scope": { "domains": ["docs.qq.com"], "methods": ["GET", "POST"] }
+    }
+  ],
+  "required_services": [],
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64", "linux-x86_64"],
+  "files": {
+    "payload/agent/SKILL.md": "65b87b760c809e0c8abeaa06f1ccab5839e7eb3b2ecbd7ff74c284eaca11f579",
+    "payload/ui/app.js": "44836dc01d3886918539adbfe3bd890c7eb8aa35b5bb778c278e205b434cc72f",
+    "payload/ui/index.html": "4fa7628dde2cef82ed7d2a1caccbd916ea5683f7007414569891c7d480da14e9",
+    "payload/ui/styles.css": "0bb506db3ab4313a207508609c19cdfa351e8a734f5e944da4fe3a1a2ca58561",
+    "payload/worker/main.mjs": "20b29e3f674d6807a166d898d2788c88348d9cfd2a78f540f3562dfe2a36fc3f"
+  },
+  "publisher": "wuzejian"
+}

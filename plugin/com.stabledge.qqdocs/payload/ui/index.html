@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QQ Docs Plugin</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main class="app">
+      <h1>QQ Docs Connector</h1>
+      <p id="context">正在连接 StablEdge...</p>
+
+      <section class="card se-card">
+        <h2>腾讯文档账户</h2>
+        <p>
+          OAuth 令牌与 Client Secret 由 StablEdge Host 托管。请在插件详情的“安全凭据”中完成授权。
+        </p>
+        <label class="field">
+          <span>Client ID</span>
+          <input class="se-input" id="client-id" type="text" placeholder="填写腾讯文档应用 Client ID" />
+        </label>
+        <label class="field">
+          <span>Open ID</span>
+          <input class="se-input" id="open-id" type="text" placeholder="填写已授权账户的 Open ID" />
+        </label>
+        <label class="field">
+          <span>Folder ID（留空=我的文档根目录）</span>
+          <input class="se-input" id="folder-id" type="text" placeholder="可选，对应 /folders/{folderID}" />
+        </label>
+        <label class="field">
+          <span>列表 API Base</span>
+          <input class="se-input" id="list-url" type="text" value="https://docs.qq.com/openapi/drive/v2/folders" />
+        </label>
+        <label class="field">
+          <span>搜索 API</span>
+          <input class="se-input" id="search-url" type="text" value="https://docs.qq.com/openapi/drive/v2/search" />
+        </label>
+        <div class="actions">
+          <button class="se-btn se-btn--primary" id="save-config">保存配置</button>
+        </div>
+      </section>
+
+      <section class="card se-card">
+        <h2>文档查询</h2>
+        <label class="field">
+          <span>关键词</span>
+          <input class="se-input" id="query" type="text" placeholder="留空=拉取文件夹列表；填写=关键字搜索" />
+        </label>
+        <div class="actions">
+          <button class="se-btn se-btn--primary" id="list-docs">查询</button>
+          <button class="se-btn se-btn--secondary" id="load-more-docs">加载更多</button>
+        </div>
+      </section>
+
+      <section class="card se-card">
+        <h2>日志与结果</h2>
+        <pre id="output" aria-live="polite"></pre>
+      </section>
+    </main>
+  </body>
+</html>

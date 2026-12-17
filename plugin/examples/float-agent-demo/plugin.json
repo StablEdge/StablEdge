@@ -1,0 +1,91 @@
+{
+  "schema_version": 3,
+  "plugin_id": "example.float-agent-demo",
+  "name": "Float Agent Demo",
+  "display_name": "悬浮助手示例",
+  "description": "验收悬浮窗经主窗口代发 Agent Lite、流式事件、余额与用量、在主窗口查看对话。",
+  "plugin_type": "workspace",
+  "icon": { "resource_id": "icon" },
+  "i18n": {
+    "default_locale": "zh-CN",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "简体中文",
+        "display_name": "悬浮助手示例",
+        "description": "验收悬浮窗经主窗口代发 Agent Lite、流式事件、余额与用量、在主窗口查看对话。",
+        "workspaces": { "float_ui": { "title": "悬浮助手" } }
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "Float Agent Demo",
+        "description": "Acceptance demo: a floating window sends Agent Lite turns through the main window, streams run events, shows balance and usage, and reveals the thread.",
+        "workspaces": { "float_ui": { "title": "Float Assistant" } }
+      }
+    ]
+  },
+  "version": "0.1.1",
+  "minimum_app_version": "0.4.5",
+  "contributions": {
+    "resources": [
+      {
+        "id": "icon",
+        "path": "payload/resources/icon.png",
+        "media_type": "image/png"
+      }
+    ],
+    "workspaces": [
+      {
+        "id": "float_ui",
+        "title": "悬浮助手",
+        "entrypoint": "payload/ui/float.html",
+        "bridge_version": "1.0",
+        "allowed_placements": ["replace_editor"],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "windows": [
+      {
+        "id": "float",
+        "title": "悬浮助手",
+        "workspace": "float_ui",
+        "chrome": "none",
+        "resizable": false,
+        "always_on_top": true,
+        "transparent": true,
+        "shadow": false,
+        "size": { "width": 340, "height": 300 },
+        "min_size": { "width": 340, "height": 300 },
+        "max_size": { "width": 340, "height": 300 },
+        "position": "bottom_right"
+      }
+    ]
+  },
+  "workers": [],
+  "requested_permissions": [
+    { "permission": "ui.window", "worker": "host", "optional": false },
+    { "permission": "agent.lite", "worker": "host", "optional": false },
+    { "permission": "account.balance", "worker": "host", "optional": false },
+    { "permission": "account.usage", "worker": "host", "optional": false },
+    {
+      "permission": "ui.window.transparent",
+      "worker": "host",
+      "optional": true
+    },
+    {
+      "permission": "ui.window.always_on_top",
+      "worker": "host",
+      "optional": true
+    }
+  ],
+  "required_services": [],
+  "platforms": ["windows-x86_64"],
+  "files": {
+    "payload/resources/icon.png": "87dcc6dd877225e930d97e2d90a012d94640961126fae83dae763ba4ce8aa908",
+    "payload/ui/float.css": "5106128d7f3d493dd6faafecbe185905af88c1db9f717ec6b7775f7d5ec94ebf",
+    "payload/ui/float.html": "953d2114e08c1735a9c28f2f893ae67a5255e3d35144c4d280a98c4397d9d3eb",
+    "payload/ui/float.js": "c0daa5de657b43841dc220891452f62b8d1a93198891f42e93594b526a9063a2"
+  },
+  "publisher": "Local developer"
+}

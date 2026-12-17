@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "description": "本轮结论判定的共用夹具：TS src/entities/chat/finalReply.ts 与 Rust src-tauri/src/recall/final_reply.rs 的单测都读本文件。interim_ids 是全部 segments 里应判为进度段的 id（按各段自己所在的轮判定）；final_text 是 root_turn_id 这一轮的结论文本。",
+  "cases": [
+    {
+      "name": "a_no_approval",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        { "id": "u1", "turnId": "turn-u1", "segType": "user", "content": "把界面切成英文" },
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "Now toggle to English.",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "c1",
+          "turnId": "turn-a1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "r1",
+          "turnId": "turn-a1",
+          "segType": "tool_result",
+          "content": "ok",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "a2",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "完成",
+          "modelIterationId": "it2"
+        }
+      ],
+      "interim_ids": ["a1"],
+      "final_text": "完成"
+    },
+    {
+      "name": "b_with_approval",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        { "id": "u1", "turnId": "turn-u1", "segType": "user", "content": "把界面切成英文" },
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "Now toggle to English.",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "p1",
+          "turnId": "turn-a1",
+          "segType": "tool_permission",
+          "content": "",
+          "metadata": { "approvalId": "ap-1", "toolName": "terminal", "status": "approved" }
+        },
+        {
+          "id": "c1",
+          "turnId": "turn-a1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "r1",
+          "turnId": "turn-a1",
+          "segType": "tool_result",
+          "content": "ok",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "a2",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "完成",
+          "modelIterationId": "it2"
+        }
+      ],
+      "interim_ids": ["a1"],
+      "final_text": "完成"
+    },
+    {
+      "name": "c_legacy_without_iteration",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        { "id": "u0", "turnId": "turn-u0", "segType": "user", "content": "上一轮的问题" },
+        {
+          "id": "a0",
+          "turnId": "turn-a0",
+          "segType": "assistant_final",
+          "content": "上一轮的回答"
+        },
+        { "id": "u1", "turnId": "turn-u1", "segType": "user", "content": "把界面切成英文" },
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "Now toggle to English."
+        },
+        {
+          "id": "c1",
+          "turnId": "turn-a1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-1"
+        },
+        {
+          "id": "r1",
+          "turnId": "turn-a1",
+          "segType": "tool_result",
+          "content": "ok",
+          "toolCallId": "call-1"
+        },
+        { "id": "a2", "turnId": "turn-a1", "segType": "assistant_final", "content": "完成" }
+      ],
+      "interim_ids": ["a1"],
+      "final_text": "完成"
+    },
+    {
+      "name": "c2_legacy_iteration_key",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "先读文件。",
+          "modelIterationId": "__legacy__"
+        },
+        {
+          "id": "c1",
+          "turnId": "turn-a1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-1",
+          "modelIterationId": "it9"
+        },
+        {
+          "id": "a2",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "读完了。",
+          "modelIterationId": "__legacy__"
+        }
+      ],
+      "interim_ids": ["a1"],
+      "final_text": "读完了。"
+    },
+    {
+      "name": "d_aborted_without_conclusion",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        { "id": "u1", "turnId": "turn-u1", "segType": "user", "content": "检查配置" },
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "我先查一下配置。",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "c1",
+          "turnId": "turn-a1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "a2",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "  ",
+          "modelIterationId": "it2"
+        }
+      ],
+      "interim_ids": ["a1"],
+      "final_text": "我先查一下配置。"
+    },
+    {
+      "name": "e_steer_run_continuation",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        { "id": "u1", "turnId": "turn-u1", "segType": "user", "content": "看下目录" },
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "先看目录。",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "c1",
+          "turnId": "turn-a1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "r1",
+          "turnId": "turn-a1",
+          "segType": "tool_result",
+          "content": "ok",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "s1",
+          "turnId": "turn-a1-steer-1",
+          "segType": "user",
+          "content": "顺便看下 README"
+        },
+        {
+          "id": "a2",
+          "turnId": "turn-a1-run-1",
+          "segType": "assistant_final",
+          "content": "好的，再读 README。",
+          "modelIterationId": "it2"
+        },
+        {
+          "id": "c2",
+          "turnId": "turn-a1-run-1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-2",
+          "modelIterationId": "it2"
+        },
+        {
+          "id": "r2",
+          "turnId": "turn-a1-run-1",
+          "segType": "tool_result",
+          "content": "ok",
+          "toolCallId": "call-2",
+          "modelIterationId": "it2"
+        },
+        {
+          "id": "a3",
+          "turnId": "turn-a1-run-1",
+          "segType": "assistant_final",
+          "content": "目录和 README 都看过了。",
+          "modelIterationId": "it3"
+        }
+      ],
+      "interim_ids": ["a1", "a2"],
+      "final_text": "目录和 README 都看过了。"
+    },
+    {
+      "name": "f_single_final_without_tools",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        { "id": "u1", "turnId": "turn-u1", "segType": "user", "content": "你好" },
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "你好！",
+          "modelIterationId": "it1"
+        }
+      ],
+      "interim_ids": [],
+      "final_text": "你好！"
+    },
+    {
+      "name": "g_conclusion_in_tool_iteration",
+      "root_turn_id": "turn-a1",
+      "segments": [
+        { "id": "u1", "turnId": "turn-u1", "segType": "user", "content": "跑一下全量测试" },
+        {
+          "id": "a1",
+          "turnId": "turn-a1",
+          "segType": "assistant_final",
+          "content": "已派后台子代理去跑全量测试，结果出来会通知你。",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "c1",
+          "turnId": "turn-a1",
+          "segType": "tool_call",
+          "content": "{}",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "r1",
+          "turnId": "turn-a1",
+          "segType": "tool_result",
+          "content": "spawned",
+          "toolCallId": "call-1",
+          "modelIterationId": "it1"
+        },
+        {
+          "id": "q1",
+          "turnId": "turn-a1",
+          "segType": "ask_question",
+          "content": "",
+          "metadata": { "questionId": "q-1" }
+        }
+      ],
+      "interim_ids": ["a1"],
+      "final_text": "已派后台子代理去跑全量测试，结果出来会通知你。"
+    }
+  ]
+}

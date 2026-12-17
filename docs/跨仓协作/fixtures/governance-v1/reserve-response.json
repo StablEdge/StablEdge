@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "request_id": "d578f96f-f18f-4a02-b39d-e05bdfdbec9a",
+  "state": "reserved",
+  "deduplicated": false,
+  "reservation_id": "qr_fixture_001",
+  "capability": "agent.turn.daily",
+  "reserved_units": 1,
+  "usage": {
+    "limit": 500,
+    "used": 120,
+    "reserved": 1,
+    "remaining": 379,
+    "reset_at": 1786032000
+  },
+  "snapshot_revision": "rev-fixture-43",
+  "expires_at": 1786028400
+}

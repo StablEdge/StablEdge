@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- .sdt 主题包文件图标（用户 11-28 定稿方案 B）：白纸 + 品牌蓝描边和折角，中间是 StablEdge 折纸燕子
+       （8×8 格，每格 16，三色蓝同 src/shared/ui/foldSwallowConstants.ts 的 FOLD_BLUE_COLORS）。
+       应用 exe 是「蓝底白燕子」，这里反过来「白纸蓝燕子」，资源管理器里一眼能分开。
+       生成：node scripts/gen-sdt-icon.mjs（产出 sdt.ico 和 sdt/48x48.png、128x128.png、256x256.png）。 -->
+  <path d="M36 20H158.3L220 81.7V228Q220 236 212 236H44Q36 236 36 228V28Q36 20 44 20Z" fill="#FFFFFF" stroke="#0077FF" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M158 20V64Q158 80 174 80H220Z" fill="#4DA6FF" stroke="#0077FF" stroke-width="8" stroke-linejoin="round"/>
+  <g shape-rendering="crispEdges">
+    <path fill="#4DA6FF" d="M64 144h16v16h-16zM80 144h16v32h-16zM96 112h16v48h-16zM112 112h16v32h-16zM128 96h16v16h-16z"/>
+    <path fill="#0077FF" d="M96 160h16v16h-16zM112 144h16v48h-16zM128 112h16v96h-16zM144 96h16v16h-16z"/>
+    <path fill="#0055D4" d="M144 128h16v80h-16zM160 144h16v32h-16zM160 192h16v32h-16zM176 144h16v16h-16zM176 208h16v16h-16z"/>
+  </g>
+</svg>

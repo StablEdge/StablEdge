@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Worker OCR Example</title>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>双层 OCR 示例</h1>
+      <p>输入文字提示模拟 OCR 输入。全局服务不可用时会明确切换到无模型回退。</p>
+      <textarea id="hint" rows="5" placeholder="用于可复现演示的 text_hint"></textarea>
+      <button id="recognize">识别</button>
+      <button id="cancel" disabled>取消</button>
+      <pre id="result" aria-live="polite"></pre>
+    </main>
+  </body>
+</html>

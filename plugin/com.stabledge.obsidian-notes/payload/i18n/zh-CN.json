@@ -1,0 +1,22 @@
+{
+  "locale": "zh-CN",
+  "messages": {
+    "sidebar.label": "笔记列表",
+    "sidebar.importVault": "导入 Obsidian 库",
+    "sidebar.newNote": "新建笔记",
+    "sidebar.toggleTheme": "切换明暗",
+    "sidebar.searchPlaceholder": "搜索笔记…",
+    "status.initializing": "初始化…",
+    "editor.titlePlaceholder": "无标题",
+    "editor.bodyPlaceholder": "开始书写 Markdown…",
+    "editor.viewModeLabel": "视图模式",
+    "editor.mode.edit": "编辑",
+    "editor.mode.split": "分栏",
+    "editor.mode.preview": "预览",
+    "editor.previewLabel": "Markdown 预览",
+    "editor.insertImage": "插入图片",
+    "editor.delete": "删除",
+    "editor.save": "保存",
+    "footer.agentHint": "Agent 操作会显示在这里"
+  }
+}

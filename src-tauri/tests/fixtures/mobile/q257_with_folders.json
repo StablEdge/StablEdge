@@ -1,0 +1,168 @@
+{
+  "name": "q257_with_folders",
+  "covers": [
+    "Q-257 4a：分组存 user.db 后两种模式都有分组；projects[].folders 按用户排序原样带出（置顶在前、再按 position，宿主读库时已排好）",
+    "folder_id：分组在对话所在项目里才带；别的项目的分组、全局对话一律按未分组",
+    "移出分组 + 删分组：该对话出一帧 conversation.delta，之后广播 projects.changed",
+    "推过之后同样的输入再 project 不出帧"
+  ],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": "w1",
+      "title": "",
+      "updated_at": 0,
+      "status": "done",
+      "now": "",
+      "ask": null,
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "f_pinned": { "id": "f2", "name": "Release", "icon": "rocket", "color": "danger", "pinned": true },
+    "f_docs": { "id": "f1", "name": "Docs", "icon": "book", "color": "info", "pinned": false },
+    "f_misc": { "id": "f3", "name": "Misc", "icon": "folder", "color": "neutral", "pinned": false },
+    "g_other": { "id": "g1", "name": "Ops", "icon": "server", "color": "success", "pinned": false },
+    "w2": {
+      "id": "w2",
+      "name": "Other",
+      "count": 1,
+      "kind": "local",
+      "pinned": false,
+      "folders": [{ "$def": "g_other" }]
+    },
+    "t2": {
+      "meta": { "id": "t2", "title": "Two", "updated_at": 200, "workspace_uuid": "w1" },
+      "folder_id": "g1",
+      "segments": []
+    },
+    "t3": {
+      "meta": { "id": "t3", "title": "Three", "updated_at": 150, "workspace_uuid": "w2" },
+      "folder_id": "g1",
+      "segments": []
+    },
+    "t4": { "meta": { "id": "t4", "title": "Four", "updated_at": 100 }, "folder_id": "f1", "segments": [] }
+  },
+  "inputs": {
+    "grouped": {
+      "projects": [
+        {
+          "id": "w1",
+          "name": "Local",
+          "folders": [{ "$def": "f_pinned" }, { "$def": "f_docs" }, { "$def": "f_misc" }]
+        },
+        { "id": "w2", "name": "Other", "folders": [{ "$def": "g_other" }] }
+      ],
+      "threads": [
+        {
+          "meta": { "id": "t1", "title": "One", "updated_at": 300, "workspace_uuid": "w1" },
+          "folder_id": "f1",
+          "segments": []
+        },
+        { "$def": "t2" },
+        { "$def": "t3" },
+        { "$def": "t4" }
+      ]
+    },
+    "moved_out": {
+      "projects": [
+        { "id": "w1", "name": "Local", "folders": [{ "$def": "f_pinned" }, { "$def": "f_misc" }] },
+        { "id": "w2", "name": "Other", "folders": [{ "$def": "g_other" }] }
+      ],
+      "threads": [
+        {
+          "meta": { "id": "t1", "title": "One", "updated_at": 300, "workspace_uuid": "w1" },
+          "segments": []
+        },
+        { "$def": "t2" },
+        { "$def": "t3" },
+        { "$def": "t4" }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "grouped",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [
+              {
+                "id": "w1",
+                "name": "Local",
+                "count": 2,
+                "kind": "local",
+                "pinned": false,
+                "folders": [{ "$def": "f_pinned" }, { "$def": "f_docs" }, { "$def": "f_misc" }]
+              },
+              { "$def": "w2" }
+            ],
+            "conversations": [
+              { "$merge": [{ "$def": "conv" }, { "id": "t1", "title": "One", "updated_at": 300, "folder_id": "f1" }] },
+              { "$merge": [{ "$def": "conv" }, { "id": "t2", "title": "Two", "updated_at": 200 }] },
+              {
+                "$merge": [
+                  { "$def": "conv" },
+                  { "id": "t3", "project_id": "w2", "title": "Three", "updated_at": 150, "folder_id": "g1" }
+                ]
+              },
+              { "$merge": [{ "$def": "conv" }, { "id": "t4", "project_id": null, "title": "Four", "updated_at": 100 }] }
+            ],
+            "needs": []
+          }
+        }
+      ]
+    },
+    {
+      "op": "project",
+      "at": 2000,
+      "input": "moved_out",
+      "expect": [
+        {
+          "device": null,
+          "type": "conversation.delta",
+          "body": {
+            "cursor": 2,
+            "conversation": {
+              "$merge": [{ "$def": "conv" }, { "id": "t1", "title": "One", "updated_at": 300 }]
+            }
+          }
+        },
+        {
+          "device": null,
+          "type": "projects.changed",
+          "body": {
+            "cursor": 3,
+            "projects": [
+              {
+                "id": "w1",
+                "name": "Local",
+                "count": 2,
+                "kind": "local",
+                "pinned": false,
+                "folders": [{ "$def": "f_pinned" }, { "$def": "f_misc" }]
+              },
+              { "$def": "w2" }
+            ]
+          }
+        }
+      ]
+    },
+    { "op": "project", "at": 3000, "input": "moved_out", "expect": [] }
+  ]
+}

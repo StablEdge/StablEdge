@@ -1,0 +1,42 @@
+/** 任务单测共用的记录样例（仅测试引用）。 */
+import type { IssueRecord } from "../../generated/commands";
+
+export function issueRecord(overrides: Partial<IssueRecord> = {}): IssueRecord {
+  return {
+    id: "iss-1",
+    title: "修一下登录",
+    description: "",
+    acceptance: "能登录",
+    priority: 0,
+    dueAt: null,
+    source: "manual",
+    type: null,
+    sourceLink: null,
+    intakeId: null,
+    dispatchedBySelf: true,
+    assigneeKind: "agent",
+    assigneeThreadId: "thread-exec",
+    reviewerKind: "human",
+    reviewerThreadId: null,
+    mergeOnAccept: false,
+    phase: "open",
+    activity: "running",
+    activityAt: 1,
+    replyAt: null,
+    question: null,
+    escalationTier: null,
+    escalationDetail: null,
+    hostRestarted: false,
+    stopped: false,
+    endedBy: null,
+    outcome: null,
+    endReason: null,
+    endedAt: null,
+    deliveredSeq: 0,
+    createdAt: 1,
+    updatedAt: 1,
+    status: "running",
+    colleague: null,
+    ...overrides,
+  };
+}

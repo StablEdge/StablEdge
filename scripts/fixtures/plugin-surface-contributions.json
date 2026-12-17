@@ -1,0 +1,211 @@
+{
+  "comment": "Node 打包器与 Rust PluginContributions 序列化一致性夹具：canonical 是两端补齐默认值后的签名值。",
+  "input": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "Main",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "allowed_placements": ["replace_editor"],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "topbar_items": [{ "id": "clock", "side": "right", "label": "Clock", "workspace": "main" }],
+    "windows": [
+      {
+        "id": "app-window",
+        "title": "应用窗口",
+        "workspace": "main",
+        "launch": "window",
+        "size": { "width": 480, "height": 360 }
+      },
+      {
+        "id": "float",
+        "title": "悬浮窗",
+        "workspace": "main",
+        "chrome": "none",
+        "transparent": true,
+        "taskbar": false,
+        "always_on_top": true,
+        "shadow": false,
+        "size": { "width": 320, "height": 200 },
+        "min_size": { "width": 64, "height": 64 },
+        "position": "bottom_right",
+        "open_on_startup": true,
+        "layouts": [
+          { "id": "orb", "size": { "width": 64, "height": 64 }, "anchor": "bottom_right" }
+        ]
+      },
+      {
+        "id": "docs",
+        "title": "文档",
+        "workspace": "main",
+        "launch": "workspace",
+        "chrome": "system",
+        "size": { "width": 960, "height": 720 },
+        "content": {
+          "kind": "web_allowlist",
+          "url": "https://docs.example.com/guide",
+          "allowed_origins": ["https://docs.example.com"]
+        }
+      }
+    ],
+    "pages": [{ "id": "home", "title": "主页", "workspace": "main" }],
+    "profile_items": [
+      {
+        "id": "status",
+        "label": "状态",
+        "menu": [{ "id": "open", "label": "打开", "opens": { "kind": "window", "id": "float" } }]
+      },
+      { "id": "plain", "label": "简单项", "menu": [] }
+    ],
+    "editors": [
+      {
+        "id": "md",
+        "title": "Markdown",
+        "workspace": "main",
+        "extensions": ["md"],
+        "priority": "default",
+        "mode": "readwrite"
+      }
+    ],
+    "starter_cards": [
+      { "id": "today", "label": "Today", "prompt": null },
+      {
+        "id": "resume",
+        "label": "Resume",
+        "action": "invoke",
+        "worker": "main",
+        "method": "starter.resume",
+        "priority": 5,
+        "background": {
+          "light": { "gradient": { "angle": 135, "stops": ["#FFE8D6", "#FFD1B3"] } },
+          "dark": { "color": "#2A1F1A" },
+          "position": "right"
+        }
+      }
+    ],
+    "starter_provider": { "worker": "main", "method": "starter.list" }
+  },
+  "canonical": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "Main",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "allowed_placements": ["replace_editor"],
+        "default_placement": "replace_editor"
+      }
+    ],
+    "topbar_items": [
+      {
+        "id": "clock",
+        "side": "right",
+        "label": "Clock",
+        "workspace": "main",
+        "priority": 0,
+        "min_width": 48,
+        "max_width": 280,
+        "refresh_seconds": 15
+      }
+    ],
+    "windows": [
+      {
+        "id": "app-window",
+        "title": "应用窗口",
+        "workspace": "main",
+        "chrome": "app",
+        "resizable": true,
+        "taskbar": true,
+        "always_on_top": false,
+        "transparent": false,
+        "shadow": true,
+        "size": { "width": 480, "height": 360 },
+        "position": "cascade",
+        "remember_bounds": true,
+        "single_instance": true,
+        "open_on_startup": false,
+        "launch": "window"
+      },
+      {
+        "id": "float",
+        "title": "悬浮窗",
+        "workspace": "main",
+        "chrome": "none",
+        "resizable": true,
+        "taskbar": false,
+        "always_on_top": true,
+        "transparent": true,
+        "shadow": false,
+        "size": { "width": 320, "height": 200 },
+        "min_size": { "width": 64, "height": 64 },
+        "position": "bottom_right",
+        "remember_bounds": true,
+        "single_instance": true,
+        "open_on_startup": true,
+        "layouts": [
+          { "id": "orb", "size": { "width": 64, "height": 64 }, "anchor": "bottom_right" }
+        ]
+      },
+      {
+        "id": "docs",
+        "title": "文档",
+        "workspace": "main",
+        "chrome": "system",
+        "resizable": true,
+        "taskbar": true,
+        "always_on_top": false,
+        "transparent": false,
+        "shadow": true,
+        "size": { "width": 960, "height": 720 },
+        "position": "cascade",
+        "remember_bounds": true,
+        "single_instance": true,
+        "open_on_startup": false,
+        "content": {
+          "kind": "web_allowlist",
+          "url": "https://docs.example.com/guide",
+          "allowed_origins": ["https://docs.example.com"]
+        }
+      }
+    ],
+    "pages": [{ "id": "home", "title": "主页", "workspace": "main" }],
+    "profile_items": [
+      {
+        "id": "status",
+        "label": "状态",
+        "menu": [{ "id": "open", "label": "打开", "opens": { "kind": "window", "id": "float" } }]
+      },
+      { "id": "plain", "label": "简单项" }
+    ],
+    "editors": [
+      {
+        "id": "md",
+        "title": "Markdown",
+        "workspace": "main",
+        "extensions": ["md"],
+        "priority": "default",
+        "mode": "readwrite"
+      }
+    ],
+    "starter_cards": [
+      { "id": "today", "label": "Today" },
+      {
+        "id": "resume",
+        "label": "Resume",
+        "action": "invoke",
+        "worker": "main",
+        "method": "starter.resume",
+        "priority": 5,
+        "background": {
+          "light": { "gradient": { "angle": 135, "stops": ["#FFE8D6", "#FFD1B3"] } },
+          "dark": { "color": "#2A1F1A" },
+          "position": "right"
+        }
+      }
+    ],
+    "starter_provider": { "worker": "main", "method": "starter.list" }
+  }
+}

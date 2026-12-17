@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/recall-v1/memory-entry.schema.json",
+  "title": "MemoryEntry",
+  "description": "A workspace-confined structured recall memory entry.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-constants": {
+    "MEMORY_DEEP_MAX_CHARS": 200,
+    "MEMORY_DEEP_MAX_ENTRIES_PER_SCOPE": 20,
+    "MEMORY_DEEP_MAX_TOTAL_CHARS_PER_SCOPE": 1500,
+    "MEMORY_EXPERIENCE_MAX_CHARS": 4000,
+    "MEMORY_TITLE_MAX_CHARS": 30,
+    "MEMORY_CATALOG_MAX_TITLES_PER_SCOPE": 30,
+    "MEMORY_SHORT_ID_LEN": 8,
+    "THREAD_MEMORY_MAX_ENTRIES": 30,
+    "THREAD_MEMORY_MAX_TOTAL_CHARS": 2000
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "scope",
+    "kind",
+    "workspace_uuid",
+    "title",
+    "text",
+    "tags",
+    "source",
+    "source_ref",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 2 },
+    "id": { "type": "string", "minLength": 1 },
+    "scope": {
+      "type": "string",
+      "enum": ["user", "project"],
+      "x-type-name": "MemoryScope"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["deep", "experience"],
+      "x-type-name": "MemoryKind"
+    },
+    "workspace_uuid": { "type": ["string", "null"] },
+    "title": { "type": "string", "maxLength": 30 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 25600 },
+    "tags": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+    },
+    "source": {
+      "type": "string",
+      "enum": ["user", "agent", "conversation"],
+      "x-type-name": "MemorySource"
+    },
+    "source_ref": { "type": ["string", "null"] },
+    "created_at": { "type": "integer" },
+    "updated_at": { "type": "integer" }
+  }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Window Demo Float</title>
+    <link rel="stylesheet" href="./float.css" />
+    <script src="./float.js" defer></script>
+  </head>
+  <body class="layout-orb">
+    <div id="orb" class="orb" data-se-drag-region>
+      <button id="expand" type="button" data-se-no-drag aria-label="展开为卡片">●</button>
+    </div>
+    <section id="card" class="card" hidden>
+      <header data-se-drag-region>
+        <strong>悬浮卡片</strong>
+        <button class="se-btn se-btn--ghost" id="collapse" type="button" data-se-no-drag>小球</button>
+      </header>
+      <p>拖动标题区域移动窗口；右上角移入出现宿主关闭角标。</p>
+      <p id="note" class="note"></p>
+    </section>
+  </body>
+</html>

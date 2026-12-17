@@ -1,0 +1,135 @@
+model_id: kling-video-o1
+provider_model: kling-video-o1
+domain: video
+capabilities:
+  - video_generation
+default_params:
+  resolution: 720p
+  ratio: "16:9"
+  duration: 5
+  generate_audio: false
+constraints:
+  invocation_mode: asynchronous_task
+  input_modes:
+    text_to_video:
+      allowed_content_types:
+        - text
+      text_required: true
+    first_frame:
+      allowed_content_types:
+        - text
+        - image_url
+      image_count: 1
+      image_roles:
+        - first_frame
+      note: "不支持元素引用（element_list）"
+    first_last_frame:
+      allowed_content_types:
+        - text
+        - image_url
+      image_count: 2
+      required_image_roles:
+        - first_frame
+        - last_frame
+      note: "V3 开始 multi_shot 和首尾帧不互斥；超过2张图时不支持首尾帧"
+    multimodal_reference:
+      allowed_content_types:
+        - text
+        - image_url
+        - video_url
+      image_count:
+        min: 0
+        max: 7
+      video_count:
+        min: 0
+        max: 1
+      image_role: reference_image
+      video_role: reference_video
+  mutually_exclusive_input_modes:
+    - first_frame
+    - first_last_frame
+    - multimodal_reference
+  image_input:
+    formats:
+      - jpeg
+      - png
+    max_file_bytes: 10485760
+    edge_pixels:
+      exclusive_min: 300
+    aspect_ratio:
+      exclusive_min: 0.4
+      exclusive_max: 2.5
+  video_input:
+    formats:
+      - mp4
+      - mov
+    max_count: 1
+    duration_seconds:
+      min: 3
+      max: 10
+    max_file_bytes: 209715200
+    fps:
+      min: 24
+      max: 60
+    edge_pixels:
+      min: 720
+      max: 2160
+  element_input:
+    max_count: 3
+    total_constraint: "image_list + element_list <= 7 (有 video_list 时 <= 4)"
+  output:
+    resolutions:
+      - 720p
+      - 1080p
+    ratios:
+      - 16:9
+      - 9:16
+      - 1:1
+    duration_seconds:
+      min: 3
+      max: 10
+  multi_shot:
+    enabled: true
+    max_shots: 6
+    shot_types:
+      - customize
+      - intelligence
+    per_shot:
+      prompt_max_chars: 512
+      duration_min_seconds: 1
+    constraints:
+      - "multi_shot=true + customize -> prompt 无效，multi_prompt 必填"
+      - "multi_shot=true + intelligence -> prompt 必须非空（AI 自动分镜）"
+      - "各 shot duration 之和 = 总 duration"
+      - "refer_type=base 时 multi_shot 必须为 false"
+  supported_parameters:
+    - negative_prompt
+    - generate_audio
+    - seed
+    - cfg_scale
+    - callback_url
+    - external_task_id
+    - watermark_info
+  unsupported_parameters:
+    - priority
+    - safety_identifier
+    - return_last_frame
+    - frames
+    - camera_fixed
+    - service_tier
+    - tools.web_search
+    - enhance_prompt
+  rate_limits:
+    online_inference:
+      default:
+        rpm: 999
+        max_concurrent: 20
+  safety:
+    content_audit: "内置敏感内容审核，违规返回 1300-1304 或 50000+"
+notes: |
+  Kling Omni API uses Bearer token auth (API Key -> Authorization header).
+  kling-video-o1 is the default Omni model; kling-v3-omni is the premium variant.
+  All media inputs are URL-based - no base64 or GCS download needed.
+  Storage: 30 days before cleanup. Pre-billed at creation, final_unit_deduction at completion.
+  When using first/last frame, kling-video-o1 does NOT support element_list.
+  Max duration is 10s for kling-video-o1 (15s for kling-v3-omni).

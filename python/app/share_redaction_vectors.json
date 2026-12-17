@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "description": "share_redaction_rules.json 的契约向量：TS detectSensitive / maskSensitive 与 sidecar detect_sensitive / mask_sensitive 都必须得出同样的命中与打码结果。下标在这些文本里 UTF-16 与码点一致（没有非 BMP 字符）。",
+  "cases": [
+    {
+      "name": "phone",
+      "text": "call 13812345678 now",
+      "hits": [
+        {
+          "kind": "phone",
+          "start": 5,
+          "end": 16,
+          "text": "13812345678"
+        }
+      ],
+      "masked": "call 138****5678 now"
+    },
+    {
+      "name": "phone_cn_prefix",
+      "text": "tel +86 13912345678.",
+      "hits": [
+        {
+          "kind": "phone",
+          "start": 4,
+          "end": 19,
+          "text": "+86 13912345678"
+        }
+      ],
+      "masked": "tel +86 1******5678."
+    },
+    {
+      "name": "phone_glued_not_hit",
+      "text": "id 913812345678 x",
+      "hits": [],
+      "masked": "id 913812345678 x"
+    },
+    {
+      "name": "id_card",
+      "text": "身份证 11010519491231002X 已登记",
+      "hits": [
+        {
+          "kind": "idCard",
+          "start": 4,
+          "end": 22,
+          "text": "11010519491231002X"
+        }
+      ],
+      "masked": "身份证 110105********002X 已登记"
+    },
+    {
+      "name": "id_card_bad_check",
+      "text": "身份证 110105194912310021",
+      "hits": [],
+      "masked": "身份证 110105194912310021"
+    },
+    {
+      "name": "bank_card_spaced",
+      "text": "卡号 4111 1111 1111 1111 结束",
+      "hits": [
+        {
+          "kind": "bankCard",
+          "start": 3,
+          "end": 22,
+          "text": "4111 1111 1111 1111"
+        }
+      ],
+      "masked": "卡号 4111 **** **** 1111 结束"
+    },
+    {
+      "name": "bank_card_bad_luhn",
+      "text": "卡号 4111111111111112",
+      "hits": [],
+      "masked": "卡号 4111111111111112"
+    },
+    {
+      "name": "secret_sk",
+      "text": "key=sk-abcdefghijklmnopqrstuvwx end",
+      "hits": [
+        {
+          "kind": "secret",
+          "start": 4,
+          "end": 31,
+          "text": "sk-abcdefghijklmnopqrstuvwx"
+        }
+      ],
+      "masked": "key=[REDACTED] end"
+    },
+    {
+      "name": "secret_aws",
+      "text": "AKIAABCDEFGHIJKLMNOP",
+      "hits": [
+        {
+          "kind": "secret",
+          "start": 0,
+          "end": 20,
+          "text": "AKIAABCDEFGHIJKLMNOP"
+        }
+      ],
+      "masked": "[REDACTED]"
+    },
+    {
+      "name": "secret_jwt",
+      "text": "Bearer eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl",
+      "hits": [
+        {
+          "kind": "secret",
+          "start": 7,
+          "end": 41,
+          "text": "eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl"
+        }
+      ],
+      "masked": "Bearer [REDACTED]"
+    },
+    {
+      "name": "secret_pem",
+      "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----",
+      "hits": [
+        {
+          "kind": "secret",
+          "start": 0,
+          "end": 68,
+          "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----"
+        }
+      ],
+      "masked": "[REDACTED]"
+    },
+    {
+      "name": "mixed",
+      "text": "张三 13812345678，卡 4111111111111111，sk-ABCDEFGHIJKLMNOPQRSTUV",
+      "hits": [
+        {
+          "kind": "phone",
+          "start": 3,
+          "end": 14,
+          "text": "13812345678"
+        },
+        {
+          "kind": "bankCard",
+          "start": 17,
+          "end": 33,
+          "text": "4111111111111111"
+        },
+        {
+          "kind": "secret",
+          "start": 34,
+          "end": 59,
+          "text": "sk-ABCDEFGHIJKLMNOPQRSTUV"
+        }
+      ],
+      "masked": "张三 138****5678，卡 4111********1111，[REDACTED]"
+    },
+    {
+      "name": "plain",
+      "text": "没有敏感信息 2026-11-28",
+      "hits": [],
+      "masked": "没有敏感信息 2026-11-28"
+    }
+  ]
+}

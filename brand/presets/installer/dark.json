@@ -1,0 +1,21 @@
+{
+  "description": "深色主题：固定深色，部署方主色（示例青绿，brand.json 的 installer.colors 覆盖），品牌球按青绿重新上色",
+  "scheme": "dark",
+  "colors": {
+    "primary": "#22b8a5",
+    "primaryHover": "#4fd1bf"
+  },
+  "onPrimary": null,
+  "orb": {
+    "hot": "#effffc",
+    "bright": "#8ee8db",
+    "mid": "#14b8a6",
+    "deep": "#0b6b62",
+    "cool": "#67e8f9",
+    "voidLight": "#0b3b36",
+    "voidDark": "#02201d"
+  },
+  "showOrb": true,
+  "showLogo": true,
+  "titleGradient": true
+}

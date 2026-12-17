@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/recall-v1/conversation-search-hit.schema.json",
+  "title": "ConversationSearchHit",
+  "description": "Minimal visible same-workspace conversation recall result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "thread_id",
+    "title",
+    "updated_at",
+    "workspace_uuid",
+    "segment_id",
+    "role",
+    "snippet"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "thread_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "integer"
+    },
+    "workspace_uuid": {
+      "type": "string",
+      "minLength": 1
+    },
+    "segment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "enum": ["user", "assistant_final"],
+      "x-type-name": "VisibleConversationRole"
+    },
+    "snippet": {
+      "type": "string"
+    }
+  }
+}

@@ -6,22 +6,44 @@
 
 ## What stays on your computer
 
-StablEdge Me has no accounts. Your conversations, files, workspaces, knowledge base, memory, settings and usage records are stored only on your computer. API keys are stored in your operating system's keychain; the agent never sees them in plain text, and each key is only sent to the address you confirmed when you saved it.
+StablEdge Me has no accounts. Your conversations, files, workspaces, knowledge base, memory, settings and usage records are stored only on your computer.
+
+API keys are stored in your operating system's credential store (Windows Credential Manager). They are never put into the model's context or into configuration files, and each key is only sent to the address you confirmed when you saved it. This is not a hard boundary, though: any program running as your user on this computer, including commands the agent runs, could in principle read the credential store.
+
+On Windows, when the credential store is not available, for example when you use StablEdge Me in a session signed in over SSH or WinRM, credentials fall back to plain-text files in `%LOCALAPPDATA%\StablEdge Me\credentials`, protected only by the file permissions of your user account.
 
 ## Where Me connects
 
-| Address                                      | When                                                                                                                                                                                                                                                               | What is sent                                                                                                                                               |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The model providers you configure            | Every model call                                                                                                                                                                                                                                                   | That request, sent directly from your computer to the provider. It does not pass through our servers.                                                      |
-| `github.com` (and GitHub's download servers) | Update checks and downloads                                                                                                                                                                                                                                        | Nothing about you: the app downloads the update manifest `latest.json`, the update notice `update-policy.json` and, when you update, the signed installer. |
-| `stabledge.cn`                               | Update checks and downloads; mirror for mainland China, tried before GitHub                                                                                                                                                                                        | Same as `github.com`: nothing about you; the app downloads `latest.json`, `update-policy.json` and, when you update, the signed installer.                 |
-| `stats.stabledge.com`                        | Not in 0.4.6. From the next version: at most once a day                                                                                                                                                                                                            | The anonymous usage statistics below.                                                                                                                      |
-| `stats.stabledge.com`                        | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                                                                                                                 | The feedback you write, see below.                                                                                                                         |
-| `relay.stabledge.com`                        | Not live yet in 0.4.6 (phones can only pair on the same local network until it is; no upgrade needed once it goes live). Only when you open phone pairing, or while a phone is paired and phone connection is on (the app then keeps one control connection open). | Messages between your phone and your computer, through an encrypted relay that keeps no data.                                                              |
+| Address                                      | When                                                                                                                                                                                                                                                                                                                                            | What is sent                                                                                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The model providers you configure            | Every model call                                                                                                                                                                                                                                                                                                                                | That request, sent directly from your computer to the provider. It does not pass through our servers.                                                         |
+| `github.com` (and GitHub's download servers) | Update checks and downloads                                                                                                                                                                                                                                                                                                                     | Nothing about you: the app downloads the update manifest `latest.json`, the update notice `update-policy.json` and, when you update, the signed installer.    |
+| `stabledge.cn`                               | Update checks and downloads; mirror for mainland China, used only when GitHub cannot be reached                                                                                                                                                                                                                                                 | Same as `github.com`: nothing about you; the app downloads `latest.json`, `update-policy.json` and, when you update, the signed installer.                    |
+| `stats.stabledge.com`                        | Not in 0.4.6. From the next version: at most once a day                                                                                                                                                                                                                                                                                         | The anonymous usage statistics below.                                                                                                                         |
+| `stats.stabledge.com`                        | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                                                                                                                                                                                              | The feedback you write, see below.                                                                                                                            |
+| `relay.stabledge.com`                        | Not live yet in 0.4.6 (phones can only pair on the same local network until it is; no upgrade needed once it goes live). Only after you pair a phone: while you are pairing, or while a paired phone is connected (the app then keeps one control connection open). The phone feature is on by default; nothing is sent until you pair a phone. | Messages between your phone and your computer, through an encrypted relay that keeps no data.                                                                 |
+| Your local network (incoming)                | After you pair a phone, while the phone feature is on                                                                                                                                                                                                                                                                                           | The app listens on a TLS port on your local network that only paired phones can use, and sends your computer name and your conversations to the paired phone. |
 
-If any of these services is unreachable (offline, isolated network, service not deployed yet), Me keeps working and does not show errors. Pairing a phone falls back to the local network.
+If any of these services is unreachable (offline, isolated network, service not deployed yet), Me keeps working and does not show errors. Pairing a phone falls back to the local network. To stop all phone connections, turn off "Allow phone connections" in the "StablEdge for phone" panel. This disconnects every phone at once and stops listening on the local network.
 
-The agent itself may access other websites when you ask it to (for example web search or browsing). Those requests are made on your behalf and are visible in the conversation.
+### Only when you use a feature
+
+These connections are made only when you use the feature in question. If you never use it, the app never connects there.
+
+| Address                                                                      | When                                                                                                                 | What is sent                                                 |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `www.baidu.com`, `www.google.com`                                            | The agent uses its web search tool                                                                                   | The search terms                                             |
+| Websites you or the agent choose                                             | The agent browses or fetches a web page                                                                              | The page request                                             |
+| `skills.sh` and GitHub                                                       | You browse or install third-party skills                                                                             | Search queries and downloads                                 |
+| `api.github.com`, `github.com/login/device`, the Gitee API                   | You use the Git hosting features or sign in to GitHub with a device code                                             | Repository operations; sign-in (no secret stored in the app) |
+| `ilinkai.weixin.qq.com`                                                      | You connect a WeChat channel                                                                                         | Sign-in and messages                                         |
+| Open platforms of Feishu/Lark, Slack, Discord, Telegram, DingTalk, QQ, WeCom | You set up that chat channel                                                                                         | Messages sent and received through it                        |
+| `huggingface.co`, `hf-mirror.com`, `modelscope.cn`, GitHub                   | You install a plugin with a local AI model (such as speech recognition or text to speech) and it downloads the model | Download requests                                            |
+| `docs.qq.com`                                                                | You use the Tencent Docs plugin                                                                                      | Document operations                                          |
+| `mcp.linear.app`                                                             | You enable Linear in the MCP catalog                                                                                 | MCP requests                                                 |
+| Content delivery networks named by the page                                  | You preview an HTML file and the preview's security level allows external resources                                  | Requests for those resources                                 |
+
+The agent's requests to other websites are made on your behalf and are visible in the conversation.
 
 <a id="usage-statistics-fields"></a>
 
@@ -84,22 +106,44 @@ Questions about privacy: iout@live.com.
 
 ## 留在你电脑上的数据
 
-StablEdge Me 没有账号。对话、文件、工作区、知识库、记忆、设置和用量记录都只存在你的电脑上。API Key 存在操作系统的钥匙串里，Agent 看不到明文；每把 Key 只会发往你保存时确认过的地址。
+StablEdge Me 没有账号。对话、文件、工作区、知识库、记忆、设置和用量记录都只存在你的电脑上。
+
+API Key 存在操作系统的凭据库里（Windows 凭据管理器），不会进模型的上下文，也不写进配置文件；每把 Key 只会发往你保存时确认过的地址。但这不是硬隔离：这台电脑上以你的身份运行的程序，包括 Agent 执行的命令，理论上都能读到凭据库。
+
+在 Windows 上，如果凭据库用不了，比如通过 SSH 或 WinRM 登录后使用 StablEdge Me，凭据会退回存成明文文件，位置是 `%LOCALAPPDATA%\StablEdge Me\credentials`，只靠你这个用户账号的文件权限保护。
 
 ## Me 会连接哪些地方
 
-| 地址                                     | 什么时候                                                                                                                                                       | 发送什么                                                                                                           |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 你配置的模型服务商                       | 每次调用模型                                                                                                                                                   | 这一次请求，从你的电脑直接发给服务商，不经过我们的服务器                                                           |
-| `github.com`（以及 GitHub 的下载服务器） | 检查更新、下载更新                                                                                                                                             | 不发送任何关于你的信息：只下载更新清单 `latest.json`、更新通知 `update-policy.json`，更新时下载签过名的安装包      |
-| `stabledge.cn`                           | 检查更新、下载更新；国内备用地址，先试这里再试 GitHub                                                                                                          | 和 `github.com` 一样，不发送任何关于你的信息：只下载 `latest.json`、`update-policy.json`，更新时下载签过名的安装包 |
-| `stats.stabledge.com`                    | 0.4.6 不连。下一版起每天最多一次                                                                                                                               | 下面的匿名使用统计                                                                                                 |
-| `stats.stabledge.com`                    | 0.4.6 不连。下一版起只在你提交反馈时                                                                                                                           | 你填写的反馈，见下文                                                                                               |
-| `relay.stabledge.com`                    | 0.4.6 时尚未上线（在此之前手机只能在同一局域网内配对，上线后无需升级）。只在你打开手机配对时，或者已经配对过手机、并开着手机连接时（这时会保持一条控制连接）。 | 手机和电脑之间的消息，经加密中转，不保留数据                                                                       |
+| 地址                                     | 什么时候                                                                                                                                                                                                 | 发送什么                                                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 你配置的模型服务商                       | 每次调用模型                                                                                                                                                                                             | 这一次请求，从你的电脑直接发给服务商，不经过我们的服务器                                                           |
+| `github.com`（以及 GitHub 的下载服务器） | 检查更新、下载更新                                                                                                                                                                                       | 不发送任何关于你的信息：只下载更新清单 `latest.json`、更新通知 `update-policy.json`，更新时下载签过名的安装包      |
+| `stabledge.cn`                           | 检查更新、下载更新；国内备用地址，GitHub 连不上时才连                                                                                                                                                    | 和 `github.com` 一样，不发送任何关于你的信息：只下载 `latest.json`、`update-policy.json`，更新时下载签过名的安装包 |
+| `stats.stabledge.com`                    | 0.4.6 不连。下一版起每天最多一次                                                                                                                                                                         | 下面的匿名使用统计                                                                                                 |
+| `stats.stabledge.com`                    | 0.4.6 不连。下一版起只在你提交反馈时                                                                                                                                                                     | 你填写的反馈，见下文                                                                                               |
+| `relay.stabledge.com`                    | 0.4.6 时尚未上线（在此之前手机只能在同一局域网内配对，上线后无需升级）。配对手机后才会连：正在配对时，或者已配对的手机连着时（这时会保持一条控制连接）。手机功能默认开着，没配对过手机就不会发任何东西。 | 手机和电脑之间的消息，经加密中转，不保留数据                                                                       |
+| 你所在的局域网（入站）                   | 配对手机后，只要手机功能开着                                                                                                                                                                             | 在局域网上监听一个 TLS 端口，只有配对过的手机能用；会把电脑名和对话内容发给已配对的手机                            |
 
-这些服务连不上时（断网、内网隔离、服务还没部署），Me 照常使用，也不报错；配对手机会退回局域网。
+这些服务连不上时（断网、内网隔离、服务还没部署），Me 照常使用，也不报错；配对手机会退回局域网。想切断所有手机连接，在「StablEdge 手机」面板里关掉「允许手机连接」，会立即断开所有手机，并停止监听局域网端口。
 
-你让 Agent 去访问别的网站时（比如联网搜索、浏览网页），这些请求是替你发出的，在对话里看得到。
+### 用到某个功能时才会连
+
+下面这些只在你用到对应功能时才会连，不用就不会连。
+
+| 地址                                                         | 什么时候                                                       | 发送什么                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------- |
+| `www.baidu.com`、`www.google.com`                            | Agent 用联网搜索工具时                                         | 搜索词                           |
+| 你或 Agent 选定的网站                                        | Agent 浏览或抓取网页时                                         | 网页请求                         |
+| `skills.sh` 和 GitHub                                        | 你浏览或安装第三方技能时                                       | 搜索请求和下载请求               |
+| `api.github.com`、`github.com/login/device`、Gitee API       | 你用 Git 仓库功能，或用设备码登录 GitHub 时                    | 仓库操作、登录（应用里不存密钥） |
+| `ilinkai.weixin.qq.com`                                      | 你接入微信渠道时                                               | 登录和消息                       |
+| 飞书、Slack、Discord、Telegram、钉钉、QQ、企业微信的开放平台 | 你配置了对应的聊天渠道后                                       | 经该渠道收发的消息               |
+| `huggingface.co`、`hf-mirror.com`、`modelscope.cn`、GitHub   | 你安装带本地 AI 模型的插件（如语音识别、语音合成）并下载模型时 | 下载请求                         |
+| `docs.qq.com`                                                | 你用腾讯文档插件时                                             | 文档操作                         |
+| `mcp.linear.app`                                             | 你在 MCP 目录里启用 Linear 时                                  | MCP 请求                         |
+| 网页里指定的 CDN                                             | 你预览 HTML 文件，并且预览的安全档位允许加载外部资源时         | 这些资源的请求                   |
+
+Agent 访问别的网站时，这些请求是替你发出的，在对话里看得到。
 
 <a id="使用统计字段"></a>
 

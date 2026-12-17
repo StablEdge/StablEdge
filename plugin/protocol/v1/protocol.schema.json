@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/plugin/protocol/v1/protocol.schema.json",
+  "title": "StablEdge Plugin RPC v1",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "method": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "params": {
+          "type": "object",
+          "required": ["type", "data"],
+          "properties": {
+            "type": { "type": "string", "minLength": 1 },
+            "data": { "type": "object" }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "result": {
+          "type": "object",
+          "required": ["type", "data"],
+          "properties": {
+            "type": { "type": "string" },
+            "data": { "type": "object" }
+          },
+          "additionalProperties": false
+        },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "tier", "retryable"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "tier": { "enum": ["transient", "permanent"] },
+            "retryable": { "type": "boolean" }
+          }
+        }
+      },
+      "oneOf": [
+        { "required": ["result"], "not": { "required": ["error"] } },
+        { "required": ["error"], "not": { "required": ["result"] } }
+      ]
+    }
+  },
+  "oneOf": [{ "$ref": "#/$defs/request" }, { "$ref": "#/$defs/response" }]
+}

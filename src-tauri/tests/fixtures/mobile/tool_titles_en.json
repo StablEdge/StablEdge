@@ -1,0 +1,92 @@
+{
+  "name": "tool_titles_en",
+  "covers": [
+    "宿主语言 en-US：工具显示名、未知文件、仅文件名、通用标题都取 en-US 文案（同一份 src/i18n/locales，编译期嵌入）",
+    "工作区根带结尾分隔符、盘符大小写不同也算同一个根（searchSummary.ts pathKey），范围不显示"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Titles",
+      "updated_at": 100,
+      "status": "done",
+      "now": "",
+      "ask": "titles",
+      "last": "Titles done.",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "tool": { "is_user": false, "text": "", "kind": "tool", "explore": false, "status": "ok" },
+    "segments": [
+      { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "titles" },
+      {"id": "s-c1", "seqNo": 2, "createdAt": 20, "segType": "tool_call", "content": "{\"action\":\"read\",\"path\":\"C:\\\\a\\\\b.txt\"}", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c1"},
+      {"id": "s-r1", "seqNo": 3, "createdAt": 30, "segType": "tool_result", "content": "5|x\n6|y", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c1"},
+      {"id": "s-c2", "seqNo": 4, "createdAt": 40, "segType": "tool_call", "content": "{\"action\":\"read_content\"}", "turnId": "r2", "role": "assistant", "toolName": "office", "toolCallId": "c2"},
+      {"id": "s-r2", "seqNo": 5, "createdAt": 50, "segType": "tool_result", "content": "x", "turnId": "r2", "role": "assistant", "toolName": "office", "toolCallId": "c2"},
+      {"id": "s-c3", "seqNo": 6, "createdAt": 60, "segType": "tool_call", "content": "{\"action\":\"search\",\"query\":\"lib\",\"path\":\"D:\\\\Work\\\\Repo\",\"mode\":\"files\"}", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c3"},
+      {"id": "s-r3", "seqNo": 7, "createdAt": 70, "segType": "tool_result", "content": "lib.rs", "turnId": "r2", "role": "assistant", "toolName": "text_file", "toolCallId": "c3"},
+      {"id": "s-c4", "seqNo": 8, "createdAt": 80, "segType": "tool_call", "content": "{}", "turnId": "r2", "role": "assistant", "toolName": "mystery_tool", "toolCallId": "c4"},
+      {"id": "s-r4", "seqNo": 9, "createdAt": 90, "segType": "tool_result", "content": "fine", "turnId": "r2", "role": "assistant", "toolName": "mystery_tool", "toolCallId": "c4"},
+      { "id": "a1", "turnId": "r2", "seqNo": 10, "createdAt": 100, "role": "assistant", "segType": "assistant_final", "content": "Titles done." }
+    ]
+  },
+  "inputs": {
+    "base": {
+      "locale": "en-US",
+      "workspace_root": "D:\\work\\repo\\",
+      "threads": [{ "meta": { "id": "t1", "title": "Titles", "updated_at": 100 }, "segments": { "$def": "segments" } }]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "cursor": 1, "projects": [], "conversations": [{ "$def": "conv" }], "needs": [] }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1100,
+      "device": "p1",
+      "conversation_id": "t1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 2,
+            "conversation_id": "t1",
+            "conversation": { "$def": "conv" },
+            "messages": [
+              { "id": "u1", "is_user": true, "text": "titles" },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c1", "name": "text_file", "title": "Read file · b.txt L5-6", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c2", "name": "office", "title": "Read an Office document · unknown L1-1", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c3", "name": "text_file", "title": "Search files · lib · File names only", "explore": true, "status": "ok"}] },
+              { "$merge": [{ "$def": "tool" }, {"id": "tool:c4", "name": "mystery_tool", "title": "Running a tool", "explore": false, "status": "ok"}] },
+              { "id": "a1", "is_user": false, "text": "Titles done.", "thinking": null }
+            ],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  纯终端宿主 stabledge-host.exe 的 manifest（关掉 gui feature 时由 build_host.rs 经链接器
+  `/MANIFEST:EMBED` 嵌入，`/MANIFESTUAC:NO`：UAC 段只认这里的 trustInfo）。
+
+  - asInvoker：按启动它的终端的权限运行，不弹 UAC；
+  - DPI 感知（PerMonitorV2，旧系统退回 per-monitor）：宿主本身没有窗口，声明了免得系统
+    对它做位图缩放、上报给子进程的坐标被虚拟化；
+  - 不依赖 Common-Controls v6：宿主不弹任何对话框（图形版的 manifest 见 windows-app-manifest.xml）。
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
+    </windowsSettings>
+  </application>
+</assembly>

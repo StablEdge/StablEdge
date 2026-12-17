@@ -1,0 +1,1637 @@
+{
+  "schemaVersion": 1,
+  "operations": {
+    "SNAPSHOT": "graph_snapshot",
+    "ADD_NODE": "graph_add_node",
+    "REMOVE_NODE": "graph_remove_node",
+    "UPDATE_NODE_CONFIG": "graph_update_node_config",
+    "CONNECT": "graph_connect",
+    "DISCONNECT": "graph_disconnect",
+    "SET_TASK_META": "graph_set_task_meta",
+    "RUN_TASK": "graph_run_task",
+    "RUN_RESULT": "graph_run_result",
+    "TASK_LIST": "task_list",
+    "TASK_NEW": "task_new",
+    "TASK_OPEN": "task_open"
+  },
+  "startFieldDataTypes": {
+    "text": "text",
+    "paragraph": "text",
+    "select": "text",
+    "number": "number",
+    "checkbox": "boolean",
+    "json": "object"
+  },
+  "nodes": [
+    {
+      "type": "start",
+      "labelKey": "node.start",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "fields": {
+          "type": "array",
+          "default": []
+        }
+      },
+      "configFields": {
+        "fields": {
+          "kind": "fields",
+          "wireKey": "fields",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": []
+        }
+      },
+      "builderWritableKeys": ["fields"],
+      "invariants": {
+        "anchor": true,
+        "unique": true,
+        "dynamicOutputsFrom": "fields"
+      },
+      "execution": "live"
+    },
+    {
+      "type": "end",
+      "labelKey": "node.end",
+      "inputs": [
+        {
+          "id": "result",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [],
+      "configSchema": {},
+      "configFields": {},
+      "builderWritableKeys": [],
+      "invariants": {
+        "anchor": true,
+        "unique": true
+      },
+      "execution": "live"
+    },
+    {
+      "type": "text_input",
+      "labelKey": "node.text_input",
+      "inputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "text",
+          "dataType": "text",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "content": {
+          "type": "string",
+          "default": ""
+        },
+        "max_length": {
+          "type": "number",
+          "default": 0
+        }
+      },
+      "configFields": {
+        "content": {
+          "kind": "string",
+          "wireKey": "content",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "max_length": {
+          "kind": "number",
+          "wireKey": "maxLength",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 0
+        }
+      },
+      "builderWritableKeys": ["content", "max_length"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "llm",
+      "labelKey": "node.llm",
+      "inputs": [
+        {
+          "id": "context",
+          "dataType": "text",
+          "required": false,
+          "cardinality": "single"
+        },
+        {
+          "id": "data",
+          "dataType": "object",
+          "required": false,
+          "cardinality": "single"
+        },
+        {
+          "id": "image",
+          "dataType": "image",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "text",
+          "dataType": "text",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "structured",
+          "dataType": "object",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "model": {
+          "type": "string",
+          "default": ""
+        },
+        "prompt": {
+          "type": "string",
+          "default": ""
+        },
+        "system_prompt": {
+          "type": "string",
+          "default": ""
+        },
+        "output_format": {
+          "type": "string",
+          "enum": ["text", "structured"],
+          "default": "text"
+        },
+        "temperature": {
+          "type": "number",
+          "default": ""
+        },
+        "reasoning_effort": {
+          "type": "string",
+          "default": ""
+        },
+        "thinking": {
+          "type": "string",
+          "enum": ["auto", "off"],
+          "default": "auto"
+        }
+      },
+      "configFields": {
+        "model": {
+          "kind": "string",
+          "wireKey": "model",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "prompt": {
+          "kind": "string",
+          "wireKey": "prompt",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "system_prompt": {
+          "kind": "string",
+          "wireKey": "systemPrompt",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "output_format": {
+          "kind": "enum",
+          "wireKey": "outputFormat",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": "text",
+          "enum": ["text", "structured"]
+        },
+        "temperature": {
+          "kind": "number",
+          "wireKey": "temperature",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "reasoning_effort": {
+          "kind": "string",
+          "wireKey": "reasoningEffort",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "thinking": {
+          "kind": "enum",
+          "wireKey": "thinking",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": "auto",
+          "enum": ["auto", "off"]
+        }
+      },
+      "builderWritableKeys": [
+        "model",
+        "prompt",
+        "system_prompt",
+        "output_format",
+        "temperature",
+        "reasoning_effort",
+        "thinking"
+      ],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "condition",
+      "labelKey": "node.condition",
+      "inputs": [
+        {
+          "id": "data",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "true",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "false",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "logical_operator": {
+          "type": "string",
+          "enum": ["and", "or"],
+          "default": "and"
+        },
+        "conditions": {
+          "type": "array",
+          "default": []
+        },
+        "max_passes": {
+          "type": "number",
+          "default": 5
+        }
+      },
+      "configFields": {
+        "logical_operator": {
+          "kind": "enum",
+          "wireKey": "logicalOperator",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "and",
+          "enum": ["and", "or"]
+        },
+        "conditions": {
+          "kind": "clauses",
+          "wireKey": "conditions",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": []
+        },
+        "max_passes": {
+          "kind": "number",
+          "wireKey": "maxPasses",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 5
+        }
+      },
+      "builderWritableKeys": ["logical_operator", "conditions", "max_passes"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "human_review",
+      "labelKey": "node.human_review",
+      "inputs": [
+        {
+          "id": "input",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "output",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "instruction": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "configFields": {
+        "instruction": {
+          "kind": "string",
+          "wireKey": "instruction",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        }
+      },
+      "builderWritableKeys": ["instruction"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "script",
+      "labelKey": "node.script",
+      "inputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stdout",
+          "dataType": "text",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "runtime": {
+          "type": "string",
+          "enum": ["python", "node"],
+          "default": "python"
+        },
+        "scriptFile": {
+          "type": "string",
+          "default": ""
+        },
+        "args": {
+          "type": "array",
+          "default": []
+        },
+        "env": {
+          "type": "object",
+          "default": {}
+        },
+        "scopeDir": {
+          "type": "string",
+          "default": ""
+        },
+        "timeoutSecs": {
+          "type": "number",
+          "default": 300
+        },
+        "sourceDraft": {
+          "type": "string",
+          "default": ""
+        },
+        "argsDraft": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "configFields": {
+        "runtime": {
+          "kind": "enum",
+          "wireKey": "runtime",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "python",
+          "enum": ["python", "node"]
+        },
+        "scriptFile": {
+          "kind": "string",
+          "wireKey": "scriptFile",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "args": {
+          "kind": "string[]",
+          "wireKey": "args",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": []
+        },
+        "env": {
+          "kind": "record",
+          "wireKey": "env",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": {}
+        },
+        "scopeDir": {
+          "kind": "string",
+          "wireKey": "scopeDir",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "timeoutSecs": {
+          "kind": "number",
+          "wireKey": "timeoutSecs",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 300
+        },
+        "sourceDraft": {
+          "kind": "string",
+          "wireKey": "sourceDraft",
+          "persist": false,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "argsDraft": {
+          "kind": "string",
+          "wireKey": "argsDraft",
+          "persist": false,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        }
+      },
+      "builderWritableKeys": [
+        "runtime",
+        "scriptFile",
+        "args",
+        "env",
+        "scopeDir",
+        "timeoutSecs",
+        "sourceDraft",
+        "argsDraft"
+      ],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "agent",
+      "labelKey": "node.agent",
+      "inputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "summary",
+          "dataType": "text",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "prompt": {
+          "type": "string",
+          "default": ""
+        },
+        "modelKey": {
+          "type": "string",
+          "default": ""
+        },
+        "allowedTools": {
+          "type": "array",
+          "default": []
+        },
+        "unattendedProfile": {
+          "type": "string",
+          "enum": ["read-only", "workspace-write", "full"],
+          "default": "read-only"
+        },
+        "timeoutSecs": {
+          "type": "number",
+          "default": 900
+        },
+        "reasoningEffort": {
+          "type": "string",
+          "default": ""
+        },
+        "thinking": {
+          "type": "string",
+          "enum": ["auto", "off"],
+          "default": "auto"
+        }
+      },
+      "configFields": {
+        "prompt": {
+          "kind": "string",
+          "wireKey": "prompt",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "modelKey": {
+          "kind": "string",
+          "wireKey": "modelKey",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "allowedTools": {
+          "kind": "string[]",
+          "wireKey": "allowedTools",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": []
+        },
+        "unattendedProfile": {
+          "kind": "enum",
+          "wireKey": "unattendedProfile",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": "read-only",
+          "enum": ["read-only", "workspace-write", "full"]
+        },
+        "timeoutSecs": {
+          "kind": "number",
+          "wireKey": "timeoutSecs",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 900
+        },
+        "reasoningEffort": {
+          "kind": "string",
+          "wireKey": "reasoningEffort",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "thinking": {
+          "kind": "enum",
+          "wireKey": "thinking",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": "auto",
+          "enum": ["auto", "off"]
+        }
+      },
+      "builderWritableKeys": [
+        "prompt",
+        "modelKey",
+        "allowedTools",
+        "unattendedProfile",
+        "timeoutSecs",
+        "reasoningEffort",
+        "thinking"
+      ],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "notify",
+      "labelKey": "node.notify",
+      "inputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": false,
+          "cardinality": "single"
+        },
+        {
+          "id": "input",
+          "dataType": "text",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "title": {
+          "type": "string",
+          "default": ""
+        },
+        "body": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "configFields": {
+        "title": {
+          "kind": "string",
+          "wireKey": "title",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "body": {
+          "kind": "string",
+          "wireKey": "body",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        }
+      },
+      "builderWritableKeys": ["title", "body"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "remote",
+      "labelKey": "node.remote",
+      "inputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": false,
+          "cardinality": "single"
+        },
+        {
+          "id": "input",
+          "dataType": "text",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "provider": {
+          "type": "string",
+          "default": ""
+        },
+        "accountId": {
+          "type": "string",
+          "default": ""
+        },
+        "peerId": {
+          "type": "string",
+          "default": ""
+        },
+        "body": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "configFields": {
+        "provider": {
+          "kind": "string",
+          "wireKey": "provider",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "accountId": {
+          "kind": "string",
+          "wireKey": "accountId",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "peerId": {
+          "kind": "string",
+          "wireKey": "peerId",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "body": {
+          "kind": "string",
+          "wireKey": "body",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        }
+      },
+      "builderWritableKeys": ["provider", "accountId", "peerId", "body"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "delay",
+      "labelKey": "node.delay",
+      "inputs": [
+        {
+          "id": "data",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "data",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "delay_sec": {
+          "type": "number",
+          "default": 5
+        }
+      },
+      "configFields": {
+        "delay_sec": {
+          "kind": "number",
+          "wireKey": "delaySecs",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": 5
+        }
+      },
+      "builderWritableKeys": ["delay_sec"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "code",
+      "labelKey": "node.code",
+      "inputs": [
+        {
+          "id": "input",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "output",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "language": {
+          "type": "string",
+          "enum": ["javascript", "python"],
+          "default": "javascript"
+        },
+        "code": {
+          "type": "string",
+          "default": "return input;"
+        }
+      },
+      "configFields": {
+        "language": {
+          "kind": "enum",
+          "wireKey": "language",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "javascript",
+          "enum": ["javascript", "python"]
+        },
+        "code": {
+          "kind": "string",
+          "wireKey": "code",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "return input;"
+        }
+      },
+      "builderWritableKeys": ["language", "code"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "template",
+      "labelKey": "node.template",
+      "inputs": [
+        {
+          "id": "data",
+          "dataType": "any",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "text",
+          "dataType": "text",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "template": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      "configFields": {
+        "template": {
+          "kind": "string",
+          "wireKey": "template",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        }
+      },
+      "builderWritableKeys": ["template"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "variable_aggregator",
+      "labelKey": "node.variable_aggregator",
+      "inputs": [
+        {
+          "id": "inputs",
+          "dataType": "any",
+          "required": false,
+          "cardinality": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "output",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "strategy": {
+          "type": "string",
+          "enum": ["first", "join", "list"],
+          "default": "first"
+        },
+        "separator": {
+          "type": "string",
+          "default": "\n"
+        }
+      },
+      "configFields": {
+        "strategy": {
+          "kind": "enum",
+          "wireKey": "strategy",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "first",
+          "enum": ["first", "join", "list"]
+        },
+        "separator": {
+          "kind": "string",
+          "wireKey": "separator",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": "\n"
+        }
+      },
+      "builderWritableKeys": ["strategy", "separator"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "http_request",
+      "labelKey": "node.http_request",
+      "inputs": [
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "data",
+          "dataType": "any",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "body",
+          "dataType": "text",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "status_code",
+          "dataType": "number",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "headers",
+          "dataType": "object",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],
+          "default": "GET"
+        },
+        "url": {
+          "type": "string",
+          "default": ""
+        },
+        "headers": {
+          "type": "object",
+          "default": {}
+        },
+        "body_type": {
+          "type": "string",
+          "enum": ["none", "json", "form", "raw"],
+          "default": "none"
+        },
+        "body": {
+          "type": "string",
+          "default": ""
+        },
+        "timeout_secs": {
+          "type": "number",
+          "default": ""
+        },
+        "retry_count": {
+          "type": "number",
+          "default": 0
+        }
+      },
+      "configFields": {
+        "method": {
+          "kind": "enum",
+          "wireKey": "method",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "GET",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]
+        },
+        "url": {
+          "kind": "string",
+          "wireKey": "url",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "headers": {
+          "kind": "record",
+          "wireKey": "headers",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": {}
+        },
+        "body_type": {
+          "kind": "enum",
+          "wireKey": "bodyType",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "none",
+          "enum": ["none", "json", "form", "raw"]
+        },
+        "body": {
+          "kind": "string",
+          "wireKey": "body",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "timeout_secs": {
+          "kind": "number",
+          "wireKey": "timeoutSecs",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "retry_count": {
+          "kind": "number",
+          "wireKey": "retryCount",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 0
+        }
+      },
+      "builderWritableKeys": [
+        "method",
+        "url",
+        "headers",
+        "body_type",
+        "body",
+        "timeout_secs",
+        "retry_count"
+      ],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "iteration",
+      "labelKey": "node.iteration",
+      "inputs": [
+        {
+          "id": "items",
+          "dataType": "list",
+          "elementType": "any",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "results",
+          "dataType": "list",
+          "elementType": "any",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "count",
+          "dataType": "number",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "items": {
+          "type": "string",
+          "default": ""
+        },
+        "max_iterations": {
+          "type": "number",
+          "default": 100
+        },
+        "error_strategy": {
+          "type": "string",
+          "enum": ["terminate", "continue"],
+          "default": "terminate"
+        },
+        "subgraph": {
+          "type": "object",
+          "default": {
+            "nodes": [
+              {
+                "type": "start",
+                "id": "start",
+                "config": {
+                  "fields": [
+                    {
+                      "id": "item",
+                      "label": "Item",
+                      "type": "text"
+                    },
+                    {
+                      "id": "index",
+                      "label": "Index",
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "end",
+                "id": "end",
+                "config": {}
+              }
+            ],
+            "edges": [
+              {
+                "from": "start",
+                "fromPort": "item",
+                "to": "end",
+                "toPort": "result"
+              }
+            ],
+            "layout": {}
+          }
+        }
+      },
+      "configFields": {
+        "items": {
+          "kind": "string",
+          "wireKey": "items",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "max_iterations": {
+          "kind": "number",
+          "wireKey": "maxIterations",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": 100
+        },
+        "error_strategy": {
+          "kind": "enum",
+          "wireKey": "errorStrategy",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "terminate",
+          "enum": ["terminate", "continue"]
+        },
+        "subgraph": {
+          "kind": "graph",
+          "wireKey": "subgraph",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": {
+            "nodes": [
+              {
+                "type": "start",
+                "id": "start",
+                "config": {
+                  "fields": [
+                    {
+                      "id": "item",
+                      "label": "Item",
+                      "type": "text"
+                    },
+                    {
+                      "id": "index",
+                      "label": "Index",
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "end",
+                "id": "end",
+                "config": {}
+              }
+            ],
+            "edges": [
+              {
+                "from": "start",
+                "fromPort": "item",
+                "to": "end",
+                "toPort": "result"
+              }
+            ],
+            "layout": {}
+          }
+        }
+      },
+      "builderWritableKeys": ["items", "max_iterations", "error_strategy", "subgraph"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "loop",
+      "labelKey": "node.loop",
+      "inputs": [
+        {
+          "id": "input",
+          "dataType": "any",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "output",
+          "dataType": "any",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "passes",
+          "dataType": "number",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "logical_operator": {
+          "type": "string",
+          "enum": ["and", "or"],
+          "default": "and"
+        },
+        "break_conditions": {
+          "type": "array",
+          "default": []
+        },
+        "max_loops": {
+          "type": "number",
+          "default": 10
+        },
+        "subgraph": {
+          "type": "object",
+          "default": {
+            "nodes": [
+              {
+                "type": "start",
+                "id": "start",
+                "config": {
+                  "fields": [
+                    {
+                      "id": "previous",
+                      "label": "Previous",
+                      "type": "text"
+                    },
+                    {
+                      "id": "pass",
+                      "label": "Pass",
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "end",
+                "id": "end",
+                "config": {}
+              }
+            ],
+            "edges": [
+              {
+                "from": "start",
+                "fromPort": "previous",
+                "to": "end",
+                "toPort": "result"
+              }
+            ],
+            "layout": {}
+          }
+        }
+      },
+      "configFields": {
+        "logical_operator": {
+          "kind": "enum",
+          "wireKey": "logicalOperator",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": "and",
+          "enum": ["and", "or"]
+        },
+        "break_conditions": {
+          "kind": "clauses",
+          "wireKey": "breakConditions",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": []
+        },
+        "max_loops": {
+          "kind": "number",
+          "wireKey": "maxLoops",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": 10
+        },
+        "subgraph": {
+          "kind": "graph",
+          "wireKey": "subgraph",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": {
+            "nodes": [
+              {
+                "type": "start",
+                "id": "start",
+                "config": {
+                  "fields": [
+                    {
+                      "id": "previous",
+                      "label": "Previous",
+                      "type": "text"
+                    },
+                    {
+                      "id": "pass",
+                      "label": "Pass",
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "end",
+                "id": "end",
+                "config": {}
+              }
+            ],
+            "edges": [
+              {
+                "from": "start",
+                "fromPort": "previous",
+                "to": "end",
+                "toPort": "result"
+              }
+            ],
+            "layout": {}
+          }
+        }
+      },
+      "builderWritableKeys": ["logical_operator", "break_conditions", "max_loops", "subgraph"],
+      "invariants": {},
+      "execution": "live"
+    },
+    {
+      "type": "image_gen",
+      "labelKey": "node.image_gen",
+      "inputs": [
+        {
+          "id": "prompt",
+          "dataType": "text",
+          "required": false,
+          "cardinality": "single"
+        },
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "image",
+          "dataType": "image",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "output_dir": {
+          "type": "string",
+          "default": ""
+        },
+        "prompt": {
+          "type": "string",
+          "default": ""
+        },
+        "model_key": {
+          "type": "string",
+          "default": ""
+        },
+        "timeout_secs": {
+          "type": "number",
+          "default": 600
+        }
+      },
+      "configFields": {
+        "output_dir": {
+          "kind": "string",
+          "wireKey": "outputDir",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "prompt": {
+          "kind": "string",
+          "wireKey": "prompt",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "model_key": {
+          "kind": "string",
+          "wireKey": "modelKey",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "timeout_secs": {
+          "kind": "number",
+          "wireKey": "timeoutSecs",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 600
+        }
+      },
+      "builderWritableKeys": ["output_dir", "prompt", "model_key", "timeout_secs"],
+      "invariants": {},
+      "execution": "blocked"
+    },
+    {
+      "type": "video_gen",
+      "labelKey": "node.video_gen",
+      "inputs": [
+        {
+          "id": "prompt",
+          "dataType": "text",
+          "required": false,
+          "cardinality": "single"
+        },
+        {
+          "id": "image",
+          "dataType": "image",
+          "required": false,
+          "cardinality": "single"
+        },
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": false,
+          "cardinality": "single"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "video",
+          "dataType": "video",
+          "required": true,
+          "cardinality": "single"
+        },
+        {
+          "id": "trigger",
+          "dataType": "trigger",
+          "required": true,
+          "cardinality": "single"
+        }
+      ],
+      "configSchema": {
+        "output_dir": {
+          "type": "string",
+          "default": ""
+        },
+        "prompt": {
+          "type": "string",
+          "default": ""
+        },
+        "model_key": {
+          "type": "string",
+          "default": ""
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "default": "16:9"
+        },
+        "duration_sec": {
+          "type": "number",
+          "default": 5
+        },
+        "timeout_secs": {
+          "type": "number",
+          "default": 1800
+        }
+      },
+      "configFields": {
+        "output_dir": {
+          "kind": "string",
+          "wireKey": "outputDir",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": false,
+          "default": ""
+        },
+        "prompt": {
+          "kind": "string",
+          "wireKey": "prompt",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "model_key": {
+          "kind": "string",
+          "wireKey": "modelKey",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": ""
+        },
+        "aspect_ratio": {
+          "kind": "string",
+          "wireKey": "aspectRatio",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": "16:9"
+        },
+        "duration_sec": {
+          "kind": "number",
+          "wireKey": "durationSec",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 5
+        },
+        "timeout_secs": {
+          "kind": "number",
+          "wireKey": "timeoutSecs",
+          "persist": true,
+          "builderWritable": true,
+          "nullable": true,
+          "default": 1800
+        }
+      },
+      "builderWritableKeys": [
+        "output_dir",
+        "prompt",
+        "model_key",
+        "aspect_ratio",
+        "duration_sec",
+        "timeout_secs"
+      ],
+      "invariants": {},
+      "execution": "blocked"
+    }
+  ]
+}

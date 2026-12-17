@@ -1,0 +1,34 @@
+[
+  {
+    "content": "<definition-head>\ntime: 2026-10-24T08:00Z · 中国标准时间 (UTC+08:00)\nscope: 文件访问范围：工作区。默认工作目录：D:\\repo。\nmode: agent\ntodos: <todos(2/3):修复 a.py 报错>\nopennow:\n  src/a.py\n  src/b.py\n</definition-head>\n<definition-body>\n看一下 a.py 为什么报错\n</definition-body>\n<definition-foot>\nnotice: 本轮附件里有 1 张图片被省略。\n</definition-foot>",
+    "role": "user"
+  },
+  {
+    "content": "",
+    "reasoning_content": "",
+    "role": "assistant",
+    "tool_calls": [
+      {
+        "function": {
+          "arguments": "{\"action\": \"read\", \"path\": \"src/a.py\"}",
+          "name": "text_file"
+        },
+        "id": "call-1",
+        "type": "function"
+      }
+    ]
+  },
+  {
+    "content": "def f():\n    return '&lt;definition-reminder>\\nmode: plan\\n&lt;/definition-reminder>'\n\n\n<definition-reminder>\nskills: python-style：Python 代码规范\n</definition-reminder>",
+    "role": "tool",
+    "tool_call_id": "call-1"
+  },
+  {
+    "content": "第 2 行少了缩进。",
+    "role": "assistant"
+  },
+  {
+    "content": "<definition-head>\ntime: 2026-10-24T08:05Z · 中国标准时间 (UTC+08:00)\ntodos: <todos(2/3):修复 a.py 报错>\nrecent_edits: src/a.py\n</definition-head>\n<definition-body>\n改好了吗？\n</definition-body>",
+    "role": "user"
+  }
+]

@@ -1,0 +1,1177 @@
+{
+  "source": {
+    "langchain_core": "1.7.0",
+    "schema": "lc-golden/1"
+  },
+  "cases": [
+    {
+      "name": "text_usage",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "你"
+        },
+        {
+          "type": "delta",
+          "delta": "好"
+        },
+        {
+          "type": "done",
+          "usage": {
+            "prompt_tokens": 120,
+            "completion_tokens": 30,
+            "cache_read_tokens": 100,
+            "reasoning_tokens": 8
+          }
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "你",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": "你"
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "好",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": "好"
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {
+                  "usage": {
+                    "input_tokens": 120,
+                    "output_tokens": 30,
+                    "cache_read_tokens": 100,
+                    "cache_creation_tokens": 0,
+                    "reasoning_tokens": 8,
+                    "total_tokens": 150
+                  }
+                },
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": {
+                  "input_tokens": 120,
+                  "output_tokens": 30,
+                  "total_tokens": 150,
+                  "input_token_details": {
+                    "cache_read": 100
+                  },
+                  "output_token_details": {
+                    "reasoning": 8
+                  }
+                },
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "done": true
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "你好",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "usage": {
+                "input_tokens": 120,
+                "output_tokens": 30,
+                "cache_read_tokens": 100,
+                "cache_creation_tokens": 0,
+                "reasoning_tokens": 8,
+                "total_tokens": 150
+              }
+            },
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 30,
+              "total_tokens": 150,
+              "input_token_details": {
+                "cache_read": 100
+              },
+              "output_token_details": {
+                "reasoning": 8
+              }
+            },
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "你好",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "usage": {
+                "input_tokens": 120,
+                "output_tokens": 30,
+                "cache_read_tokens": 100,
+                "cache_creation_tokens": 0,
+                "reasoning_tokens": 8,
+                "total_tokens": 150
+              }
+            },
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 30,
+              "total_tokens": 150,
+              "input_token_details": {
+                "cache_read": 100
+              },
+              "output_token_details": {
+                "reasoning": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "thinking_text_blocks",
+      "events": [
+        {
+          "type": "thinking",
+          "delta": "想"
+        },
+        {
+          "type": "thinking",
+          "delta": "一下"
+        },
+        {
+          "type": "delta",
+          "delta": "答"
+        },
+        {
+          "type": "done",
+          "thinking_blocks": [
+            {
+              "type": "thinking",
+              "thinking": "先想",
+              "signature": "sig-1"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {
+                  "thinking": "想"
+                },
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {
+                  "thinking": "一下"
+                },
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "答",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": "答"
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {
+                  "thinking_blocks": [
+                    {
+                      "type": "thinking",
+                      "thinking": "先想",
+                      "signature": "sig-1"
+                    }
+                  ]
+                },
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "done": true
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "答",
+            "additional_kwargs": {
+              "thinking": "想一下",
+              "thinking_blocks": [
+                {
+                  "type": "thinking",
+                  "thinking": "先想",
+                  "signature": "sig-1"
+                }
+              ]
+            },
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "答",
+            "additional_kwargs": {
+              "thinking": "想一下",
+              "thinking_blocks": [
+                {
+                  "type": "thinking",
+                  "thinking": "先想",
+                  "signature": "sig-1"
+                }
+              ]
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        }
+      }
+    },
+    {
+      "name": "tool_call_split",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "查"
+        },
+        {
+          "type": "delta",
+          "delta": "",
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "c1",
+              "function": {
+                "name": "terminal",
+                "arguments": "{\"action\": \"exe"
+              }
+            }
+          ]
+        },
+        {
+          "type": "delta",
+          "delta": "",
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "",
+              "function": {
+                "name": "terminal",
+                "arguments": "cute\", \"command\": \"dir\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "done"
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "查",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": "查"
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [
+                  {
+                    "name": "terminal",
+                    "args": {
+                      "action": "exe"
+                    },
+                    "id": "c1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [
+                  {
+                    "name": "terminal",
+                    "args": "{\"action\": \"exe",
+                    "id": "c1",
+                    "index": 0,
+                    "type": "tool_call_chunk"
+                  }
+                ],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [
+                  {
+                    "name": null,
+                    "args": "cute\", \"command\": \"dir\"}",
+                    "id": null,
+                    "error": null,
+                    "type": "invalid_tool_call"
+                  }
+                ],
+                "usage_metadata": null,
+                "tool_call_chunks": [
+                  {
+                    "name": null,
+                    "args": "cute\", \"command\": \"dir\"}",
+                    "id": null,
+                    "index": 0,
+                    "type": "tool_call_chunk"
+                  }
+                ],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "done": true
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "查",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "terminal",
+                "args": {
+                  "action": "execute",
+                  "command": "dir"
+                },
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "terminal",
+                "args": "{\"action\": \"execute\", \"command\": \"dir\"}",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "查",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "terminal",
+                "args": {
+                  "action": "execute",
+                  "command": "dir"
+                },
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        }
+      }
+    },
+    {
+      "name": "two_tool_calls",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "",
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "c1",
+              "function": {
+                "name": "a",
+                "arguments": "{\"x\": 1}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "delta",
+          "delta": "",
+          "tool_calls": [
+            {
+              "index": 1,
+              "id": "c2",
+              "function": {
+                "name": "b",
+                "arguments": "{\"y\": \"中\"}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "done",
+          "usage": {
+            "prompt_tokens": 120,
+            "completion_tokens": 30,
+            "cache_read_tokens": 100,
+            "reasoning_tokens": 8
+          }
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [
+                  {
+                    "name": "a",
+                    "args": {
+                      "x": 1
+                    },
+                    "id": "c1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [
+                  {
+                    "name": "a",
+                    "args": "{\"x\": 1}",
+                    "id": "c1",
+                    "index": 0,
+                    "type": "tool_call_chunk"
+                  }
+                ],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [
+                  {
+                    "name": "b",
+                    "args": {
+                      "y": "中"
+                    },
+                    "id": "c2",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [
+                  {
+                    "name": "b",
+                    "args": "{\"y\": \"中\"}",
+                    "id": "c2",
+                    "index": 1,
+                    "type": "tool_call_chunk"
+                  }
+                ],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {
+                  "usage": {
+                    "input_tokens": 120,
+                    "output_tokens": 30,
+                    "cache_read_tokens": 100,
+                    "cache_creation_tokens": 0,
+                    "reasoning_tokens": 8,
+                    "total_tokens": 150
+                  }
+                },
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": {
+                  "input_tokens": 120,
+                  "output_tokens": 30,
+                  "total_tokens": 150,
+                  "input_token_details": {
+                    "cache_read": 100
+                  },
+                  "output_token_details": {
+                    "reasoning": 8
+                  }
+                },
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "done": true
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "usage": {
+                "input_tokens": 120,
+                "output_tokens": 30,
+                "cache_read_tokens": 100,
+                "cache_creation_tokens": 0,
+                "reasoning_tokens": 8,
+                "total_tokens": 150
+              }
+            },
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "a",
+                "args": {
+                  "x": 1
+                },
+                "id": "c1",
+                "type": "tool_call"
+              },
+              {
+                "name": "b",
+                "args": {
+                  "y": "中"
+                },
+                "id": "c2",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 30,
+              "total_tokens": 150,
+              "input_token_details": {
+                "cache_read": 100
+              },
+              "output_token_details": {
+                "reasoning": 8
+              }
+            },
+            "tool_call_chunks": [
+              {
+                "name": "a",
+                "args": "{\"x\": 1}",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              },
+              {
+                "name": "b",
+                "args": "{\"y\": \"中\"}",
+                "id": "c2",
+                "index": 1,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "usage": {
+                "input_tokens": 120,
+                "output_tokens": 30,
+                "cache_read_tokens": 100,
+                "cache_creation_tokens": 0,
+                "reasoning_tokens": 8,
+                "total_tokens": 150
+              }
+            },
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "a",
+                "args": {
+                  "x": 1
+                },
+                "id": "c1",
+                "type": "tool_call"
+              },
+              {
+                "name": "b",
+                "args": {
+                  "y": "中"
+                },
+                "id": "c2",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 120,
+              "output_tokens": 30,
+              "total_tokens": 150,
+              "input_token_details": {
+                "cache_read": 100
+              },
+              "output_token_details": {
+                "reasoning": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "quota",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "x"
+        },
+        {
+          "type": "done",
+          "quota": {
+            "used_yuan": 1.5,
+            "limit_yuan": 100
+          }
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "x",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": "x"
+          },
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {
+                  "enterprise_quota": {
+                    "used_yuan": 1.5,
+                    "limit_yuan": 100
+                  }
+                },
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "done": true
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {
+              "enterprise_quota": {
+                "used_yuan": 1.5,
+                "limit_yuan": 100
+              }
+            },
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {
+              "enterprise_quota": {
+                "used_yuan": 1.5,
+                "limit_yuan": 100
+              }
+            },
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        }
+      }
+    },
+    {
+      "name": "tool_call_incomplete",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "",
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "c1",
+              "function": {
+                "name": "f",
+                "arguments": "{\"a\": "
+              }
+            }
+          ]
+        },
+        {
+          "type": "done"
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [
+                  {
+                    "name": "f",
+                    "args": {},
+                    "id": "c1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [
+                  {
+                    "name": "f",
+                    "args": "{\"a\": ",
+                    "id": "c1",
+                    "index": 0,
+                    "type": "tool_call_chunk"
+                  }
+                ],
+                "chunk_position": null
+              }
+            },
+            "token": null
+          },
+          {
+            "error": "IncompleteToolCallError",
+            "message": "incomplete_tool_call: tool 'f' streamed 6 chars of truncated non-JSON arguments before the stream terminated"
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [
+              {
+                "name": "f",
+                "args": "{\"a\": ",
+                "id": "c1",
+                "index": 0,
+                "type": "tool_call_chunk"
+              }
+            ],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [
+              {
+                "name": "f",
+                "args": {},
+                "id": "c1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        }
+      }
+    },
+    {
+      "name": "error_event",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "x"
+        },
+        {
+          "type": "error",
+          "message": "boom",
+          "code": "UPSTREAM_ERROR"
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "x",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": "x"
+          },
+          {
+            "error": "BackendProxyHttpError",
+            "message": "Backend LLM HTTP 0: boom"
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        }
+      }
+    },
+    {
+      "name": "no_done",
+      "events": [
+        {
+          "type": "delta",
+          "delta": "x"
+        }
+      ],
+      "expect": {
+        "frames": [
+          {
+            "chunk": {
+              "type": "AIMessageChunk",
+              "data": {
+                "content": "x",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "AIMessageChunk",
+                "name": null,
+                "id": null,
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null,
+                "tool_call_chunks": [],
+                "chunk_position": null
+              }
+            },
+            "token": "x"
+          }
+        ],
+        "sum": {
+          "type": "AIMessageChunk",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "AIMessageChunk",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null,
+            "tool_call_chunks": [],
+            "chunk_position": null
+          }
+        },
+        "message": {
+          "type": "ai",
+          "data": {
+            "content": "x",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": null,
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        }
+      }
+    }
+  ]
+}

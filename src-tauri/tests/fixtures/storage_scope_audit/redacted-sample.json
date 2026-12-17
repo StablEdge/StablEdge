@@ -1,0 +1,32 @@
+{
+  "fixtureVersion": 1,
+  "currentScope": {
+    "tenantId": "tenant_redacted_a",
+    "userId": "subject_redacted",
+    "userHash": "0123456789abcdef",
+    "storageKeyVersion": 1
+  },
+  "candidateRoots": [
+    {
+      "tenantId": "tenant_redacted_a",
+      "storageUserKey": "0123456789abcdef",
+      "legacyFlat": false,
+      "ownershipEvidence": ["active_scope", "identity_alias"]
+    },
+    {
+      "tenantId": "default",
+      "storageUserKey": "fedcba9876543210",
+      "legacyFlat": true,
+      "ownershipEvidence": ["claim_marker"],
+      "requiresUserConfirmation": true
+    },
+    {
+      "tenantId": "tenant_redacted_b",
+      "storageUserKey": "0123456789abcdef",
+      "legacyFlat": false,
+      "ownershipEvidence": ["v1_hash_collision_candidate"],
+      "requiresUserConfirmation": true
+    }
+  ],
+  "secrets": "never included"
+}

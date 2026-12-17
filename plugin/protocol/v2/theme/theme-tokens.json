@@ -1,0 +1,50 @@
+{
+  "$comment": "插件主题变量映射：--se-* 对应宿主 src/index.css 的哪个语义 token。这是唯一手写的源头；值由 scripts/codegen-plugin.mjs 按宿主计算结果展开成字面值，生成 src-tauri/src/plugin/generated_theme.css 与 src/generated/pluginTheme.ts。新增、改名都算协议变更，见 docs/plugin-developer/ui-theming.md。",
+  "version": "0",
+  "contexts": {
+    "root": {
+      "$comment": "宿主根元素：亮色取 :root，暗色再叠加 html[data-theme=dark], .dark。选择器按 index.css 原文（空白归一）匹配顶层规则。",
+      "light": [":root"],
+      "dark": [":root", "html[data-theme=\"dark\"], .dark"]
+    },
+    "plugin-pane": {
+      "$comment": "插件窗格元素：继承 root 的计算值，再叠加窗格规则。.workspace-pane[data-workspace-pane-kind=plugin] 会重映射 --surface*，插件 iframe 就挂在这个窗格里。",
+      "parent": "root",
+      "light": [".workspace-pane", ".workspace-pane[data-workspace-pane-kind=\"plugin\"]"],
+      "dark": [
+        ".workspace-pane",
+        ".workspace-pane[data-workspace-pane-kind=\"plugin\"]",
+        "html[data-theme=\"dark\"] .workspace-pane, .dark .workspace-pane"
+      ]
+    }
+  },
+  "variables": [
+    { "name": "--se-bg", "token": "--surface", "context": "plugin-pane", "note": "页面底色（body）。插件窗格上下文：--surface 在插件窗格里等于 --workspace-plugin-surface。" },
+    { "name": "--se-surface", "token": "--workspace-pane-chrome", "context": "plugin-pane", "note": "卡片、面板。插件窗格上下文：窗格底色混 4% 对比色，比 --se-bg 深一档。" },
+    { "name": "--se-surface-elevated", "token": "--surface-overlay", "context": "root", "note": "输入框、浮层、菜单。根上下文：插件窗格不重映射 --surface-overlay。" },
+    { "name": "--se-surface-hover", "token": "--surface-hover", "context": "plugin-pane", "note": "悬停底色。插件窗格上下文：等于 --workspace-pane-hover（底色混 11% 对比色）。" },
+    { "name": "--se-fg", "token": "--fg", "context": "root", "note": "正文文字。根上下文：插件窗格不重映射文字色。" },
+    { "name": "--se-fg-secondary", "token": "--fg-secondary", "context": "root", "note": "次要文字。根上下文。" },
+    { "name": "--se-fg-muted", "token": "--fg-muted", "context": "root", "note": "弱化文字。根上下文。" },
+    { "name": "--se-fg-subtle", "token": "--fg-subtle", "context": "root", "note": "最弱文字、占位符。根上下文。" },
+    { "name": "--se-border", "token": "--border-default", "context": "root", "note": "默认边框、分隔线。根上下文。" },
+    { "name": "--se-border-strong", "token": "--border-strong", "context": "root", "note": "强调描边（输入框、次按钮）。根上下文。" },
+    { "name": "--se-accent", "token": "--wna-primary", "context": "root", "note": "品牌主色。根上下文。插件只允许在 :root 覆盖这一个变量。" },
+    { "name": "--se-accent-hover", "token": "--wna-primary-hover", "context": "root", "note": "主按钮悬停。根上下文。" },
+    { "name": "--se-accent-fg", "token": "--on-accent", "context": "root", "note": "主色实底上的文字。根上下文。" },
+    { "name": "--se-danger", "token": "--danger", "context": "root", "note": "危险、失败。根上下文。" },
+    { "name": "--se-success", "token": "--success", "context": "root", "note": "成功。根上下文。" },
+    { "name": "--se-warning", "token": "--warning", "context": "root", "note": "警告。根上下文。" },
+    { "name": "--se-focus-ring", "token": "--focus-ring", "context": "root", "note": "键盘焦点环。根上下文。" },
+    { "name": "--se-font-sans", "token": "--font-sans", "context": "root", "note": "界面字体族。根上下文。" },
+    { "name": "--se-font-mono", "token": "--font-mono", "context": "root", "note": "等宽字体族。根上下文。" },
+    { "name": "--se-fs-micro", "token": "--fs-micro", "context": "root", "note": "最小字号（徽标）。根上下文，取默认 15px 档首帧值。" },
+    { "name": "--se-fs-caption", "token": "--fs-caption", "context": "root", "note": "说明文字字号。根上下文，默认档。" },
+    { "name": "--se-fs-body", "token": "--fs-body", "context": "root", "note": "正文字号。根上下文，默认档。" },
+    { "name": "--se-fs-subtitle", "token": "--fs-subtitle", "context": "root", "note": "小标题字号。根上下文，默认档。" },
+    { "name": "--se-fs-title", "token": "--fs-title", "context": "root", "note": "标题字号。根上下文，默认档。" },
+    { "name": "--se-radius-sm", "token": "--radius-chat-control", "context": "root", "note": "小圆角（复选框、徽标）。根上下文。" },
+    { "name": "--se-radius-md", "token": "--radius-chat-panel", "context": "root", "note": "中圆角（按钮、输入框、列表项）。根上下文。" },
+    { "name": "--se-radius-lg", "token": "--radius-chat-block", "context": "root", "note": "大圆角（卡片）。根上下文。" }
+  ]
+}

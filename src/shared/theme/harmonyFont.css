@@ -1,0 +1,28 @@
+/*
+ * HarmonyOS Sans SC 三个字重（随包原始 ttf，未修改；许可见 THIRD_PARTY_NOTICES.md）。
+ * 只从本地资源加载（public/fonts，Vite 原样复制进产物），不走网络。
+ * 字体族名与 src/shared/theme/harmonyFont.ts 的 HARMONY_FONT_FAMILY 一致；Regular 在 index.html 预加载。
+ */
+@font-face {
+  font-family: "HarmonyOS Sans SC";
+  src: url("/fonts/harmonyos-sans-sc/HarmonyOS_Sans_SC_Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans SC";
+  src: url("/fonts/harmonyos-sans-sc/HarmonyOS_Sans_SC_Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans SC";
+  src: url("/fonts/harmonyos-sans-sc/HarmonyOS_Sans_SC_Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConnectorControl",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "action", "payload"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "action": {
+      "type": "string",
+      "enum": ["start", "health", "stop", "deliver", "attach", "backfill"],
+      "x-type-name": "ConnectorControlAction"
+    },
+    "payload": { "type": "object" }
+  }
+}

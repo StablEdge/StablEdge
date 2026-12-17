@@ -1,0 +1,378 @@
+{
+  "$comment": "图形版前端引擎（runTaskNow）与宿主 Rust 引擎（task_engine::run::execute）共用的一致性夹具。只放两边都原生支持的节点；改这里两边测试一起跑。expect.nodes 是按执行顺序的 [节点 id, 状态]；expect.outputs 是节点输出预览（outputsPreview 解析后）。",
+  "cases": [
+    {
+      "name": "template reads a start field default",
+      "startInputs": {},
+      "graph": {
+        "nodes": [
+          {
+            "type": "start",
+            "id": "s",
+            "config": {
+              "fields": [{ "id": "name", "label": "Name", "type": "text", "defaultValue": "world" }]
+            }
+          },
+          { "type": "template", "id": "t", "config": { "template": "Hello {{s.name}}" } },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "s", "fromPort": "trigger", "to": "t", "toPort": "trigger" },
+          { "from": "t", "fromPort": "text", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["s", "succeeded"],
+          ["t", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": {
+          "t": { "text": "Hello world" },
+          "e": { "result": "Hello world" }
+        }
+      }
+    },
+    {
+      "name": "start inputs override the field default",
+      "startInputs": { "name": "Ada" },
+      "graph": {
+        "nodes": [
+          {
+            "type": "start",
+            "id": "s",
+            "config": {
+              "fields": [{ "id": "name", "label": "Name", "type": "text", "defaultValue": "world" }]
+            }
+          },
+          { "type": "template", "id": "t", "config": { "template": "Hello {{s.name}}" } },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "s", "fromPort": "trigger", "to": "t", "toPort": "trigger" },
+          { "from": "t", "fromPort": "text", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["s", "succeeded"],
+          ["t", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": { "e": { "result": "Hello Ada" } }
+      }
+    },
+    {
+      "name": "condition takes the true branch and skips the other",
+      "startInputs": {},
+      "graph": {
+        "nodes": [
+          {
+            "type": "start",
+            "id": "s",
+            "config": {
+              "fields": [{ "id": "n", "label": "N", "type": "number", "defaultValue": 5 }]
+            }
+          },
+          {
+            "type": "condition",
+            "id": "c",
+            "config": {
+              "logicalOperator": "and",
+              "conditions": [{ "left": "{{s.n}}", "operator": "gt", "right": "3" }]
+            }
+          },
+          { "type": "template", "id": "yes", "config": { "template": "yes" } },
+          { "type": "template", "id": "no", "config": { "template": "no" } },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "s", "fromPort": "trigger", "to": "c", "toPort": "data" },
+          { "from": "c", "fromPort": "true", "to": "yes", "toPort": "trigger" },
+          { "from": "c", "fromPort": "false", "to": "no", "toPort": "trigger" },
+          { "from": "yes", "fromPort": "text", "to": "e", "toPort": "result" },
+          { "from": "no", "fromPort": "text", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["s", "succeeded"],
+          ["c", "succeeded"],
+          ["yes", "succeeded"],
+          ["no", "skipped"],
+          ["e", "succeeded"]
+        ],
+        "outputs": {
+          "c": { "true": true },
+          "e": { "result": "yes" }
+        }
+      }
+    },
+    {
+      "name": "condition takes the false branch with an overridden number",
+      "startInputs": { "n": 1 },
+      "graph": {
+        "nodes": [
+          {
+            "type": "start",
+            "id": "s",
+            "config": {
+              "fields": [{ "id": "n", "label": "N", "type": "number", "defaultValue": 5 }]
+            }
+          },
+          {
+            "type": "condition",
+            "id": "c",
+            "config": {
+              "logicalOperator": "and",
+              "conditions": [{ "left": "{{s.n}}", "operator": "gt", "right": "3" }]
+            }
+          },
+          { "type": "template", "id": "yes", "config": { "template": "yes" } },
+          { "type": "template", "id": "no", "config": { "template": "no" } },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "s", "fromPort": "trigger", "to": "c", "toPort": "data" },
+          { "from": "c", "fromPort": "true", "to": "yes", "toPort": "trigger" },
+          { "from": "c", "fromPort": "false", "to": "no", "toPort": "trigger" },
+          { "from": "yes", "fromPort": "text", "to": "e", "toPort": "result" },
+          { "from": "no", "fromPort": "text", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["s", "succeeded"],
+          ["c", "succeeded"],
+          ["yes", "skipped"],
+          ["no", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": {
+          "c": { "false": true },
+          "e": { "result": "no" }
+        }
+      }
+    },
+    {
+      "name": "aggregator joins several edges into one port in edge order",
+      "startInputs": {},
+      "graph": {
+        "nodes": [
+          { "type": "text_input", "id": "a", "config": { "content": "x" } },
+          { "type": "text_input", "id": "b", "config": { "content": "y" } },
+          {
+            "type": "variable_aggregator",
+            "id": "g",
+            "config": { "strategy": "join", "separator": ", " }
+          },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "a", "fromPort": "text", "to": "g", "toPort": "inputs" },
+          { "from": "b", "fromPort": "text", "to": "g", "toPort": "inputs" },
+          { "from": "g", "fromPort": "output", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["a", "succeeded"],
+          ["b", "succeeded"],
+          ["g", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": { "e": { "result": "x, y" } }
+      }
+    },
+    {
+      "name": "text input is cut to max length",
+      "startInputs": {},
+      "graph": {
+        "nodes": [
+          { "type": "text_input", "id": "ti", "config": { "content": "abcdef", "maxLength": 3 } },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [{ "from": "ti", "fromPort": "text", "to": "e", "toPort": "result" }]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["ti", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": { "ti": { "text": "abc" } }
+      }
+    },
+    {
+      "name": "delay passes its inputs through",
+      "startInputs": {},
+      "graph": {
+        "nodes": [
+          { "type": "start", "id": "s", "config": { "fields": [] } },
+          { "type": "delay", "id": "d", "config": { "delaySecs": 0 } },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "s", "fromPort": "trigger", "to": "d", "toPort": "data" },
+          { "from": "d", "fromPort": "data", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["s", "succeeded"],
+          ["d", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": {
+          "d": { "data": true },
+          "e": { "result": true }
+        }
+      }
+    },
+    {
+      "name": "iteration runs the subgraph once per item with scoped node ids",
+      "startInputs": { "list": [1, 2] },
+      "graph": {
+        "nodes": [
+          { "type": "start", "id": "s", "config": { "fields": [] } },
+          {
+            "type": "iteration",
+            "id": "it",
+            "config": {
+              "items": "{{s.list}}",
+              "maxIterations": 10,
+              "errorStrategy": "terminate",
+              "subgraph": {
+                "nodes": [
+                  { "type": "start", "id": "ss", "config": { "fields": [] } },
+                  {
+                    "type": "template",
+                    "id": "tp",
+                    "config": { "template": "item-{{ss.item}}#{{ss.index}}" }
+                  },
+                  { "type": "end", "id": "se" }
+                ],
+                "edges": [
+                  { "from": "ss", "fromPort": "trigger", "to": "tp", "toPort": "trigger" },
+                  { "from": "tp", "fromPort": "text", "to": "se", "toPort": "result" }
+                ]
+              }
+            }
+          },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "s", "fromPort": "trigger", "to": "it", "toPort": "trigger" },
+          { "from": "it", "fromPort": "results", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["s", "succeeded"],
+          ["it", "succeeded"],
+          ["it/0/ss", "succeeded"],
+          ["it/0/tp", "succeeded"],
+          ["it/0/se", "succeeded"],
+          ["it/1/ss", "succeeded"],
+          ["it/1/tp", "succeeded"],
+          ["it/1/se", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": {
+          "it": { "results": ["item-1#0", "item-2#1"], "count": 2 },
+          "e": { "result": ["item-1#0", "item-2#1"] }
+        }
+      }
+    },
+    {
+      "name": "loop feeds each result back until the break condition holds",
+      "startInputs": {},
+      "graph": {
+        "nodes": [
+          { "type": "text_input", "id": "ti", "config": { "content": "a" } },
+          {
+            "type": "loop",
+            "id": "lp",
+            "config": {
+              "logicalOperator": "and",
+              "breakConditions": [{ "left": "", "operator": "is", "right": "axxx" }],
+              "maxLoops": 5,
+              "subgraph": {
+                "nodes": [
+                  { "type": "start", "id": "ss", "config": { "fields": [] } },
+                  { "type": "template", "id": "tp", "config": { "template": "{{ss.previous}}x" } },
+                  { "type": "end", "id": "se" }
+                ],
+                "edges": [
+                  { "from": "ss", "fromPort": "trigger", "to": "tp", "toPort": "trigger" },
+                  { "from": "tp", "fromPort": "text", "to": "se", "toPort": "result" }
+                ]
+              }
+            }
+          },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [
+          { "from": "ti", "fromPort": "text", "to": "lp", "toPort": "input" },
+          { "from": "lp", "fromPort": "output", "to": "e", "toPort": "result" }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "nodes": [
+          ["ti", "succeeded"],
+          ["lp", "succeeded"],
+          ["lp/0/ss", "succeeded"],
+          ["lp/0/tp", "succeeded"],
+          ["lp/0/se", "succeeded"],
+          ["lp/1/ss", "succeeded"],
+          ["lp/1/tp", "succeeded"],
+          ["lp/1/se", "succeeded"],
+          ["lp/2/ss", "succeeded"],
+          ["lp/2/tp", "succeeded"],
+          ["lp/2/se", "succeeded"],
+          ["e", "succeeded"]
+        ],
+        "outputs": {
+          "lp": { "output": "axxx", "passes": 3 },
+          "e": { "result": "axxx" }
+        }
+      }
+    },
+    {
+      "name": "iteration over a non-array fails and the rest is skipped",
+      "startInputs": {},
+      "graph": {
+        "nodes": [
+          {
+            "type": "iteration",
+            "id": "it",
+            "config": {
+              "items": "abc",
+              "maxIterations": 10,
+              "errorStrategy": "terminate",
+              "subgraph": { "nodes": [], "edges": [] }
+            }
+          },
+          { "type": "end", "id": "e" }
+        ],
+        "edges": [{ "from": "it", "fromPort": "results", "to": "e", "toPort": "result" }]
+      },
+      "expect": {
+        "status": "failed",
+        "nodes": [
+          ["it", "failed"],
+          ["e", "skipped"]
+        ],
+        "outputs": {}
+      }
+    }
+  ]
+}

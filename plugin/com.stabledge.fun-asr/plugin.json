@@ -1,0 +1,168 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.fun-asr",
+  "name": "Fun-ASR Studio",
+  "display_name": "Fun-ASR Studio",
+  "description": "Host-managed Fun-ASR-Nano deployment for local speech recognition across Chinese dialects, English, and Japanese.",
+  "plugin_type": "workspace",
+  "i18n": {
+    "default_locale": "zh-CN",
+    "languages": [
+      {
+        "locale": "zh-CN",
+        "label": "\u7b80\u4f53\u4e2d\u6587",
+        "display_name": "Fun-ASR \u8bed\u97f3\u8bc6\u522b",
+        "description": "\u7531 StablEdge \u81ea\u52a8\u90e8\u7f72\u5e76\u6258\u7ba1\u672c\u5730 Fun-ASR-Nano\uff0c\u7528\u4e8e\u4e2d\u6587\u65b9\u8a00\u3001\u82f1\u6587\u4e0e\u65e5\u6587\u7684\u672c\u5730\u8bed\u97f3\u8f6c\u5199\u3002",
+        "workspaces": { "main": { "title": "Fun-ASR \u8bed\u97f3\u8bc6\u522b" } },
+        "ui_catalog": "payload/i18n/zh-CN.json"
+      },
+      {
+        "locale": "en-US",
+        "label": "English",
+        "display_name": "Fun-ASR Studio",
+        "description": "Deploy and manage Fun-ASR-Nano locally with StablEdge for offline speech recognition.",
+        "workspaces": { "main": { "title": "Fun-ASR Studio" } },
+        "ui_catalog": "payload/i18n/en-US.json"
+      }
+    ]
+  },
+  "version": "0.1.6",
+  "minimum_app_version": "0.4.5",
+  "contributions": {
+    "workspaces": [
+      {
+        "id": "main",
+        "title": "Fun-ASR Studio",
+        "entrypoint": "payload/ui/index.html",
+        "bridge_version": "1.0",
+        "worker": "main",
+        "allowed_placements": [
+          "replace_files",
+          "replace_editor",
+          "replace_both"
+        ],
+        "default_placement": "replace_editor",
+        "drops": {
+          "extensions": ["wav", "mp3", "flac", "m4a", "ogg"],
+          "max_files": 4,
+          "max_bytes": 134217728
+        }
+      }
+    ],
+    "skills": [{ "id": "agent", "entrypoint": "payload/agent/SKILL.md" }],
+    "resources": [
+      {
+        "id": "funasr-license",
+        "path": "payload/resources/FUNASR-LICENSE.txt",
+        "media_type": "text/plain"
+      },
+      {
+        "id": "companion-server",
+        "path": "payload/resources/companion/stabledge_funasr_api.py",
+        "media_type": "text/x-python"
+      }
+    ]
+  },
+  "workers": [
+    {
+      "id": "main",
+      "entrypoint": "payload/worker/main.mjs",
+      "protocol_version": "2.0",
+      "isolation": "sandboxed_plugin",
+      "activation": "on_demand",
+      "resource_limits": {
+        "memory_mb": 128,
+        "cpu_percent": 25,
+        "max_inflight": 2
+      }
+    }
+  ],
+  "requested_permissions": [
+    { "permission": "storage.kv", "worker": "main", "optional": true },
+    { "permission": "storage.blob", "worker": "main", "optional": false },
+    { "permission": "runtime.ai", "worker": "main", "optional": false },
+    { "permission": "agent.context", "worker": "main", "optional": true },
+    { "permission": "agent.events", "worker": "main", "optional": true }
+  ],
+  "required_services": [],
+  "ai_runtime": {
+    "source": {
+      "repository": "https://github.com/QwenAudio/Fun-ASR.git",
+      "revision": "53a56d80667320b44a7dd779f5bf8c024b6c30a8"
+    },
+    "python": {
+      "version": "3.11",
+      "requirements": "requirements.txt",
+      "packages": [
+        "torch==2.9.0",
+        "torchaudio==2.9.0",
+        "fastapi==0.115.6",
+        "uvicorn==0.34.0",
+        "python-multipart==0.0.20",
+        "soundfile==0.14.0"
+      ],
+      "torch_backend": { "gpu": "auto", "cpu": "cpu" }
+    },
+    "companion": {
+      "resource_id": "companion-server",
+      "entry": "stabledge_funasr_api.py",
+      "working_directory": "src",
+      "python_paths": ["src"],
+      "gpu_args": ["--gpu"]
+    },
+    "model": {
+      "repository": "FunAudioLLM/Fun-ASR-Nano-2512",
+      "revision": "272c57b82523ada6fd87095e955f8e29100979ab",
+      "approx_gib": 3.7,
+      "modelscope": {
+        "repository": "FunAudioLLM/Fun-ASR-Nano-2512",
+        "revision": "master"
+      },
+      "files": [
+        "config.yaml",
+        "configuration.json",
+        "model.pt",
+        "multilingual.tiktoken",
+        "Qwen3-0.6B/config.json",
+        "Qwen3-0.6B/generation_config.json",
+        "Qwen3-0.6B/merges.txt",
+        "Qwen3-0.6B/tokenizer.json",
+        "Qwen3-0.6B/tokenizer_config.json",
+        "Qwen3-0.6B/vocab.json"
+      ]
+    },
+    "hardware": { "min_vram_gib": 4, "install_gib": { "gpu": 7, "cpu": 3 } },
+    "headroom_gib": 16,
+    "endpoints": {
+      "health": "/v1/health",
+      "requests": {
+        "transcribe": {
+          "path": "/v1/transcribe",
+          "timeout_secs": 600,
+          "fields": [
+            { "name": "language", "required": false },
+            { "name": "itn", "required": false, "default": "true" },
+            { "name": "hotwords", "required": false }
+          ],
+          "blobs": [
+            { "name": "audio", "required": true, "file_name": "audio.wav" }
+          ],
+          "response": { "kind": "json" }
+        }
+      }
+    }
+  },
+  "platforms": ["windows-x86_64", "macos-aarch64", "macos-x86_64"],
+  "files": {
+    "payload/agent/SKILL.md": "cd412a28d645c68ae58548032967bfe0823c2c2346b4f7827a41b34a9255fb19",
+    "payload/i18n/en-US.json": "991417754e1e8c8e3ff92a31a6a0918985a852e90a204ee19e190af0b5702b05",
+    "payload/i18n/zh-CN.json": "73cbe4ef03e5a912e3177299a4755dd355c2318aa4de13ecc739ac9e36e82da9",
+    "payload/resources/companion/stabledge_funasr_api.py": "983ca487f54d9c6aac4826683230f6ab6335ddfd40305df8229e4d0cb684e091",
+    "payload/resources/FUNASR-LICENSE.txt": "6b3f1421f09c4f2b05f77427cd874f0c936416e5b533fa9baf2653088c2cdb95",
+    "payload/ui/app.js": "3a845699916985c1fb2f174189ee1aa68fa65c3b9c1fe63ad6610ca47c5eb19d",
+    "payload/ui/index.html": "5f578e4c263a21468567144bda61e443d81ae2a19f5cdc19c21df1c7c2bf0898",
+    "payload/ui/styles.css": "792c7f6e39a95b6911e4c4813fe557ca25319186518837503c82e2be7831397f",
+    "payload/worker/main.mjs": "4a61f82eeeb270a95e3a3e795fc21ecb024804ac5981e6630da8c71f3f941f6c"
+  },
+  "publisher": "wuzejian"
+}

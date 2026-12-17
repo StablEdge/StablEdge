@@ -1,0 +1,14 @@
+{
+  "name": "envelope code 4501 (real name required) is forbidden with the server message",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a" } },
+  "storage": [
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/objects",
+      "status": 403,
+      "json": { "code": 4501, "message": "请先完成实名认证", "data": null }
+    }
+  ],
+  "ack": { "ok": false, "code": "forbidden", "message": "请先完成实名认证" },
+  "hit_count": 1
+}

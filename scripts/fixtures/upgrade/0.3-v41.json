@@ -1,0 +1,10 @@
+{
+  "fixture_version": 1,
+  "source_app_version": "0.3.0",
+  "user_schema_version": 41,
+  "auth_tenant_id": "fixture-tenant-b",
+  "principal_key": "p2_fixture_user_b",
+  "workspace_count": 1,
+  "thread_count": 2,
+  "memory_count": 2
+}

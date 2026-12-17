@@ -1,0 +1,35 @@
+{
+  "schema_version": 3,
+  "plugin_id": "com.stabledge.perf-monitor",
+  "name": "System Performance Monitor",
+  "display_name": "性能监控",
+  "description": "实时查看本机 CPU、内存，以及 Windows GPU 使用情况。",
+  "plugin_type": "utility",
+  "version": "1.0.3",
+  "minimum_app_version": "0.3.8",
+  "contributions": {
+    "topbar_items": [
+      {
+        "id": "system-metrics",
+        "side": "left",
+        "label": "CPU -- · MEM --",
+        "tooltip": "CPU、内存和 GPU 使用率",
+        "priority": 50,
+        "entrypoint": "payload/ui/topbar.html",
+        "bridge_version": "1.0",
+        "min_width": 145,
+        "max_width": 280
+      }
+    ]
+  },
+  "workers": [],
+  "requested_permissions": [{ "permission": "system.metrics.read", "worker": "host" }],
+  "required_services": [],
+  "platforms": ["windows-x86_64", "linux-x86_64"],
+  "files": {
+    "payload/ui/topbar.css": "061202c6f2288ddb5458474e3bcbe8d32eafe64d1485106806474bc5d978aa0c",
+    "payload/ui/topbar.html": "adb37f3025da47e72b30804cf6908c15d80ee0df8553933bd25bd73eed25faa2",
+    "payload/ui/topbar.js": "a17059aa75d01223fd70ecb9ec35613bee9c209bfe6d0e9bcda4a6677d5d4476"
+  },
+  "publisher": "StablEdge"
+}

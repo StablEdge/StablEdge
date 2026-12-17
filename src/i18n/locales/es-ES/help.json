@@ -1,0 +1,20 @@
+{
+  "menu.title": "Ayuda",
+  "menu.usageGuide": "Recorrido completo",
+  "menu.pageTour": "Recorrido por esta página",
+  "menu.userManual": "Guía de uso",
+  "menu.about": "Acerca de",
+  "page.title": "Ayuda",
+  "page.intro": "Un repaso rápido a lo que hace StablEdge Desktop y a cómo moverse por la aplicación.",
+  "section.workspace.title": "Espacio de chat",
+  "section.workspace.body": "Desde la barra superior puede ocultar el árbol de archivos, el área de chat o el editor, y con «Editar diseño» arrastrar las tres columnas para cambiar su orden. Ocultar solo cambia lo que se ve: las pestañas abiertas y las conversaciones siguen donde estaban.",
+  "section.editor.title": "Espacio de edición",
+  "section.editor.body": "El editor admite varias pestañas y paneles divididos: use el botón de división o arrastre una pestaña hasta un borde del panel para dividirlo arriba, abajo, a la izquierda o a la derecha, hasta cuatro paneles.",
+  "section.terminal.title": "Terminal",
+  "section.terminal.body": "Puede abrir una pestaña de terminal en el espacio de edición; el shell predeterminado se elige en «Ajustes > Sistema». El agente también puede crear sesiones de shell persistentes.",
+  "section.shortcuts.title": "Atajos habituales",
+  "shortcut.search": "{{mod}} + Mayús + F: buscar en todas las conversaciones; {{mod}} + F: buscar en el panel actual (chat, archivo o editor)",
+  "shortcut.findPane": "{{mod}} + F: buscar en el panel que tiene el foco",
+  "shortcut.newFile": "{{mod}} + Mayús + N: archivo nuevo",
+  "openDocs": "Abrir la documentación"
+}

@@ -1,0 +1,119 @@
+{
+  "$comment": "check:host-spawn-no-window 的白名单：只登记用户本来就要看到窗口的启动点。字段与校验规则见 scripts/check-host-spawn-no-window-allowlist.mjs 顶部说明；match 是调用点所在行必须含有的片段，不用行号。",
+  "entries": [
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/update_exit_install/launch.rs",
+      "function": "spawn_detached",
+      "match": "Command::new(installer)",
+      "scope": "file",
+      "reason": "退出安装更新包：安装器要在宿主退出后独立存活并显示自己的安装界面，必须 DETACHED_PROCESS"
+    },
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/commands/file_manager/fs_local_ops.rs",
+      "function": "reveal_in_explorer",
+      "match": "Command::new(\"open\")",
+      "reason": "macOS 在访达里显示文件：访达窗口就是给用户看的（且 no_window 在 macOS 上是空操作）"
+    },
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/commands/file_manager/fs_local_ops.rs",
+      "function": "open_in_default_browser",
+      "match": "Command::new(browser)",
+      "reason": "用户要求用默认浏览器打开本地文件：浏览器窗口就是给用户看的"
+    },
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/commands/file_manager/open_handlers_mac.rs",
+      "function": "open_with_app",
+      "match": "Command::new(OPEN_BIN)",
+      "reason": "macOS `open -a` 用用户选的应用打开文件，应用窗口就是给用户看的"
+    },
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/commands/file_manager/open_handlers_mac.rs",
+      "function": "dialog",
+      "match": "Command::new(OSASCRIPT)",
+      "reason": "macOS「选择应用程序」对话框，弹窗就是给用户看的"
+    },
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/security/system_open.rs",
+      "match": "open::that_detached(target)",
+      "reason": "用户主动「用默认程序打开」文件 / 目录或用默认浏览器打开链接（launch_path / launch_url 两处同一行）：经 ShellExecuteExW 交给系统默认程序，对方窗口本来就要给用户看"
+    },
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/terminal/bootstrap.rs",
+      "function": "build_shell_command",
+      "match": "CommandBuilder::new(program)",
+      "reason": "终端面板：ConPTY 伪控制台里的交互 shell，输出直接显示在应用的终端面板里给用户看，本身不弹 conhost 窗口，也无法套 CREATE_NO_WINDOW"
+    },
+    {
+      "lang": "rust",
+      "file": "tui/src/term/wt_handoff.rs",
+      "function": "try_handoff",
+      "match": "Command::new(wt)",
+      "reason": "用户要求在 Windows Terminal 中打开 TUI，需要可见窗口"
+    },
+    {
+      "lang": "rust",
+      "file": "installer/src/commands.rs",
+      "function": "open_link",
+      "match": "Command::new(EXPLORER)",
+      "reason": "安装器界面上用户点「服务条款 / 隐私政策 / 下载」链接：经 explorer 交给默认浏览器打开，浏览器窗口本来就要给用户看（explorer 是 GUI 程序，不带控制台）"
+    },
+    {
+      "lang": "rust",
+      "file": "installer/src/launch.rs",
+      "function": "launch",
+      "match": "Command::new(exe).current_dir(cwd)",
+      "reason": "完成页用户点「开始使用」：未提权时直接启动 StablEdge 主程序，主窗口本来就要给用户看"
+    },
+    {
+      "lang": "rust",
+      "file": "installer/src/launch.rs",
+      "function": "spawn_with_parent",
+      "match": "CreateProcessW(",
+      "reason": "完成页用户点「开始使用」且安装器已提权：以桌面外壳为父进程降权启动 StablEdge 主程序，主窗口本来就要给用户看"
+    },
+    {
+      "lang": "rust",
+      "file": "tui/src/term/from_gui.rs",
+      "function": "spawn_new_console",
+      "match": "CreateProcessW(",
+      "scope": "file",
+      "reason": "用户从 GUI 打开终端版：Windows Terminal 不可用时的回退，用 CREATE_NEW_CONSOLE 在新的控制台窗口里重开终端版，这个窗口本来就要给用户看（本文件只有这一个拉起点，分离标志只能整文件豁免，同 update_exit_install/launch.rs 先例）"
+    },
+    {
+      "lang": "rust",
+      "file": "src-tauri/src/cli/catalog/visible_terminal.rs",
+      "function": "spawn",
+      "match": "Command::new(program)",
+      "scope": "file",
+      "reason": "推荐目录 CLI 的可见终端登录：用户要在 CLI 自己的登录窗口里亲手输入（选实例、粘贴令牌、浏览器授权），用 CREATE_NEW_CONSOLE 新开控制台，这个窗口本来就要给用户看（本文件只有这一个拉起点，新控制台标志只能整文件豁免，同 tui/src/term/from_gui.rs 先例）"
+    },
+    {
+      "lang": "rust",
+      "file": "tui/src/external_editor.rs",
+      "function": "run_editor",
+      "match": "Command::new(program)",
+      "reason": "终端版用外部编辑器改长文本：退出全屏后在当前终端前台起用户的 $VISUAL / $EDITOR（vim、nano 等），stdio 继承当前控制台、不带任何创建标志、不弹新窗口；加 CREATE_NO_WINDOW 编辑器就拿不到控制台，起不来或卡住"
+    },
+    {
+      "lang": "rust",
+      "file": "tui/src/oauth/run_step.rs",
+      "function": "command",
+      "match": "Command::new(&exec.program)",
+      "reason": "终端版 CLI 终端类登录与初始化（支6b C10）：退出全屏后在当前终端前台跑宿主给的登录命令，用户要在里面输验证码、按回车、输密码，stdio 继承当前控制台、不带任何创建标志、不弹新窗口；加 CREATE_NO_WINDOW 子进程就拿不到控制台，读不到按键"
+    },
+    {
+      "lang": "rust",
+      "file": "tui/src/headless/forward.rs",
+      "function": "command_for",
+      "match": "Command::new(&runtime.path)",
+      "reason": "Me 图形包的 seme 把全屏等用法转交本机终端版（Me 终端版对齐稿 §7.1 第 2 条）：用户在终端里敲的 seme，终端版要在同一个控制台前台跑全屏界面，stdio 继承、不带任何创建标志、不弹新窗口；加 CREATE_NO_WINDOW 终端版就拿不到控制台"
+    }
+  ]
+}

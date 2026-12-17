@@ -1,0 +1,95 @@
+{
+  "description": "一串 worker_* 帧落成的 worker_group 段：宿主 commands/agent/headless_workers.rs 与图形版 streamHandlers/streamWorkers.ts 逐字段一致（segType、content、metadata）。frames 按到达顺序；metadata 为全部帧之后的终态。",
+  "frames": [
+    {
+      "type": "worker_spawned",
+      "worker_id": "w1",
+      "title": "写首页文案",
+      "task": "写首页文案，三段以内",
+      "agent_name": "写手",
+      "model_key": "model-a",
+      "capability": "readonly",
+      "instance_id": "team:role-writer",
+      "instance_thread_id": "subagent-team-1",
+      "parent_thread_id": "office-1",
+      "tier": "standard"
+    },
+    {
+      "type": "worker_spawned",
+      "worker_id": "w2",
+      "title": "审一遍",
+      "task": "审查文案",
+      "agent_name": "审查员",
+      "model_key": "",
+      "capability": "readonly",
+      "instance_id": "team:role-reviewer",
+      "instance_thread_id": "subagent-team-2",
+      "parent_thread_id": "office-1"
+    },
+    { "type": "worker_token", "worker_id": "w1", "content": "首页……" },
+    {
+      "type": "worker_done",
+      "worker_id": "w1",
+      "answer": "写好了",
+      "success": true,
+      "asks_lead": false,
+      "model_key": "model-a"
+    },
+    {
+      "type": "worker_done",
+      "worker_id": "w2",
+      "answer": "",
+      "success": true,
+      "asks_lead": true,
+      "model_key": "model-b"
+    }
+  ],
+  "segment": {
+    "segType": "worker_group",
+    "content": "",
+    "metadata": {
+      "workerGroup": {
+        "workers": [
+          {
+            "id": "w1",
+            "title": "写首页文案",
+            "task": "写首页文案，三段以内",
+            "modelKey": "model-a",
+            "tier": "standard",
+            "instanceId": "team:role-writer",
+            "instanceThreadId": "subagent-team-1",
+            "parentThreadId": "office-1",
+            "capability": "readonly",
+            "contextFork": false,
+            "status": "done",
+            "phase": "ended",
+            "steerable": false,
+            "dialog": false,
+            "interactive": false,
+            "answer": "写好了"
+          },
+          {
+            "id": "w2",
+            "title": "审一遍",
+            "task": "审查文案",
+            "modelKey": "model-b",
+            "instanceId": "team:role-reviewer",
+            "instanceThreadId": "subagent-team-2",
+            "parentThreadId": "office-1",
+            "capability": "readonly",
+            "contextFork": false,
+            "status": "done",
+            "phase": "ended",
+            "steerable": false,
+            "dialog": false,
+            "interactive": false,
+            "answer": "",
+            "asksLead": true
+          }
+        ],
+        "allDone": true
+      },
+      "agentName": "写手"
+    }
+  }
+}

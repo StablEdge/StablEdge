@@ -1,0 +1,475 @@
+{
+  "source": {
+    "langchain_core": "1.7.0",
+    "schema": "lc-golden/1"
+  },
+  "coerce": [
+    {
+      "name": "plain_str",
+      "items": [
+        "你好"
+      ],
+      "expect": {
+        "messages": [
+          {
+            "type": "human",
+            "data": {
+              "content": "你好",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": null
+            }
+          }
+        ],
+        "classes": [
+          "HumanMessage"
+        ]
+      }
+    },
+    {
+      "name": "tuples",
+      "items": [
+        {
+          "__tuple__": [
+            "human",
+            "hu"
+          ]
+        },
+        {
+          "__tuple__": [
+            "user",
+            "us"
+          ]
+        },
+        {
+          "__tuple__": [
+            "ai",
+            "ai"
+          ]
+        },
+        {
+          "__tuple__": [
+            "assistant",
+            "as"
+          ]
+        },
+        {
+          "__tuple__": [
+            "system",
+            "sy"
+          ]
+        },
+        {
+          "__tuple__": [
+            "developer",
+            "de"
+          ]
+        }
+      ],
+      "expect": {
+        "messages": [
+          {
+            "type": "human",
+            "data": {
+              "content": "hu",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": null
+            }
+          },
+          {
+            "type": "human",
+            "data": {
+              "content": "us",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": null
+            }
+          },
+          {
+            "type": "ai",
+            "data": {
+              "content": "ai",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": null,
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          },
+          {
+            "type": "ai",
+            "data": {
+              "content": "as",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": null,
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          },
+          {
+            "type": "system",
+            "data": {
+              "content": "sy",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "system",
+              "name": null,
+              "id": null
+            }
+          },
+          {
+            "type": "system",
+            "data": {
+              "content": "de",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "system",
+              "name": null,
+              "id": null
+            }
+          }
+        ],
+        "classes": [
+          "HumanMessage",
+          "HumanMessage",
+          "AIMessage",
+          "AIMessage",
+          "SystemMessage",
+          "SystemMessage"
+        ]
+      }
+    },
+    {
+      "name": "tuple_tool",
+      "items": [
+        {
+          "__tuple__": [
+            "tool",
+            "x"
+          ]
+        }
+      ],
+      "expect": {
+        "error": "KeyError",
+        "message": "'tool_call_id'"
+      }
+    },
+    {
+      "name": "tuple_function",
+      "items": [
+        {
+          "__tuple__": [
+            "function",
+            "x"
+          ]
+        }
+      ],
+      "expect": {
+        "error": "ValidationError",
+        "message": "1 validation error for FunctionMessage\nname\n  Field required [type=missing, input_value={'content': 'x'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+      }
+    },
+    {
+      "name": "tuple_unknown_role",
+      "items": [
+        {
+          "__tuple__": [
+            "robot",
+            "x"
+          ]
+        }
+      ],
+      "expect": {
+        "error": "ValueError",
+        "message": "Unexpected message type: 'robot'. Use one of 'human', 'user', 'ai', 'assistant', 'function', 'tool', 'system', or 'developer'.\nFor troubleshooting, visit: https://docs.langchain.com/oss/python/langchain/errors/MESSAGE_COERCION_FAILURE "
+      }
+    },
+    {
+      "name": "dicts_openai",
+      "items": [
+        {
+          "role": "user",
+          "content": "u",
+          "id": "d1"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c",
+              "type": "function",
+              "function": {
+                "name": "f",
+                "arguments": "{\"a\": 1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "r",
+          "tool_call_id": "c"
+        },
+        {
+          "role": "system",
+          "content": "s",
+          "name": "n"
+        }
+      ],
+      "expect": {
+        "messages": [
+          {
+            "type": "human",
+            "data": {
+              "content": "u",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "d1"
+            }
+          },
+          {
+            "type": "ai",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": null,
+              "tool_calls": [
+                {
+                  "name": "f",
+                  "args": {
+                    "a": 1
+                  },
+                  "id": "c",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          },
+          {
+            "type": "tool",
+            "data": {
+              "content": "r",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": null,
+              "id": null,
+              "tool_call_id": "c",
+              "artifact": null,
+              "status": "success"
+            }
+          },
+          {
+            "type": "system",
+            "data": {
+              "content": "s",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "system",
+              "name": "n",
+              "id": null
+            }
+          }
+        ],
+        "classes": [
+          "HumanMessage",
+          "AIMessage",
+          "ToolMessage",
+          "SystemMessage"
+        ]
+      }
+    },
+    {
+      "name": "dict_type_key",
+      "items": [
+        {
+          "type": "human",
+          "content": "x"
+        },
+        {
+          "type": "ai",
+          "content": "y"
+        }
+      ],
+      "expect": {
+        "messages": [
+          {
+            "type": "human",
+            "data": {
+              "content": "x",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": null
+            }
+          },
+          {
+            "type": "ai",
+            "data": {
+              "content": "y",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": null,
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          }
+        ],
+        "classes": [
+          "HumanMessage",
+          "AIMessage"
+        ]
+      }
+    },
+    {
+      "name": "dict_missing_content",
+      "items": [
+        {
+          "role": "user"
+        }
+      ],
+      "expect": {
+        "error": "ValueError",
+        "message": "Message dict must contain 'role' and 'content' keys, got {'role': 'user'}\nFor troubleshooting, visit: https://docs.langchain.com/oss/python/langchain/errors/MESSAGE_COERCION_FAILURE "
+      }
+    },
+    {
+      "name": "messages_and_chunks",
+      "items": [
+        {
+          "__msg__": {
+            "cls": "HumanMessage",
+            "kwargs": {
+              "content": "h",
+              "id": "h1"
+            }
+          }
+        },
+        {
+          "__msg__": {
+            "cls": "AIMessageChunk",
+            "kwargs": {
+              "content": "c",
+              "id": "lc_run--r1",
+              "tool_call_chunks": [
+                {
+                  "index": 0,
+                  "name": "f",
+                  "args": "{}",
+                  "id": "c1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "messages": [
+          {
+            "type": "human",
+            "data": {
+              "content": "h",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "h1"
+            }
+          },
+          {
+            "type": "ai",
+            "data": {
+              "content": "c",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--r1",
+              "tool_calls": [
+                {
+                  "name": "f",
+                  "args": {},
+                  "id": "c1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          }
+        ],
+        "classes": [
+          "HumanMessage",
+          "AIMessage"
+        ]
+      }
+    },
+    {
+      "name": "remove_message",
+      "items": [
+        {
+          "__msg__": {
+            "cls": "RemoveMessage",
+            "kwargs": {
+              "id": "m1"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "messages": [
+          {
+            "type": "remove",
+            "data": {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "remove",
+              "name": null,
+              "id": "m1"
+            }
+          }
+        ],
+        "classes": [
+          "RemoveMessage"
+        ]
+      }
+    },
+    {
+      "name": "bad_item",
+      "items": [
+        123
+      ],
+      "expect": {
+        "error": "NotImplementedError",
+        "message": "Unsupported message type: <class 'int'>\nFor troubleshooting, visit: https://docs.langchain.com/oss/python/langchain/errors/MESSAGE_COERCION_FAILURE "
+      }
+    }
+  ]
+}

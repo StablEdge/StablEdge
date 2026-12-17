@@ -1,0 +1,21 @@
+# 仓库与工作区统一 LF（与 .editorconfig、ruff line-ending 一致），不受各机器
+# core.autocrlf 影响；二进制文件由 text=auto 自动识别，不做转换。
+* text=auto eol=lf
+# cmd.exe 解析 LF 批处理时标签跳转会错位，批处理保持 CRLF。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 插件包内文件的“字节”就是签名对象：manifest.files 里记的是各文件 sha256。
+# 一旦 Git 在 Windows 检出时把 LF 换成 CRLF，哈希立刻对不上，安装校验与
+# cargo 里的示例插件用例都会误报 HashMismatch。这些路径一律禁止 EOL 转换。
+plugin/**/payload/** -text
+
+# 第三方许可原文按原件逐字随包分发（HarmonyOS Sans 协议原件是 CRLF），禁止 EOL 转换。
+public/licenses/** -text
+# 随包 ffmpeg：许可原文和构建记录按编译脚本产出的字节原样入库（源码包里也有同一份 build-info.txt）。
+src-tauri/resources/ffmpeg/** -text
+# 随包 Windows Terminal 便携版：官方 zip 原件（NOTICE.html、defaults.json 是 CRLF 带 BOM）逐字节入库，
+# SHA256SUMS 按原件字节核对，禁止 EOL 转换。
+src-tauri/resources/wt/** -text
+# 字符动画数据（docs/seac格式.md）是按字节读的二进制，不交给 text=auto 去猜。
+*.seac binary

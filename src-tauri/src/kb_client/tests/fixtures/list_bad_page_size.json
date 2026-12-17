@@ -1,0 +1,7 @@
+{
+  "name": "kb.list rejects page_size above 100 without a request",
+  "frame": { "type": "kb.list", "body": { "parent_uuid": "a", "page_size": 101 } },
+  "storage": [],
+  "ack": { "ok": false, "code": "bad_request", "message": null },
+  "hit_count": 0
+}

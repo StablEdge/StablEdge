@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stabledge.local/protocol/skill-script-v1/time-budget.schema.json",
+  "title": "SkillScriptTimeBudget",
+  "description": "Time budget of one local Skill run_script call through the Security Gateway (/secure/skills/script/execute). The x-constants are the contract: the Host caps timeout_seconds at SKILL_SCRIPT_MAX_TIMEOUT_SECONDS and times the snapshot prepare phase within SKILL_SCRIPT_SNAPSHOT_PREPARE_BUDGET_SECONDS (minus a finish reserve), returning SKILL_SCRIPT_SNAPSHOT_PREPARE_TIMEOUT when it runs over; the Sidecar's gateway HTTP timeout is the sum of the two, so the Host always answers first. The first run in a workspace lays the persistent sandbox grant in the background; each call waits at most SKILL_SCRIPT_SANDBOX_PREPARE_WAIT_SECONDS for it (the Sidecar adds this to its gateway timeout) and otherwise returns SKILL_SCRIPT_SANDBOX_PREPARING with the progress, which the Sidecar retries for at most SKILL_SCRIPT_SANDBOX_PREPARE_MAX_SECONDS. The object itself only mirrors the two numbers and is not sent on the wire.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-constants": {
+    "SKILL_SCRIPT_MAX_TIMEOUT_SECONDS": 300,
+    "SKILL_SCRIPT_SNAPSHOT_PREPARE_BUDGET_SECONDS": 30,
+    "SKILL_SCRIPT_SANDBOX_PREPARE_WAIT_SECONDS": 15,
+    "SKILL_SCRIPT_SANDBOX_PREPARE_MAX_SECONDS": 1800
+  },
+  "required": ["schema_version", "script_max_timeout_seconds", "snapshot_prepare_budget_seconds"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "script_max_timeout_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Upper bound of run_script timeout_seconds; equals SKILL_SCRIPT_MAX_TIMEOUT_SECONDS."
+    },
+    "snapshot_prepare_budget_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Budget for looking up, verifying and building the run snapshot before the script starts; equals SKILL_SCRIPT_SNAPSHOT_PREPARE_BUDGET_SECONDS."
+    }
+  }
+}

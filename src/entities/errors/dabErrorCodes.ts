@@ -1,0 +1,123 @@
+/** DAB 对桌面端公开的稳定 wire code；业务代码不得内联这些字符串。 */
+export const DAB_ERROR_CODE = {
+  MODEL_NOT_ASSIGNED: "MODEL_NOT_ASSIGNED",
+  DESKTOP_PRODUCT_DISABLED: "DESKTOP_PRODUCT_DISABLED",
+  AGENT_ACCESS_DENIED: "AGENT_ACCESS_DENIED",
+  QUOTA_EXHAUSTED: "QUOTA_EXHAUSTED",
+  ENTERPRISE_CONTEXT_UNAVAILABLE: "4821",
+  MODEL_POLICY_UNAVAILABLE: "4822",
+  PROVIDER_RATE_LIMITED: "PROVIDER_RATE_LIMITED",
+  PROVIDER_CALL_FAILED: "PROVIDER_CALL_FAILED",
+  /** 网关：上游返回不完整。网关语义 `retryable=false`——原样重发无意义。 */
+  PROVIDER_RESPONSE_INCOMPLETE: "PROVIDER_RESPONSE_INCOMPLETE",
+  PROVIDER_KEY_UNAVAILABLE: "PROVIDER_KEY_UNAVAILABLE",
+  PROVIDER_AUTH_FAILED: "PROVIDER_AUTH_FAILED",
+  /** 网关（model-hub）传输层稳定码，经 DAB 原样透传（流内 `error.code`）。 */
+  PROVIDER_CONNECT_TIMEOUT: "PROVIDER_CONNECT_TIMEOUT",
+  PROVIDER_READ_TIMEOUT: "PROVIDER_READ_TIMEOUT",
+  PROVIDER_CONNECTION_FAILED: "PROVIDER_CONNECTION_FAILED",
+  PROVIDER_UPSTREAM_DISCONNECTED: "PROVIDER_UPSTREAM_DISCONNECTED",
+  PROVIDER_OVERLOADED: "PROVIDER_OVERLOADED",
+  /** 网关：对话历史里工具调用配对破损。与 ENCRYPTION_SKILL_TOOL_PAIR_INVALID 同类处理。 */
+  INVALID_TOOL_HISTORY: "INVALID_TOOL_HISTORY",
+  /** 网关：模型对该企业不可见。 */
+  MODEL_NOT_AVAILABLE: "MODEL_NOT_AVAILABLE",
+  IDEMPOTENCY_KEY_EXPIRED: "IDEMPOTENCY_KEY_EXPIRED",
+  MCP_TIMEOUT: "MCP_TIMEOUT",
+  MCP_TOOL_CALL_FAILED: "MCP_TOOL_CALL_FAILED",
+  /**
+   * 桌面端自己的 JWT 自然到期。本地可修复：换取更高 generation 的凭据租约后
+   * 即可恢复，是唯一允许自动重试的 401 分类。
+   */
+  DESKTOP_TOKEN_EXPIRED: "DESKTOP_TOKEN_EXPIRED",
+  /** 桌面端 JWT 结构非法 / 签名不符。刷新无用，必须重新登录。 */
+  DESKTOP_TOKEN_INVALID: "DESKTOP_TOKEN_INVALID",
+  /** 会话已被服务端撤销（他处登录、管理员踢出）。刷新无用且不得重试。 */
+  DESKTOP_SESSION_REVOKED: "DESKTOP_SESSION_REVOKED",
+  COMPANY_SCOPE_AUTH_REQUIRED: "COMPANY_SCOPE_AUTH_REQUIRED",
+  COMPANY_SCOPE_AUTH_FAILED: "COMPANY_SCOPE_AUTH_FAILED",
+  COMPANY_SCOPE_FORBIDDEN: "COMPANY_SCOPE_FORBIDDEN",
+  MODEL_NOT_CALLABLE: "MODEL_NOT_CALLABLE",
+  MODEL_NOT_FOUND: "MODEL_NOT_FOUND",
+  CONTEXT_TIER_LIMIT_EXCEEDED: "CONTEXT_TIER_LIMIT_EXCEEDED",
+  IDEMPOTENCY_REQUEST_IN_PROGRESS: "IDEMPOTENCY_REQUEST_IN_PROGRESS",
+  IDEMPOTENCY_KEY_REUSED: "IDEMPOTENCY_KEY_REUSED",
+  IDEMPOTENCY_RETRY_UNSAFE: "IDEMPOTENCY_RETRY_UNSAFE",
+  IDEMPOTENCY_STREAM_NOT_REPLAYABLE: "IDEMPOTENCY_STREAM_NOT_REPLAYABLE",
+  MODEL_HUB_TIMEOUT: "MODEL_HUB_TIMEOUT",
+  MODEL_HUB_UNAVAILABLE: "MODEL_HUB_UNAVAILABLE",
+  /**
+   * 仅 Me：本地模型核心回 503，这把 Key 还没被允许发往供应商当前地址（「地址未确认」）。
+   * `retryable=false`，用户在设置里信任地址后手动重试。
+   */
+  ORIGIN_NOT_TRUSTED: "ORIGIN_NOT_TRUSTED",
+  UPSTREAM_DISCONNECT: "UPSTREAM_DISCONNECT",
+  /**
+   * DAB：上游返回了无效的工具调用（如空名 tool_use），本轮未生效，`retryable=true`。
+   * 只按 code 判断，不依赖 `details.reason`；sidecar 自动重试一次且不切兜底模型。
+   */
+  UPSTREAM_TOOL_CALL_INVALID: "UPSTREAM_TOOL_CALL_INVALID",
+  /**
+   * Sidecar：所选模型已下架或调不通，按回退顺序（后继 → 同名 → 兜底槽 → 兜底链）也没有
+   * 能接替的模型，这一轮停下（0.4.6-2）。不是 DAB wire code，由 sidecar 改写原错误的 code。
+   */
+  MODEL_UNAVAILABLE_NO_FALLBACK: "MODEL_UNAVAILABLE_NO_FALLBACK",
+  /**
+   * DAB：个人账户余额不足（402，Q-301/302），对话和生图共用。detail 带 currency / available
+   * （可能为负，即欠款）；充值后余额大于 0 即可继续，充值到账后手动重试即可恢复。
+   */
+  PERSONAL_BALANCE_INSUFFICIENT: "PERSONAL_BALANCE_INSUFFICIENT",
+  /**
+   * DAB：公司钱包余额不足（402，P-037）。返回体沿用 denial 结构（code / message / quota /
+   * extension_options）。只能由管理员给公司充值，不引导个人充值、不重试。
+   */
+  COMPANY_BALANCE_INSUFFICIENT: "COMPANY_BALANCE_INSUFFICIENT",
+  /**
+   * DAB：个人账号未实名（403，Q-304），和个人生图同一个码。实名先于余额判定；网页完成实名后
+   * 手动重试即可恢复。
+   */
+  REAL_NAME_REQUIRED: "REAL_NAME_REQUIRED",
+  /**
+   * DAB：个人对话开关关着（403，Q-305）。对话、模型清单、权益、结算查询都回这个码；账户功能
+   * （余额、充值、账单）不受影响。重试无用，等后台放开。
+   */
+  PERSONAL_CHAT_NOT_ENABLED: "PERSONAL_CHAT_NOT_ENABLED",
+  /** DAB：账号一个可用模型都没有（403，Q-305；`/models` 此时是 200 空列表）。 */
+  NO_AVAILABLE_MODELS: "NO_AVAILABLE_MODELS",
+  /** DAB：账号当前不可用（403，带 UB 给的 `reason`，界面只显示通用句）。 */
+  USER_NOT_USABLE: "USER_NOT_USABLE",
+  /** DAB：token 里认不出用户身份（403），按「账号当前不可用」处理。 */
+  USER_IDENTITY_REQUIRED: "USER_IDENTITY_REQUIRED",
+  /** DAB / 网关：这个模型的服务额度已用尽（402）。与账号额度 `QUOTA_EXHAUSTED` 不同，换模型即可。 */
+  PROVIDER_QUOTA_EXHAUSTED: "PROVIDER_QUOTA_EXHAUSTED",
+  CACHE_PREFIX_DRIFT: "cache_prefix_drift",
+  MAX_TOKENS_TRUNCATED: "max_tokens_truncated",
+  USAGE_ACCOUNTING_UNAVAILABLE: "USAGE_ACCOUNTING_UNAVAILABLE",
+  /**
+   * 企业 sealed Skill 正文解封（DAB api/03 `dab_encryption_skill`）。全部在 provider
+   * 派发前抛出（`provider_dispatched=false`）；marker 留在历史里时同一会话每轮都会
+   * 再次失败，所以标记类错误给"新建对话"出口而不是重试。
+   */
+  ENCRYPTION_SKILL_MARKER_INVALID: "ENCRYPTION_SKILL_MARKER_INVALID",
+  ENCRYPTION_SKILL_TOOL_PAIR_INVALID: "ENCRYPTION_SKILL_TOOL_PAIR_INVALID",
+  SKILL_EXECUTION_FORBIDDEN: "SKILL_EXECUTION_FORBIDDEN",
+  SKILL_REQUEST_REF_FORBIDDEN: "SKILL_REQUEST_REF_FORBIDDEN",
+  SKILL_VERSION_NOT_FOUND: "SKILL_VERSION_NOT_FOUND",
+  SKILL_FRAGMENT_NOT_FOUND: "SKILL_FRAGMENT_NOT_FOUND",
+  SKILL_REQUEST_REF_CONFLICT: "SKILL_REQUEST_REF_CONFLICT",
+  SKILL_VERSION_NOT_EXECUTABLE: "SKILL_VERSION_NOT_EXECUTABLE",
+  SKILL_TOOL_RESULT_TOO_LARGE: "SKILL_TOOL_RESULT_TOO_LARGE",
+  SKILL_AUTHORITY_UNAVAILABLE: "SKILL_AUTHORITY_UNAVAILABLE",
+  /** 桌面端 entitlement 请求失败时使用的本地兼容码，不是 DAB wire code。 */
+  ENTITLEMENT_UNAVAILABLE: "ENTITLEMENT_UNAVAILABLE",
+} as const;
+
+export type DabErrorCode = (typeof DAB_ERROR_CODE)[keyof typeof DAB_ERROR_CODE];
+
+export function isDabErrorCode(value: unknown, code: DabErrorCode): boolean {
+  return typeof value === "string" && value === code;
+}
+
+export function isKnownDabErrorCode(value: string): value is DabErrorCode {
+  return (Object.values(DAB_ERROR_CODE) as string[]).includes(value);
+}

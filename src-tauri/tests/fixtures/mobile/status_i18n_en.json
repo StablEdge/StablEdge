@@ -1,0 +1,83 @@
+{
+  "name": "status_i18n_en",
+  "covers": ["宿主语言 en-US：状态行引用与「思考中」兜底都取 en-US 文案"],
+  "defs": {
+    "conv": {
+      "id": "",
+      "project_id": null,
+      "title": "",
+      "updated_at": 0,
+      "status": "running",
+      "now": "",
+      "ask": "go",
+      "last": "",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": { "kind": "thinking" },
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "segments": [
+      { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "go" },
+      { "id": "th1", "turnId": "r2", "seqNo": 2, "createdAt": 20, "role": "assistant", "segType": "thinking", "content": "Hmm" }
+    ]
+  },
+  "inputs": {
+    "base": {
+      "locale": "en-US",
+      "threads": [
+        {
+          "meta": { "id": "s1", "title": "Retry", "updated_at": 20 },
+          "streaming": true,
+          "status_text": "@i18n:status.llmRetry:3:4",
+          "segments": { "$def": "segments" }
+        },
+        {
+          "meta": { "id": "s2", "title": "Unknown", "updated_at": 10 },
+          "streaming": true,
+          "status_text": "@i18n:status.noSuchKey:1",
+          "segments": { "$def": "segments" }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": {
+            "cursor": 1,
+            "projects": [],
+            "conversations": [
+              {
+                "$merge": [
+                  { "$def": "conv" },
+                  {
+                    "id": "s1",
+                    "title": "Retry",
+                    "updated_at": 20,
+                    "now": "The model service is busy; retrying automatically (3/4)"
+                  }
+                ]
+              },
+              { "$merge": [{ "$def": "conv" }, { "id": "s2", "title": "Unknown", "updated_at": 10, "now": "Thinking…" }] }
+            ],
+            "needs": []
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelBackfillRequest",
+  "description": "宿主 → 连接器：control action=backfill 的 payload。补拉一个会话自 since_ms 起的历史消息，逐条按普通 inbound 帧上送（message.backfill=true），最后回一个 kind=backfill 的 ChannelBackfillResult 帧。since_ms 由宿主在发帧那一刻定死，连接器只按它拉，不读任何会被实时消息推进的游标。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-constants": {
+    "CHANNEL_BACKFILL_MAX_PAGES_LIMIT": 10
+  },
+  "required": ["schema_version", "request_id", "account_id", "peer_id", "since_ms", "max_pages"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "request_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "account_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "peer_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "since_ms": { "type": "integer", "minimum": 0 },
+    "max_pages": { "type": "integer", "minimum": 1 },
+    "peer_type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "会话类型（channel-v1 的 peer.type：dm / group）。补拉接口不返回会话类型，所以由宿主告诉连接器；不带时按 group。"
+    }
+  }
+}

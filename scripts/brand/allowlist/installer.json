@@ -1,0 +1,60 @@
+{
+  "description": "安装器外壳（installer/src、installer/ui）里允许保留的 StablEdge 字面量。注释行与测试代码（*_tests.rs、*.test.*、#[cfg(test)] 模块）由门禁脚本的通用规则跳过，这里不列；match 是行内子串，同一文件多行命中同一子串时一条覆盖。",
+  "scope": ["installer/src/**", "installer/ui/**"],
+  "skip": [
+    "installer/ui/locales/**",
+    "installer/ui/brand.generated.js",
+    "installer/ui/brand.generated.css",
+    "installer/src/brand_generated.rs"
+  ],
+  "entries": [
+    {
+      "file": "installer/src/constants.rs",
+      "match": "StablEdge_x.y.z_x64-nsis.exe",
+      "category": "identity",
+      "reason": "compile_error 提示里的内核产物文件名，由 tauri productName 决定，属身份层"
+    },
+    {
+      "file": "installer/src/constants.rs",
+      "match": "PRODUCT_DIR: &str = \"StablEdge\"",
+      "category": "identity",
+      "reason": "默认安装目录 %LOCALAPPDATA%\\Programs\\StablEdge，升级靠它找到原安装位置"
+    },
+    {
+      "file": "installer/src/constants.rs",
+      "match": "DESKTOP_SHORTCUT: &str = \"StablEdge.lnk\"",
+      "category": "identity",
+      "reason": "内核按 productName 建的桌面快捷方式名，装后复核与取消勾选时删除都按它找"
+    },
+    {
+      "file": "installer/src/constants.rs",
+      "match": "KERNEL_FILE_NAME: &str = \"StablEdge-kernel.exe\"",
+      "category": "identity",
+      "reason": "释放到临时目录的 NSIS 内核文件名，hooks.nsi 与进程清理按产品名识别"
+    },
+    {
+      "file": "installer/src/constants.rs",
+      "match": "Uninstall\\StablEdge",
+      "category": "identity",
+      "reason": "Tauri NSIS 模板按 productName 写的卸载键，装完复核版本与目录"
+    },
+    {
+      "file": "installer/src/constants.rs",
+      "match": "RUN_VALUE_NAME: &str = \"StablEdge\"",
+      "category": "identity",
+      "reason": "开机自启 Run 值名，与宿主 autostart 常量逐字一致（registry.rs 有一致性测试）"
+    },
+    {
+      "file": "installer/src/detect/constants.rs",
+      "match": "agent-desktop\\StablEdge",
+      "category": "identity",
+      "reason": "旧版安装记录的注册表键，升级识别旧版靠它"
+    },
+    {
+      "file": "installer/src/detect/constants.rs",
+      "match": "PRODUCT_DISPLAY_NAME: &str = \"StablEdge\"",
+      "category": "identity",
+      "reason": "企业 MSI 卸载项的 DisplayName，用来识别整机部署，不是界面显示名"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+StablEdge Me
+Copyright 2026 Hangzhou Wainao Zhineng Technology Co., Ltd (杭州外脑知能科技有限公司)
+
+This product is licensed under the Functional Source License, Version 1.1,
+ALv2 Future License (FSL-1.1-ALv2). See LICENSE.
+
+"StablEdge", "稳定岛" and the StablEdge logos are trademarks of the licensor and
+are not licensed under FSL-1.1-ALv2 or Apache-2.0. See TRADEMARKS.md.
+
+--------------------------------------------------------------------------------
+Third-party components
+--------------------------------------------------------------------------------
+
+The full list, with versions, checksums and license texts, is in
+THIRD_PARTY_NOTICES.md. The components below are listed here because their
+licenses require a notice or because they are distributed in binary form.
+
+HarmonyOS Sans
+  Copyright 2021 Huawei Device Co., Ltd.
+  Licensed under the HarmonyOS Sans Fonts License Agreement; the license text
+  ships with the app as licenses/HarmonyOS-Sans-LICENSE.txt. The font files are
+  distributed unmodified, only as the user-interface font of this software.
+
+FFmpeg (bundled binary)
+  Licensed under the GNU Lesser General Public License 2.1 or later. Built
+  without --enable-gpl, --enable-nonfree or --enable-version3. The matching
+  source archive is attached to every GitHub Release that ships the binary.
+
+Git for Windows, MinGit (bundled binary, Windows only)
+  Git is licensed under the GNU General Public License version 2. Other
+  components included in MinGit are under their own licenses, shipped with the
+  package. The matching source archive is attached to every GitHub Release
+  that ships the binary.
+
+Node.js, Python, ripgrep, PCRE2, Windows Terminal (bundled binaries)
+  Under their own licenses (MIT; PSF-2.0; MIT or Unlicense; BSD-3-Clause WITH
+  PCRE2-exception; MIT). License files ship with each runtime.
+
+skill-creator (built-in skill)
+  Licensed under the Apache License, Version 2.0; see
+  python/app/skills/builtin/skill-creator/LICENSE.txt.
+
+Model provider and deployment icons
+  Icon files come from @lobehub/icons-static-svg (MIT License,
+  Copyright (c) 2023 LobeHub), simple-icons (CC0-1.0) or the projects' own
+  repositories under their licenses; sources are recorded in
+  src/assets/*/SOURCES.md. The icons are used only to identify the providers
+  and projects. All product names, logos and trademarks belong to their
+  respective owners; their use does not imply any affiliation or endorsement.
+
+Office document templates (SE Office plugin)
+  Seven templates are adapted from public sector information licensed under
+  the Open Government Licence v3.0 (© Crown copyright) and other open licenses
+  listed in plugin/com.stabledge.se-office/payload/NOTICE.md. The original
+  publishers do not endorse the adapted versions; their logos were removed.
+
+Python and npm dependencies
+  Installed packages keep their own license files inside the bundled runtime.

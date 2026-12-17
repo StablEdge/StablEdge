@@ -1,0 +1,10 @@
+{
+  "name": "stabledge-skill-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "license": "FSL-1.1-ALv2",
+  "description": "Skill 运行 TypeScript 脚本用的 tsx（含 esbuild 及其平台包）。构建期按 package-lock.json 钉死版本预装，随安装包分发并签名；运行期不现装。",
+  "dependencies": {
+    "tsx": "4.21.0"
+  }
+}

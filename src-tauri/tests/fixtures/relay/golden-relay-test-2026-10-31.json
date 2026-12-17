@@ -1,0 +1,65 @@
+{
+  "_source": "relay-golden/relay-test-2026-10-31.md：iPhone 真机 ↔ relay-test ↔ Python 桥 dev-relay-bridge 0485469c 的日志（2026-10-31 22:03）",
+  "_redaction": "已脱敏：device_id 写成 dev_PHONE；不含 device_secret、票据、rv_id、手机公钥、二维码内容与 IP。只保留帧类型、方向、顺序、关闭码和字节量级（bytes 为下限）",
+  "_note": "pair.pending 与「允许」确认是正式版在 pair.hello 与 pair.accepted 之间新增的，桥日志里没有；ping/pong 与 delta 按日志里出现的一轮保留",
+  "device_id": "dev_PHONE",
+  "pair": {
+    "tag": "pair",
+    "close": 1000,
+    "handshake": [
+      { "dir": "p2d", "type": "pair.hello" },
+      { "dir": "d2p", "type": "pair.pending" },
+      { "dir": "d2p", "type": "pair.accepted" }
+    ],
+    "script": [
+      { "dir": "d2p", "type": "snapshot", "bytes": 19000 },
+      { "dir": "p2d", "type": "device.push_token", "bytes": 200 }
+    ]
+  },
+  "device": {
+    "tag": "d:dev_PHONE",
+    "close": 4001,
+    "handshake": [
+      { "dir": "p2d", "type": "auth.hello" },
+      { "dir": "d2p", "type": "auth.challenge" },
+      { "dir": "p2d", "type": "auth.response" },
+      { "dir": "d2p", "type": "auth.ok" }
+    ],
+    "script": [
+      { "dir": "p2d", "type": "device.push_token", "bytes": 200 },
+      { "dir": "p2d", "type": "ping" },
+      { "dir": "d2p", "type": "pong" },
+      { "dir": "p2d", "type": "artifact.list" },
+      { "dir": "d2p", "type": "ack" },
+      { "dir": "p2d", "type": "conversation.open" },
+      { "dir": "p2d", "type": "capabilities.list" },
+      { "dir": "d2p", "type": "ack" },
+      { "dir": "d2p", "type": "ack" },
+      { "dir": "d2p", "type": "conversation.messages", "bytes": 34000 },
+      { "dir": "d2p", "type": "conversation.delta" },
+      { "dir": "p2d", "type": "message.send" },
+      { "dir": "d2p", "type": "ack" },
+      { "dir": "d2p", "type": "conversation.delta" },
+      { "dir": "d2p", "type": "conversation.append" },
+      { "dir": "p2d", "type": "message.thinking" },
+      { "dir": "d2p", "type": "ack" }
+    ]
+  },
+  "reconnect": {
+    "tag": "d:dev_PHONE",
+    "close": 4001,
+    "handshake": [
+      { "dir": "p2d", "type": "auth.hello" },
+      { "dir": "d2p", "type": "auth.challenge" },
+      { "dir": "p2d", "type": "auth.response" },
+      { "dir": "d2p", "type": "auth.ok" }
+    ],
+    "script": [
+      { "dir": "d2p", "type": "snapshot", "bytes": 20000 },
+      { "dir": "p2d", "type": "device.push_token", "bytes": 200 },
+      { "dir": "p2d", "type": "conversation.open" },
+      { "dir": "d2p", "type": "conversation.messages", "bytes": 20000 },
+      { "dir": "d2p", "type": "ack" }
+    ]
+  }
+}

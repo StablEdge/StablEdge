@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChannelAttachmentChunk",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "attachment_id",
+    "seq",
+    "is_final",
+    "name",
+    "mime_type",
+    "total_bytes",
+    "data_b64"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "attachment_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "seq": { "type": "integer", "minimum": 0 },
+    "is_final": { "type": "boolean" },
+    "name": { "type": "string", "maxLength": 256 },
+    "mime_type": { "type": "string", "maxLength": 128 },
+    "total_bytes": { "type": "integer", "minimum": 0 },
+    "data_b64": { "type": "string" }
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "name": "render_separators",
+  "covers": [
+    "隔开相邻思考的 part（renderTurns.ts buildRenderTurns）：含被隐藏思考的 thinking_blocks（thinkingBlocks.ts hasRedactedThinking）隔开；只有签名的 thinking_blocks 不隔开",
+    "模型切换 / 断网等待提示（failoverParts.ts failoverNoticePart）隔开",
+    "plan 只有合法方案（planHelpers.ts isStoredPlan：plan_id / title 是字符串）才成 part；不合法的不隔开",
+    "隐藏的 artifact_report 结果里登记了图片（artifactImageSegment.ts + outputImagePaths.ts：`路径:` 行、去查询串、扩展名不分大小写）就地出图、隔开；没登记图片的照样跳过",
+    "message.thinking：回复之前的思考全文按 snapshot.ts thinkingByMessage，thinking_blocks 不打断拼接，其余段打断、空行连接"
+  ],
+  "defs": {
+    "conv": {
+      "id": "t1",
+      "project_id": null,
+      "title": "Separators",
+      "updated_at": 100,
+      "status": "done",
+      "now": "",
+      "ask": "go",
+      "last": "Done.",
+      "waiting": false,
+      "model_key": null,
+      "effort": null,
+      "mode": "agent",
+      "is_pinned": false,
+      "folder_id": null,
+      "phase": null,
+      "thread_safety_level": null,
+      "thread_safety_source": null,
+      "thread_safety_expires_at": null,
+      "thread_safety_revision": null
+    },
+    "seg": { "turnId": "r2", "role": "assistant", "content": "" },
+    "think": { "$merge": [{ "$def": "seg" }, { "segType": "thinking" }] },
+    "thinking_item": { "is_user": false, "text": "", "kind": "thinking" },
+    "segments": [
+      { "id": "u1", "turnId": "r1", "seqNo": 1, "createdAt": 10, "role": "user", "segType": "user", "content": "go" },
+      { "$merge": [{ "$def": "think" }, { "id": "th1", "seqNo": 2, "createdAt": 20, "content": "Alpha" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          {
+            "id": "tb1",
+            "seqNo": 3,
+            "createdAt": 30,
+            "segType": "thinking_blocks",
+            "content": "[{\"type\":\"redacted_thinking\",\"data\":\"x\"}]"
+          }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th2", "seqNo": 4, "createdAt": 40, "content": "Beta" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          {
+            "id": "tb2",
+            "seqNo": 5,
+            "createdAt": 50,
+            "segType": "thinking_blocks",
+            "content": "[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"s\"}]"
+          }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th3", "seqNo": 6, "createdAt": 60, "content": "Gamma" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          {
+            "id": "fo1",
+            "seqNo": 7,
+            "createdAt": 70,
+            "segType": "model_failover",
+            "metadata": { "fromModel": "m-a", "toModel": "m-b", "reason": "busy" }
+          }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th4", "seqNo": 8, "createdAt": 80, "content": "Delta" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          { "id": "nw1", "seqNo": 9, "createdAt": 90, "segType": "network_wait", "metadata": { "status": "waiting" } }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th5", "seqNo": 10, "createdAt": 100, "content": "Epsilon" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          { "id": "pl1", "seqNo": 11, "createdAt": 110, "segType": "plan", "metadata": { "plan": { "title": "No id" } } }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th6", "seqNo": 12, "createdAt": 120, "content": "Zeta" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          {
+            "id": "pl2",
+            "seqNo": 13,
+            "createdAt": 130,
+            "segType": "plan",
+            "metadata": { "plan": { "plan_id": "p1", "title": "Plan" } }
+          }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th7", "seqNo": 14, "createdAt": 140, "content": "Eta" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          {
+            "id": "ar1",
+            "seqNo": 15,
+            "createdAt": 150,
+            "segType": "tool_result",
+            "toolName": "artifact_report",
+            "toolCallId": "ar1",
+            "content": "已登记产出物\n路径: D:\\out\\chart.PNG?x=1",
+            "metadata": { "hidden": true }
+          }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th8", "seqNo": 16, "createdAt": 160, "content": "Theta" }] },
+      {
+        "$merge": [
+          { "$def": "seg" },
+          {
+            "id": "ar2",
+            "seqNo": 17,
+            "createdAt": 170,
+            "segType": "tool_result",
+            "toolName": "artifact_report",
+            "toolCallId": "ar2",
+            "content": "Error: missing file",
+            "metadata": { "hidden": true }
+          }
+        ]
+      },
+      { "$merge": [{ "$def": "think" }, { "id": "th9", "seqNo": 18, "createdAt": 180, "content": "Iota" }] },
+      {
+        "$merge": [{ "$def": "seg" }, { "id": "a1", "seqNo": 19, "createdAt": 190, "segType": "assistant_final", "content": "Done." }]
+      }
+    ]
+  },
+  "inputs": {
+    "base": { "threads": [{ "meta": { "id": "t1", "title": "Separators", "updated_at": 100 }, "segments": { "$def": "segments" } }] }
+  },
+  "steps": [
+    {
+      "op": "connect",
+      "at": 1000,
+      "devices": ["p1"],
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "snapshot",
+          "body": { "cursor": 1, "projects": [], "conversations": [{ "$def": "conv" }], "needs": [] }
+        }
+      ]
+    },
+    {
+      "op": "open",
+      "at": 1100,
+      "device": "p1",
+      "conversation_id": "t1",
+      "input": "base",
+      "expect": [
+        {
+          "device": "p1",
+          "type": "conversation.messages",
+          "body": {
+            "cursor": 2,
+            "conversation_id": "t1",
+            "conversation": { "$def": "conv" },
+            "messages": [
+              { "id": "u1", "is_user": true, "text": "go" },
+              { "$merge": [{ "$def": "thinking_item" }, { "id": "th1", "chars": 5 }] },
+              { "$merge": [{ "$def": "thinking_item" }, { "id": "th2", "chars": 9 }] },
+              { "$merge": [{ "$def": "thinking_item" }, { "id": "th4", "chars": 5 }] },
+              { "$merge": [{ "$def": "thinking_item" }, { "id": "th5", "chars": 11 }] },
+              { "$merge": [{ "$def": "thinking_item" }, { "id": "th7", "chars": 3 }] },
+              { "$merge": [{ "$def": "thinking_item" }, { "id": "th8", "chars": 9 }] },
+              { "id": "a1", "is_user": false, "text": "Done.", "thinking": { "chars": 54 } }
+            ],
+            "more_on_desktop": false
+          }
+        }
+      ]
+    },
+    {
+      "op": "thinking",
+      "input": "base",
+      "conversation_id": "t1",
+      "message_id": "th2",
+      "expect_thinking": { "text": "BetaGamma", "truncated": false },
+      "expect": []
+    },
+    {
+      "op": "thinking",
+      "input": "base",
+      "conversation_id": "t1",
+      "message_id": "th1",
+      "expect_thinking": { "text": "Alpha", "truncated": false },
+      "expect": []
+    },
+    {
+      "op": "thinking",
+      "input": "base",
+      "conversation_id": "t1",
+      "message_id": "a1",
+      "expect_thinking": { "text": "AlphaBetaGamma\n\nDelta\n\nEpsilon\n\nZeta\n\nEta\n\nTheta\n\nIota", "truncated": false },
+      "expect": []
+    }
+  ]
+}

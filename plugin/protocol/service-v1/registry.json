@@ -1,0 +1,140 @@
+{
+  "protocolVersion": "1.0",
+  "methods": [
+    {
+      "name": "service.list",
+      "direction": "host_to_registry",
+      "deadlineMs": 5000,
+      "idempotent": true,
+      "params": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "required": ["services"],
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": { "$ref": "service.schema.json" }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "service.resolve",
+      "direction": "host_to_registry",
+      "deadlineMs": 5000,
+      "idempotent": true,
+      "params": {
+        "type": "object",
+        "required": ["requirements"],
+        "properties": {
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["service_id", "version", "optional"],
+              "properties": {
+                "service_id": { "type": "string" },
+                "version": { "type": "string" },
+                "optional": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "required": ["resolved", "missing"],
+        "properties": {
+          "resolved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["service_id", "version"],
+              "properties": {
+                "service_id": { "type": "string" },
+                "version": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "missing": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "service.status",
+      "direction": "host_to_registry",
+      "deadlineMs": 5000,
+      "idempotent": true,
+      "params": {
+        "type": "object",
+        "required": ["service_id"],
+        "properties": {
+          "service_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "required": ["state"],
+        "properties": {
+          "state": { "enum": ["stopped", "starting", "ready", "degraded", "quarantined"] },
+          "version": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "service.invoke",
+      "direction": "worker_to_registry",
+      "deadlineMs": 30000,
+      "idempotent": false,
+      "params": {
+        "type": "object",
+        "required": ["service_id", "method", "input"],
+        "properties": {
+          "service_id": { "type": "string" },
+          "method": { "type": "string" },
+          "input": {},
+          "caller": {
+            "type": "object",
+            "required": ["plugin_id", "plugin_version", "worker_id", "instance_id"],
+            "properties": {
+              "plugin_id": { "type": "string" },
+              "plugin_version": { "type": "string" },
+              "worker_id": { "type": "string" },
+              "instance_id": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "required": ["output"],
+        "properties": {
+          "output": {}
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "errors": [
+    "SERVICE_INVALID_REQUEST",
+    "SERVICE_NOT_FOUND",
+    "SERVICE_VERSION_UNSATISFIED",
+    "SERVICE_SINGLETON_CONFLICT",
+    "SERVICE_PERMISSION_DENIED",
+    "SERVICE_UNAVAILABLE",
+    "SERVICE_DEADLINE_EXCEEDED"
+  ]
+}
