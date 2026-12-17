@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Bawa model anda sendiri. Ia membaca dan menulis fail, menjalankan arahan, mengendalikan pelayar, menyunting dokumen Office, dan membahagikan kerja besar kepada satu pasukan sub-ejen.<br/>
+  Guna model anda sendiri untuk menulis kod, membaiki pepijat dan menjalankan ujian, serta mengurus fail, pelayar dan dokumen Office; bahagikan kerja besar kepada pasukan sub-ejen yang membuka cabang masing-masing dan bekerja serentak.<br/>
   Tiada akaun. Data anda tidak pernah melalui pelayan kami.
 </p>
 
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero-en.png" alt="StablEdge Me: di kiri, helaian Excel yang dibuat oleh ejen; di kanan, perbualan yang menghasilkannya" width="880" />
+  <img src="docs/images/hero-en.png" alt="Tetingkap utama StablEdge Me" width="880" />
 </p>
 
 <p align="center">
@@ -36,8 +36,11 @@
 **Model anda, mesin anda.**
 Sambungkan OpenAI, Anthropic, DeepSeek, Qwen, Kimi dan penyedia lain, mana-mana API serasi OpenAI atau Anthropic, atau model tempatan melalui Ollama, vLLM dan LM Studio. Teras model berjalan sebagai proses tempatan bersama aplikasi dan menghantar permintaan terus kepada penyedia. Kunci API disimpan dalam keychain sistem anda dan ejen tidak pernah melihatnya dalam teks biasa. Setiap kunci hanya dihantar ke alamat ia disimpan; jika alamat itu berubah, anda akan ditanya dahulu.
 
-**Ia bukan sekadar bersembang. Ia buat kerja.**
-Ejen membaca dan menulis fail, menjalankan arahan terminal, mengendalikan pelayar, dan menyunting fail Word, Excel dan PowerPoint. Setiap perubahan fail direkodkan mengikut perbualan dan boleh dibatalkan sepenuhnya atau sebahagiannya. Tindakan berisiko meminta kebenaran anda dahulu.
+**Menulis kod seperti mempunyai pasukan kejuruteraan.**
+Ejen membaca keseluruhan repositori dahulu sebelum bertindak: ia mengubah kod, menjalankan build dan ujian, membaca ralat dan terus membaiki sehingga lulus. Ia mempunyai editor kod dan terminal terbina dalam; commit, cabang dan penyelesaian konflik Git juga boleh dilakukan; setiap perbualan boleh membuka worktree sendiri tanpa menyentuh perubahan anda yang sedang berjalan. Jika GitHub Actions atau GitLab CI gagal, ia membaca log kegagalan, membaikinya dan menjalankan semula. Ia juga boleh bekerja pada pelayan jauh melalui SSH. Letakkan fail peraturan dalam projek dan ia akan menulis kod mengikut konvensyen pasukan anda.
+
+**Bukan sekadar kod.**
+Fail, pelayar serta fail Word, Excel dan PowerPoint juga boleh disunting terus. Setiap perubahan direkodkan mengikut perbualan dan boleh dibatalkan sepenuhnya atau sebahagiannya. Tindakan berisiko meminta kebenaran anda dahulu.
 
 **Satu ejen, satu pasukan penuh.**
 Bahagikan kerja besar kepada sub-ejen yang berjalan serentak. Penyelidik bekerja secara baca sahaja dan menulis laporan. Pembina mengubah kod pada cabang git terasing mereka sendiri, jadi mereka tidak pernah menimpa satu sama lain, dan kerja mereka digabungkan kembali ke ruang kerja anda selepas semakan.
@@ -60,13 +63,13 @@ Token dan kos mengikut hari, model dan perbualan. Masukkan harga sendiri, atau b
 
 <p align="center"><img src="docs/images/demo/1-setup-en.gif" alt="Menyambungkan model pada pelancaran pertama" width="880" /></p>
 
-**Tukar folder PDF invois menjadi ringkasan Excel dengan satu ayat**
-
-<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Invois diringkaskan ke dalam Excel" width="880" /></p>
-
 **Sub-ejen mengubah kod serentak pada cabang masing-masing, digabungkan selepas semakan**
 
 <p align="center"><img src="docs/images/demo/3-subagents-en.gif" alt="Sub-ejen bekerja serentak" width="880" /></p>
+
+**Tukar folder PDF invois menjadi ringkasan Excel dengan satu ayat**
+
+<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Invois diringkaskan ke dalam Excel" width="880" /></p>
 
 **Dalam mod penciptaan pemalam, ejen menulis pemalam untuk dirinya sendiri, dimuatkan hanya selepas anda meluluskan**
 
@@ -78,10 +81,10 @@ Token dan kos mengikut hari, model dan perbualan. Masukkan harga sendiri, atau b
 
 ## Gambaran ringkas
 
-|                                                                                                                                                     |                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/images/agent-office-en.png" alt="Ejen menyunting Excel" /> **Suntingan Office**: perubahan dibuat terus dalam hamparan, sel demi sel | <img src="docs/images/subagents-en.png" alt="Sub-ejen serentak" /> **Sub-ejen serentak**: cabang berasingan, digabungkan selepas semakan |
-| <img src="docs/images/providers-en.png" alt="Model dan penyedia" /> **Model dan penyedia**: persediaan berpanduan, kunci masuk ke keychain          | <img src="docs/images/usage-en.png" alt="Penggunaan dan kos" /> **Penggunaan dan kos**: mengikut hari, model dan perbualan               |
+|                                                                                                                                            |                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/images/subagents-en.png" alt="Sub-ejen serentak" /> **Sub-ejen serentak**: cabang berasingan, digabungkan selepas semakan   | <img src="docs/images/agent-office-en.png" alt="Ejen menyunting Excel" /> **Suntingan Office**: perubahan dibuat terus dalam hamparan, sel demi sel |
+| <img src="docs/images/providers-en.png" alt="Model dan penyedia" /> **Model dan penyedia**: persediaan berpanduan, kunci masuk ke keychain | <img src="docs/images/usage-en.png" alt="Penggunaan dan kos" /> **Penggunaan dan kos**: mengikut hari, model dan perbualan                          |
 
 ## Ciri-ciri
 
@@ -92,13 +95,21 @@ Token dan kos mengikut hari, model dan perbualan. Masukkan harga sendiri, atau b
 - Tugas berjadual yang memulakan perbualan pada masa yang ditetapkan
 - Memori jangka panjang untuk pilihan peribadi, konvensyen projek dan pengajaran yang dipelajari
 
+**Pengekodan**
+
+- Membaca keseluruhan repositori, mengubah kod, menjalankan build dan ujian, serta terus membaiki sehingga ralat hilang
+- Editor kod dan terminal terbina dalam (PowerShell, CMD, bash); kerja panjang berjalan di latar belakang dan memberitahu anda apabila selesai
+- Git: commit, cabang dan penyelesaian konflik; setiap perbualan boleh membuka worktree sendiri
+- Sub-ejen mengubah kod pada cabang masing-masing; semak diff kemudian gabungkan kembali ke ruang kerja anda
+- CI: semak status dan log kegagalan GitHub Actions dan GitLab CI, kemudian jalankan semula selepas dibaiki
+- Projek jauh melalui SSH: baca dan tulis fail serta jalankan arahan pada pelayan
+- Fail peraturan projek: kod mengikut konvensyen anda; rahsia untuk arahan datang daripada pemboleh ubah persekitaran dan tidak masuk ke perbualan
+
 **Bekerja di komputer anda**
 
 - Fail: baca, tulis dan cari, dengan batal
-- Terminal: PowerShell, CMD dan bash; kerja panjang berjalan di latar belakang dan memberitahu anda apabila selesai
 - Pelayar: ejen mempunyai pelayar latar belakang sendiri dan juga boleh bekerja pada halaman yang anda sedang lihat
 - Office: baca dan sunting fail Word, Excel dan PowerPoint secara langsung, dengan snapshot versi
-- Git: commit, cabang dan penyelesaian konflik; SSH ke mesin jauh
 
 **Model**
 
@@ -126,8 +137,8 @@ Token dan kos mengikut hari, model dan perbualan. Masukkan harga sendiri, atau b
 1. **Pasang**: muat turun pakej untuk platform anda daripada [Releases](https://github.com/stabledge/stabledge/releases/latest).
 2. **Sambungkan model**: dalam wizard pelancaran pertama, pilih penyedia, tampal kunci API anda, jalankan ujian dan pilih model lalai. Model tempatan tidak perlukan kunci.
 3. **Beri ia satu tugasan**, contohnya:
-   - "Ringkaskan PDF invois dalam folder ini menjadi satu fail Excel, satu helaian setiap bulan."
    - "Cari sebab projek ini tidak boleh dibina, betulkannya, dan terangkan apa yang anda ubah."
+   - "Ringkaskan PDF invois dalam folder ini menjadi satu fail Excel, satu helaian setiap bulan."
    - "Kaji harga tiga pesaing ini dan tulis perbandingan satu halaman dengan sumber."
 
 ## Tak mahu sediakan model sendiri? Cuba StablEdge
@@ -176,13 +187,14 @@ Me tidak perlukan akaun. Perbualan, fail, pangkalan pengetahuan dan kunci API an
 
 Me hanya menyambung kepada:
 
-| Di mana                                 | Bila                                                                                                                                                                                                                                                                                                                                              | Apa yang dihantar                                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Penyedia model yang anda konfigurasikan | Setiap panggilan model                                                                                                                                                                                                                                                                                                                            | Permintaan itu, dihantar terus kepada penyedia                                                                     |
-| `github.com`                            | Semakan dan muat turun kemas kini                                                                                                                                                                                                                                                                                                                 | Tiada apa-apa tentang anda; ia hanya memuat turun manifes kemas kini, notis kemas kini dan pemasang bertandatangan |
-| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: paling banyak sekali sehari                                                                                                                                                                                                                                                                             | Statistik penggunaan tanpa nama, lihat di bawah                                                                    |
-| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: hanya apabila anda menghantar maklum balas                                                                                                                                                                                                                                                              | Maklum balas yang anda tulis, lihat [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                |
-| `relay.stabledge.com`                   | Belum beroperasi dalam 0.4.6 (sehingga itu, telefon hanya boleh dipasangkan dalam rangkaian setempat yang sama; tiada naik taraf diperlukan apabila ia beroperasi). Hanya apabila anda membuka pemasangan telefon, atau semasa telefon telah dipasangkan dan sambungan telefon dihidupkan (aplikasi kemudian mengekalkan satu sambungan kawalan). | Mesej antara telefon dan komputer anda, melalui relay tersulit yang tidak menyimpan data                           |
+| Di mana                                 | Bila                                                                                                                                                                                                                                                                                                                                              | Apa yang dihantar                                                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Penyedia model yang anda konfigurasikan | Setiap panggilan model                                                                                                                                                                                                                                                                                                                            | Permintaan itu, dihantar terus kepada penyedia                                                                                              |
+| `github.com`                            | Semakan dan muat turun kemas kini                                                                                                                                                                                                                                                                                                                 | Tiada apa-apa tentang anda; ia hanya memuat turun manifes kemas kini, notis kemas kini dan pemasang bertandatangan                          |
+| `stabledge.cn`                          | Semakan dan muat turun kemas kini; cermin untuk tanah besar China, dicuba sebelum GitHub                                                                                                                                                                                                                                                          | Sama seperti github.com: tiada apa-apa tentang anda; ia hanya memuat turun manifes kemas kini, notis kemas kini dan pemasang bertandatangan |
+| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: paling banyak sekali sehari                                                                                                                                                                                                                                                                             | Statistik penggunaan tanpa nama, lihat di bawah                                                                                             |
+| `stats.stabledge.com`                   | Tiada dalam 0.4.6. Dari versi seterusnya: hanya apabila anda menghantar maklum balas                                                                                                                                                                                                                                                              | Maklum balas yang anda tulis, lihat [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                                         |
+| `relay.stabledge.com`                   | Belum beroperasi dalam 0.4.6 (sehingga itu, telefon hanya boleh dipasangkan dalam rangkaian setempat yang sama; tiada naik taraf diperlukan apabila ia beroperasi). Hanya apabila anda membuka pemasangan telefon, atau semasa telefon telah dipasangkan dan sambungan telefon dihidupkan (aplikasi kemudian mengekalkan satu sambungan kawalan). | Mesej antara telefon dan komputer anda, melalui relay tersulit yang tidak menyimpan data                                                    |
 
 Jika mana-mana perkhidmatan ini tidak dapat dicapai (luar talian, rangkaian terasing), Me terus berfungsi dan tidak menunjukkan ralat.
 

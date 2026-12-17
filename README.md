@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Bring your own models. It reads and writes files, runs commands, drives a browser, edits Office documents, and splits big jobs across a team of sub-agents.<br/>
+  Write code, fix bugs and run tests with your own models, and handle files, browsers and Office documents too. Big jobs go to a team of sub-agents, each working in parallel on its own branch.<br/>
   No account. Your data never passes through our servers.
 </p>
 
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero-en.png" alt="StablEdge Me: the Excel sheet the agent made (left) and the conversation that made it (right)" width="880" />
+  <img src="docs/images/hero-en.png" alt="StablEdge Me main window" width="880" />
 </p>
 
 <p align="center">
@@ -36,8 +36,11 @@
 **Your models, your machine.**
 Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local models through Ollama, vLLM and LM Studio. The model core runs as a local process alongside the app and sends requests straight to the provider. API keys live in your system keychain and the agent never sees them in plain text. Each key is only ever sent to the address it was saved for; if that address changes, you are asked first.
 
-**It doesn't just chat. It does the work.**
-The agent reads and writes files, runs terminal commands, drives a browser, and edits Word, Excel and PowerPoint files. Every file change is recorded per conversation and can be undone in whole or in part. Risky actions ask for your approval first.
+**Write code like you have an engineering team.**
+The agent reads the whole repository before it starts: it changes code, runs builds and tests, reads the errors and keeps fixing until they pass. It has a built-in code editor and terminal; it can commit, branch and resolve conflicts in Git; each conversation can open its own worktree without touching your uncommitted changes. If GitHub Actions or GitLab CI fails, it reads the failure logs, fixes the problem and reruns. It can also work on remote servers over SSH. Put a rules file in your project and it codes to your team's conventions.
+
+**And it doesn't stop at code.**
+It also works with files, drives a browser, and edits Word, Excel and PowerPoint files directly. Every change is recorded per conversation and can be undone in whole or in part. Risky actions ask for your approval first.
 
 **One agent, a whole team.**
 Split a big job across sub-agents running in parallel. Researchers work read-only and write reports. Builders change code on their own isolated git branches, so they never overwrite each other, and their work is merged back into your workspace after review.
@@ -60,13 +63,13 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 
 <p align="center"><img src="docs/images/demo/1-setup-en.gif" alt="Connecting a model on first launch" width="880" /></p>
 
-**Turn a folder of invoice PDFs into an Excel summary with one sentence**
-
-<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Invoices summarized into Excel" width="880" /></p>
-
 **Sub-agents change code in parallel on their own branches, merged after review**
 
 <p align="center"><img src="docs/images/demo/3-subagents-en.gif" alt="Sub-agents working in parallel" width="880" /></p>
+
+**Turn a folder of invoice PDFs into an Excel summary with one sentence**
+
+<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Invoices summarized into Excel" width="880" /></p>
 
 **In plugin-creation mode, the agent writes itself a plugin, loaded only after you approve**
 
@@ -78,10 +81,10 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 
 ## A quick look
 
-|                                                                                                                                                 |                                                                                                                                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| <img src="docs/images/agent-office-en.png" alt="Agent editing Excel" /> **Office editing**: changes made right in the spreadsheet, cell by cell | <img src="docs/images/subagents-en.png" alt="Parallel sub-agents" /> **Parallel sub-agents**: separate branches, merged after review |
-| <img src="docs/images/providers-en.png" alt="Models and providers" /> **Models and providers**: guided setup, keys go to the keychain           | <img src="docs/images/usage-en.png" alt="Usage and cost" /> **Usage and cost**: by day, model and conversation                       |
+|                                                                                                                                       |                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/images/subagents-en.png" alt="Parallel sub-agents" /> **Parallel sub-agents**: separate branches, merged after review  | <img src="docs/images/agent-office-en.png" alt="Agent editing Excel" /> **Office editing**: changes made right in the spreadsheet, cell by cell |
+| <img src="docs/images/providers-en.png" alt="Models and providers" /> **Models and providers**: guided setup, keys go to the keychain | <img src="docs/images/usage-en.png" alt="Usage and cost" /> **Usage and cost**: by day, model and conversation                                  |
 
 ## Features
 
@@ -92,13 +95,21 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 - Scheduled tasks that start a conversation at a set time
 - Long-term memory for personal preferences, project conventions and lessons learned
 
+**Coding**
+
+- Read the whole repository, change code, run builds and tests, and keep fixing until the errors are gone
+- Built-in code editor and terminal (PowerShell, CMD, bash); long jobs run in the background and notify you when done
+- Git: commits, branches and conflict resolution; each conversation can open its own worktree
+- Sub-agents change code on their own branches; review the diff, then merge back into your workspace
+- CI: check the status and failure logs of GitHub Actions and GitLab CI, then rerun after fixing
+- SSH remote projects: read and write files and run commands on a server
+- Project rules file: code follows your conventions; secrets for commands come from environment variables and never enter the conversation
+
 **Working on your computer**
 
 - Files: read, write and search, with undo
-- Terminal: PowerShell, CMD and bash; long jobs run in the background and notify you when done
 - Browser: the agent has its own background browser and can also work on the page you are viewing
 - Office: read and edit Word, Excel and PowerPoint files directly, with version snapshots
-- Git: commits, branches and conflict resolution; SSH to remote machines
 
 **Models**
 
@@ -124,8 +135,8 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 1. **Install**: download the package for your platform from [Releases](https://github.com/stabledge/stabledge/releases/latest).
 2. **Connect a model**: in the first-run wizard, pick a provider, paste your API key, run the test and choose a default model. Local models don't need a key.
 3. **Give it a job**, for example:
-   - "Summarize the invoice PDFs in this folder into one Excel file, one sheet per month."
    - "Find out why this project won't build, fix it, and explain what you changed."
+   - "Summarize the invoice PDFs in this folder into one Excel file, one sheet per month."
    - "Research the pricing of these three competitors and write a one-page comparison with sources."
 
 ## Don't want to set up models yourself? Try StablEdge
@@ -172,13 +183,14 @@ Me needs no account. Your conversations, files, knowledge base and API keys stay
 
 Me only connects to:
 
-| Where                             | When                                                                                                                                                                                                                                                               | What is sent                                                                                         |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| The model providers you configure | Every model call                                                                                                                                                                                                                                                   | That request, sent directly to the provider                                                          |
-| `github.com`                      | Update checks and downloads                                                                                                                                                                                                                                        | Nothing about you; it only downloads the update manifest, the update notice and the signed installer |
-| `stats.stabledge.com`             | Not in 0.4.6. From the next version: at most once a day                                                                                                                                                                                                            | Anonymous usage statistics, see below                                                                |
-| `stats.stabledge.com`             | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                                                                                                                 | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice)                          |
-| `relay.stabledge.com`             | Not live yet in 0.4.6 (phones can only pair on the same local network until it is; no upgrade needed once it goes live). Only when you open phone pairing, or while a phone is paired and phone connection is on (the app then keeps one control connection open). | Messages between your phone and your computer, through an encrypted relay that keeps no data         |
+| Where                             | When                                                                                                                                                                                                                                                               | What is sent                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| The model providers you configure | Every model call                                                                                                                                                                                                                                                   | That request, sent directly to the provider                                                                              |
+| `github.com`                      | Update checks and downloads                                                                                                                                                                                                                                        | Nothing about you; it only downloads the update manifest, the update notice and the signed installer                     |
+| `stabledge.cn`                    | Update checks and downloads; mirror for mainland China, tried before GitHub                                                                                                                                                                                        | Same as github.com: nothing about you; it only downloads the update manifest, the update notice and the signed installer |
+| `stats.stabledge.com`             | Not in 0.4.6. From the next version: at most once a day                                                                                                                                                                                                            | Anonymous usage statistics, see below                                                                                    |
+| `stats.stabledge.com`             | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                                                                                                                 | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                              |
+| `relay.stabledge.com`             | Not live yet in 0.4.6 (phones can only pair on the same local network until it is; no upgrade needed once it goes live). Only when you open phone pairing, or while a phone is paired and phone connection is on (the app then keeps one control connection open). | Messages between your phone and your computer, through an encrypted relay that keeps no data                             |
 
 If any of these services is unreachable (offline, isolated network), Me keeps working and does not show errors.
 

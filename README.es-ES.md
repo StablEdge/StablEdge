@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Trae tus propios modelos. Lee y escribe archivos, ejecuta comandos, controla un navegador, edita documentos de Office y reparte trabajos grandes entre un equipo de subagentes.<br/>
+  Usa tus propios modelos para escribir código, corregir bugs y ejecutar pruebas, además de archivos, navegador y documentos de Office; reparte trabajos grandes entre un equipo de subagentes que trabajan en paralelo en sus propias ramas.<br/>
   Sin cuenta. Tus datos nunca pasan por nuestros servidores.
 </p>
 
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero-en.png" alt="StablEdge Me: a la izquierda, la hoja de Excel que creó el agente; a la derecha, la conversación que la generó" width="880" />
+  <img src="docs/images/hero-en.png" alt="Ventana principal de StablEdge Me" width="880" />
 </p>
 
 <p align="center">
@@ -36,8 +36,11 @@
 **Tus modelos, tu máquina.**
 Conecta OpenAI, Anthropic, DeepSeek, Qwen, Kimi y otros proveedores, cualquier API compatible con OpenAI o Anthropic, o modelos locales mediante Ollama, vLLM y LM Studio. El núcleo de modelos se ejecuta como un proceso local junto a la aplicación y envía las solicitudes directamente al proveedor. Las claves de API se guardan en el llavero del sistema y el agente nunca las ve en texto plano. Cada clave solo se envía a la dirección con la que se guardó; si esa dirección cambia, se te pregunta antes.
 
-**No solo charla. Hace el trabajo.**
-El agente lee y escribe archivos, ejecuta comandos de terminal, controla un navegador y edita archivos de Word, Excel y PowerPoint. Cada cambio en un archivo queda registrado por conversación y se puede deshacer total o parcialmente. Las acciones arriesgadas te piden aprobación primero.
+**Escribir código como con un equipo de ingeniería.**
+El agente lee primero todo el repositorio antes de ponerse en marcha: cambia código, ejecuta compilaciones y pruebas, lee los errores y sigue corrigiendo hasta que pasen. Tiene editor de código y terminal integrados; también hace commits, ramas y resolución de conflictos en Git; cada conversación puede abrir su propio worktree sin tocar tus cambios en curso. Si GitHub Actions o GitLab CI falla, lee los registros de fallo, lo arregla y lo vuelve a ejecutar. También puede trabajar en servidores remotos por SSH. Pon un archivo de reglas en el proyecto y escribirá código según las convenciones de tu equipo.
+
+**Y no solo código.**
+Archivos, navegador y archivos de Word, Excel y PowerPoint también se editan directamente. Cada cambio queda registrado por conversación y se puede deshacer total o parcialmente. Las acciones arriesgadas te piden aprobación primero.
 
 **Un agente, todo un equipo.**
 Reparte un trabajo grande entre subagentes que trabajan en paralelo. Los investigadores trabajan en solo lectura y escriben informes. Los constructores cambian el código en sus propias ramas de git aisladas, así nunca se pisan, y su trabajo se integra de vuelta en tu espacio de trabajo tras la revisión.
@@ -60,13 +63,13 @@ Tokens y coste por día, modelo y conversación. Introduce los precios tú mismo
 
 <p align="center"><img src="docs/images/demo/1-setup-en.gif" alt="Conectando un modelo en el primer arranque" width="880" /></p>
 
-**Convierte una carpeta de facturas en PDF en un resumen de Excel con una frase**
-
-<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Facturas resumidas en Excel" width="880" /></p>
-
 **Los subagentes cambian código en paralelo en sus propias ramas y se integran tras la revisión**
 
 <p align="center"><img src="docs/images/demo/3-subagents-en.gif" alt="Subagentes trabajando en paralelo" width="880" /></p>
+
+**Convierte una carpeta de facturas en PDF en un resumen de Excel con una frase**
+
+<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Facturas resumidas en Excel" width="880" /></p>
 
 **En el modo de creación de plugins, el agente se escribe un plugin a sí mismo, que solo se carga después de que lo apruebes**
 
@@ -78,10 +81,10 @@ Tokens y coste por día, modelo y conversación. Introduce los precios tú mismo
 
 ## Un vistazo rápido
 
-|                                                                                                                                                                   |                                                                                                                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| <img src="docs/images/agent-office-en.png" alt="Agente editando Excel" /> **Edición de Office**: cambios hechos directamente en la hoja de cálculo, celda a celda | <img src="docs/images/subagents-en.png" alt="Subagentes en paralelo" /> **Subagentes en paralelo**: ramas separadas, integradas tras la revisión |
-| <img src="docs/images/providers-en.png" alt="Modelos y proveedores" /> **Modelos y proveedores**: configuración guiada, las claves van al llavero                 | <img src="docs/images/usage-en.png" alt="Uso y coste" /> **Uso y coste**: por día, modelo y conversación                                         |
+|                                                                                                                                                   |                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/images/subagents-en.png" alt="Subagentes en paralelo" /> **Subagentes en paralelo**: ramas separadas, integradas tras la revisión  | <img src="docs/images/agent-office-en.png" alt="Agente editando Excel" /> **Edición de Office**: cambios hechos directamente en la hoja de cálculo, celda a celda |
+| <img src="docs/images/providers-en.png" alt="Modelos y proveedores" /> **Modelos y proveedores**: configuración guiada, las claves van al llavero | <img src="docs/images/usage-en.png" alt="Uso y coste" /> **Uso y coste**: por día, modelo y conversación                                                          |
 
 ## Funciones
 
@@ -92,13 +95,21 @@ Tokens y coste por día, modelo y conversación. Introduce los precios tú mismo
 - Tareas programadas que inician una conversación a una hora fija
 - Memoria a largo plazo para preferencias personales, convenciones del proyecto y lecciones aprendidas
 
+**Programación**
+
+- Leer todo el repositorio, cambiar código, ejecutar compilaciones y pruebas y seguir corrigiendo hasta que desaparezcan los errores
+- Editor de código y terminal integrados (PowerShell, CMD, bash); los trabajos largos se ejecutan en segundo plano y te avisan al terminar
+- Git: commits, ramas y resolución de conflictos; cada conversación puede abrir su propio worktree
+- Los subagentes cambian código en sus propias ramas; revisa el diff y luego intégralo en tu espacio de trabajo
+- CI: consultar el estado y los registros de fallo de GitHub Actions y GitLab CI, y volver a ejecutar tras corregir
+- Proyectos remotos por SSH: leer y escribir archivos y ejecutar comandos en un servidor
+- Archivo de reglas del proyecto: el código sigue tus convenciones; los secretos que usan los comandos van por variables de entorno y no entran en la conversación
+
 **Trabajo en tu ordenador**
 
 - Archivos: leer, escribir y buscar, con deshacer
-- Terminal: PowerShell, CMD y bash; los trabajos largos se ejecutan en segundo plano y te avisan al terminar
 - Navegador: el agente tiene su propio navegador en segundo plano y también puede trabajar en la página que estás viendo
 - Office: lee y edita archivos de Word, Excel y PowerPoint directamente, con instantáneas de versiones
-- Git: commits, ramas y resolución de conflictos; SSH a máquinas remotas
 
 **Modelos**
 
@@ -126,8 +137,8 @@ Tokens y coste por día, modelo y conversación. Introduce los precios tú mismo
 1. **Instálalo**: descarga el paquete de tu plataforma desde [Releases](https://github.com/stabledge/stabledge/releases/latest).
 2. **Conecta un modelo**: en el asistente de primera configuración, elige un proveedor, pega tu clave de API, ejecuta la prueba y elige un modelo predeterminado. Los modelos locales no necesitan clave.
 3. **Dale un trabajo**, por ejemplo:
-   - "Resume las facturas en PDF de esta carpeta en un único archivo de Excel, una hoja por mes."
    - "Averigua por qué este proyecto no compila, arréglalo y explica qué has cambiado."
+   - "Resume las facturas en PDF de esta carpeta en un único archivo de Excel, una hoja por mes."
    - "Investiga los precios de estos tres competidores y escribe una comparación de una página con fuentes."
 
 ## ¿No quieres configurar los modelos tú mismo? Prueba StablEdge
@@ -176,13 +187,14 @@ Me no necesita cuenta. Tus conversaciones, archivos, base de conocimiento y clav
 
 Me solo se conecta a:
 
-| Dónde                                     | Cuándo                                                                                                                                                                                                                                                                                                                                                  | Qué se envía                                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Los proveedores de modelos que configures | En cada llamada al modelo                                                                                                                                                                                                                                                                                                                               | Esa solicitud, enviada directamente al proveedor                                                                 |
-| `github.com`                              | Comprobación y descarga de actualizaciones                                                                                                                                                                                                                                                                                                              | Nada sobre ti; solo descarga el manifiesto de actualizaciones, el aviso de actualización y el instalador firmado |
-| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: como máximo una vez al día                                                                                                                                                                                                                                                                              | Estadísticas de uso anónimas, consulta más abajo                                                                 |
-| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: solo cuando envías comentarios                                                                                                                                                                                                                                                                          | Los comentarios que escribas, consulta [PRIVACY.md](PRIVACY.md#feedback-window-notice)                           |
-| `relay.stabledge.com`                     | Aún no está en servicio en la 0.4.6 (hasta entonces, el móvil solo se puede emparejar en la misma red local; no hará falta actualizar cuando se active). Solo cuando abres el emparejamiento del móvil, o mientras haya un móvil emparejado y la conexión con el móvil esté activada (la aplicación mantiene entonces una conexión de control abierta). | Mensajes entre tu móvil y tu ordenador, a través de un relé cifrado que no guarda datos                          |
+| Dónde                                     | Cuándo                                                                                                                                                                                                                                                                                                                                                  | Qué se envía                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Los proveedores de modelos que configures | En cada llamada al modelo                                                                                                                                                                                                                                                                                                                               | Esa solicitud, enviada directamente al proveedor                                                                                       |
+| `github.com`                              | Comprobación y descarga de actualizaciones                                                                                                                                                                                                                                                                                                              | Nada sobre ti; solo descarga el manifiesto de actualizaciones, el aviso de actualización y el instalador firmado                       |
+| `stabledge.cn`                            | Comprobación y descarga de actualizaciones; espejo para China continental, que se prueba antes que GitHub                                                                                                                                                                                                                                               | Igual que github.com: nada sobre ti; solo descarga el manifiesto de actualizaciones, el aviso de actualización y el instalador firmado |
+| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: como máximo una vez al día                                                                                                                                                                                                                                                                              | Estadísticas de uso anónimas, consulta más abajo                                                                                       |
+| `stats.stabledge.com`                     | No en la 0.4.6. A partir de la próxima versión: solo cuando envías comentarios                                                                                                                                                                                                                                                                          | Los comentarios que escribas, consulta [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                                 |
+| `relay.stabledge.com`                     | Aún no está en servicio en la 0.4.6 (hasta entonces, el móvil solo se puede emparejar en la misma red local; no hará falta actualizar cuando se active). Solo cuando abres el emparejamiento del móvil, o mientras haya un móvil emparejado y la conexión con el móvil esté activada (la aplicación mantiene entonces una conexión de control abierta). | Mensajes entre tu móvil y tu ordenador, a través de un relé cifrado que no guarda datos                                                |
 
 Si alguno de estos servicios no está disponible (sin conexión, red aislada), Me sigue funcionando y no muestra errores.
 
