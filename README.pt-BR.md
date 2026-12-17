@@ -251,7 +251,7 @@ O StablEdge Me é licenciado sob a [Functional Source License 1.1, ALv2 Future L
 
 Componentes de terceiros estão listados em [NOTICE](NOTICE).
 
-"StablEdge", "稳定岛" e os logotipos são marcas registradas e não estão cobertos por estas licenças. Se você distribuir uma compilação modificada, use um nome e um ícone diferentes. Veja [TRADEMARKS.md](TRADEMARKS.md).
+"StablEdge", "稳定岛" e os logotipos são marcas registradas e não estão cobertos por estas licenças. Compilações modificadas podem manter o nome e o ícone do StablEdge, desde que a página Sobre e a página de download digam "Modificado a partir do StablEdge Me — não é uma compilação oficial" e tenham um link de volta para este repositório. Veja [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Contribuindo
 

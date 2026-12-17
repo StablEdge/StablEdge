@@ -251,7 +251,7 @@ StablEdge Me는 [Functional Source License 1.1, ALv2 Future License](LICENSE)에
 
 서드파티 구성 요소는 [NOTICE](NOTICE)에 나와 있습니다.
 
-"StablEdge", "稳定岛" 및 로고는 상표이며 이 라이선스에 포함되지 않습니다. 수정한 빌드를 배포할 때는 다른 이름과 아이콘을 사용해 주세요. [TRADEMARKS.md](TRADEMARKS.md)를 참조하세요.
+"StablEdge", "稳定岛" 및 로고는 상표이며 이 라이선스에 포함되지 않습니다. 수정한 빌드는 About 페이지와 다운로드 페이지에 "StablEdge Me에서 수정한 비공식 빌드"라고 밝히고 이 저장소로 돌아가는 링크를 넣으면 StablEdge 이름과 아이콘을 계속 사용할 수 있습니다. [TRADEMARKS.md](TRADEMARKS.md)를 참조하세요.
 
 ## 기여하기
 

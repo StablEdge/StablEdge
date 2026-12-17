@@ -245,7 +245,7 @@ StablEdge Me 采用 [Functional Source License 1.1（ALv2 Future License）](LIC
 
 第三方组件的许可证见 [NOTICE](NOTICE)。
 
-「StablEdge」「稳定岛」名称和 Logo 是商标，不在上述许可证范围内。分发修改过的版本时，请换用别的名字和图标，详见 [TRADEMARKS.md](TRADEMARKS.md)。
+「StablEdge」「稳定岛」名称和 Logo 是商标，不在上述许可证范围内。分发修改过的版本可以继续用 StablEdge 的名字和图标，但要在关于页和下载页写明「基于 StablEdge Me 修改，非官方版本」并链接回本仓库，详见 [TRADEMARKS.md](TRADEMARKS.md)。
 
 ## 参与贡献
 

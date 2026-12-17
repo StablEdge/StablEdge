@@ -16,19 +16,33 @@ The code in this repository is licensed under FSL-1.1-ALv2 (each release becomes
   如实指称本项目，例如「基于 StablEdge Me」「StablEdge 的分支」「兼容 StablEdge」。
 - Distributing **unmodified** official builds under their original name and icon.
   以原名称和原图标分发**未经修改**的官方构建。
-- Keeping a "Powered by StablEdge" notice in your modified build — this is welcome, not required.
-  在修改版中保留「Powered by StablEdge」字样——欢迎保留，但不强制。
 - Articles, tutorials, reviews and talks about StablEdge.
   撰写关于 StablEdge 的文章、教程、评测和演讲。
 
+## Modified builds / 修改版
+
+**You may distribute a modified build under the StablEdge name and with our app icon, on these conditions:**
+**修改版可以继续使用 StablEdge 的名称和应用图标，条件是：**
+
+1. The About page, the download or store page, and the release notes clearly state "Modified from StablEdge Me — not an official build", name who made the changes, and link to https://github.com/stabledge/stabledge.
+   在应用的「关于」页、下载页或商店页、发布说明里醒目写明「基于 StablEdge Me 修改，非官方版本」，写上修改者的名字，并链接到 https://github.com/stabledge/stabledge 。
+2. It does not suggest that it is made, endorsed or supported by us, and does not call itself "official".
+   不暗示由我们出品、认可或提供支持，不自称「官方版」「正式版」。
+3. It contains no malware and does not collect user data without telling users.
+   不夹带恶意代码，不在用户不知情时收集用户数据。
+
+If a modified build breaks these conditions, or harms users or the StablEdge name, we may ask its distributor to stop using the Marks; the distributor must then switch to a different name and icon within 30 days.
+如果某个修改版违反以上条件，或者损害用户、损害 StablEdge 的名誉，我们可以通知分发者停止使用我们的商标；分发者须在 30 天内改用别的名字和图标。
+
+**Modified builds under a different name and icon** are not bound by the conditions above, but must still keep the copyright notices and LICENSE as the license requires. We welcome a "Based on StablEdge Me" line in the About page.
+**换了名字和图标的修改版**不受上述条件约束，但仍须按许可证保留版权声明和 LICENSE。欢迎在「关于」页写上「基于 StablEdge Me」。
+
 ## Not allowed / 不允许
 
-- Distributing a **modified** build under the name "StablEdge" or with our logo or app icon. Please give your build a different name and icon.
-  以「StablEdge」名称或我们的 Logo、应用图标分发**修改过的**版本。请为你的版本另起名字、另换图标。
 - Using the Marks in a way that suggests your product, service or company is made, endorsed or supported by us.
   以暗示你的产品、服务或公司由我们出品、认可或支持的方式使用商标。
-- Using the Marks, or confusingly similar names, in your product name, company name, domain name or app store listing.
-  在产品名、公司名、域名或应用商店条目中使用商标或容易混淆的近似名称。
+- Using the Marks, or confusingly similar names, in your company name or domain name, or in a product name or app store listing that is not marked as unofficial.
+  在公司名、域名中，或在没有标明「非官方」的产品名、应用商店条目中，使用商标或容易混淆的近似名称。
 - Altering the logos, or combining them with your own marks.
   修改 Logo，或把它和你自己的标志组合使用。
 

@@ -251,7 +251,7 @@ StablEdge Me 以 [Functional Source License 1.1, ALv2 Future License](LICENSE) �
 
 第三方元件列於 [NOTICE](NOTICE)。
 
-「StablEdge」、「稳定岛」和標誌是商標，不在這些授權範圍內。如果你分發修改版，請改用不同的名稱和圖示。見 [TRADEMARKS.md](TRADEMARKS.md)。
+「StablEdge」、「稳定岛」名稱和標誌是商標，不在這些授權範圍內。分發修改過的版本可以繼續使用 StablEdge 的名稱和圖示，但要在關於頁面和下載頁面寫明「基於 StablEdge Me 修改，非官方版本」並連結回本儲存庫，詳見 [TRADEMARKS.md](TRADEMARKS.md)。
 
 ## 參與貢獻
 

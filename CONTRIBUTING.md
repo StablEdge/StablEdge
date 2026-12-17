@@ -54,6 +54,6 @@ Build instructions will be added here once the source code is published.
 
 ## Trademarks / 商标
 
-"StablEdge", "稳定岛" and the logos are trademarks and are **not** licensed under FSL or Apache-2.0. If you distribute a modified build, please use a different name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
+"StablEdge", "稳定岛" and the logos are trademarks and are **not** licensed under FSL or Apache-2.0. Modified builds may keep the StablEdge name and icon, as long as they are clearly marked "Modified from StablEdge Me — not an official build" and link back to this repository. See [TRADEMARKS.md](TRADEMARKS.md).
 
-「StablEdge」「稳定岛」名称和 Logo 是商标，不随 FSL 或 Apache-2.0 授权。分发修改版时请换用别的名字和图标，详见 TRADEMARKS.md。
+「StablEdge」「稳定岛」名称和 Logo 是商标，不随 FSL 或 Apache-2.0 授权。修改版可以继续用 StablEdge 的名字和图标，但要醒目写明「基于 StablEdge Me 修改，非官方版本」并链接回本仓库，详见 TRADEMARKS.md。

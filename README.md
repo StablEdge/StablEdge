@@ -245,7 +245,7 @@ StablEdge Me is licensed under the [Functional Source License 1.1, ALv2 Future L
 
 Third-party components are listed in [NOTICE](NOTICE).
 
-"StablEdge", "稳定岛" and the logos are trademarks and are not covered by these licenses. If you distribute a modified build, please use a different name and icon. See [TRADEMARKS.md](TRADEMARKS.md).
+"StablEdge", "稳定岛" and the logos are trademarks and are not covered by these licenses. Modified builds may keep the StablEdge name and icon, as long as the About page and the download page say "Modified from StablEdge Me — not an official build" and link back to this repository. See [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Contributing
 

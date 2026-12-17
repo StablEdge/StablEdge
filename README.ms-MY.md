@@ -251,7 +251,7 @@ StablEdge Me dilesenkan di bawah [Functional Source License 1.1, ALv2 Future Lic
 
 Komponen pihak ketiga disenaraikan dalam [NOTICE](NOTICE).
 
-"StablEdge", "稳定岛" dan logo ialah tanda dagangan dan tidak diliputi oleh lesen ini. Jika anda mengedarkan binaan yang diubah suai, sila gunakan nama dan ikon yang berbeza. Lihat [TRADEMARKS.md](TRADEMARKS.md).
+"StablEdge", "稳定岛" dan logo ialah tanda dagangan dan tidak diliputi oleh lesen ini. Binaan yang diubah suai boleh mengekalkan nama dan ikon StablEdge, asalkan halaman About dan halaman muat turun menyatakan "Diubah suai daripada StablEdge Me — bukan binaan rasmi" dan memaut kembali ke repositori ini. Lihat [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Menyumbang
 
