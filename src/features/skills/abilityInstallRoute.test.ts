@@ -4,11 +4,21 @@ const previewPluginPackage = vi.fn();
 vi.mock("../../platform/pluginWorkspace", () => ({
   previewPluginPackage: (path: string) => previewPluginPackage(path),
 }));
+// 宿主平台在这里显式切换，在哪个系统上跑都查同一份。
+const host = vi.hoisted(() => ({ linux: false }));
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => host.linux,
+}));
 
 import type { PluginManifest } from "../../generated/commands";
 import { ERROR_CODE } from "../../platform/errorCodes";
 import { CommandError } from "../../platform/invoke";
-import { abilityFileExtension, routeAbilityInstall } from "./abilityInstallRoute";
+import {
+  abilityArchiveExtensions,
+  abilityFileExtension,
+  routeAbilityInstall,
+} from "./abilityInstallRoute";
 
 const manifest = { plugin_id: "com.demo.plugin" } as unknown as PluginManifest;
 
@@ -18,6 +28,7 @@ function hostError(code: string): CommandError {
 
 beforeEach(() => {
   previewPluginPackage.mockReset();
+  host.linux = false;
 });
 
 describe("abilityFileExtension", () => {
@@ -74,5 +85,26 @@ describe("routeAbilityInstall", () => {
       path: "/tmp/skills/my-skill.tar",
     });
     expect(previewPluginPackage).not.toHaveBeenCalled();
+  });
+});
+
+describe("Linux 图形版同样开放插件（用户 11-23 15:5x 更正）", () => {
+  it("选文件时两种后缀都列；只有不开放插件时才只列 zip", () => {
+    expect(abilityArchiveExtensions()).toEqual(["zip", "seplugin"]);
+    expect(abilityArchiveExtensions(false)).toEqual(["zip"]);
+    host.linux = true;
+    expect(abilityArchiveExtensions()).toEqual(["zip", "seplugin"]);
+  });
+
+  it(".seplugin 交宿主按插件包解析，和其它系统一样", async () => {
+    host.linux = true;
+    previewPluginPackage.mockResolvedValue(manifest);
+
+    await expect(routeAbilityInstall("/tmp/thing.seplugin")).resolves.toEqual({
+      target: "plugin",
+      path: "/tmp/thing.seplugin",
+      manifest,
+    });
+    expect(previewPluginPackage).toHaveBeenCalledWith("/tmp/thing.seplugin");
   });
 });

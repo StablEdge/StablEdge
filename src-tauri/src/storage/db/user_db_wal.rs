@@ -35,6 +35,18 @@ pub(super) fn apply(conn: &Connection) {
     }
 }
 
+/// 空库（还没有 `app_meta`）读到的 schema 版本，见 `migration::read_schema_version`。
+const FRESH_SCHEMA_VERSION: u32 = 0;
+
+/// 迁移前调用：空库（首建）先切 WAL + NORMAL 再迁移。默认 rollback journal + FULL 下每一步提交都要
+/// fsync，机械盘上从 v1 迁到最新要 6 秒多；WAL + NORMAL 下提交不 fsync。每步仍是带版本号的原子事务，
+/// 断电最多丢掉末尾几步、下次开库接着迁，不会留下半截 schema。已有的库不动，照旧迁移完再切。
+pub(super) fn apply_if_fresh(conn: &Connection, current_version: u32) {
+    if current_version == FRESH_SCHEMA_VERSION {
+        apply(conn);
+    }
+}
+
 /// 设 `journal_size_limit`；开库时 -wal 已经超过上限（上次的大事务或长读挡住了截断）就做一次
 /// TRUNCATE checkpoint 把它收回来。两步都不阻断开库：失败只记日志，下次开库再试。
 fn limit_wal(conn: &Connection) {
@@ -61,18 +73,6 @@ fn truncate_wal_over(conn: &Connection, limit: u64) {
         Ok(0) => tracing::info!("user.db oversized wal truncated"),
         Ok(_) => tracing::warn!("user.db wal truncate blocked by a reader"),
         Err(error) => tracing::warn!(%error, "user.db wal truncate failed"),
-    }
-}
-
-/// 空库（还没有 `app_meta`）读到的 schema 版本，见 `migration::read_schema_version`。
-const FRESH_SCHEMA_VERSION: u32 = 0;
-
-/// 迁移前调用：空库（首建）先切 WAL + NORMAL 再迁移。默认 rollback journal + FULL 下每一步提交都要
-/// fsync，机械盘上从 v1 迁到最新要 6 秒多；WAL + NORMAL 下提交不 fsync。每步仍是带版本号的原子事务，
-/// 断电最多丢掉末尾几步、下次开库接着迁，不会留下半截 schema。已有的库不动，照旧迁移完再切。
-pub(super) fn apply_if_fresh(conn: &Connection, current_version: u32) {
-    if current_version == FRESH_SCHEMA_VERSION {
-        apply(conn);
     }
 }
 

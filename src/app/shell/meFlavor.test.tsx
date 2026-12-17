@@ -71,14 +71,14 @@ describe("StablEdge Me 形态", () => {
 
   it("隐藏的设置页清单（快照）", async () => {
     const { isTeamOnlyHidden } = await import("../../features/settings/edition");
+    const { hostHasPage } = await import("../../features/settings/hostPages");
     const { SETTINGS_PAGE_IDS, visibleSettingsPages } =
       await import("../../features/settings/navigation");
     expect(isTeamOnlyHidden()).toBe(true);
     const visible = new Set(visibleSettingsPages(isTeamOnlyHidden()).map((page) => page.id));
-    expect(SETTINGS_PAGE_IDS.filter((id) => !visible.has(id))).toEqual([
-      "connect.intake",
-      "connect.sync",
-    ]);
+    // 本系统本来就没有的页（hostPages：Windows 没有沙箱状态、Linux 没有沙盒联网）不算形态裁掉的。
+    const hiddenByFlavor = SETTINGS_PAGE_IDS.filter((id) => hostHasPage(id) && !visible.has(id));
+    expect(hiddenByFlavor).toEqual(["connect.intake", "connect.sync"]);
   });
 });
 

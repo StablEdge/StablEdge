@@ -1,0 +1,33 @@
+/*
+ * Linux 空闲暂停装饰动画：`index.ts` 在 <html> 上挂 data-sd-idle-motion="paused"
+ * （属性名 / 值即 constants.ts 的 IDLE_MOTION_ATTR / IDLE_MOTION_PAUSED，改一边必须同步另一边）。
+ * 只停纯装饰的无限动画；转圈、shimmer、岛的环与「注意」呼吸、流式输出这类表示状态的一律不动。
+ * 三条规则互相独立，要放开哪一处直接删对应那条。
+ * 用 !important：本文件先于 index.css 引入，后面写的 animation 简写会把 play-state
+ * 重置回 running，不能靠先后顺序。
+ */
+
+/*
+ * 光球：只选按钮形态（标题栏 AssistantOrbButton、岛的 IslandOrb / IslandCapsule），
+ * 存储升级页的光球外层是 div.sd-siri-orb（「正在升级」的画面），因此用 button 限定排除；
+ * 岛的环 / 「注意」呼吸挂在按钮的兄弟节点 .sd-island-orb__ring 上，不在按钮内部，选不中。
+ * :not(:hover)：鼠标悬停在光球上时照常播放，与失焦暂停的悬停恢复保持一致。
+ * 六层（void、mesh、rim-a、rim-b、glint、shine）里带动画的是下面四层；外圈光晕 __halo 已于
+ * 12-09 去掉（domode f24435081）。这只是 60 秒没人用时的省电兜底，有人用时球照旧一直动。
+ */
+html[data-sd-idle-motion="paused"] button.sd-siri-orb:not(:hover) .sd-siri-orb__mesh,
+html[data-sd-idle-motion="paused"] button.sd-siri-orb:not(:hover) .sd-siri-orb__rim-a,
+html[data-sd-idle-motion="paused"] button.sd-siri-orb:not(:hover) .sd-siri-orb__rim-b,
+html[data-sd-idle-motion="paused"] button.sd-siri-orb:not(:hover) .sd-siri-orb__glint {
+  animation-play-state: paused !important;
+}
+
+/* 产物入口红点的扩散波纹（index.css 的 sd-artifact-ping）。 */
+html[data-sd-idle-motion="paused"] .sd-artifact-entry-dot::after {
+  animation-play-state: paused !important;
+}
+
+/* 新对话页示例卡展开箭头的轻点（exampleCards.css 的 sd-example-nudge）。 */
+html[data-sd-idle-motion="paused"] .sd-example-pill > svg {
+  animation-play-state: paused !important;
+}

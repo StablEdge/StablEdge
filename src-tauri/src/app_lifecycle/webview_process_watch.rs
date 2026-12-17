@@ -2,6 +2,7 @@
 //!
 //! 只监听承载应用前端的工作区窗口（`main` / `workspace-*`）：浏览器标签加载第三方网页，
 //! 其渲染进程崩溃不代表应用异常。macOS 上 WKWebView 没有对应事件，插件为空实现。
+//! Linux 上接 WebKitGTK 的 `web-process-terminated`，薄层在 `webview_process_watch_linux.rs`。
 //!
 //! 主窗口在时间窗内多次报 `render_process_unresponsive` 时自动重载（判定见
 //! `renderer_unresponsive`）；重载后照常走 `on_page_load` 记一条 `webview_reload`。
@@ -234,5 +235,14 @@ fn watch<R: Runtime>(webview: &Webview<R>) {
     imp::watch(webview);
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+#[path = "webview_process_watch_linux.rs"]
+mod linux;
+
+#[cfg(target_os = "linux")]
+fn watch<R: Runtime>(webview: &Webview<R>) {
+    linux::watch(webview);
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn watch<R: Runtime>(_webview: &Webview<R>) {}

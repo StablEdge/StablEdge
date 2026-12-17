@@ -64,6 +64,7 @@ pub(super) fn key_of(target: &FocusTarget) -> String {
     match target {
         FocusTarget::Display { index } => format!("{KEY_DISPLAY}:{index}"),
         FocusTarget::Window { hwnd } => format!("{KEY_WINDOW}:{hwnd}"),
+        FocusTarget::Portal { id } => format!("portal:{id}"),
     }
 }
 
@@ -123,6 +124,10 @@ pub(super) fn resolve_visual(
             };
             let name = body::window_label(&window.process_name, &window.title);
             (WatchKind::Window, name, Some(saved))
+        }
+        // 终端版还没有系统弹框选法（`hello.focus` 报 `system_dialog_only`），不会发来这种目标。
+        FocusTarget::Portal { .. } => {
+            return Err(unavailable(keys::LIST_FAILED));
         }
     };
     Ok(Resolved {
@@ -209,7 +214,7 @@ pub(super) fn start_host_watch(
         (_, Some(target), _) => {
             let extra = match target {
                 FocusTarget::Display { index } => masks::provider(*index, exclusion.clone()),
-                FocusTarget::Window { .. } => None,
+                FocusTarget::Window { .. } | FocusTarget::Portal { .. } => None,
             };
             Some(watch::start_with(
                 target.clone(),

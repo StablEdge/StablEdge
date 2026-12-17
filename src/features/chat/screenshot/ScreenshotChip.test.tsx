@@ -4,6 +4,7 @@ import type { ScreenshotSettings } from "../../../platform/screenshot";
 
 const platform = vi.hoisted(() => ({
   isScreenshotSupported: vi.fn(() => true),
+  isScreenshotOwnOverlay: vi.fn(() => true),
   listenScreenshotEvent: vi.fn(async () => () => undefined),
   screenshotSettingsGet: vi.fn(),
   screenshotSettingsSet: vi.fn(),
@@ -37,7 +38,10 @@ beforeEach(async () => {
   }));
 });
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  platform.isScreenshotOwnOverlay.mockReturnValue(true);
+});
 
 describe("ScreenshotChip", () => {
   it("显示当前快捷键，点左半开始截图并进入进行中", async () => {
@@ -102,5 +106,18 @@ describe("ScreenshotChip", () => {
     expect(text).toContain("Ctrl");
     expect(text).not.toContain("{{");
     expect(platform.screenshotSettingsSet).not.toHaveBeenCalled();
+  });
+
+  it("没有全局快捷键、框选交给系统（Linux）：不显示快捷键行和操作说明，提示里不写快捷键", async () => {
+    platform.isScreenshotOwnOverlay.mockReturnValue(false);
+    platform.screenshotSettingsGet.mockResolvedValue({ ...BASE, hotkey_state: "unsupported" });
+    render(<ScreenshotChip compact={false} />);
+    await waitFor(() => expect(useScreenshotStore.getState().settings).not.toBeNull());
+    expect(screen.getByTitle("截图")).toBeTruthy();
+    expect(screen.queryByTestId("composer-screenshot-alert")).toBeNull();
+    fireEvent.click(screen.getByTestId("composer-screenshot-settings"));
+    const panel = await screen.findByTestId("screenshot-settings");
+    expect(screen.queryByTestId("screenshot-hotkey-recorder")).toBeNull();
+    expect(panel.textContent).not.toContain("Esc");
   });
 });

@@ -1,19 +1,16 @@
-//! 文件凭据后端（Windows）：布局与转义、读写删、删完删空目录、原子写、建时即私有、读前核对、
-//! 卸载整删。照 C1 `ef882fe58` 的同名用例改写，权限断言换成 ACL。只用临时目录。
-//! 属主不是当前用户、符号链接两支要管理员或开发者模式才造得出来，这里不测。
+//! 文件凭据后端（Linux）：布局与转义、读写删、删完删空目录、原子写、建时即私有、读前核对。
+//! 只用临时目录。属主不是当前用户那一支要 root 才造得出来，这里不测。
 
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use keyring::credential::CredentialBuilderApi;
 
 use super::file_atomic::{temp_path_for, write_atomically};
 use super::file_credential::FileCredentialBuilder;
-use super::file_perms::INSECURE_CODE;
-use super::file_vault::{
-    entry_file_name, escape_service, remove_all, Vault, MAX_STEM_BYTES, VAULT_VERSION,
-};
-use super::{credential_backend, CredentialBackend, CREDENTIALS_DIR_NAME};
-use crate::security::private_acl::{check, open_private_file};
+use super::file_perms::{DIR_MODE, FILE_MODE, INSECURE_CODE};
+use super::file_vault::{entry_file_name, escape_service, Vault, MAX_STEM_BYTES, VAULT_VERSION};
+use super::{credential_backend, uses_files, CredentialBackend, CREDENTIALS_DIR_NAME};
 
 const SERVICE: &str = "stabedge-test";
 
@@ -44,6 +41,14 @@ fn names(dir: &Path) -> Vec<String> {
     names
 }
 
+fn mode(path: &Path) -> u32 {
+    std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+}
+
+fn chmod(path: &Path, mode: u32) {
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+}
+
 fn assert_insecure(result: keyring::Result<String>) {
     match result {
         Err(keyring::Error::NoStorageAccess(error)) => {
@@ -53,33 +58,28 @@ fn assert_insecure(result: keyring::Result<String>) {
     }
 }
 
-/// 换成按默认权限新建的文件（继承目录的 ACE、DACL 不受保护），内容照旧。
-fn replace_with_inherited_acl(path: &Path) {
-    let body = std::fs::read(path).unwrap();
-    std::fs::remove_file(path).unwrap();
-    std::fs::write(path, body).unwrap();
-}
-
 #[test]
 fn unit_test_process_never_switches_to_files() {
     assert_eq!(credential_backend(), CredentialBackend::System);
+    assert!(!uses_files());
 }
 
 #[test]
 fn names_escape_service_and_hash_the_key() {
     assert_eq!(escape_service("stabedge-e2e_1"), "stabedge-e2e_1");
     assert_eq!(escape_service(".."), "%2E%2E");
-    assert_eq!(escape_service("a/b\\c:d"), "a%2Fb%5Cc%3Ad");
-    for hostile in ["..", ".", "..\\..\\Windows", "C:\\abs", "a\0b", "x:stream"] {
+    assert_eq!(escape_service("a/b\\c"), "a%2Fb%5Cc");
+    assert_eq!(escape_service("钥"), "%E9%92%A5");
+    for hostile in ["..", ".", "../../etc/passwd", "/abs", "a\0b"] {
         let stem = escape_service(hostile);
         assert!(
-            !stem.contains(['/', '\\', '.', ':', '\0']),
+            !stem.contains(['/', '\\', '.', '\0']),
             "{hostile:?} -> {stem}"
         );
     }
-    let name = entry_file_name("..\\..\\x");
+    let name = entry_file_name("../../x");
     assert_eq!(name.len(), 64 + ".json".len());
-    assert!(name.ends_with(".json") && !name[..64].contains(['/', '\\', '.']));
+    assert!(name.ends_with(".json") && !name[..64].contains(['/', '.']));
     assert_ne!(entry_file_name("a"), entry_file_name("b"));
 }
 
@@ -87,12 +87,12 @@ fn names_escape_service_and_hash_the_key() {
 fn hostile_names_stay_inside_the_credentials_dir() {
     let temp = tempfile::tempdir().unwrap();
     let root = credentials_dir(&temp);
-    entry(&root, "..\\..\\outside", "..\\..\\x")
+    entry(&root, "../../outside", "../../x")
         .set_password("v")
         .unwrap();
     assert_eq!(names(temp.path()), vec![CREDENTIALS_DIR_NAME.to_owned()]);
-    assert_eq!(names(&root), vec!["%2E%2E%5C%2E%2E%5Coutside".to_owned()]);
-    assert!(entry_path(&root, "..\\..\\outside", "..\\..\\x").is_file());
+    assert_eq!(names(&root), vec!["%2E%2E%2F%2E%2E%2Foutside".to_owned()]);
+    assert!(entry_path(&root, "../../outside", "../../x").is_file());
 }
 
 #[test]
@@ -177,7 +177,6 @@ fn file_layout_is_versioned_and_named_after_its_entry() {
     assert_eq!(parsed["secret"], "c2VjcmV0");
 }
 
-/// 坏内容用私有描述符写进去（`write_atomically`），只测「内容坏」这一条，不和权限核对混在一起。
 #[test]
 fn corrupt_or_unknown_files_are_errors_without_their_content() {
     let temp = tempfile::tempdir().unwrap();
@@ -194,18 +193,13 @@ fn corrupt_or_unknown_files_are_errors_without_their_content() {
             "{{\"version\":{VAULT_VERSION},\"service\":\"other\",\"key\":\"k\",\"secret\":\"\"}}"
         ),
     ] {
-        write_atomically(&path, body.as_bytes()).unwrap();
+        std::fs::write(&path, &body).unwrap();
         match entry(&root, SERVICE, "k").get_password() {
             Err(keyring::Error::PlatformFailure(error)) => {
                 assert!(!error.to_string().contains("SECRET-SHAPED"), "{error}");
             }
             other => panic!("expected a failure, got {other:?}"),
         }
-        assert_eq!(
-            std::fs::read(&path).unwrap(),
-            body.as_bytes(),
-            "not overwritten"
-        );
     }
 }
 
@@ -214,45 +208,49 @@ fn new_dirs_and_files_are_private_from_creation() {
     let temp = tempfile::tempdir().unwrap();
     let root = credentials_dir(&temp);
     entry(&root, SERVICE, "k").set_password("v").unwrap();
-    check::verify_dir(&root).expect("root is private");
-    check::verify_dir(&root.join(SERVICE)).expect("service dir is private");
-    open_private_file(&entry_path(&root, SERVICE, "k")).expect("entry is private");
+    assert_eq!(mode(&root), DIR_MODE);
+    assert_eq!(mode(&root.join(SERVICE)), DIR_MODE);
+    assert_eq!(mode(&entry_path(&root, SERVICE, "k")), FILE_MODE);
 }
 
 #[test]
-fn inherited_acl_file_is_refused_and_left_as_is() {
+fn loose_file_is_refused_and_left_as_is() {
     let temp = tempfile::tempdir().unwrap();
     let root = credentials_dir(&temp);
     entry(&root, SERVICE, "k").set_password("v").unwrap();
     let path = entry_path(&root, SERVICE, "k");
-    replace_with_inherited_acl(&path);
-    assert_insecure(entry(&root, SERVICE, "k").get_password());
-    assert!(entry(&root, SERVICE, "k").set_password("w").is_err());
-    assert!(
-        open_private_file(&path).is_err(),
-        "never repaired or replaced"
-    );
+    for loose in [0o640, 0o604, 0o644] {
+        chmod(&path, loose);
+        assert_insecure(entry(&root, SERVICE, "k").get_password());
+        assert!(entry(&root, SERVICE, "k").set_password("w").is_err());
+        assert_eq!(mode(&path), loose, "never repaired or replaced");
+    }
 }
 
 #[test]
-fn default_acl_dirs_are_refused_for_reads_and_writes() {
+fn loose_dirs_are_refused_for_reads_and_writes() {
     let temp = tempfile::tempdir().unwrap();
     let root = credentials_dir(&temp);
-    std::fs::create_dir(&root).unwrap();
-    assert_insecure(entry(&root, SERVICE, "k").get_password());
-    assert!(entry(&root, SERVICE, "k").set_password("w").is_err());
-    assert!(
-        check::verify_dir(&root).is_err(),
-        "never repaired automatically"
-    );
-    assert_eq!(names(&root), Vec::<String>::new(), "nothing written");
+    entry(&root, SERVICE, "k").set_password("v").unwrap();
+    for dir in [root.clone(), root.join(SERVICE)] {
+        chmod(&dir, 0o755);
+        assert_insecure(entry(&root, SERVICE, "k").get_password());
+        assert!(entry(&root, SERVICE, "k").set_password("w").is_err());
+        assert_eq!(mode(&dir), 0o755, "never repaired automatically");
+        chmod(&dir, DIR_MODE);
+    }
+    assert_eq!(entry(&root, SERVICE, "k").get_password().unwrap(), "v");
 }
 
 #[test]
-fn a_file_where_a_dir_belongs_is_refused() {
+fn symlinked_entry_is_refused() {
     let temp = tempfile::tempdir().unwrap();
     let root = credentials_dir(&temp);
-    std::fs::write(&root, b"not a dir").unwrap();
+    entry(&root, SERVICE, "k").set_password("v").unwrap();
+    let path = entry_path(&root, SERVICE, "k");
+    let elsewhere = temp.path().join("elsewhere.json");
+    std::fs::rename(&path, &elsewhere).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, &path).unwrap();
     assert_insecure(entry(&root, SERVICE, "k").get_password());
 }
 
@@ -263,7 +261,7 @@ fn atomic_write_replaces_and_leaves_no_temp_files() {
     write_atomically(&path, b"one").unwrap();
     write_atomically(&path, b"two").unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), b"two");
-    open_private_file(&path).expect("replacement keeps the private descriptor");
+    assert_eq!(mode(&path), FILE_MODE);
     assert_eq!(names(temp.path()), vec!["entry.json".to_owned()]);
     let first = temp_path_for(&path);
     assert_eq!(first.parent(), path.parent());
@@ -287,34 +285,4 @@ fn failed_write_removes_its_temp_file() {
     std::fs::write(target.join("keep"), b"x").unwrap();
     assert!(write_atomically(&target, b"body").is_err());
     assert_eq!(names(temp.path()), vec!["is-a-dir".to_owned()]);
-}
-
-/// 进程死在写临时文件和改名之间留下的凭据副本：下次写或删同一个条目时清掉，别的条目的不动。
-#[test]
-fn leftover_temp_files_go_on_the_next_write_or_delete() {
-    let temp = tempfile::tempdir().unwrap();
-    let root = credentials_dir(&temp);
-    entry(&root, SERVICE, "k").set_password("v").unwrap();
-    let dir = root.join(escape_service(SERVICE));
-    let leftover = |key: &str| dir.join(format!(".{}.4242.0.tmp", entry_file_name(key)));
-    for key in ["k", "other"] {
-        std::fs::write(leftover(key), b"secret").unwrap();
-    }
-    entry(&root, SERVICE, "k").set_password("w").unwrap();
-    assert!(!leftover("k").exists());
-    assert!(leftover("other").exists(), "other entries untouched");
-    std::fs::write(leftover("k"), b"secret").unwrap();
-    entry(&root, SERVICE, "k").delete_credential().unwrap();
-    assert!(!leftover("k").exists());
-    assert!(leftover("other").exists());
-}
-
-#[test]
-fn uninstall_removes_the_whole_directory() {
-    let temp = tempfile::tempdir().unwrap();
-    let root = credentials_dir(&temp);
-    entry(&root, SERVICE, "k").set_password("v").unwrap();
-    remove_all(&root).unwrap();
-    assert!(!root.exists());
-    remove_all(&root).expect("absent is fine");
 }

@@ -32,6 +32,12 @@ pub const CODE_SOURCE_FAILED: &str = "LOGIN_SOURCE_READ_FAILED";
 pub const NOTE_SOURCE_FAILED: &str =
     "读取内置浏览器的登录态失败，本次未导入 Cookie、以未登录身份访问。使用 localStorage 保存登录状态的站点不会同步";
 
+/// 这个系统上只能从还开着的内嵌网页标签读写登录态（Linux：WebKitGTK 读不了身份 Profile 目录），
+/// 而现在一个都没有。不是错误，是 `browser` open / navigate 结果里「注意」的一句。
+pub const CODE_TAB_REQUIRED: &str = "LOGIN_SOURCE_TAB_REQUIRED";
+pub const NOTE_TAB_REQUIRED: &str =
+    "应用里现在没有开着的网页标签，本次没有带上登录态（这个系统上只有网页标签开着时才能带）。页面不需要登录就不用管；需要登录时，请用户先在应用的网页标签里登录这个网站并留着那个标签，再重新打开页面";
+
 /// 后端回落为内嵌 WebView2（没有系统 Edge）：回落标签只用默认身份的 Profile，用户最近用的
 /// 是自建身份时它的登录态带不过去。
 pub const CODE_IDENTITY_NOT_SHARED: &str = "LOGIN_SOURCE_IDENTITY_NOT_SHARED";

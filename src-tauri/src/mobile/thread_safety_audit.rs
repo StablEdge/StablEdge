@@ -99,7 +99,11 @@ fn open(user_root: &Path) -> rusqlite::Result<Connection> {
 
 /// 插入一行并只保留最近 [`SAFETY_AUDIT_MAX_ROWS`] 行。
 pub fn insert(user_root: &Path, row: &AuditRow) -> rusqlite::Result<()> {
-    let conn = open(user_root)?;
+    insert_on(&open(user_root)?, row)
+}
+
+/// 在已打开（已建表）的连接上写一行并裁剪；测试用它避免每行都重新开库迁移。
+fn insert_on(conn: &Connection, row: &AuditRow) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO mobile_safety_audit (audit_id, device_id, device_name, conversation_id,
             from_level, to_level, proof_kind, result, error_code, expires_at, created_at)
@@ -191,10 +195,11 @@ mod tests {
     #[test]
     fn keeps_only_the_newest_rows() {
         let dir = tempfile::tempdir().unwrap();
-        for at in 0..(SAFETY_AUDIT_MAX_ROWS as i64 + 5) {
-            insert(dir.path(), &row(at)).unwrap();
-        }
+        // 开一次库连写：每行重新 open_user_db 在慢盘容器里会拖到几十分钟。
         let conn = open(dir.path()).unwrap();
+        for at in 0..(SAFETY_AUDIT_MAX_ROWS as i64 + 5) {
+            insert_on(&conn, &row(at)).unwrap();
+        }
         let (count, oldest): (i64, i64) = conn
             .query_row(
                 "SELECT COUNT(*), MIN(created_at) FROM mobile_safety_audit",

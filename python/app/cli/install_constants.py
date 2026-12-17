@@ -14,8 +14,20 @@ ACTION_COMMIT = "commit"
 SOURCE_WINGET = "winget"
 SOURCE_NPM = "npm"
 SOURCE_PIP = "pip"
+#: 系统包管理器：宿主经带图形授权的提权程序，以管理员身份执行系统自带的安装器（宿主 ``system_pkg.rs``）。
+SOURCE_SYSTEM = "system"
 NPM_MODE_GLOBAL = "global"
 NPM_MODE_NPX = "npx"
+#: 全部已知来源；顺序就是工具说明和来源枚举里的顺序。宿主给的清单里不在这里的名字会被忽略。
+CLI_INSTALL_KNOWN_SOURCES: tuple[str, ...] = (SOURCE_WINGET, SOURCE_NPM, SOURCE_PIP, SOURCE_SYSTEM)
+#: 宿主没有给清单（单独跑 sidecar、跑测试）时用的来源；:class:`CliInstallToolInput` 的 ``source`` 取值与它一致。
+#: 系统包管理器不在缺省里：只有宿主确认这台机器上有时才给。
+CLI_INSTALL_DEFAULT_SOURCES: tuple[str, ...] = (SOURCE_WINGET, SOURCE_NPM, SOURCE_PIP)
+#: 宿主启动 sidecar 时用这个环境变量告诉它「这台机器上能用哪些来源」，值是来源名用分隔符连起来
+#: （与宿主 ``src-tauri/src/cli/install/platform.rs`` 的 ``ENV_CLI_INSTALL_SOURCES`` /
+#: ``CLI_INSTALL_SOURCES_SEPARATOR`` 同值）。读法见 :mod:`app.cli.install_sources`。
+CLI_INSTALL_SOURCES_ENV = "STABLEDGE_CLI_INSTALL_SOURCES"
+CLI_INSTALL_SOURCES_SEPARATOR = ","
 
 # ---- 安全网关路由（sidecar → 宿主，只接受 sidecar 网关令牌；宿主 routes/cli.rs） ----
 ROUTE_CLI_INSTALL_PREVIEW = "/secure/cli/install/preview"
@@ -29,6 +41,9 @@ CLI_INSTALL_PREVIEW_TIMEOUT_SECONDS = 15.0
 CLI_INSTALL_APPROVAL_TIMEOUT_SECONDS = 15.0
 #: commit 要等安装器跑完：宿主上限 600 秒（``CLI_INSTALL_TIMEOUT_SECS``），再留 30 秒给定位与登记。
 CLI_INSTALL_COMMIT_TIMEOUT_SECONDS = 600.0 + 30.0
+#: 等得更久的来源。系统包管理器：宿主最长等 1800 秒（``SYSTEM_INSTALL_TIMEOUT_SECS``，含等用户输管理员密码），
+#: 同样再留 30 秒。不在表里的来源用 :data:`CLI_INSTALL_COMMIT_TIMEOUT_SECONDS`。
+CLI_INSTALL_COMMIT_TIMEOUT_SECONDS_BY_SOURCE: dict[str, float] = {SOURCE_SYSTEM: 1800.0 + 30.0}
 
 #: 预览结果的进程内缓存（commit 时组卡用）；超过上限淘汰最老的一条。宿主票据 10 分钟过期。
 PREVIEW_CACHE_MAX = 64

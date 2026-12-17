@@ -3,11 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Bot } from "../../../../shared/ui/icons";
 import { DangerConfirmDialog } from "../../../../shared/ui/DangerConfirmDialog";
 import { InlineAlert } from "../../../../shared/ui/InlineAlert";
+import { isLinuxHost } from "../../../../platform/hostPlatform";
 import {
+  agentBrowserLoginModes,
   clearAgentBrowserLoginChoices,
   getAgentBrowserSettings,
   setAgentBrowserLoginMode,
-  type AgentBrowserLoginMode,
+  type AgentBrowserBackend,
   type AgentBrowserSettings,
 } from "../../../../platform/agentBrowser";
 import {
@@ -22,7 +24,12 @@ import { SETTINGS_DANGER_SLOT_BUTTON_CLASS } from "../../ui/settingsStyles";
 import { AgentBrowserAccountsList } from "./AgentBrowserAccountsList";
 import { SETTINGS_SECTION, useSettingsChanged } from "../../useSettingsChanged";
 
-const LOGIN_MODES: AgentBrowserLoginMode[] = ["auto", "ask", "off"];
+/** 「浏览引擎」一行的文案 key；认不出的值按系统 Edge 显示（与改动前一致）。 */
+const BACKEND_LABEL_KEYS: Partial<Record<AgentBrowserBackend, string>> = {
+  chrome_cdp: "browser.agent.backend.chromeCdp",
+  webview2: "browser.agent.backend.webview2",
+};
+const DEFAULT_BACKEND_LABEL_KEY = "browser.agent.backend.edgeCdp";
 
 /**
  * 设置页「浏览器」Tab 的 agent 浏览器区块：登录态策略三档（真相源在宿主
@@ -70,19 +77,24 @@ export function AgentBrowserSection({ part }: { part?: AgentBrowserPart } = {}) 
     }
   };
 
+  // Linux：后台浏览器是用户自己装的 Google Chrome，首版也没有「询问」这一档。
+  const linux = isLinuxHost();
+  const loginModes = agentBrowserLoginModes(linux);
+  const askOffered = loginModes.includes("ask");
   const loginMode = settings?.loginMode ?? "auto";
   const rememberedSites = settings?.rememberedSites ?? 0;
-  const backendLabel =
-    settings?.backend === "webview2"
-      ? t("browser.agent.backend.webview2")
-      : t("browser.agent.backend.edgeCdp");
+  const backendLabel = t(
+    (settings && BACKEND_LABEL_KEYS[settings.backend]) ?? DEFAULT_BACKEND_LABEL_KEY,
+  );
 
   return (
     <SettingsSection
       // 诊断页只放运行状态：标题按诊断口径写，不重复设置页的用途说明。
       // 「Agent 用浏览器」页上不再挂几乎同名的「Agent 浏览器」小节标题（12-01）。
       title={showMain ? undefined : t("browser.agent.diagnosticsTitle")}
-      description={showMain ? t("browser.agent.desc") : undefined}
+      description={
+        showMain ? t(linux ? "browser.agent.descChrome" : "browser.agent.desc") : undefined
+      }
       icon={showMain ? undefined : <Bot size={16} />}
     >
       {showMain && (
@@ -96,12 +108,14 @@ export function AgentBrowserSection({ part }: { part?: AgentBrowserPart } = {}) 
                   <p>{t("browser.agent.loginMode.ask.detail")}</p>
                 </SettingsLearnMore>
               </>
+            ) : linux && loginMode === "auto" ? (
+              t("browser.agent.loginMode.auto.descTabOnly")
             ) : (
               t(`browser.agent.loginMode.${loginMode}.desc`)
             )
           }
           value={loginMode}
-          options={LOGIN_MODES.map((mode) => ({
+          options={loginModes.map((mode) => ({
             value: mode,
             label: t(`browser.agent.loginMode.${mode}.label`),
           }))}
@@ -112,7 +126,7 @@ export function AgentBrowserSection({ part }: { part?: AgentBrowserPart } = {}) 
           }}
         />
       )}
-      {showMain && (loginMode === "ask" || rememberedSites > 0) ? (
+      {showMain && askOffered && (loginMode === "ask" || rememberedSites > 0) ? (
         <SettingsControlRow
           title={t("browser.agent.remembered.title")}
           description={t("browser.agent.remembered.desc", { count: rememberedSites })}

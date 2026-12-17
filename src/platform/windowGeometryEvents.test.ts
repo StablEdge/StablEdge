@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   unlistenMoved: vi.fn(),
   unlistenResized: vi.fn(),
   unlistenScaleChanged: vi.fn(),
+  isMaximized: vi.fn(),
+  isFullscreen: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/api/window", () => ({
@@ -14,10 +16,15 @@ vi.mock("@tauri-apps/api/window", () => ({
     onMoved: mocks.onMoved,
     onResized: mocks.onResized,
     onScaleChanged: mocks.onScaleChanged,
+    isMaximized: mocks.isMaximized,
+    isFullscreen: mocks.isFullscreen,
   }),
 }));
 
-import { subscribeMainWindowGeometryChanges } from "./windowGeometryEvents";
+import {
+  queryCurrentWindowExpanded,
+  subscribeMainWindowGeometryChanges,
+} from "./windowGeometryEvents";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,5 +46,26 @@ describe("subscribeMainWindowGeometryChanges", () => {
     expect(mocks.unlistenMoved).toHaveBeenCalledOnce();
     expect(mocks.unlistenResized).toHaveBeenCalledOnce();
     expect(mocks.unlistenScaleChanged).toHaveBeenCalledOnce();
+  });
+});
+
+describe("queryCurrentWindowExpanded", () => {
+  it("最大化或全屏任一成立即为展开态", async () => {
+    mocks.isMaximized.mockResolvedValue(false);
+    mocks.isFullscreen.mockResolvedValue(false);
+    await expect(queryCurrentWindowExpanded()).resolves.toBe(false);
+
+    mocks.isMaximized.mockResolvedValue(true);
+    await expect(queryCurrentWindowExpanded()).resolves.toBe(true);
+
+    mocks.isMaximized.mockResolvedValue(false);
+    mocks.isFullscreen.mockResolvedValue(true);
+    await expect(queryCurrentWindowExpanded()).resolves.toBe(true);
+  });
+
+  it("查询失败返回 null，交给调用方保留旧值", async () => {
+    mocks.isMaximized.mockRejectedValue(new Error("ipc down"));
+    mocks.isFullscreen.mockResolvedValue(false);
+    await expect(queryCurrentWindowExpanded()).resolves.toBeNull();
   });
 });

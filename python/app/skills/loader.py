@@ -10,6 +10,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel
 
+from app.plugins.availability import offered_skills
+
 # compute_dir_hash 从这里重新导出，旧的 `from app.skills.loader import compute_dir_hash` 继续可用。
 from app.skills.dir_hash import cached_dir_hash
 from app.skills.dir_hash import compute_dir_hash as compute_dir_hash
@@ -276,10 +278,7 @@ def _scan_dir(
             _note(diagnostics, skill_dir, SKILL_DIAG_READ_FAILED, f"读取 SKILL.md 失败: {exc}")
             continue
         try:
-            if metadata_only:
-                meta = parse_skill_metadata(content)
-            else:
-                meta = parse_skill_full(content)
+            meta = parse_skill_metadata(content) if metadata_only else parse_skill_full(content)
         except Exception as exc:  # 解析器内部异常也不能让 Skill 无声消失
             _note(diagnostics, skill_dir, SKILL_DIAG_METADATA_INVALID, f"解析 SKILL.md 异常: {exc}")
             continue
@@ -387,7 +386,8 @@ def discover_skills_with_diagnostics(
     skills.extend(_scan_dir(base / "builtin", True, metadata_only, seen, reserved))
     skills.extend(_scan_dir(_EMBEDDED_BUILTIN_DIR, True, metadata_only, seen))
 
-    return skills, diagnostics
+    # 这台机器不开放插件时，离不开插件的 Skill 不进目录（开不开放由宿主告知，见 app.plugins.availability）。
+    return offered_skills(skills), diagnostics
 
 
 def discover_skills(

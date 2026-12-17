@@ -1,0 +1,74 @@
+# 冻结 Me 的辅助程序（sidecar、connector）时 pip 的约束清单：用法和 scripts/linux/sidecar-build.constraints.txt 相同，
+# 只给 STABLEDGE_LINUX_PRODUCT=me 用（scripts/linux/linux-product-table.mjs 的 sidecarConstraints）。官方版那份钉着
+# lang 系、没有本地模型组件的依赖，和 Me 装出来的不是同一套，所以分开。
+# 本地模型组件（MH）的依赖锁 requirements.lock.manylinux-x86_64.txt 是对着 scripts/me-sidecar-constraints.txt 编的，
+# 这里同名的包必须和那两份一致，否则带哈希装组件依赖那一步会冲突。
+#
+# 取自：初稿（2026-12-14 打包会话拼的，还没对着实际出包核过）＝ scripts/me-sidecar-constraints.txt 去掉 Windows 才装的
+#       pefile、pywin32-ctypes，叠上 MH 443a6f7 的 manylinux 锁，再从官方版清单补 Linux 才装的 uvloop 和 setuptools；
+#       12-17 按 MH 93a2b03（0.4.6 wheel）的锁改 google-auth 2.63.7、tqdm 4.70.2（其余同名包两份一致）。
+# 更新：头一次在 staging 出 Me 包以后，用 node scripts/linux/sidecar-constraints.mjs --write（带 STABLEDGE_LINUX_PRODUCT=me）
+#       按实际装的重写，改这两行，再提交。
+altgraph==0.17.5
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cryptography==51.0.1
+distro==1.9.0
+fastapi==0.165.2
+google-auth==2.63.7
+google-genai==1.75.0
+greenlet==3.5.6
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.9.0
+httpx==0.29.0
+idna==3.21
+jiter==0.19.0
+lark-oapi==1.7.2
+openai==2.54.0
+opentelemetry-api==1.46.1
+packaging==26.4
+pathspec==1.1.1
+pillow==13.0.0
+pyasn1==0.6.5
+pyasn1-modules==0.4.2
+pycparser==3.12
+pycryptodome==4.7.0
+pydantic==2.14.4
+pydantic-core==2.50.5
+pydantic-settings==2.16.4
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pypdfium2==5.14.0
+python-dateutil==4.0.0
+python-dotenv==1.2.4
+python-multipart==0.0.34
+python-socks==3.2.2
+pyyaml==6.0.4
+requests==2.34.2
+requests-toolbelt==1.0.0
+setuptools==84.2.1
+six==1.17.0
+sniffio==1.3.1
+socksio==1.0.0
+sqlalchemy==2.1.10
+starlette==1.10.0
+tenacity==9.1.4
+tinytag==2.3.3
+tqdm==4.70.2
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+tzdata==2026.6
+urllib3==2.8.0
+uvicorn==0.56.0
+uvloop==0.23.0
+volcengine-ark-runtime==5.0.63
+volcenginesdk-ark==5.0.63
+volcenginesdk-core==5.0.63
+watchfiles==1.3.0
+websockets==15.0.1

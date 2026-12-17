@@ -1,5 +1,5 @@
+use super::plugin_host_net_blob::net_blob_error;
 use crate::commands::error::{CommandResult, SerializableError};
-use crate::plugin::workspace::PluginWorkspaceError;
 use crate::state::AppState;
 use tauri::State;
 
@@ -85,6 +85,19 @@ pub(super) fn sample_windows() -> Result<SystemMetricsSample, String> {
     })
 }
 
+/// 取一次本机采样。只在有实现的系统上有这个函数；别的系统由调用处回 `SYSTEM_METRICS_UNSUPPORTED`。
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+pub(super) fn sample_host() -> Result<SystemMetricsSample, String> {
+    #[cfg(target_os = "windows")]
+    {
+        sample_windows()
+    }
+    #[cfg(target_os = "linux")]
+    {
+        super::system_metrics_linux::sample_linux()
+    }
+}
+
 #[derive(Debug, Clone, serde::Deserialize, specta::Type)]
 pub struct PluginHostServiceInvokeRequest {
     pub plugin_id: String,
@@ -157,16 +170,16 @@ pub async fn plugin_host_service_invoke(
                     crate::plugin::host_permissions::HOST_PERMISSION_SYSTEM_METRICS_READ,
                 )? =>
         {
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
             {
-                let sample = sample_windows().map_err(|message| {
+                let sample = sample_host().map_err(|message| {
                     SerializableError::retryable("SYSTEM_METRICS_SAMPLE_FAILED", message)
                 })?;
                 serde_json::to_string(&sample).map_err(|error| {
                     SerializableError::new("PLUGIN_HOST_SERVICE_FAILED", error.to_string())
                 })
             }
-            #[cfg(not(target_os = "windows"))]
+            #[cfg(not(any(target_os = "windows", target_os = "linux")))]
             {
                 Err(SerializableError::new(
                     "SYSTEM_METRICS_UNSUPPORTED",
@@ -224,48 +237,6 @@ pub async fn plugin_host_service_invoke(
             "PLUGIN_HOST_SERVICE_NOT_FOUND",
             "host service or method is not available",
         )),
-    }
-}
-
-pub(super) fn net_blob_error(error: PluginWorkspaceError) -> SerializableError {
-    use crate::plugin::generated_workspace_protocol::errors as workspace_codes;
-
-    match error {
-        PluginWorkspaceError::SessionExpired => SerializableError::new(
-            workspace_codes::PLUGIN_WORKSPACE_SESSION_EXPIRED,
-            "Plugin Workspace session is invalid or expired",
-        ),
-        PluginWorkspaceError::BlobItemTooLarge {
-            actual_bytes,
-            limit_bytes,
-        } => SerializableError::new(
-            "PLUGIN_WORKSPACE_BLOB_ITEM_TOO_LARGE",
-            format!(
-                "Plugin Workspace Blob is too large ({actual_bytes} > {limit_bytes} bytes)"
-            ),
-        ),
-        PluginWorkspaceError::BlobTotalQuotaExceeded {
-            projected_bytes,
-            limit_bytes,
-            ..
-        } => SerializableError::new(
-            "PLUGIN_WORKSPACE_BLOB_TOTAL_QUOTA_EXCEEDED",
-            format!(
-                "Plugin Workspace Blob quota would be exceeded ({projected_bytes} > {limit_bytes} bytes)"
-            ),
-        ),
-        PluginWorkspaceError::QuotaExceeded => SerializableError::new(
-            workspace_codes::PLUGIN_WORKSPACE_STORAGE_QUOTA_EXCEEDED,
-            "Plugin Workspace Blob quota is exhausted",
-        ),
-        PluginWorkspaceError::Storage => SerializableError::retryable(
-            crate::plugin::codes::PLUGIN_HOST_NET_BLOB_UNAVAILABLE,
-            "Plugin Workspace Blob storage is unavailable",
-        ),
-        _ => SerializableError::new(
-            crate::plugin::codes::PLUGIN_HOST_NET_BLOB_UNAVAILABLE,
-            "Blob response requires a permitted media type and matching Workspace instance",
-        ),
     }
 }
 

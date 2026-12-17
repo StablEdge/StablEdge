@@ -4,10 +4,9 @@
 use std::time::Duration;
 
 use chrono::Utc;
-use serde_json::Value;
 
 use super::lookup::{self, Fetched, Lookup};
-use super::{channel, default_download_page, platform};
+use super::{channel, default_download_page, identity, platform};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// 查不到时的原因（只进日志）。
@@ -25,7 +24,7 @@ pub(super) async fn fetch() -> Result<Fetched, String> {
         .map_err(|e| e.without_url().to_string())?;
     let client = &client;
     let get = move |path: &'static str, query: platform::Query| {
-        get_json(client, format!("{base}{path}"), query)
+        identity::get_json(client, format!("{base}{path}"), query)
     };
     let target = platform::local_target();
     let lookup = Lookup {
@@ -37,25 +36,4 @@ pub(super) async fn fetch() -> Result<Fetched, String> {
         now: Utc::now(),
     };
     lookup::resolve(get, lookup).await
-}
-
-/// GET 一个公开接口，取 JSON；非 2xx 算失败。错误里不带地址（签名地址不进日志）。
-async fn get_json(
-    client: &reqwest::Client,
-    url: String,
-    query: platform::Query,
-) -> Result<Value, String> {
-    let response = client
-        .get(url)
-        .query(&query)
-        .send()
-        .await
-        .map_err(|e| e.without_url().to_string())?;
-    if !response.status().is_success() {
-        return Err(format!("HTTP {}", response.status().as_u16()));
-    }
-    response
-        .json()
-        .await
-        .map_err(|e| e.without_url().to_string())
 }

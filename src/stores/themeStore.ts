@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { PERSIST_KEY } from "../platform/storage";
-import { CMD } from "../platform/commands";
-import { invokeCommand } from "../platform/invoke";
-import { EVENT } from "../platform/events";
-import { listenHostEvent, type UnlistenFn } from "../platform/listen";
-import { LOW_GRAPHICS_DEFAULT } from "../shared/theme/constants";
+import {
+  LOW_GRAPHICS_DEFAULT,
+  LOW_GRAPHICS_LOCK,
+  type LowGraphicsLock,
+} from "../shared/theme/constants";
 import { applyLowGraphics } from "../shared/theme/lowGraphics";
 import * as motion from "../shared/theme/motionPreference";
 import {
@@ -34,6 +34,11 @@ import {
   type FontFamilyKey,
   type FontSizeKey,
 } from "./themeFonts";
+import {
+  getInitialSystemPrefersDark,
+  initNativeSystemTheme,
+  subscribeSystemTheme,
+} from "./themeSystemSource";
 
 // 字号档位与字体预设已按职责移到 `./themeFonts`；这里原样 re-export，消费方 import 路径不变。
 export {
@@ -60,8 +65,13 @@ interface ThemeState {
   fontFamily: FontFamilyKey;
   /** 默认字体迁移版本（见 `normalizePersistedFont`）：已迁移过的不再迁。 */
   fontDefaultRevision: number;
-  /** 低图形模式：去掉模糊、滤镜、大阴影与装饰性循环动画，给弱 GPU / 软件渲染的机器减负。 */
+  /**
+   * 低图形模式（用户偏好）：去掉模糊、滤镜、大阴影与装饰性循环动画，给弱 GPU / 软件渲染的机器
+   * 减负。实际生效值还要叠加 `lowGraphicsLock`，消费方一律读 `selectEffectiveLowGraphics`。
+   */
   lowGraphics: boolean;
+  /** 宿主图形性能判定给出的锁定状态。运行时状态，不持久化、不改写用户偏好。 */
+  lowGraphicsLock: LowGraphicsLock;
   /** 「窗口背景」档位（见 `shared/theme/backdropStyle`）；低图形模式下生效值强制为纯色。 */
   backdropStyle: BackdropStyle;
   /** 动效：跟随系统 / 始终开启（`shared/theme/motionPreference`）。 */
@@ -86,6 +96,7 @@ interface ThemeState {
   setMode: (mode: ThemeMode) => void;
   setFontSize: (size: FontSizeKey) => void;
   setFontFamily: (family: FontFamilyKey) => void;
+  /** 锁定（`locked`）期间无操作。 */
   setLowGraphics: (enabled: boolean) => void;
   setBackdropStyle: (style: BackdropStyle) => void;
   setMotionPreference: (pref: motion.MotionPreference) => void;
@@ -94,110 +105,21 @@ interface ThemeState {
   setChatFontFamily: (mode: ChatFontFamilyMode) => void;
   /** 仅供 `ThemeBridge` 按宿主返回的诊断码写回。 */
   _setNativeBackdropDisabled: (disabled: boolean) => void;
-  /** 仅供模块内部 `subscribeSystemTheme` 写回；业务代码不应直接调用。 */
+  /** 仅供 `features/graphics-capability` 按宿主判定写回。 */
+  _setLowGraphicsLock: (lock: LowGraphicsLock) => void;
+  /** 仅供本模块把 `themeSystemSource` 两路来源的结果写回；业务代码不应直接调用。 */
   _setSystemPrefersDark: (next: boolean) => void;
-}
-
-const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
-
-/** 同步占位值（无 matchMedia 时 false）；首帧可能不准，由 [`initNativeSystemTheme`] 随后校正。 */
-function getInitialSystemPrefersDark(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return false;
-  }
-  try {
-    return window.matchMedia(SYSTEM_DARK_QUERY).matches;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * 唯一一份 matchMedia change 监听：非 Tauri 环境的兜底；生产主路径是 [`initNativeSystemTheme`]，
- * 二者反映同一个 OS 状态，可以共存。返回 unsubscribe 供测试 / HMR 清理。
- */
-function subscribeSystemTheme(onChange: (next: boolean) => void): () => void {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return () => {};
-  }
-  let mql: MediaQueryList;
-  try {
-    mql = window.matchMedia(SYSTEM_DARK_QUERY);
-  } catch {
-    return () => {};
-  }
-  const handler = (e: MediaQueryListEvent) => onChange(e.matches);
-  mql.addEventListener("change", handler);
-  return () => mql.removeEventListener("change", handler);
-}
-
-/**
- * "外观 = 跟随系统"的**真实**系统查询与持续感知。
- *
- * 修复的是旧实现的伪占位问题：`matchMedia` 只是 WebView 对该媒体查询的自
- * 行实现，初始值可能与系统实际主题不一致，`change` 事件在部分 WebView2
- * 版本上也不总能可靠触发。这里改为：
- * 1. 启动时向宿主要一次 `window_get_system_theme`（Tauri `Window::theme()`，
- *    Windows 走 `DwmGetWindowAttribute` / 注册表 `AppsUseLightTheme`）立即
- *    校正初值；
- * 2. 订阅 `EVENT.HOST.SYSTEM_THEME_CHANGED`（宿主 `WindowEvent::ThemeChanged`
- *    转发）以后续持续感知系统切换。
- *
- * 非 Tauri 环境（单测 / web 预览）下 `invokeCommand` / `listenHostEvent` 会
- * 拒绝，两处 `catch` 静默吞掉，保留 `matchMedia` 兜底路径不受影响。
- */
-function initNativeSystemTheme(): () => void {
-  let unlisten: UnlistenFn | undefined;
-  let disposed = false;
-
-  // 两处调用都包一层同步 `try/catch`：不仅是 Promise 可能 reject（非 Tauri
-  // 环境下 `@tauri-apps/api` 的真实行为），单测里对 `platform/invoke` /
-  // `platform/listen` 的**部分** `vi.mock` 也可能让这两个导出直接变成
-  // `undefined`——此时"调用 undefined"是同步抛错，只挂 `.catch()` 接不住。
-  try {
-    void invokeCommand<string>(CMD.WINDOW_GET_SYSTEM_THEME)
-      .then((theme) => {
-        if (!disposed) useThemeStore.getState()._setSystemPrefersDark(theme === "dark");
-      })
-      .catch(() => {
-        // best-effort：非 Tauri 环境 / 冷启动窗口未就绪，保留 matchMedia 初值。
-      });
-  } catch {
-    // best-effort：见上方注释。
-  }
-
-  try {
-    void listenHostEvent(EVENT.HOST.SYSTEM_THEME_CHANGED, (event) => {
-      useThemeStore.getState()._setSystemPrefersDark(event.payload === "dark");
-    })
-      .then((fn) => {
-        if (disposed) {
-          fn();
-        } else {
-          unlisten = fn;
-        }
-      })
-      .catch(() => {
-        // best-effort：非 Tauri 环境，无原生事件可订阅。
-      });
-  } catch {
-    // best-effort：见上方注释。
-  }
-
-  return () => {
-    disposed = true;
-    unlisten?.();
-  };
 }
 
 export const useThemeStore = create<ThemeState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       mode: "system",
       fontSize: DEFAULT_FONT_SIZE,
       fontFamily: getDefaultFontFamily(),
       fontDefaultRevision: FONT_DEFAULT_REVISION,
       lowGraphics: LOW_GRAPHICS_DEFAULT,
+      lowGraphicsLock: LOW_GRAPHICS_LOCK.NONE,
       backdropStyle: DEFAULT_BACKDROP_STYLE,
       motionPreference: motion.MOTION_PREF_DEFAULT,
       motionOffNoticeDismissed: false,
@@ -209,18 +131,21 @@ export const useThemeStore = create<ThemeState>()(
       setMode: (mode) => set({ mode }),
       setFontSize: (fontSize) => set({ fontSize }),
       setFontFamily: (fontFamily) => set({ fontFamily }),
-      setLowGraphics: (lowGraphics) => set({ lowGraphics }),
+      setLowGraphics: (lowGraphics) => {
+        if (get().lowGraphicsLock !== LOW_GRAPHICS_LOCK.LOCKED) set({ lowGraphics });
+      },
       setBackdropStyle: (backdropStyle) => set({ backdropStyle }),
       setMotionPreference: (motionPreference) => set({ motionPreference }),
       dismissMotionOffNotice: () => set({ motionOffNoticeDismissed: true }),
       setChatColumnWidth: (chatColumnWidth) => set({ chatColumnWidth }),
       setChatFontFamily: (chatFontFamily) => set({ chatFontFamily }),
       _setNativeBackdropDisabled: (nativeBackdropDisabled) => set({ nativeBackdropDisabled }),
+      _setLowGraphicsLock: (lowGraphicsLock) => set({ lowGraphicsLock }),
       _setSystemPrefersDark: (next) => set({ systemPrefersDark: next }),
     }),
     {
       name: PERSIST_KEY.THEME_STORAGE,
-      // `systemPrefersDark` / `nativeBackdropDisabled` 是运行时派生态，不参与持久化。
+      // `systemPrefersDark` / `nativeBackdropDisabled` / `lowGraphicsLock` 是运行时派生态，不参与持久化。
       partialize: (s) => ({
         mode: s.mode,
         fontSize: s.fontSize,
@@ -263,14 +188,17 @@ export const useThemeStore = create<ThemeState>()(
 const _unsubscribeSystemTheme = subscribeSystemTheme((next) =>
   useThemeStore.getState()._setSystemPrefersDark(next),
 );
-const _disposeNativeSystemTheme = initNativeSystemTheme();
+const _disposeNativeSystemTheme = initNativeSystemTheme((next) =>
+  useThemeStore.getState()._setSystemPrefersDark(next),
+);
 
 // persist 走 localStorage，建 store 时已同步水合；在模块加载这一刻就挂根节点属性，
 // 比 React 首次渲染（要等 i18n 初始化）更早，不会先闪一帧带模糊的界面。
-applyLowGraphics(useThemeStore.getState().lowGraphics);
+applyLowGraphics(selectEffectiveLowGraphics(useThemeStore.getState()));
 motion.applyMotionPreference(useThemeStore.getState().motionPreference);
 const _unsubscribeLowGraphics = useThemeStore.subscribe((state, prev) => {
-  if (state.lowGraphics !== prev.lowGraphics) applyLowGraphics(state.lowGraphics);
+  const next = selectEffectiveLowGraphics(state);
+  if (next !== selectEffectiveLowGraphics(prev)) applyLowGraphics(next);
   if (state.motionPreference !== prev.motionPreference) {
     motion.applyMotionPreference(state.motionPreference);
   }
@@ -292,6 +220,21 @@ if (import.meta.hot) {
 export const selectIsDark = (s: ThemeState): boolean =>
   s.mode === "dark" || (s.mode === "system" && s.systemPrefersDark);
 
-/** 实际生效的「窗口背景」：低图形模式或宿主关闭背板（Win10 专版）时强制纯色。 */
+/**
+ * 实际生效的低图形模式：用户偏好，或宿主判定待定 / 判为低性能。待定也算，是为了弱机上
+ * 不先闪一帧带模糊的界面。用函数声明：上方模块加载时就要调用。
+ */
+export function selectEffectiveLowGraphics(s: ThemeState): boolean {
+  return s.lowGraphics || s.lowGraphicsLock !== LOW_GRAPHICS_LOCK.NONE;
+}
+
+/** 判为低性能、低图形模式被固定开启（设置里开关不可操作）。 */
+export const selectLowGraphicsLocked = (s: ThemeState): boolean =>
+  s.lowGraphicsLock === LOW_GRAPHICS_LOCK.LOCKED;
+
+/** 实际生效的「窗口背景」：低图形模式（生效值）或宿主关闭背板（Win10 专版）时强制纯色。 */
 export const selectEffectiveBackdropStyle = (s: ThemeState): BackdropStyle =>
-  effectiveBackdropStyle(s.backdropStyle, s.lowGraphics || s.nativeBackdropDisabled);
+  effectiveBackdropStyle(
+    s.backdropStyle,
+    selectEffectiveLowGraphics(s) || s.nativeBackdropDisabled,
+  );

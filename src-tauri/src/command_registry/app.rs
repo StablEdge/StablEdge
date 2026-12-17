@@ -1,4 +1,4 @@
-//! `app` 领域命令注册（覆盖 `auth`, `window`, `window_threads`, `window_form`, `diagnostics`, `system_metrics`, `app_info`, `qr_code`, `autostart`, `file_open`, `update_release_image`, `update_staging`, `update_exit_install`, `changelog`, `sandbox_network`, `ui_preferences`, `ui_font`, `ui_theme`, `desktop_notification`, `desktop_notification_view`）。
+//! `app` 领域命令注册（覆盖 `auth`, `window`, `window_threads`, `window_form`, `graphics_capability`, `window_backdrop_wallpaper`, `diagnostics`, `system_metrics`, `app_info`, `qr_code`, `autostart`, `file_open`, `update_release_image`, `update_staging`, `update_exit_install`, `changelog`, `sandbox_network`, `ui_preferences`, `ui_font`, `ui_theme`, `desktop_notification`, `desktop_notification_view`）。
 //! 新命令追加到列表里同模块的相邻位置；链路说明见 `command_registry/mod.rs`。
 
 macro_rules! app_commands {
@@ -14,6 +14,7 @@ macro_rules! app_commands {
             crate::commands::auth::auth_load_session,
             #[cfg(not(feature = "me"))]
             crate::commands::auth::auth_clear_session,
+            crate::commands::credentials::session_keyring::auth_keyring_prepare,
             #[cfg(not(feature = "me"))]
             crate::commands::auth::auth_set_active_identity,
             #[cfg(not(feature = "me"))]
@@ -44,6 +45,12 @@ macro_rules! app_commands {
             crate::commands::window_form::window_set_island_layout,
             crate::commands::window_form::window_set_island_backdrop,
             crate::commands::window_form::window_get_form,
+            // graphics_capability.rs：Linux 启动时判定显卡是否可用，低性能则前端锁定低图形模式
+            crate::commands::graphics_capability::graphics_capability_probe,
+            // window_backdrop_wallpaper.rs：Linux 上取桌面壁纸的模糊小图，给窗口底层垫底（仿 Mica）
+            crate::commands::window_backdrop_wallpaper::window_backdrop_wallpaper,
+            // native_file_dialog.rs：Linux 文件选择框在 GTK 主线程上建、跟随调用窗口（补录 #14）
+            crate::commands::native_file_dialog::native_file_dialog_pick,
             crate::commands::diagnostics::diagnostics_startup_failure_get,
             crate::commands::diagnostics::diagnostics_storage_upgrade_get,
             crate::commands::diagnostics::diagnostics_last_exit_get,
@@ -64,10 +71,14 @@ macro_rules! app_commands {
             crate::commands::update_staging::updates_background_download,
             crate::commands::update_staging::updates_staged_get,
             crate::commands::update_staging::updates_staged_install,
+            crate::commands::update_staging::updates_check,
+            crate::commands::update_staging::updates_package_identity,
             crate::commands::update_exit_install::update_exit_install_set,
             crate::commands::changelog::app_changelog,
             crate::commands::sandbox_network::sandbox_network_status,
             crate::commands::sandbox_network::sandbox_network_configure,
+            // sandbox_status.rs：Skill 脚本沙箱的状态报告（只有 Linux 真的去查，别的平台返回「不适用」）
+            crate::commands::sandbox_status::sandbox_status_query,
             crate::commands::desktop_notification::desktop_notify,
             crate::commands::desktop_notification::desktop_notify_retract,
             crate::commands::desktop_notification::os_settings::desktop_notify_open_os_settings,

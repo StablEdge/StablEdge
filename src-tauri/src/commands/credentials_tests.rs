@@ -45,6 +45,48 @@ fn payload_reads_camel_case_must_change_password() {
     assert!(payload.must_change_password);
 }
 
+fn payload_from(raw: serde_json::Value) -> CredentialSessionPayload {
+    serde_json::from_value(raw).expect("payload")
+}
+
+#[test]
+fn checked_session_init_rejects_missing_tokens_and_member_id() {
+    let mut no_refresh = legacy_payload();
+    no_refresh["refreshToken"] = serde_json::Value::from("  ");
+    let error = install::checked_session_init(payload_from(no_refresh), "dev".into()).unwrap_err();
+    assert_eq!(error.code, codes::SESSION_INVALID_ARGUMENT);
+
+    let mut enterprise = legacy_payload();
+    enterprise["companyUuid"] = serde_json::Value::from("company-1");
+    let error = install::checked_session_init(payload_from(enterprise), "dev".into()).unwrap_err();
+    assert_eq!(error.code, codes::SESSION_INVALID_ARGUMENT);
+
+    let init = install::checked_session_init(payload_from(legacy_payload()), "dev".into())
+        .expect("valid personal payload");
+    assert_eq!(init.device_id, "dev");
+    assert!(init.company_uuid.is_empty());
+}
+
+/// 会话写进去读不回来时，前端拿到的是「钥匙串没有存处」这一类，原因是 `not_persisted`。
+#[test]
+fn unpersisted_session_reports_keyring_unavailable() {
+    let error = install::not_persisted_error("readback mismatch".into());
+    assert_eq!(error.code, session_keyring::codes::KEYRING_UNAVAILABLE);
+    let reason = error.details.and_then(|details| details.key);
+    assert_eq!(reason.as_deref(), Some("not_persisted"));
+}
+
+#[tokio::test]
+async fn storable_check_is_skipped_where_durable_sessions_are_not_required() {
+    let refusing = std::sync::Arc::new(crate::security::ApiKeyStore::in_memory_refusing(|| {
+        crate::security::error::SecurityError::KeyringLocked(
+            crate::security::error::KeyringLockedReason::Locked,
+        )
+    }));
+    let outcome = install::ensure_storable(refusing).await;
+    assert_eq!(outcome.is_err(), install::DURABLE_SESSION_REQUIRED);
+}
+
 #[test]
 fn view_reports_must_change_password_from_snapshot() {
     let forced = CredentialSessionView::from(snapshot(true));
@@ -65,7 +107,8 @@ fn install_rejects_blank_base_url_before_touching_host() {
         let mut raw = legacy_payload();
         raw["baseUrl"] = serde_json::Value::String(base_url.to_owned());
         let payload: CredentialSessionPayload = serde_json::from_value(raw).expect("payload");
-        let error = session::validate_install(&payload).expect_err("blank baseUrl must fail");
+        let error = session::validate_install(payload, "dev".into())
+            .expect_err("blank baseUrl must fail");
         assert_eq!(error.code, codes::SESSION_INVALID_ARGUMENT);
     }
 }

@@ -1,6 +1,7 @@
 //! 画界面（设计稿 §1）：只读 [`App`] 的状态，按屏分派。所有颜色从 theme 取。
 //! 非 Full 字形档在出帧前把歧义宽度符号折成 ASCII（[`ascii_fold`]），免得老控制台画宽吞字；
-//! 兼容显示再按保守宽度逐格检查（[`legacy_cells`]）。
+//! 兼容显示再按保守宽度逐格检查（[`legacy_cells`]）。Linux 纯文字控制台最后按字体覆盖逐格换字
+//! （[`vt_cells`]），界面语言退成英文时顶部给说明（[`vt_notice`]）。
 
 mod ascii_fold;
 mod blocks;
@@ -26,10 +27,14 @@ mod sidebar;
 mod splash;
 mod status;
 mod todo_bar;
+mod vt_cells;
+mod vt_font_hint;
+mod vt_notice;
 mod welcome;
 pub use overlays::oauth_wants_qr;
 pub use qr::{forget_probe as forget_qr_probe, needs_probe as qr_needs_probe};
 pub use qr::{record_probe as record_qr_probe, PROBE_GLYPH as QR_PROBE_GLYPH};
+pub use vt_notice::wide_text_notice as vt_wide_text_notice;
 
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -58,8 +63,14 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     legacy_cells::split_wide(buf);
     let depth = app.theme.depth;
     let code = |cell: &ratatui::buffer::Cell| qr::is_code_cell(cell, depth);
-    if app.theme.glyph_set != GlyphSet::Full {
-        ascii_fold::fold(buf, code);
+    match app.theme.glyph_set {
+        GlyphSet::Full => {}
+        // console 档只在确认是 Linux 内核虚拟终端时才有：字体有的照画，没有的逐格换。
+        GlyphSet::Console => match crate::term::vt::font() {
+            Some(font) => vt_cells::fit(buf, font),
+            None => ascii_fold::fold(buf, code),
+        },
+        GlyphSet::Basic | GlyphSet::Ascii => ascii_fold::fold(buf, code),
     }
     if profile.conservative_width() {
         legacy_cells::fit(buf, profile.wide_ambiguous, code);
@@ -76,9 +87,11 @@ fn draw_screen(frame: &mut Frame, app: &mut App) {
         Screen::Splash(_) => splash::draw(frame, app),
         #[cfg(not(feature = "me"))]
         Screen::Login(_) => login::draw(frame, app),
-        Screen::Chat => chat::draw(frame, app),
+        // 对话屏自己在状态栏下面给语言提示让行。
+        Screen::Chat => return chat::draw(frame, app),
         Screen::OldGui => old_gui::draw(frame, app),
     }
+    vt_notice::overlay_top(frame, &app.theme, area);
 }
 
 /// 窗口太小：只在正中一行说要拉到多大（放不下就截断）；0 行或 0 列时什么都不画。
@@ -137,6 +150,15 @@ fn hints(
     // 放不下就从左边的末尾往前删。
     while spans_width(&left) + spans_width(&right_spans) + 1 > total && left.len() > 1 {
         left.pop();
+    }
+    // 左边删光了右端那句还放不下：把那句说明截短加省略号，不让行尾把它从半个词处切断。
+    let over = (spans_width(&left) + spans_width(&right_spans) + 1).saturating_sub(total);
+    if over > 0 {
+        // 右端最后一段是补的空格，倒数第二段是说明。
+        if let Some(text) = right_spans.iter_mut().rev().nth(1) {
+            let keep = width(&text.content).saturating_sub(over);
+            text.content = truncate(&text.content, keep).into();
+        }
     }
     let gap = total.saturating_sub(spans_width(&left) + spans_width(&right_spans));
     left.push(Span::raw(" ".repeat(gap)));
@@ -238,5 +260,16 @@ mod tests {
         assert_eq!(spinner(&theme(GlyphSet::Full, reduced)), "●");
         let moving = theme(GlyphSet::Full, RenderProfile::default());
         assert!(GlyphSet::Full.glyphs().spinner.contains(&spinner(&moving)));
+    }
+
+    /// 右端那句比整行还长（80 列登录页，0.4.6-2 实测）：截短加省略号，整行不超宽。
+    #[test]
+    fn an_overlong_right_note_is_shortened_not_cut() {
+        let note = "word ".repeat(30);
+        let t = theme(GlyphSet::Full, RenderProfile::default());
+        let line = hints(&t, &[("Ctrl+C", "")], Some(("", note.trim_end())), 80);
+        let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+        assert!(width(&text) <= 80, "{text:?}");
+        assert!(text.trim_end().ends_with('…'), "{text:?}");
     }
 }

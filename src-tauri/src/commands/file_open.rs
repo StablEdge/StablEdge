@@ -8,8 +8,8 @@
 //! 确认，这里不做任何安装或导入动作。
 //!
 //! - 冷启动：前端第一次调 [`app_take_open_requests`] 时顺带读本进程启动参数；
-//! - 已在运行：第二实例被单实例插件拦下，argv 经 [`forward_second_instance`]
-//!   入队后逐条通知最近聚焦的工作区窗口来取；
+//! - 已在运行：第二实例被单实例插件拦下，argv 由 `launch_args::forward_second_instance` 分类后，
+//!   文件经 [`forward_files`] 入队，再逐条通知最近聚焦的工作区窗口来取；
 //! - Skill 网关请求预览主题：经 [`request_open`] 走同一条队列与通知。
 
 use std::path::{Path, PathBuf};
@@ -72,7 +72,7 @@ static LAUNCH_ARGS_TAKEN: AtomicBool = AtomicBool::new(false);
 /// 链接带了主机名（指向别的机器或网络共享）、或者换不成本机路径时返回 `None`；`file://localhost/…`
 /// 解析后主机名是空的，算本机。只看 `file` 这一种：`C:\…` 也能解析成链接（盘符被当成协议名），所以
 /// 别的协议名一律按路径处理。
-fn local_path(arg: &str) -> Option<PathBuf> {
+pub(crate) fn local_path(arg: &str) -> Option<PathBuf> {
     match url::Url::parse(arg) {
         Ok(link) if link.scheme() == FILE_URL_SCHEME => {
             if link.host_str().is_some_and(|host| !host.is_empty()) {
@@ -134,7 +134,18 @@ fn take_matching(
     taken
 }
 
-fn enqueue(requests: Vec<OpenRequest>) -> Vec<OpenRequest> {
+/// 不开放插件的平台上不收插件包：这一类不入队，前端不会弹安装审阅框。
+fn enqueue(mut requests: Vec<OpenRequest>) -> Vec<OpenRequest> {
+    if !crate::plugin::availability::open() {
+        let before = requests.len();
+        requests.retain(|request| request.kind != OpenRequestKind::Plugin);
+        if requests.len() != before {
+            tracing::info!(
+                count = before - requests.len(),
+                "plugins are closed on this platform; plugin packages not queued"
+            );
+        }
+    }
     if requests.is_empty() {
         return requests;
     }

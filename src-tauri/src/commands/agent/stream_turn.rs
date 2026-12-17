@@ -94,8 +94,9 @@ pub(super) async fn prepare_turn_request(
     )
     .await;
     // 创作模式是 Host 权威配置；覆盖任何前端输入，避免关闭后仍向模型暴露
-    // plugin_pack，或被调用方伪造为开启。
-    request.plugin_studio_enabled = Some(state.user_config.read().await.plugin_studio_enabled);
+    // plugin_pack，或被调用方伪造为开启。不开放插件的平台上一律当关（见 `plugin::availability`）。
+    let studio_enabled = state.user_config.read().await.plugin_studio_enabled;
+    request.plugin_studio_enabled = Some(studio_enabled && crate::plugin::availability::open());
     request.recent_edits = Some(crate::recent_edits::snapshot());
     // 宿主能力每轮现探（会枚举显示器、连显示 socket，放阻塞线程池）；前端传不进来。
     request.host_capabilities = Some(crate::host::capabilities::current_async().await);

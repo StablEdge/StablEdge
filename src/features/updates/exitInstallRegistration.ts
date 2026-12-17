@@ -92,7 +92,9 @@ export function startExitInstallRegistration(): () => void {
 
   const request = createExitInstallSync(sendExitInstallVersion);
   const sync = () => {
-    void request(exitInstallVersion(useUpdateStore.getState(), isAutoUpdateEnabled()));
+    const state = useUpdateStore.getState();
+    // Linux 不做退出时静默安装（装包要弹系统授权框）：一律送「解除」，宿主那边也只认解除。
+    void request(state.hostInstaller ? null : exitInstallVersion(state, isAutoUpdateEnabled()));
   };
 
   sync();

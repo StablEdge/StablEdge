@@ -2,17 +2,24 @@ use crate::security::credential_registry::{CredentialLocator, CredentialMigratio
 use crate::security::error::SecurityError;
 use base64::Engine;
 
-mod backend;
+mod availability;
+pub(crate) mod backend;
+mod guarded;
 #[cfg(test)]
 mod memory;
 mod mobile_secret;
+mod pending_delete;
 mod plugin_secret;
+mod prepare;
 mod raw;
 mod session;
+#[cfg(test)]
+mod session_ledger_tests;
 
-#[cfg(windows)]
-pub(crate) use backend::remove_credential_files;
 pub(crate) use backend::{credential_backend, unsaved_session, CredentialBackend};
+pub(crate) use guarded::with_system_entry;
+pub(crate) use prepare::{prepare_for_login, UNLOCK_PROMPT_TIMEOUT_SECS};
+pub(crate) use session::ClearOutcome;
 pub use session::AuthSession;
 
 const PROVIDER_LIST_KEY: &str = "__providers__";
@@ -24,6 +31,8 @@ const DEFAULT_TENANT_ID: &str = "default";
 
 pub struct ApiKeyStore {
     pub(crate) service_name: String,
+    /// 删不掉的会话条目先记在这本账上，钥匙串能用时补删；只有宿主启动时接上。
+    pending_deletes: Option<pending_delete::PendingDeletes>,
     /// 测试专用内存钥匙串：设置后所有原始读写都走内存，不碰系统钥匙串。
     #[cfg(test)]
     memory: Option<memory::MemorySecrets>,
@@ -33,6 +42,7 @@ impl ApiKeyStore {
     pub fn new(service_name: String) -> Self {
         Self {
             service_name,
+            pending_deletes: None,
             #[cfg(test)]
             memory: None,
         }
@@ -80,15 +90,13 @@ impl ApiKeyStore {
     // ── API Key 域（既有） ──────────────────────────────────────
 
     pub fn list_providers(&self) -> Result<Vec<String>, SecurityError> {
-        let entry = keyring::Entry::new(&self.service_name, PROVIDER_LIST_KEY)
-            .map_err(|e| SecurityError::Keyring(e.to_string()))?;
-        match entry.get_password() {
-            Ok(list) => Ok(list
+        match self.read_raw(PROVIDER_LIST_KEY) {
+            Ok(Some(list)) => Ok(list
                 .split(',')
                 .filter(|s| !s.is_empty())
                 .map(|s| s.to_string())
                 .collect()),
-            Err(_) => Ok(Vec::new()),
+            Ok(None) | Err(_) => Ok(Vec::new()),
         }
     }
 
@@ -144,12 +152,7 @@ impl ApiKeyStore {
     /// 只删不读：旧 RSA / member key 材料不得回到应用层。
     #[cfg_attr(feature = "me", allow(dead_code))]
     pub fn delete_legacy_entry(&self, entry_name: &str) -> Result<(), SecurityError> {
-        let entry = keyring::Entry::new(&self.service_name, entry_name)
-            .map_err(|e| SecurityError::Keyring(e.to_string()))?;
-        match entry.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(SecurityError::Keyring(e.to_string())),
-        }
+        self.delete_raw(entry_name)
     }
 
     // ── SSH 凭据域（remote/ 模块） ──────────────────────────────
@@ -244,10 +247,8 @@ impl ApiKeyStore {
     }
 
     /// 删除该用户名下**所有** slot 的 keyring 条目。
-    ///
-    /// 本切片只有 `session` 一个 slot，但按前缀语义实现——P11 扩展多 slot
-    /// 时调用方零改动。当前实现枚举已知 slot 名列表（`["session"]`）拼接
-    /// 删除；`keyring` crate 不支持真正的前缀搜索，故采用穷举策略。
+    /// `keyring` crate 不支持前缀搜索，所以穷举已知 slot 名（现在只有 `session`）拼接删除；
+    /// P11 扩展多 slot 时调用方零改动。
     pub fn delete_auth_sessions(
         &self,
         tenant_id: &str,
@@ -257,13 +258,7 @@ impl ApiKeyStore {
         let slots = ["session"];
         for slot in &slots {
             let key = format!("{tenant_id}:{user_hash}:{slot}");
-            let entry = keyring::Entry::new(&self.service_name, &key)
-                .map_err(|e| SecurityError::Keyring(e.to_string()))?;
-            match entry.delete_credential() {
-                Ok(()) => {}
-                Err(keyring::Error::NoEntry) => {}
-                Err(e) => return Err(SecurityError::Keyring(e.to_string())),
-            }
+            self.delete_raw(&key)?;
         }
         tracing::info!("Cleared auth sessions for user_hash prefix");
         Ok(())

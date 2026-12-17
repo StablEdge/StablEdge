@@ -10,6 +10,7 @@
 
 use tauri::{Emitter, Manager, Runtime, Window};
 
+use crate::commands::tray_presence::ParkMode;
 use crate::commands::window_form::{self, AppForm};
 use crate::crash::ExitReason;
 use crate::ipc::constants::{events, windows};
@@ -83,13 +84,17 @@ pub(crate) fn on_main_close_requested(window: &Window) {
 }
 
 /// 只隐藏主窗口（其它工作区窗口不动），再刷新托盘菜单为「显示主窗口」。
-/// 事件回调本就在主线程，直接刷新托盘即可。
+/// 事件回调本就在主线程；Linux 上菜单要等隐藏生效后再刷（见 `tray_presence`）。
+/// 系统没有托盘时改走托盘「退出」那条退出流程，
+/// 不再刷新菜单（见 `tray_presence`）。
 fn hide_to_tray(window: &Window) {
-    if let Err(error) = window.hide() {
-        tracing::warn!(target: LOG_TARGET, %error, "hide main window to tray failed");
+    match super::tray_presence::park(window) {
+        Ok(ParkMode::Exit) => return,
+        Ok(ParkMode::Hide) => {}
+        Err(error) => tracing::warn!(target: LOG_TARGET, %error, "hide main window to tray failed"),
     }
-    let labels = super::window::snapshot_tray_labels();
-    if let Err(error) = super::window::ensure_main_tray_on_main_thread(window.app_handle(), &labels)
+    if let Err(error) =
+        super::tray_presence::refresh_menu_after_visibility_change(window.app_handle())
     {
         tracing::error!(target: LOG_TARGET, %error, "refresh tray menu after close failed");
     }

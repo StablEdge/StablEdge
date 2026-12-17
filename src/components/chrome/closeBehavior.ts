@@ -4,7 +4,8 @@ import { CMD } from "../../platform/commands";
 /**
  * 主窗口关闭行为（点标题栏 × 时）：
  * - `ask`：每次弹出确认（可勾选"记住我的选择"后不再询问）。
- * - `tray`：最小化到系统托盘（桌面右下角）——默认行为，不弹窗。
+ * - `tray`：最小化到系统托盘（桌面右下角）——默认行为，不弹窗。Linux 上桌面没有托盘时宿主改走
+ *   退出流程（见 `src-tauri/src/commands/tray_presence.rs`）。
  * - `exit`：直接退出应用。
  *
  * 持久化在 UI 偏好（宿主 ui_prefs），设置页「通用 › 窗口与启动」可改。

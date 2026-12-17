@@ -9,6 +9,7 @@ import {
   FONT_FAMILY_OPTIONS,
   type FontFamilyKey,
 } from "../../../../stores/themeStore";
+import { fontFamilyOptionsForHost } from "../../../../stores/themeFonts";
 import {
   BACKDROP_STYLES,
   BACKDROP_STYLE_SOLID,
@@ -51,6 +52,7 @@ import {
 import { SettingsSliderRow } from "../../ui/SettingsSliderRow";
 import { SettingsLearnMore } from "../../ui/SettingsLearnMore";
 import { isFontStackInstalled } from "./fontAvailability";
+import { backdropLowGraphicsHintKey, useLowGraphicsSetting } from "./lowGraphicsSetting";
 import { useThemeOverrideHint } from "../theme/ThemeOverrideHint";
 
 const FONT_SIZE_SLIDER_STEPS = FONT_SIZE_STEPS.map((value) => ({ value }));
@@ -62,7 +64,7 @@ const CUSTOM_FONT_VALUE = "custom-file";
  * 通用 › 语言与外观：界面语言、外观、低图形、动效、窗口背景、字号与字体。
  *
  * 语言、外观和预设字体落在渲染进程本地偏好。自定义字体文件由宿主复制进当前账号的目录，
- * 启用记录也只记在当前账号名下。
+ * 启用记录也只记在当前账号名下。预设字体列哪些按宿主系统取（`fontFamilyOptionsForHost`）。
  *
  * 原「通用」是一个无标题的大小节，现在按设计稿拆成「语言与外观」「对话」两页，Ctrl+H
  * 一行挪到「窗口与启动」（`HideShortcutRow`）。页标题由设置页顶部的面包屑给出。
@@ -85,8 +87,8 @@ export function GeneralAppearancePage() {
   const deactivateCustomFont = useCustomFontStore((s) => s.deactivate);
   const setFontSize = useThemeStore((s) => s.setFontSize);
   const setFontFamily = useThemeStore((s) => s.setFontFamily);
-  const lowGraphics = useThemeStore((s) => s.lowGraphics);
-  const setLowGraphics = useThemeStore((s) => s.setLowGraphics);
+  const { lowGraphics, lowGraphicsLocked, setLowGraphics } = useLowGraphicsSetting();
+  const backdropLowHint = backdropLowGraphicsHintKey(lowGraphicsLocked, lowGraphics);
   const motionPreference = useThemeStore((s) => s.motionPreference);
   const setMotionPreference = useThemeStore((s) => s.setMotionPreference);
   const systemReducedMotion = useSystemReducedMotion();
@@ -173,7 +175,9 @@ export function GeneralAppearancePage() {
         <SettingsToggleRow
           title={t("general.lowGraphics.title")}
           description={t("general.lowGraphics.desc")}
+          hint={lowGraphicsLocked ? t("general.lowGraphics.lockedHint") : undefined}
           checked={lowGraphics}
+          disabled={lowGraphicsLocked}
           onChange={setLowGraphics}
         />
         <SettingsSelectRow
@@ -198,7 +202,7 @@ export function GeneralAppearancePage() {
         {!backdropHidden && (
           <SettingsSelectRow
             title={t("general.backdrop.title")}
-            hint={lowGraphics ? t("general.backdrop.lowGraphicsHint") : backdropThemeHint}
+            hint={backdropLowHint ? t(backdropLowHint) : backdropThemeHint}
             disabled={lowGraphics}
             value={lowGraphics ? BACKDROP_STYLE_SOLID : backdropStyle}
             options={BACKDROP_STYLES.map((style) => ({
@@ -226,7 +230,7 @@ export function GeneralAppearancePage() {
           hint={fontError ?? fontThemeHint}
           value={customFontActive ? CUSTOM_FONT_VALUE : fontFamily}
           options={[
-            ...FONT_FAMILY_OPTIONS.map((opt) => ({
+            ...fontFamilyOptionsForHost(fontFamily).map((opt) => ({
               value: opt.key as FontFamilyKey | typeof CUSTOM_FONT_VALUE,
               label: t(`general.fontFamily.${opt.key}`),
               badge: fontBadge(opt.key, opt.value),

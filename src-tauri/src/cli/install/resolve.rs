@@ -1,17 +1,22 @@
 //! 安装计划：校验输入 → 定位安装器（绝对路径）→ 套命令模板 → 风险码。preview 与 commit 共用。
 //!
-//! 运行环境（是否 Windows、PATH、应用自带 Python 目录、npm 全局 prefix、安装脚本开关）经
-//! [`InstallEnv`] 注入，测试不依赖本机装了什么。非 Windows 一律 `LOCAL_CLI_INSTALL_FAILED`（W4b 只支持 Windows）。
+//! 运行环境（可用来源、PATH、应用自带 Python 目录、npm 全局 prefix、pip 落点、安装脚本开关、系统包管理器）经
+//! [`InstallEnv`] 注入，测试不依赖本机装了什么。这台机器上没有的来源一律 `LOCAL_CLI_INSTALL_FAILED`
+//! （可用来源是数据，见 [`available_sources`]）。pip 的落点见 [`super::pip_env`]，系统包管理器见
+//! [`super::system_pkg`]。
 
 use super::super::codes::CliResult;
 use super::super::validate;
 use super::constants::{
     RunScripts, BATCH_EXTENSIONS, CLI_INSTALLER_ALLOWLIST, CLI_INSTALL_RUN_SCRIPTS_DEFAULT,
-    ENV_LOCALAPPDATA, NPM_PROGRAM, NPX_PROGRAM, PROGRAM_EXTENSIONS, PYTHON_EXE_FILE, SOURCE_NPM,
-    SOURCE_PIP, SOURCE_WINGET, WINDOWS_APPS_DIR_NAME, WINDOWS_APPS_SEGMENTS, WINGET_EXE_FILE,
+    ENV_LOCALAPPDATA, NPM_PROGRAM, NPX_PROGRAM, PROGRAM_EXTENSIONS, SOURCE_NPM, SOURCE_PIP,
+    SOURCE_SYSTEM, SOURCE_WINGET, WINDOWS_APPS_DIR_NAME, WINDOWS_APPS_SEGMENTS, WINGET_EXE_FILE,
     WINGET_PROGRAM,
 };
 use super::package::{self, failed, InstallMode};
+use super::pip_env::{py_env_python, PipEnv};
+use super::platform::available_sources;
+use super::system_pkg::{self, SystemPkg};
 use super::template;
 use super::token::PendingInstall;
 use crate::cli::exe_name::resolve_executable_on_disk;
@@ -23,17 +28,22 @@ use std::path::{Path, PathBuf};
 /// 计划依赖的运行环境（全部可注入）。
 #[derive(Debug, Clone)]
 pub struct InstallEnv {
-    pub windows: bool,
+    /// 这台机器上能用的安装来源（来源名）；不在其中的来源一律拒绝。
+    pub sources: &'static [&'static str],
     pub path_var: Option<String>,
     pub pathext: Option<String>,
     pub local_app_data: Option<String>,
-    /// 应用自带 Python 所在目录：pip 不用它装（装进应用目录会随升级丢失）。
+    /// 应用自带 Python 所在目录：pip 不直接往它里面装（装进应用目录会随升级丢失）。
     pub bundled_python_dir: Option<PathBuf>,
+    /// pip 的落点和所用的解释器。
+    pub pip: PipEnv,
     /// npm 全局安装的 prefix（`<user_root>/runtime/npm-global`），以命令行 `--prefix` 传给 npm。
     pub npm_prefix: PathBuf,
     /// 安装包资源目录：判断已有条目是否装在内置运行时（旧位置），重新安装时改登记到新位置。
     pub resource_dir: Option<PathBuf>,
     pub run_scripts: RunScripts,
+    /// 这台机器上的系统包管理器（提权程序和安装器）；没有时为 None。
+    pub system: Option<SystemPkg>,
 }
 
 impl InstallEnv {
@@ -43,15 +53,24 @@ impl InstallEnv {
         let bundled = crate::runtime_bin::python_exe(resource_dir);
         let host = std::env::var_os(ENV_PATH);
         let search = compose_search_path(host.as_deref(), user_root, Some(resource_dir));
+        let bundled_python_dir = bundled.parent().map(Path::to_path_buf);
+        let sources = available_sources();
+        // 来源清单里没有系统包管理器时不去探测机器。
+        let system = sources
+            .contains(&SOURCE_SYSTEM)
+            .then(system_pkg::detect)
+            .flatten();
         Self {
-            windows: cfg!(windows),
+            sources,
             path_var: search.into_string().ok(),
             pathext: std::env::var(ENV_PATHEXT).ok(),
             local_app_data: std::env::var(ENV_LOCALAPPDATA).ok(),
-            bundled_python_dir: bundled.parent().map(Path::to_path_buf),
+            bundled_python_dir,
+            pip: PipEnv::system(bundled, user_root),
             npm_prefix: npm_global_dir(user_root),
             resource_dir: Some(resource_dir.to_path_buf()),
             run_scripts: CLI_INSTALL_RUN_SCRIPTS_DEFAULT,
+            system,
         }
     }
 }
@@ -63,13 +82,27 @@ pub fn plan(
     raw_package: &str,
     env: &InstallEnv,
 ) -> CliResult<PendingInstall> {
-    if !env.windows {
-        return Err(failed("installing CLI tools is only supported on Windows"));
+    let source = source_name(mode);
+    if !env.sources.contains(&source) {
+        return Err(failed(format!(
+            "installing CLI tools with `{source}` is not supported on this computer"
+        )));
     }
     validate::name(name).map_err(|error| failed(error.message))?;
     let package = package::package(mode, raw_package)?;
     let program = program(mode, env)?;
-    let args = template::args(mode, &package, env.run_scripts, &env.npm_prefix);
+    let targets = template::Targets {
+        npm_prefix: &env.npm_prefix,
+        pip: env.pip.target(),
+    };
+    let args = match (mode, env.system.as_ref()) {
+        (InstallMode::System, Some(system)) => system_pkg::args(system, &package),
+        _ => template::args(mode, &package, env.run_scripts, targets),
+    };
+    // 每种安装方式都有参数；空参数绝不执行（提权程序不带参数会直接开一个管理员身份的 shell）。
+    if args.is_empty() {
+        return Err(failed("installer arguments are empty"));
+    }
     check_batch_args(&program, &args)?;
     check_allowlisted(mode, &program)?;
     Ok(PendingInstall {
@@ -86,6 +119,7 @@ pub fn source_name(mode: InstallMode) -> &'static str {
         InstallMode::Winget => SOURCE_WINGET,
         InstallMode::NpmGlobal | InstallMode::Npx => SOURCE_NPM,
         InstallMode::Pip => SOURCE_PIP,
+        InstallMode::System => SOURCE_SYSTEM,
     }
 }
 
@@ -93,6 +127,13 @@ fn not_found(installer: &str) -> crate::cli::codes::CliError {
     failed(format!(
         "installer `{installer}` was not found on this computer; install it first or add the CLI manually"
     ))
+}
+
+fn no_system() -> crate::cli::codes::CliError {
+    failed(
+        "no system package manager with a graphical administrator prompt was found on this \
+         computer; use another source, or ask the user to install the package themselves",
+    )
 }
 
 fn program(mode: InstallMode, env: &InstallEnv) -> CliResult<PathBuf> {
@@ -105,7 +146,20 @@ fn program(mode: InstallMode, env: &InstallEnv) -> CliResult<PathBuf> {
             .ok_or_else(|| not_found(WINGET_PROGRAM)),
         InstallMode::NpmGlobal => on_path(NPM_PROGRAM).ok_or_else(|| not_found(NPM_PROGRAM)),
         InstallMode::Npx => on_path(NPX_PROGRAM).ok_or_else(|| not_found(NPX_PROGRAM)),
-        InstallMode::Pip => python_on_path(env).ok_or_else(|| not_found(PYTHON_EXE_FILE)),
+        InstallMode::Pip => match &env.pip {
+            PipEnv::UserSite { python_file } => {
+                python_on_path(env, python_file).ok_or_else(|| not_found(python_file))
+            }
+            PipEnv::AppEnv { base_python, dir } if base_python.is_file() => Ok(py_env_python(dir)),
+            PipEnv::AppEnv { .. } => Err(failed(
+                "the Python runtime bundled with the app was not found; reinstall the app",
+            )),
+        },
+        InstallMode::System => env
+            .system
+            .as_ref()
+            .map(|system| system.elevator.clone())
+            .ok_or_else(no_system),
     }
 }
 
@@ -141,8 +195,8 @@ fn same_dir(a: &Path, b: &Path) -> bool {
     norm(a) == norm(b)
 }
 
-/// PATH 里第一个真正的 `python.exe`：跳过商店别名目录和应用自带的 Python。
-fn python_on_path(env: &InstallEnv) -> Option<PathBuf> {
+/// PATH 里第一个真正的解释器（文件名 `python_file`）：跳过商店别名目录和应用自带的 Python。
+fn python_on_path(env: &InstallEnv, python_file: &str) -> Option<PathBuf> {
     env.path_var
         .as_deref()?
         .split(PATH_LIST_SEPARATOR)
@@ -150,7 +204,7 @@ fn python_on_path(env: &InstallEnv) -> Option<PathBuf> {
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
         .filter(|dir| !is_excluded_python_dir(dir, env))
-        .map(|dir| dir.join(PYTHON_EXE_FILE))
+        .map(|dir| dir.join(python_file))
         .find(|candidate| candidate.is_file())
 }
 

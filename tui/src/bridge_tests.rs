@@ -1,6 +1,16 @@
 use super::*;
 
 #[test]
+fn bridge_file_pid_is_optional() {
+    let with: BridgeFile =
+        serde_json::from_str(r#"{"version":1,"port":2,"token":"t","pid":42}"#).unwrap();
+    assert_eq!(with.pid, Some(42));
+    let without: BridgeFile =
+        serde_json::from_str(r#"{"version":1,"port":2,"token":"t"}"#).unwrap();
+    assert_eq!(without.pid, None);
+}
+
+#[test]
 fn replies_and_events_are_told_apart() {
     let ok = parse_line(r#"{"id":3,"result":{"a":1}}"#);
     assert!(matches!(

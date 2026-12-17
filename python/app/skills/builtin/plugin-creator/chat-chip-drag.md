@@ -82,7 +82,7 @@ card.addEventListener("pointerdown", async (event) => {
   - 总时长同样是 20 秒。
   - 指针在插件窗口里时预览由插件窗口外壳画，进入主窗口后由主窗口画。
   - 开始时可能被拒：`PLUGIN_CHIP_DRAG_POINTER_UNAVAILABLE`（读不到可信光标）、
-    `PLUGIN_CHIP_DRAG_RELAY_UNAVAILABLE`（主窗口没响应）。
+    `PLUGIN_CHIP_DRAG_RELAY_UNAVAILABLE`（主窗口没响应）、`PLUGIN_CHIP_DRAG_UNSUPPORTED`（当前系统不支持）。
     松手阶段的 `PLUGIN_CHIP_DRAG_END_REJECTED`、`PLUGIN_CHIP_DRAG_SESSION_EXPIRED`、`PLUGIN_CHIP_DRAG_SESSION_MISMATCH`
     由 SDK 内部处理，插件只看到 `inserted: false`。错误码对照 `docs/error-codes.md` 第 59 节。
     遇到这些情况都不要重试，提示用户改用按钮。

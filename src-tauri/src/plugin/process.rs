@@ -56,8 +56,8 @@ struct PlatformController {
     child: tokio::process::Child,
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-struct PlatformController;
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+compile_error!("插件 Worker 沙箱没有这个平台的实现（只有 Windows、macOS、Linux）");
 
 impl SandboxedChild {
     /// 子进程是否已经退出（非阻塞）。
@@ -73,16 +73,12 @@ impl SandboxedChild {
                 None => Ok(true),
             }
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         {
             self.controller
                 .child
                 .try_wait()
                 .map(|status| status.is_some())
-        }
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        {
-            Ok(true)
         }
     }
 
@@ -92,7 +88,7 @@ impl SandboxedChild {
             // Dropping rappct's kill-on-close JobGuard terminates the complete process tree.
             self.controller.launched.take();
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         {
             let _ = self.controller.child.start_kill();
             let _ = tokio::time::timeout(
@@ -127,6 +123,13 @@ pub fn spawn(
     )
 }
 
+/// Linux 的实现在 `process/linux.rs`：经沙箱启动器启动，沙箱不可用就拒绝。`PlatformController` 也在那里。
+#[cfg(target_os = "linux")]
+pub(crate) mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{spawn_worker, PlatformController};
+
+#[cfg(not(target_os = "linux"))]
 #[allow(clippy::too_many_arguments)]
 pub fn spawn_worker(
     entrypoint: &Path,
@@ -161,23 +164,6 @@ pub fn spawn_worker(
             instance_id,
             handshake_token,
         )
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let _ = (
-            entrypoint,
-            runtime_executable,
-            plugin_id,
-            data_dir,
-            instance_id,
-            handshake_token,
-            memory_mb,
-            cpu_percent,
-        );
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Unsupported,
-            "PLUGIN_PLATFORM_UNSUPPORTED",
-        ))
     }
 }
 

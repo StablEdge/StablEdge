@@ -1,0 +1,91 @@
+# Linux 版本号规则的用例。提权安装小程序的 Rust 单测（src/version_tests.rs）和打包脚本的
+# 单测读的是同一份文件，改规则先改这里。
+#
+# 这条规则是冻结的：装新包的是用户机器里旧版本带的小程序，首版认什么写法，以后每个包
+# 就只能用什么写法。只能加用例，不能改已有用例的期望结果。
+#
+# 格式：每行三栏，用一个制表符隔开，行尾是 LF。不去首尾空白（空格本身就是用例）。
+#   第一栏  已装的版本（deb 的写法：版本号-修订号；已装的允许没有 -修订号，当作修订 0）
+#   第二栏  要装的包的版本（必须带 -修订号）
+#   第三栏  期望结果：
+#             ok             可以装（要装的严格更高）
+#             not_newer      不装（相同或更低）
+#             bad_package    不装（要装的版本不合格式）
+#             bad_installed  不装（已装的版本认不出；两边都不合格式时也是这个）
+# 以 # 开头的行和空行跳过。含换行、制表符的用例没法写在这里，在 Rust 单测里。
+#
+# 打包拦版本号时只看第二栏：期望是 bad_package 的必须拦下，是 ok、not_newer 的必须放行。
+
+# ---- 能比的 ----
+0.4.5-1	0.4.5-2	ok
+0.4.5-2	0.4.5-1	not_newer
+0.4.5-2	0.4.5-2	not_newer
+0.4.5-9	0.4.5-10	ok
+0.4.5-10	0.4.5-9	not_newer
+0.4.5	0.4.5-1	ok
+0.4.9-3	0.4.10-1	ok
+0.4.10-1	0.4.9-3	not_newer
+0.4.5-2	0.5.0-1	ok
+0.9.9-9	1.0.0-1	ok
+1.0.0-1	0.99.99-99	not_newer
+0.4.5-7	0.4.6-1	ok
+0.4.6-1	0.4.5-7	not_newer
+0.4.5-1	0.4.5-2147483647	ok
+0.4.5-2147483647	0.4.6-1	ok
+0.0.0	0.0.0-1	ok
+0.4.5-1	999999999.999999999.999999999-1	ok
+10.20.30-4	10.20.30-5	ok
+
+# ---- 要装的不合格式 ----
+0.4.5-1	0.4.5	bad_package
+0.4.5-1		bad_package
+0.4.5-1	0.4.5-beta.1-2	bad_package
+0.4.5-1	0.4.5-beta.1	bad_package
+0.4.5-1	0.5.0-rc.1	bad_package
+0.4.5-1	0.4.5+1-2	bad_package
+0.4.5-1	0.4.5~rc1-2	bad_package
+0.4.5-1	1:0.4.5-2	bad_package
+0.4.5-1	0.4.05-2	bad_package
+0.4.5-1	00.4.5-2	bad_package
+0.4.5-1	0.4.5-02	bad_package
+0.4.5-1	0.4.5-0	bad_package
+0.4.5-1	0.4.5-2147483648	bad_package
+0.4.5-1	0.4.5-99999999999	bad_package
+0.4.5-1	0.4.1000000000-2	bad_package
+0.4.5-1	0.4.5--2	bad_package
+0.4.5-1	0.4.5-2-3	bad_package
+0.4.5-1	0.4.5-	bad_package
+0.4.5-1	-2	bad_package
+0.4.5-1	-0.4.5-2	bad_package
+0.4.5-1	+0.4.5-2	bad_package
+0.4.5-1	0.4.5-+2	bad_package
+0.4.5-1	0.4-2	bad_package
+0.4.5-1	0.4.5.6-2	bad_package
+0.4.5-1	.4.5-2	bad_package
+0.4.5-1	0.4.5.-2	bad_package
+0.4.5-1	0..5-2	bad_package
+0.4.5-1	v0.4.5-2	bad_package
+0.4.5-1	0.4.5-2.fc44	bad_package
+0.4.5-1	0.4.5-2.0	bad_package
+0.4.5-1	0.4.5-2a	bad_package
+0.4.5-1	0x4.5.6-2	bad_package
+0.4.5-1	1e3.0.0-2	bad_package
+0.4.5-1	0.4.5_2	bad_package
+0.4.5-1	 0.4.5-2	bad_package
+0.4.5-1	0.4.5-2 	bad_package
+0.4.5-1	0.4.5 -2	bad_package
+0.4.5-1	０.4.5-2	bad_package
+0.4.5-1	0.4.5-２	bad_package
+0.4.5-1	٠.4.5-2	bad_package
+
+# ---- 已装的认不出 ----
+0.4.5-2.fc44	0.4.6-1	bad_installed
+0.4.5-0	0.4.6-1	bad_installed
+0.4.5-	0.4.6-1	bad_installed
+	0.4.6-1	bad_installed
+0.4.5-beta.1	0.4.6-1	bad_installed
+0.4.5~rc1-1	0.4.6-1	bad_installed
+1:0.4.5-1	0.4.6-1	bad_installed
+0.4-1	0.4.6-1	bad_installed
+0.4.5-1 	0.4.6-1	bad_installed
+0.4.5-2.fc44	0.4.5	bad_installed

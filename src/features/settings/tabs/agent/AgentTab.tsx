@@ -2,6 +2,7 @@ import { AgentBehaviorSection } from "./AgentBehaviorSection";
 import { DispatchRulesSection } from "./DispatchRulesSection";
 import { FileScopeRows, FileScopeWarning } from "./FileScopeSection";
 import { SandboxNetworkSection } from "./SandboxNetworkSection";
+import { SandboxStatusSection } from "./SandboxStatusSection";
 import { SubagentSandboxSection } from "../../../subagent-branches/SubagentSandboxSection";
 import { WebResearchSection } from "./WebResearchSection";
 import { SettingsPageNote } from "../../ui/SettingsPageLink";
@@ -9,7 +10,7 @@ import { SettingsStatusLine, SettingsTabLayout } from "../../ui/SettingsRows";
 import { useTransientMessage } from "../../ui/useTransientMessage";
 
 /**
- * 「模型与 Agent」组里 Agent 自己的几页，以及挪到「高级与诊断」的 Skill 脚本沙箱联网。
+ * 「模型与 Agent」组里 Agent 自己的几页，以及挪到「高级与诊断」的 Skill 脚本沙箱联网（Windows）和沙箱状态（Linux）。
  *
  * 原「Agent」一页装了运行门禁、联网、文件范围、子代理沙箱和 Windows 沙盒联网；现在按
  * 设计稿拆开：安全（确认 + 文件范围）、联网、运行方式、子代理工作区各一页。各 section 自己
@@ -86,6 +87,15 @@ export function SandboxNetworkPage() {
     <SettingsTabLayout>
       <SandboxNetworkSection onError={show} />
       <SettingsStatusLine message={message} tone={tone} />
+    </SettingsTabLayout>
+  );
+}
+
+/** 高级与诊断 › 沙箱状态：只有 Linux 有这一页（`hostPages.ts`）。 */
+export function SandboxStatusPage() {
+  return (
+    <SettingsTabLayout>
+      <SandboxStatusSection />
     </SettingsTabLayout>
   );
 }

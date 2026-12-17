@@ -1,6 +1,7 @@
 use super::installer::*;
 use super::layout;
-use super::manifest::{PluginManifest, PluginRequestedPermission};
+use super::manifest::tests_platforms::parse_repo_manifest;
+use super::manifest::{ManifestError, PluginManifest, PluginRequestedPermission};
 use super::registry::PluginRegistry;
 use super::trust::{PluginInstallAttribution, TRUST_USER_APPROVED_UNSIGNED};
 use ed25519_dalek::VerifyingKey;
@@ -9,8 +10,7 @@ use std::path::Path;
 fn verify_packaged_source(relative: &str) {
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
     let raw = std::fs::read(source.join(layout::MANIFEST_FILE)).expect("plugin manifest");
-    let manifest = PluginManifest::parse(&raw)
-        .unwrap_or_else(|error| panic!("{relative} manifest schema: {error}"));
+    let manifest = parse_packaged_manifest(relative, &raw);
     manifest
         .verify_files(&source)
         .unwrap_or_else(|error| panic!("{relative} file hashes: {error}"));
@@ -27,6 +27,20 @@ const LEGACY_V2_FIXTURES: [&str; 3] = [
     "../plugin/test-fixtures/legacy-v2/task-board",
     "../plugin/test-fixtures/legacy-v2/workspace-example",
 ];
+
+/// 冻结的 v2 夹具只声明 Windows 和 macOS，签名覆盖清单字节、不能补 Linux；在 Linux 上它们只允许
+/// 因平台被拒（平台是 `validate` 最后一步，其余 schema 校验都已跑过），哈希和签名照验。
+/// 其它平台、其它包仍必须整体通过 `parse`。
+fn parse_packaged_manifest(relative: &str, raw: &[u8]) -> PluginManifest {
+    match PluginManifest::parse(raw) {
+        Err(ManifestError::UnsupportedPlatform)
+            if cfg!(target_os = "linux") && LEGACY_V2_FIXTURES.contains(&relative) =>
+        {
+            parse_repo_manifest(raw)
+        }
+        result => result.unwrap_or_else(|error| panic!("{relative} manifest schema: {error}")),
+    }
+}
 
 #[test]
 fn packaged_examples_verify() {
@@ -48,7 +62,7 @@ fn legacy_v2_fixtures_stay_schema_v2() {
     for relative in LEGACY_V2_FIXTURES {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
         let raw = std::fs::read(source.join(layout::MANIFEST_FILE)).unwrap();
-        let manifest = PluginManifest::parse(&raw).unwrap();
+        let manifest = parse_packaged_manifest(relative, &raw);
         assert_eq!(manifest.schema_version, 2, "{relative}");
         assert!(manifest.publisher_key_id.is_none(), "{relative}");
     }

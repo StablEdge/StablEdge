@@ -1,5 +1,5 @@
 //! 服务层越权拒绝：本地与 sealed 两条路径共用的 `run_in_sandbox` 必须把等于或落在受保护目录里的
-//! 工作区挡在脚本启动前；包住受保护目录的工作区在 Windows 上遮挡后照常执行。
+//! 工作区挡在脚本启动前；包住受保护目录的工作区在 Windows、Linux 上遮挡后照常执行。
 
 use super::*;
 use crate::security::sandbox::ProtectedRoots;
@@ -22,12 +22,12 @@ fn service(user_root: &Path) -> SkillScriptService {
     }));
     let keyring = Arc::new(ApiKeyStore::in_memory());
     let vault = Arc::new(ScriptVault::new(keyring, scope, DEVICE_UUID.into()));
-    SkillScriptService::new(vault, None)
+    SkillScriptService::new(vault, None, CallTempHome::in_system_temp())
 }
 
 #[cfg(feature = "me")]
 fn service(_user_root: &Path) -> SkillScriptService {
-    SkillScriptService::new(None)
+    SkillScriptService::new(None, CallTempHome::in_system_temp())
 }
 
 #[tokio::test]
@@ -74,8 +74,9 @@ async fn protected_workspace_is_rejected_before_the_script_starts() {
         assert!(matches!(error, SkillScriptError::WorkspaceProtected));
         assert_eq!(error.code(), "SKILL_SCRIPT_WORKSPACE_PROTECTED");
     }
-    // 包住受保护目录：Windows 后端遮挡后照常往下走（这里的假 python 起不来，错在启动而不是拒绝）。
-    #[cfg(windows)]
+    // 包住受保护目录：Windows、Linux 后端遮挡后照常往下走（这里的假 python 起不来，Linux 上还没有启动器、
+    // 名单也没登记：错在启动而不是拒绝）。
+    #[cfg(any(windows, target_os = "linux"))]
     assert!(!matches!(
         attempt(home).await,
         SkillScriptError::WorkspaceProtected

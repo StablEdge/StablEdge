@@ -1,5 +1,6 @@
 //! 沙箱可写根的落点检查。受保护目录分两类（[`ProtectedKind`]）：应用数据根 =
-//! `DataRoot::protected_app_data_roots()` + 以应用标识命名的目录（[`register_app_identifier_dirs`]，
+//! `DataRoot::sandbox_protected_app_data_roots()`（产品目录保护那一份，Linux 上再加整个本机应用
+//! 目录）+ 以应用标识命名的目录（[`register_app_identifier_dirs`]，
 //! 含 WebView2 登录态）+ 调用方追加的（插件数据根），遮挡时拒写也拒读；安装目录（可执行文件
 //! 所在目录，与 `ProductScope` 的硬保护同源）只拒写。判定在 [`super::SandboxPolicy::validate`]：
 //!
@@ -118,10 +119,11 @@ impl ProtectedRoots {
         self
     }
 
-    /// 宿主的真实名单：应用数据根（直接读 `protected_app_data_roots`，再加 setup 时登记的
+    /// 宿主的真实名单：应用数据根（直接读 `sandbox_protected_app_data_roots`，再加 setup 时登记的
     /// 以应用标识命名的目录）+ 安装目录。
     pub fn detect() -> Self {
-        let mut app_data = crate::storage::data_root::current().protected_app_data_roots();
+        let data_root = crate::storage::data_root::current();
+        let mut app_data = data_root.sandbox_protected_app_data_roots();
         app_data.extend(app_identifier_dirs().into_iter().flatten().cloned());
         let install_dir = std::env::current_exe()
             .ok()

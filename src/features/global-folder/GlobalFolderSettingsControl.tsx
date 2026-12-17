@@ -8,6 +8,7 @@ import {
 } from "../settings/ui/SettingsRows";
 import { transientSuccess, useTransientMessage } from "../settings/ui/useTransientMessage";
 import { pickDirectoryPath } from "../../platform/dialog";
+import { hostTextKey } from "../../platform/linuxTextKeys";
 import { InlineAlert } from "../../shared/ui/InlineAlert";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 
@@ -78,7 +79,7 @@ export function GlobalFolderSettingsControl() {
           <span>
             {risk === "unavailable"
               ? t("globalFolder.unavailableWarning")
-              : t("globalFolder.errors.systemRoot")}
+              : t(hostTextKey("globalFolder.errors.systemRoot"))}
           </span>
         </p>
       )}

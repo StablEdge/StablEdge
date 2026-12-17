@@ -6,7 +6,7 @@
  *   node scripts/release.mjs            完整发版（预检 → 构建 → 打包 → 校验）
  *   node scripts/release.mjs --dry-run  仅跑预检 + 版本一致 + codegen + release config
  *
- * 步骤（按平台分叉，Linux 直接 fail）：
+ * 步骤（按平台分叉；Linux 不在这里，用 scripts/linux/build-packages.mjs 出 deb、rpm）：
  *   1. 预检：Node ≥ 20 / Rust toolchain stable / Python ≥ 3.11 / tauri-cli 已装
  *   2. 版本一致：`check:version`（复用 check-structure.ts checkVersionConsistency）；
  *      随后跑 i18n 门禁 `check:i18n-keys`、`check:i18n-complete`（i18n-release-gates.mjs），任一不过即中止
@@ -65,6 +65,11 @@ import {
   themeShellResources,
 } from "./check-bundle-theme-shell.mjs";
 import { BuildChannelError, resolvePackagingChannel } from "./release-channel.mjs";
+import {
+  UpdaterConfigError,
+  resolveUpdaterConfig,
+  updaterConfigOverride,
+} from "./release-updater.mjs";
 import { resolveReleaseDir, resolveTargetDir } from "./target-dir.mjs";
 import { bundleSignDirs } from "./sign-bundled-pe.mjs";
 import {
@@ -416,7 +421,7 @@ function checkPython() {
 function preflight() {
   step(1, "preflight");
   if (process.platform === "linux") {
-    fail("P9 当前不覆盖 Linux（决策已拍）。");
+    fail("本脚本只管 Windows 和 macOS；Linux 的 deb、rpm 用 scripts/linux/build-packages.mjs 出。");
     return;
   }
   if (process.platform !== "win32" && process.platform !== "darwin") {
@@ -510,47 +515,15 @@ function resolveWindowsBundles() {
   return [...new Set(bundles)];
 }
 
+/** 规则在 release-updater.mjs（纯函数，Linux 的出包脚本也用它）；这里只负责把配置错误变成失败退出。 */
 function resolveUpdaterMode() {
-  const required = process.env.STABLEDGE_UPDATER_REQUIRED;
-  if (required !== undefined && required !== "0" && required !== "1") {
-    fail("STABLEDGE_UPDATER_REQUIRED 只允许 0 / 1 / 未设置。");
+  try {
+    return resolveUpdaterConfig(process.platform, process.env);
+  } catch (e) {
+    if (!(e instanceof UpdaterConfigError)) throw e;
+    fail(e.message);
     process.exit(1);
   }
-
-  const values = {
-    privateKey: process.env.TAURI_SIGNING_PRIVATE_KEY,
-    password: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD,
-    pubkey: process.env.STABLEDGE_UPDATER_PUBKEY,
-    endpoint: process.env.STABLEDGE_UPDATER_ENDPOINT,
-  };
-  const core = [values.privateKey, values.pubkey, values.endpoint];
-  const anyCore = core.some(Boolean);
-  const allCore = core.every(Boolean);
-  if (anyCore && !allCore) {
-    fail(
-      "updater ENV 处于半配置状态；TAURI_SIGNING_PRIVATE_KEY、" +
-        "STABLEDGE_UPDATER_PUBKEY、STABLEDGE_UPDATER_ENDPOINT 必须同时提供。",
-    );
-    process.exit(1);
-  }
-  if (required === "1" && !allCore) {
-    fail(
-      "STABLEDGE_UPDATER_REQUIRED=1，但 updater 公钥、endpoint 或私钥未配置。" +
-        "TAURI_SIGNING_PRIVATE_KEY_PASSWORD 仅在私钥本身已加密时需要。",
-    );
-    process.exit(1);
-  }
-  if (allCore && !values.endpoint.startsWith("https://")) {
-    if (process.env.STABLEDGE_UPDATER_ALLOW_INSECURE !== "1") {
-      fail(
-        "updater endpoint 必须使用 HTTPS；本地联调需显式设置 STABLEDGE_UPDATER_ALLOW_INSECURE=1。",
-      );
-      process.exit(1);
-    }
-  }
-
-  const enabled = required === "0" ? false : allCore;
-  return { enabled, required: required === "1", ...values };
 }
 
 /**
@@ -612,17 +585,10 @@ function buildTauriConfigOverride(signed, updater, windowsBundles) {
   if (process.env.STABLEDGE_APP_IDENTIFIER) {
     override.identifier = process.env.STABLEDGE_APP_IDENTIFIER;
   }
-  if (updater.enabled) {
-    override.bundle = { ...(override.bundle ?? {}), createUpdaterArtifacts: true };
-    override.plugins = {
-      updater: {
-        pubkey: updater.pubkey,
-        endpoints: [updater.endpoint],
-        ...(process.env.STABLEDGE_UPDATER_ALLOW_INSECURE === "1"
-          ? { dangerousInsecureTransportProtocol: true }
-          : {}),
-      },
-    };
+  const updaterOverride = updaterConfigOverride(updater);
+  if (updaterOverride) {
+    override.bundle = { ...(override.bundle ?? {}), ...updaterOverride.bundle };
+    override.plugins = updaterOverride.plugins;
   }
   if (windowsBundles && windowsBundles.length > 0) {
     override.bundle = {

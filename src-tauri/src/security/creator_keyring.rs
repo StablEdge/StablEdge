@@ -12,10 +12,9 @@ impl ApiKeyStore {
     /// 返回固定 32 字节 seed，由插件打包域构造 Ed25519 `SigningKey`。这里不
     /// 返回可序列化字符串，避免调用方误把私钥写入日志或普通配置文件。
     pub fn get_or_create_plugin_creator_seed(&self) -> Result<[u8; 32], SecurityError> {
-        let entry = keyring::Entry::new(&self.service_name, PLUGIN_CREATOR_SIGNING_KEY_ENTRY)
-            .map_err(|error| SecurityError::Keyring(error.to_string()))?;
-        match entry.get_password() {
-            Ok(encoded) => {
+        // 经 read_raw / write_raw：Linux 上钥匙串没有存处或锁着时直接报错，调用有时限。
+        match self.read_raw(PLUGIN_CREATOR_SIGNING_KEY_ENTRY)? {
+            Some(encoded) => {
                 let bytes = STANDARD.decode(encoded).map_err(|error| {
                     SecurityError::Keyring(format!("decode creator key: {error}"))
                 })?;
@@ -25,17 +24,14 @@ impl ApiKeyStore {
                     )
                 })
             }
-            Err(keyring::Error::NoEntry) => {
+            None => {
                 use rand::RngCore;
                 let mut seed = [0u8; 32];
                 rand::rngs::OsRng.fill_bytes(&mut seed);
-                entry
-                    .set_password(&STANDARD.encode(seed))
-                    .map_err(|error| SecurityError::Keyring(error.to_string()))?;
+                self.write_raw(PLUGIN_CREATOR_SIGNING_KEY_ENTRY, &STANDARD.encode(seed))?;
                 tracing::info!("Generated local plugin creator signing identity");
                 Ok(seed)
             }
-            Err(error) => Err(SecurityError::Keyring(error.to_string())),
         }
     }
 }

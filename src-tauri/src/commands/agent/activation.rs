@@ -36,8 +36,10 @@ impl Selection<'_> {
 }
 
 /// 已启用、有 Worker、有 Skill 且 Skill 开着：签发后 Agent 才真的用得上它。
+/// 本平台不开放插件时一律不可接入（整份拷贝数据目录带来的已启用插件也一样）。
 pub(crate) fn is_activatable(state: &AppState, record: &PluginRecord) -> bool {
-    record.status == "enabled"
+    crate::plugin::availability::open()
+        && record.status == "enabled"
         && !record.manifest.workers.is_empty()
         && crate::plugin::skill::skill_entrypoint(&record.manifest).is_some()
         && crate::plugin::skill::is_enabled(&state.skills_dir(), &record.plugin_id)
@@ -111,12 +113,14 @@ pub(super) async fn append_activation_bindings(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plugin::manifest::tests_platforms::parse_repo_manifest;
 
     fn example_manifest(relative: &str) -> PluginManifest {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join(relative)
             .join(crate::plugin::layout::MANIFEST_FILE);
-        PluginManifest::parse(&std::fs::read(path).expect("example manifest")).expect("parse")
+        // 示例清单没声明 Linux，那里 `parse` 会按平台拒；接入选择和平台无关，照样要验。
+        parse_repo_manifest(&std::fs::read(path).expect("example manifest"))
     }
 
     fn without_workspaces(mut manifest: PluginManifest) -> PluginManifest {

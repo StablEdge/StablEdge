@@ -20,6 +20,9 @@ pub mod methods {
     /// 员工确认看过内容合规检测说明（Q-314 §8，能力 `notifications.content_audit`）：无参数 → 更新后的
     /// `auth.status`，随后推一次 `auth_changed`。
     pub const AUTH_CONTENT_AUDIT_ACK: &str = "auth.content_audit.ack";
+    /// 在终端里解开系统钥匙串（Q-323 甲，只有 Linux 纯终端宿主）：`{password}` → `{unlocked: true}`；
+    /// 只在 `auth.credential_store.keyring_unlock` 为 `terminal` 时调（见 `crate::credential_store`）。
+    pub const AUTH_KEYRING_UNLOCK: &str = "auth.keyring_unlock";
 }
 
 /// 错误码（`docs/error-codes.md` §73）。

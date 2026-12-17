@@ -1,7 +1,15 @@
 /**
  * 0.4.6 设置页布局调整（L2–L6）：挪了位置、改了页名的设置项，搜索要落到新位置，不再落到旧页。
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+// 这里讲的是有插件页、有沙盒联网页的系统；门禁也在 Linux 上跑（Node 的 navigator 报 Linux），
+// 固定成非 Linux。Linux 上这些页搜不到见 hostPages.test.ts。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
+
 import { i18n, initI18n } from "../../i18n";
 import { SETTINGS_GROUPS } from "./navigation";
 import { searchSettingsEntries } from "./settingsSearch";

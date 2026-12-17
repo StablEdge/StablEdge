@@ -11,7 +11,7 @@ use crate::security::skill_install::progress::{
     install_progress_sink, SkillInstallProgressPayload,
 };
 use crate::security::skill_install::SkillInstallService;
-use crate::security::skill_script::SkillScriptService;
+use crate::security::skill_script::{CallTempHome, SkillScriptService};
 use crate::security::{ApiKeyStore, AuthManager};
 use crate::state::AccountScope;
 use std::path::PathBuf;
@@ -67,9 +67,11 @@ pub(super) fn build_skill_scripts(
         normalize_device_uuid(&auth.device_id()).unwrap_or_else(|_| auth.device_id()),
     ));
     let snapshot_base = crate::storage::data_root::skill_snapshot_base();
+    let call_temp = CallTempHome::for_platform(crate::storage::data_root::sandbox_tmp_base());
     let skill_script = Arc::new(SkillScriptService::new(
         enterprise_scripts.clone(),
         snapshot_base,
+        call_temp,
     ));
     SkillScripts {
         vault: enterprise_scripts,
@@ -85,8 +87,9 @@ pub(super) fn build_skill_scripts(
     _auth: &AuthManager,
 ) -> SkillScripts {
     let base = crate::storage::data_root::skill_snapshot_base();
+    let call_temp = CallTempHome::for_platform(crate::storage::data_root::sandbox_tmp_base());
     SkillScripts {
-        service: Arc::new(SkillScriptService::new(base)),
+        service: Arc::new(SkillScriptService::new(base, call_temp)),
     }
 }
 

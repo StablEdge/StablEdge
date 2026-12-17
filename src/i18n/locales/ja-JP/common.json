@@ -107,6 +107,7 @@
   "toolName.team_task": "タスクを検収",
   "toolName.submit_task": "タスクを納品",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "安全のため、実行ファイルやスクリプトをシステムのプログラムで直接開くことはできません。エクスプローラーで確認してください。",
+  "openWith.error.executableBlockedLinux": "安全のため、実行ファイルやスクリプトをシステムのプログラムで直接開くことはできません。ファイルマネージャーで確認してください。",
   "openWith.toast.blockedTitle": "「{{name}}」を開くのをブロックしました",
   "openWith.toast.clickToReveal": "ここをクリックするとフォルダーで表示します。",
   "openWith.toast.remoteUnsupportedTitle": "リモートファイル「{{name}}」を開けません",

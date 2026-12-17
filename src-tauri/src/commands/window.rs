@@ -171,24 +171,22 @@ pub(crate) fn restore_main_window_from_tray(app: &tauri::AppHandle) {
     if !super::window_form::reveal_island(app) {
         super::window_workspace::reveal_workspace_windows(app);
     }
-    let labels = snapshot_tray_labels();
-    let _ = ensure_main_tray_on_main_thread(app, &labels);
+    let _ = super::tray_presence::refresh_menu_after_visibility_change(app);
 }
 
 /// 隐藏主窗口到托盘，并刷新菜单为「显示主窗口」。
 fn hide_main_window_to_tray(app: &tauri::AppHandle) {
     super::window_workspace::hide_workspace_windows(app);
-    let labels = snapshot_tray_labels();
-    let _ = ensure_main_tray_on_main_thread(app, &labels);
+    let _ = super::tray_presence::refresh_menu_after_visibility_change(app);
 }
 
-/// 构建托盘右键菜单：主窗口可见 →「隐藏」；已收起 →「显示主窗口」；另有「退出」。
+/// 托盘右键菜单：可见 →「隐藏」，已收起 →「显示主窗口」（Linux 恒为后者，见 window_reshow）；另有「退出」。
 fn build_tray_menu(
     app: &tauri::AppHandle,
     labels: &TrayLabelCache,
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, MenuItem};
-    let toggle_label = if main_window_is_visible(app) {
+    let toggle_label = if super::window_reshow::tray_toggle_hides(main_window_is_visible(app)) {
         labels.hide.as_str()
     } else {
         labels.show.as_str()
@@ -264,7 +262,7 @@ pub fn window_ensure_tray(
 
 /// 把主窗口隐藏到系统托盘（桌面右下角）。
 ///
-/// 隐藏后刷新托盘菜单为「显示主窗口」，便于再从托盘恢复。
+/// 隐藏后刷新托盘菜单为「显示主窗口」，便于再从托盘恢复。系统没有托盘时改走托盘「退出」那条退出流程（见 `tray_presence`）。
 #[tauri::command]
 #[specta::specta]
 pub fn window_hide_to_tray(
@@ -277,18 +275,17 @@ pub fn window_hide_to_tray(
     const OP: &str = "window_hide_to_tray";
 
     store_tray_labels(show_label, hide_label, exit_label);
-    window.hide().map_err(|e| step_err(OP, "hide", e))?;
-
+    let mode = super::tray_presence::park(&window).map_err(|e| step_err(OP, "hide", e))?;
+    if mode == super::tray_presence::ParkMode::Exit {
+        return Ok(());
+    }
     let app_for_menu = app.clone();
     app.run_on_main_thread(move || {
-        let labels = snapshot_tray_labels();
-        if let Err(e) = ensure_main_tray_on_main_thread(&app_for_menu, &labels) {
+        if let Err(e) = super::tray_presence::refresh_menu_after_visibility_change(&app_for_menu) {
             tracing::error!("failed to refresh tray menu after hide: {e}");
         }
     })
-    .map_err(|e| step_err(OP, "run_on_main_thread", e))?;
-
-    Ok(())
+    .map_err(|e| step_err(OP, "run_on_main_thread", e))
 }
 
 /// 构建主窗口托盘图标（菜单 + 事件回调）。只在主线程、且托盘尚不存在时调用。
@@ -304,7 +301,7 @@ fn build_main_tray(
         .tooltip(crate::product::DISPLAY_NAME)
         .on_menu_event(|app, event| match event.id().as_ref() {
             TRAY_MENU_TOGGLE => {
-                if main_window_is_visible(app) {
+                if super::window_reshow::tray_toggle_hides(main_window_is_visible(app)) {
                     hide_main_window_to_tray(app);
                 } else {
                     restore_main_window_from_tray(app);

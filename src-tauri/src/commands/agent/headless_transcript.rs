@@ -50,19 +50,42 @@ pub(crate) struct TurnTranscript {
     structural: bool,
     /// 帧里没带 call id 时用来编号的计数器。
     synthetic_calls: usize,
+    /// 最近一帧带的 `model_iteration_id`（前端 `currentModelIterationId`）：文本与工具调用都打上，
+    /// 后台压缩的切点可能指向本轮某次迭代（`headless_compact`）。
+    iteration: Option<String>,
 }
 
 impl TurnTranscript {
-    /// 追加一段流式文本。连续同类文本并进同一段，与前端合帧后的结果一致。
+    /// 记下这一帧所属的模型迭代；不带的帧沿用上一次的。
+    pub(crate) fn note_iteration(&mut self, event: &serde_json::Value) {
+        if let Some(id) = event
+            .get("model_iteration_id")
+            .and_then(serde_json::Value::as_str)
+            .filter(|id| !id.is_empty())
+        {
+            self.iteration = Some(id.to_owned());
+        }
+    }
+
+    /// 追加一段流式文本。同一次迭代里连续同类文本并进同一段，与前端合帧后的结果一致。
     pub(crate) fn push_text(&mut self, seg_type: &'static str, content: &str) {
         if content.is_empty() {
             return;
         }
         match self.segments.last_mut() {
-            Some(last) if last.seg_type == seg_type => last.content.push_str(content),
-            _ => self
-                .segments
-                .push(TurnSegment::text(seg_type, content.to_owned())),
+            Some(last)
+                if last.seg_type == seg_type
+                    && last.tool_call_id.is_none()
+                    && last.model_iteration_id == self.iteration =>
+            {
+                last.content.push_str(content)
+            }
+            _ => {
+                // `created_at` 私有、只由构造函数定，所以先构造再补字段，不用结构体更新语法。
+                let mut segment = TurnSegment::text(seg_type, content.to_owned());
+                segment.model_iteration_id = self.iteration.clone();
+                self.segments.push(segment);
+            }
         }
         self.dirty_chars += content.chars().count();
         self.dirty_since.get_or_insert_with(std::time::Instant::now);
@@ -86,12 +109,10 @@ impl TurnTranscript {
                 existing.tool_name = Some(tool_name.to_owned());
             }
         } else {
-            self.segments.push(TurnSegment::tool(
-                SEG_TOOL_CALL,
-                content,
-                tool_name.to_owned(),
-                call_id,
-            ));
+            let mut segment =
+                TurnSegment::tool(SEG_TOOL_CALL, content, tool_name.to_owned(), call_id);
+            segment.model_iteration_id = self.iteration.clone();
+            self.segments.push(segment);
         }
         self.structural = true;
     }

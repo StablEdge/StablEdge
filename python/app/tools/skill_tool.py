@@ -44,6 +44,7 @@ from app.tools.skill_file_actions import (
     sealed_marker_or_error,
 )
 from app.tools.skill_script_action import grant_loaded_builtin, run_skill_script
+from app.tools.skill_script_listen import scripts_cannot_listen, with_listen_note
 
 logger = logging.getLogger(__name__)
 
@@ -154,7 +155,7 @@ class SkillTool(BaseTool):
         "When instructions say to run python/node/tsx/bash scripts/*, convert that command to "
         "action='run_script' with a relative path and argv; never copy and execute it through a shell."
     )
-    args_schema: type[BaseModel] = SkillToolInput
+    args_schema: type[BaseModel] = with_listen_note(SkillToolInput, scripts_cannot_listen())
 
     registry: SkillRegistry = Field(exclude=True)
     session_id: str = Field(default="", exclude=True)
@@ -474,9 +475,4 @@ def create_skill_tool(
     workspace: str = "",
     user_name: str = "",
 ) -> SkillTool:
-    return SkillTool(
-        registry=registry,
-        session_id=session_id,
-        workspace=workspace,
-        user_name=user_name,
-    )
+    return SkillTool(registry=registry, session_id=session_id, workspace=workspace, user_name=user_name)

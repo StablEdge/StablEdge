@@ -2,6 +2,7 @@
  * 应用内更新的状态类型。状态机与各动作的前置条件见 `docs/安装器与更新方案.md` §5.5。
  */
 import type { UpdateMode } from "../../api/updatePolicyConstants";
+import type { PackageRevisions } from "./hostUpdateFlow";
 
 export type UpdateCheckTrigger = "startup" | "periodic" | "manual";
 
@@ -39,12 +40,24 @@ export interface UpdateState {
   trigger: UpdateCheckTrigger | null;
   currentVersion: string | null;
   latestVersion: string | null;
+  /** Linux：两边的包修订号，更新框里拼在版本号后面；别的平台为 null。按 `version` 认是不是这一版的。 */
+  packageRevisions: PackageRevisions | null;
   releaseNotes: string | null;
   /** 更新亮点配图（模态窗灯箱）；契约待与 DAB 对齐，缺省空数组。 */
   releaseImages: string[];
   releaseImagesState: ReleaseImagesState;
   progress: UpdateProgress | null;
   error: string | null;
+  /**
+   * Linux：宿主下载 / 安装失败时的错误码（`UPDATE_LINUX_*` 等），界面按它给文案。
+   * 别的平台和别的错误（检查更新失败等）一律为 null，界面照原样显示。
+   */
+  errorCode: string | null;
+  /**
+   * 这台机器的更新由宿主安装（Linux：更新安装小程序 + 系统授权框）。为 true 时界面多给「手动安装」，
+   * 退出时静默安装不登记。第一次检查更新算出通道后定下，别的平台一直是 false。
+   */
+  hostInstaller: boolean;
   /** 有一个新版本可以处理：应用内下载安装，或者（只提示的版本）去下载页。 */
   canDownload: boolean;
   forceUpdate: boolean;
@@ -89,7 +102,14 @@ export interface UpdateState {
   installAndRelaunch: () => Promise<void>;
   /** 只提示的版本：用系统浏览器打开下载页；其它情况不做任何事。 */
   openDownloadPage: () => Promise<void>;
+  /** Linux 应用内装不上时的出路：用系统浏览器打开下载页，窗口和状态都不动。 */
+  openManualInstall: () => Promise<void>;
   /** 应用内更新失败（`status` 为 `error`）后的兑底：用系统浏览器打开官网下载页，不关弹窗。 */
   openDownloadSiteAfterFailure: () => Promise<void>;
   reset: () => void;
 }
+
+export type SetUpdateState = (
+  partial: Partial<UpdateState> | ((state: UpdateState) => Partial<UpdateState>),
+) => void;
+export type GetUpdateState = () => UpdateState;

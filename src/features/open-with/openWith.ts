@@ -11,6 +11,7 @@ import { i18n } from "../../i18n";
 import { CMD } from "../../platform/commands";
 import { ERROR_CODE } from "../../platform/errorCodes";
 import { CommandError, invokeCmd } from "../../platform/invoke";
+import { hostTextKey } from "../../platform/linuxTextKeys";
 import { logger } from "../../platform/log";
 import { useSystemReminderStore } from "../system-reminders";
 import { readChatPaneVisibility } from "../chat-workspace/chatPaneVisibility";
@@ -84,11 +85,12 @@ export function revealPath(path: string): Promise<void> {
 }
 
 function notifyBlocked(path: string): void {
+  const blocked = t(hostTextKey(`openWith.error.${ERROR_CODE.FS_OPEN_EXECUTABLE_BLOCKED}`));
   toast(
     "blocked",
     path,
     t("openWith.toast.blockedTitle", { name: baseName(path) }),
-    `${t(`openWith.error.${ERROR_CODE.FS_OPEN_EXECUTABLE_BLOCKED}`)} ${t("openWith.toast.clickToReveal")}`,
+    `${blocked} ${t("openWith.toast.clickToReveal")}`,
     () => void revealPath(path).catch((e: unknown) => logger.warn("[open-with] reveal", e)),
   );
 }

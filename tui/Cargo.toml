@@ -8,8 +8,8 @@ publish = false
 # 只编下面写明的 [[bin]]，不按 src/bin/ 里的文件名自动推断。
 autobins = false
 
-# 主要是库：图形版包里的 stabledge-tui 在宿主 crate（src-tauri/src/bin/stabledge_tui.rs，能内嵌宿主），
-# 这里另有一个默认不编的纯终端客户端（见下面 [[bin]]）。
+# 主要是库：可执行文件 stabledge-tui 是下面默认不编的纯终端客户端（见 [[bin]]，所有包都用它），
+# 宿主 crate 不再带同名入口。
 # 自带空 [workspace]，客户端单测可以单独跑（cargo test --manifest-path tui/Cargo.toml），
 # 不用编整个宿主。
 # 依赖版本以 src-tauri/Cargo.lock 为准：本目录的 Cargo.lock 由它复制后 `cargo metadata` 裁剪得来，
@@ -78,6 +78,12 @@ ctrlc = { version = "3.5", optional = true }
 # 它的单测要 CreateMutexW，所以开 Win32_Security）；图形包小程序的 `__path` 改用户 PATH（Win32_System_Registry，
 # src/headless/path_env.rs）。版本与锁里已有的 windows-sys 0.61.2 相同，
 # 不新增包；新加的两个 feature 宿主 crate 本来就开着。
+# 只在 Linux 上：识别内核虚拟终端（ioctl KDGETMODE）并读当前字体的 Unicode 映射表
+# （GIO_UNIMAP），见 src/term/vt_linux.rs。版本与锁里已有的 libc 0.2.186 相同（crossterm 等早已依赖），
+# 不新增包。
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Wdk_System_SystemServices",

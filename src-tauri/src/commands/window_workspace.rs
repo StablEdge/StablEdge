@@ -159,11 +159,11 @@ pub fn hide_workspace_windows(app: &AppHandle) {
 /// 托盘恢复：显示全部工作区窗口，最近聚焦的那个放到最前。
 pub fn reveal_workspace_windows(app: &AppHandle) {
     for window in workspace_windows(app) {
-        let _ = window.show();
+        let _ = super::window_reshow::show(&window);
         let _ = window.unminimize();
     }
     if let Some(window) = last_focused_workspace_window(app) {
-        let _ = window.set_focus();
+        super::window_reshow::focus_from_tray(&window);
     }
 }
 

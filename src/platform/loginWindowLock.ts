@@ -15,6 +15,7 @@ import { logger } from "./log";
 import { APP_BASE_MIN_HEIGHT, APP_BASE_MIN_WIDTH } from "./windowMinSize";
 import { setMainWindowSizingSuspended } from "./windowSize";
 
+// 改登录尺寸时同步改 src-tauri/src/app_lifecycle/linux_first_map.rs（Linux 首次启动按它露面）。
 const LOGIN_WINDOW_WIDTH = 960;
 const LOGIN_WINDOW_HEIGHT = 720;
 

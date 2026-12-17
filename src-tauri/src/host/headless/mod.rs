@@ -118,7 +118,7 @@ fn boot() {
 }
 
 /// 拿宿主锁；被别的宿主拿着时返回 `Err(75)`。
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn acquire_lock() -> Result<(), i32> {
     use super::lock::AcquireOutcome;
     match super::lock::acquire_for_host() {
@@ -130,8 +130,8 @@ fn acquire_lock() -> Result<(), i32> {
     }
 }
 
-/// 非 Windows 还没有宿主锁（Linux 的 flock 实现在后续步骤）：照常启动。
-#[cfg(not(windows))]
+/// 其他平台（macOS 在 Mac 机器上另做）还没接宿主锁：照常启动。
+#[cfg(not(any(windows, target_os = "linux")))]
 fn acquire_lock() -> Result<(), i32> {
     tracing::warn!(target: HOST_LOG_TARGET, "host lock is not implemented on this platform; starting without it");
     Ok(())

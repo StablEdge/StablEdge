@@ -100,8 +100,8 @@ pub(super) fn screen_unsupported() -> super::protocol::BridgeError {
     )
 }
 
-/// 有没有任何一条对话在专注（图形版据此拒绝开盯梢）。
-pub(super) fn any_active() -> bool {
+/// 有没有任何一条对话在专注（图形版据此拒绝开盯梢，经 `tui_bridge::focus_runner_active` 导出）。
+pub(crate) fn any_active() -> bool {
     registry::any_active()
 }
 
@@ -136,4 +136,12 @@ pub(super) fn on_disconnect(conn: &Arc<Connection>) {
 /// `hello.focus` / `capabilities.list.focus`（30 秒缓存）。
 pub(super) async fn capabilities_cached() -> Value {
     probe::capabilities_cached().await
+}
+
+/// 实测能不能截屏幕、截窗口（与 `hello.focus` 同一份 30 秒缓存），给图形版选择弹窗用（经
+/// `tui_bridge::focus_capture_probe` 导出到 `commands::focus`）。不经过终端版的产品范围门：Linux 上
+/// 终端版不提供屏幕和窗口，图形版提供。不可用时是原因值（`no_display` / `no_window` / `capture_failed`）。
+#[cfg(feature = "focus-screen")]
+pub(crate) async fn capture_probe() -> (probe::Probe, probe::Probe) {
+    probe::capture_probe().await
 }

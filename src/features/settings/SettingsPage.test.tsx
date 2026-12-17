@@ -14,6 +14,8 @@ import { useUiPreferences } from "../../stores/uiPreferencesStore";
 
 const edition = vi.hoisted(() => ({ hideTeamOnly: false }));
 vi.mock("./edition", () => ({ isTeamOnlyHidden: () => edition.hideTeamOnly }));
+// 这里锁整棵导航，在哪个系统上跑都一样；各系统不显示哪些页由 `hostPages.test.ts` 查。
+vi.mock("./hostPages", () => ({ hostHasPage: () => true, hostHasEntry: () => true }));
 
 vi.mock("./settingsPages", async () => {
   const { SETTINGS_PAGE_IDS, settingsPageInfo } = await import("./navigation");
@@ -63,6 +65,12 @@ function groupButton(name: string | RegExp) {
   });
 }
 
+async function resetSettingsPageTest() {
+  await initI18n("zh-CN");
+  edition.hideTeamOnly = false;
+  useUiPreferences.setState({ values: {}, set: vi.fn() } as never);
+}
+
 /** 按层级找导航项（分组名和页名早年有重名，如「项目 › 项目」，12-01 已改「全部项目」）。 */
 function navButton(name: string, kind: "group" | "page") {
   const nav = screen.getByRole("navigation", { name: "设置导航" });
@@ -95,11 +103,7 @@ const LEGACY_LANDING: Record<string, SettingsPageId> = {
 };
 
 describe("SettingsPage", () => {
-  beforeEach(async () => {
-    await initI18n("zh-CN");
-    edition.hideTeamOnly = false;
-    useUiPreferences.setState({ values: {}, set: vi.fn() } as never);
-  });
+  beforeEach(resetSettingsPageTest);
 
   it("没有上次位置时落到「通用 › 语言与外观」；不出组名小字和页名大标题，页名只给读屏（12-17 Q-614）", () => {
     render(<SettingsPage />);
@@ -327,11 +331,7 @@ describe("SettingsPage", () => {
 });
 
 describe("旧 tab key 深链", () => {
-  beforeEach(async () => {
-    await initI18n("zh-CN");
-    edition.hideTeamOnly = false;
-    useUiPreferences.setState({ values: {}, set: vi.fn() } as never);
-  });
+  beforeEach(resetSettingsPageTest);
 
   it("映射表覆盖改版前全部 17 个 key（含更早的 remoteControl）", () => {
     for (const [legacy, page] of Object.entries(LEGACY_LANDING)) {

@@ -23,6 +23,7 @@ import {
   revealPath,
 } from "../Layout/projectFiles/fileActions";
 import { revealInFilePanel } from "../../features/chat-workspace/revealInFilePanel";
+import { hostTextKey } from "../../platform/linuxTextKeys";
 import { closeEditorTabsGuarded } from "../../features/office-save/officeUnsavedGuard";
 import {
   TabContextMenu,
@@ -130,7 +131,7 @@ export function EditorTabContextMenu({
           "divider",
           {
             key: "revealOs",
-            label: t("tabMenu.revealInOs"),
+            label: t(hostTextKey("tabMenu.revealInOs")),
             icon: <FolderOpen size={14} />,
             onSelect: () => void revealPath(file.path),
           },

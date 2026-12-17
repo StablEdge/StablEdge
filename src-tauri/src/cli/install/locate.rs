@@ -1,10 +1,11 @@
 //! 安装后定位：宿主进程的 PATH 是启动时的快照，刚装好的 CLI 往往不在里面，所以另拼一份搜索路径：
 //!
-//! 0. npm 全局安装时先查应用自己的 prefix（`runtime/npm-global`）：刚装好的就在这里，不能被用户
-//!    PATH 里的同名旧版本抢先；
+//! 0. 这次安装自己的落点（npm 全局的 prefix `runtime/npm-global`、pip 的应用自有环境，见
+//!    [`own_dir`](super::pip_env::own_dir)）：刚装好的就在这里，不能被用户 PATH 里的同名旧版本抢先；
 //! 1. 注册表里的用户 / 系统 PATH（`HKCU\Environment`、`HKLM\…\Session Manager\Environment`），
 //!    `%VAR%` 用宿主环境展开（不加依赖）；
-//! 2. 其他安装器自己的落点：pip 的 user scripts、`%LOCALAPPDATA%\Microsoft\WinGet\Links`；
+//! 2. 其他安装器自己的落点：pip 的 user scripts、`%LOCALAPPDATA%\Microsoft\WinGet\Links`、
+//!    系统包管理器放命令的系统目录；
 //! 3. 宿主当前 PATH。
 //!
 //! 找到就把绝对路径登记进去；找不到返回 None（照样登记，path 留空，提示用户重启后重新检测）。
@@ -12,6 +13,7 @@
 use super::super::detect;
 use super::constants::{CLI_INSTALL_PROBE_TIMEOUT, ENV_LOCALAPPDATA};
 use super::package::InstallMode;
+use super::system_pkg::SYSTEM_PROGRAM_DIRS;
 use crate::cli::exe_name::resolve_executable_on_disk;
 use crate::mcp::constants_launch::{ENV_PATH, ENV_PATHEXT, PATH_LIST_SEPARATOR};
 use std::path::{Path, PathBuf};
@@ -106,19 +108,21 @@ async fn installer_dirs(mode: InstallMode, program: &Path) -> Vec<String> {
             })
             .into_iter()
             .collect(),
+        InstallMode::System => SYSTEM_PROGRAM_DIRS
+            .iter()
+            .map(|dir| (*dir).to_owned())
+            .collect(),
     }
 }
 
-/// 按顺序组合搜索段：npm 全局安装时 prefix 排最前，其后注册表 PATH、安装器落点、宿主 PATH。
+/// 按顺序组合搜索段：这次安装自己的落点（已知时）排最前，其后注册表 PATH、安装器落点、宿主 PATH。
 pub fn search_parts(
-    mode: InstallMode,
-    npm_prefix_bin: &Path,
+    own: Option<&Path>,
     registry: Vec<String>,
     installer: Vec<String>,
     host: Option<String>,
 ) -> Vec<String> {
-    let prefix = (mode == InstallMode::NpmGlobal).then(|| npm_prefix_bin.display().to_string());
-    prefix
+    own.map(|dir| dir.display().to_string())
         .into_iter()
         .chain(registry)
         .chain(installer)
@@ -126,21 +130,18 @@ pub fn search_parts(
         .collect()
 }
 
-/// 装好后按登记名定位可执行文件；找不到为 None。
+/// 装好后按登记名定位可执行文件；找不到为 None。`own` 是这次安装自己的落点，已知时不再探测安装器的落点。
 pub async fn locate_installed(
     name: &str,
     mode: InstallMode,
     program: &Path,
-    npm_prefix_bin: &Path,
+    own: Option<&Path>,
 ) -> Option<String> {
-    let installer = installer_dirs(mode, program).await;
-    let parts = search_parts(
-        mode,
-        npm_prefix_bin,
-        registry_paths(),
-        installer,
-        env_var(ENV_PATH),
-    );
+    let installer = match own {
+        Some(_) => Vec::new(),
+        None => installer_dirs(mode, program).await,
+    };
+    let parts = search_parts(own, registry_paths(), installer, env_var(ENV_PATH));
     let search = join_search_path(&parts);
     let pathext = env_var(ENV_PATHEXT);
     find_in(name, &search, pathext.as_deref()).map(|path| path.display().to_string())
@@ -266,7 +267,7 @@ mod tests {
         assert_eq!(find_in("fresh", "", Some(".exe")), None);
     }
 
-    /// npm 全局安装：应用 prefix 里的新版本先于用户 PATH 里的同名旧版本；其他来源不加 prefix。
+    /// 自己的落点已知（如 npm 全局的应用 prefix）：那里的新版本先于用户 PATH 里的同名旧版本；未知时不加。
     #[test]
     fn npm_global_searches_the_app_prefix_first() {
         let (prefix, old) = (
@@ -279,17 +280,14 @@ mod tests {
         }
         let old_dir = old.path().display().to_string();
         let parts = search_parts(
-            InstallMode::NpmGlobal,
-            prefix.path(),
+            Some(prefix.path()),
             vec![old_dir.clone()],
             Vec::new(),
             Some(old_dir.clone()),
         );
         let found = find_in("tool", &join_search_path(&parts), Some(".cmd"));
         assert_eq!(found, Some(prefix.path().join(file)));
-        for mode in [InstallMode::Pip, InstallMode::Winget, InstallMode::Npx] {
-            let parts = search_parts(mode, prefix.path(), vec![old_dir.clone()], Vec::new(), None);
-            assert_eq!(parts, vec![old_dir.clone()]);
-        }
+        let parts = search_parts(None, vec![old_dir.clone()], Vec::new(), None);
+        assert_eq!(parts, vec![old_dir]);
     }
 }

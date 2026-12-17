@@ -2,16 +2,15 @@
 //!
 //! 图形版、终端宿主与终端客户端三方都要算出同一把锁：锁永远在桥文件同目录，各方都只用
 //! [`host_lock_path`] 由桥文件推锁。宿主从自己实际写的桥文件推（不调 [`bridge_file_path`]），
-//! 客户端从它找到的桥文件推；[`bridge_file_path`] 是客户端找桥文件的规则。锁本身
-//! （Windows `LockFileEx`）在子模块。
+//! 客户端从它找到的桥文件推；[`bridge_file_path`] 是客户端找桥文件的规则。锁本身在子模块：
+//! Windows `LockFileEx`（`lock_windows.rs`）、Unix `flock`（`lock_unix.rs`），对外同名：
+//! `HostLock` / `probe_host_lock`，[`probe_shared`] 内部用各自的 `probe_existing`。
 //!
 //! 锁文件正文是纯文本、一项一行：PID、宿主形态（[`HostKind`]）、数据版本；空文件或写到一半
 //! 都按 [`LockBody::Unknown`] 处理，绝不据此判断「锁被谁拿着」——拿没拿住只看锁本身。
 //!
 //! 只读探测用 [`probe_shared`]：锁文件不存在时回 [`LockProbe::Missing`]、不建文件（客户端与
 //! 图形版的说明框只看不建）；[`probe_host_lock`] 打开时会把文件建出来，只给宿主自己用。
-//! 第 2 步只有 Windows 实现；Linux 线另加 `lock_unix.rs`（`flock`），提供同名的
-//! `HostLock` / `probe_host_lock` / `probe_existing`。
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -20,7 +19,15 @@ use std::time::Duration;
 #[cfg(windows)]
 mod lock_windows;
 #[cfg(windows)]
+use lock_windows as platform_lock;
+#[cfg(windows)]
 pub use lock_windows::{probe_host_lock, HostLock};
+#[cfg(unix)]
+mod lock_unix;
+#[cfg(unix)]
+use lock_unix as platform_lock;
+#[cfg(unix)]
+pub use lock_unix::{probe_host_lock, HostLock};
 
 #[cfg(test)]
 #[path = "host_runtime/tests.rs"]
@@ -147,12 +154,12 @@ pub enum LockProbe {
 
 /// 只读地探一下锁：不存在就回 [`LockProbe::Missing`]，**不建文件**；存在时用共享锁试一下、
 /// 拿到立刻放掉，不影响任何一方。其余失败（权限等）原样返回，由调用方决定怎么算。
-#[cfg(windows)]
+#[cfg(any(windows, unix))]
 pub fn probe_shared(path: &Path) -> std::io::Result<LockProbe> {
     if !path.is_file() {
         return Ok(LockProbe::Missing);
     }
-    match lock_windows::probe_existing(path) {
+    match platform_lock::probe_existing(path) {
         Ok(true) => Ok(LockProbe::Held),
         Ok(false) => Ok(LockProbe::Free),
         // 判断之后、打开之前文件被删：同「不存在」。

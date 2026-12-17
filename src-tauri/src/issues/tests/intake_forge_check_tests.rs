@@ -103,11 +103,9 @@ async fn platform_error_is_unverified_not_missing() {
 #[tokio::test]
 async fn unreachable_platform_is_unverified_not_missing() {
     let dir = tempfile::tempdir().unwrap();
-    // 先占一个端口再放掉：连过去被拒绝。
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}", listener.local_addr().unwrap());
-    drop(listener);
-    let store = forge_store(dir.path(), &base);
+    // 占着但不监听的端口：连过去被拒绝。
+    let dead = crate::test_support::dead_port::DeadPort::new();
+    let store = forge_store(dir.path(), &dead.http_base());
     let problems = forge_problems_within(&store, LIMIT).await;
     assert_eq!(
         only(&problems),

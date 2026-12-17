@@ -1,14 +1,18 @@
-//! `file://` URL → 本地路径的严格转换：只认本机盘符路径，其余形态一律拒绝。
+//! `file://` URL → 本地路径的严格转换：只认本机的绝对路径（Windows 上是盘符路径），其余形态一律拒绝。
 //!
 //! 这里只做「URL 能不能安全地对应到一个本地路径」，不做范围判定：范围交给
 //! [`super::FileAccessJudge`]（即 fs_guard 那一套），它会 canonicalize 后再比对，
 //! 大小写、8.3 短名、联接与符号链接都在那一步折叠。
+//!
+//! URL 本身的检查各系统一样，都在这个文件；路径从哪起头、段名里不许有什么随系统变，在
+//! [`super::local_form`]。
 
 use super::codes::{
     DEVICE_DETECTION_DECODES, DEVICE_PATH_MARKERS, FILE_SCHEME, FORBIDDEN_ENCODED_SEQUENCES,
-    FORBIDDEN_PATH_CHARS, MAX_PATH_LEADING_SLASHES, MAX_URL_LEADING_SLASHES, RESERVED_DEVICE_NAMES,
+    MAX_PATH_LEADING_SLASHES, MAX_URL_LEADING_SLASHES,
 };
-use std::path::{Component, Path, PathBuf, Prefix};
+use super::local_form::{check_local_path, check_url_shape, UNMAPPABLE_URL};
+use std::path::PathBuf;
 use url::Url;
 
 /// 把 `file://` URL 转成本地绝对路径；不合规时返回拒绝原因（不带错误码前缀）。
@@ -21,6 +25,10 @@ use url::Url;
 ///   一次（`reject_device_forms`）：解析会把 `////./C:/a` 折叠得像普通盘符路径，只看解析结果会漏；
 /// - 备用数据流、通配字符、控制字符、末尾点或空格（Windows 会静默去掉，变成别名）、
 ///   保留设备名。
+///
+/// 最后两条里「盘符」「备用数据流」「保留设备名」是 Windows 的形态；没有盘符的系统上换成「从根起头、
+/// 段名里没有控制字符」（[`super::local_form`]）。前面几条各系统都拒：多出来的斜杠和 `//./` 在
+/// 没有盘符的系统上不是设备路径，但正常的地址也不这样写，一起拒掉省得两边规则不一样。
 pub fn file_url_to_path(raw: &str) -> Result<PathBuf, String> {
     let raw = raw.trim();
     if let Some(rest) = strip_file_scheme(raw) {
@@ -43,14 +51,8 @@ pub fn file_url_to_path(raw: &str) -> Result<PathBuf, String> {
             "file URL contains an encoded separator or NUL (`{sequence}`)"
         ));
     }
-    // 只有盘符一段（`file:///C:`）时 url 库会产出不带根的 `C:`（相对当前目录），
-    // debug 构建下还会触发它内部的断言，所以转换前先拒。
-    if url.path_segments().map_or(0, |segments| segments.count()) < 2 {
-        return Err("file URL must include a root after the drive letter".to_string());
-    }
-    let path = url
-        .to_file_path()
-        .map_err(|_| "file URL does not map to a local drive path".to_string())?;
+    check_url_shape(&url)?;
+    let path = url.to_file_path().map_err(|_| UNMAPPABLE_URL.to_string())?;
     check_local_path(&path)?;
     Ok(path)
 }
@@ -83,68 +85,6 @@ fn reject_device_forms(text: &str, max_leading_slashes: usize) -> Result<(), Str
         return Err(format!(
             "file URL contains a device path marker (`{marker}`)"
         ));
-    }
-    Ok(())
-}
-
-/// 路径前缀只能是盘符（`C:\`）或其免解析写法（`\\?\C:\`）；设备命名空间（`\\.\`）、
-/// UNC、`\\?\UNC\` / `\\?\GLOBALROOT\` 等一律拒。给直接拿本地路径的入口用（fs_guard 浏览器判定），
-/// 要在碰文件系统之前调：canonicalize 一个管道或 UNC 路径本身就会去连接它。
-pub fn check_drive_prefix(path: &Path) -> Result<(), String> {
-    match path.components().next() {
-        Some(Component::Prefix(prefix))
-            if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)) =>
-        {
-            Ok(())
-        }
-        _ => {
-            Err("only drive-letter paths are allowed (no UNC or \\\\.\\ device paths)".to_string())
-        }
-    }
-}
-
-/// 本地路径的形态检查：盘符 + 根 + 只含普通段。
-pub fn check_local_path(path: &Path) -> Result<(), String> {
-    let mut components = path.components();
-    let drive = matches!(
-        components.next(),
-        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_))
-    );
-    if !drive || components.next() != Some(Component::RootDir) {
-        return Err(
-            "only absolute drive-letter paths are allowed (no UNC, \\\\?\\ or device paths)"
-                .to_string(),
-        );
-    }
-    for component in components {
-        match component {
-            Component::Normal(name) => check_segment(&name.to_string_lossy())?,
-            _ => return Err("path contains relative or prefix segments".to_string()),
-        }
-    }
-    Ok(())
-}
-
-fn check_segment(name: &str) -> Result<(), String> {
-    if name
-        .chars()
-        .any(|c| c.is_control() || FORBIDDEN_PATH_CHARS.contains(&c))
-    {
-        return Err(format!(
-            "path segment `{name}` contains a reserved character (stream / wildcard / control)"
-        ));
-    }
-    if name.ends_with('.') || name.ends_with(' ') {
-        return Err(format!(
-            "path segment `{name}` ends with a dot or space, which Windows silently strips"
-        ));
-    }
-    let stem = name.split('.').next().unwrap_or(name).trim_end();
-    if RESERVED_DEVICE_NAMES
-        .iter()
-        .any(|device| stem.eq_ignore_ascii_case(device))
-    {
-        return Err(format!("path segment `{name}` is a reserved device name"));
     }
     Ok(())
 }

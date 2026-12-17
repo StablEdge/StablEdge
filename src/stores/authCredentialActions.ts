@@ -2,9 +2,9 @@ import { authManager } from "../api/auth";
 import { opLogin, opLogout, UserBackendError } from "../api/auth/userBackend";
 import { apiClient } from "../api/client";
 import { CMD } from "../platform/commands";
-import { ERROR_CODE } from "../platform/errorCodes";
-import { CommandError, invokeCmd } from "../platform/invoke";
+import { invokeCmd } from "../platform/invoke";
 import { logger } from "../platform/log";
+import { keyringErrorMessage, prepareKeyringForLogin } from "./authKeyringError";
 import {
   PASSWORD_CHANGE_MODE,
   selectableCompanies,
@@ -65,6 +65,9 @@ export function createCredentialActions(set: AuthSet, get: AuthGet, ctx: AuthSto
       loading: true,
     });
     try {
+      // 钥匙串存不了会话就不让登录：发出账号密码之前停下（锁着时这里会请系统弹解锁框），
+      // 错误由下面的 catch 显示。
+      await prepareKeyringForLogin();
       let deviceId = "";
       try {
         deviceId = await invokeCmd(CMD.AUTH_GET_DEVICE_ID);
@@ -138,11 +141,9 @@ export function createCredentialActions(set: AuthSet, get: AuthGet, ctx: AuthSto
     } catch (e: unknown) {
       if (!ctx.isAttemptCurrent(attempt)) return "failed";
       ctx.clearPendingLogin();
-      if (CommandError.is(e) && e.code === ERROR_CODE.AUTH_SESSION_OP_FAILED) {
-        set({
-          loading: false,
-          error: tAuth("error.keyringUnavailable"),
-        });
+      const keyringMessage = keyringErrorMessage(e);
+      if (keyringMessage) {
+        set({ loading: false, error: keyringMessage });
         return "failed";
       }
       if (e instanceof UserBackendError && e.isLoginLocked) {

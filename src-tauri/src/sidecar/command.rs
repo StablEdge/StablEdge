@@ -22,7 +22,6 @@ const CAPTURE_LLM_DIR_ENV: &str = "STABLEDGE_CAPTURE_LLM_PAYLOAD_DIR";
 const E2E_FAKE_LLM_ENV: &str = "STABLEDGE_E2E_FAKE_LLM";
 const SECURITY_URL_ENV: &str = "AGENT_RUST_SECURITY_URL";
 const PLUGIN_BROKER_TOKEN_ENV: &str = "AGENT_PLUGIN_BROKER_TOKEN";
-const LOG_DIR_ENV: &str = "STABLEDGE_LOG_DIR";
 /// 产品形态（与 Python `app/flavor.py` 读的变量一致）。
 const FLAVOR_ENV: &str = "STABLEDGE_FLAVOR";
 const SECURITY_PORT_ARG: &str = "--security-port";
@@ -74,7 +73,8 @@ pub(super) fn build(launch: &Launch<'_>) -> Result<Command, SidecarStartError> {
     );
     cmd.env(PLUGIN_BROKER_TOKEN_ENV, launch.plugin_broker_token);
     crate::sac::apply_to_command(&mut cmd); // SAC 开着时提示词不再引导现装扩展模块
-    cmd.env(LOG_DIR_ENV, crate::observability::logs_dir());
+                                            // 本机事实（日志目录、开不开放插件等）一次设齐，清单见 [`super::launch_env`]。
+    cmd.envs(super::launch_env::host_facts());
     cmd.env(FLAVOR_ENV, crate::flavor::FLAVOR_NAME);
     // 排查 prompt cache 前缀漂移用的取证开关：把发往模型的完整 JSON 请求落盘。
     //

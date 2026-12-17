@@ -49,11 +49,15 @@ export const MEMORY_NOT_FOUND = "Memory entry not found.";
 
 /**
  * 宿主带 `[CODE]` 标签的浏览器工具错误 → 工具卡上的界面文案 key（`chat` 命名空间）。
- * code 来源：`src-tauri/src/agent_browser/cookies/notes.rs`；原文仍原样回给模型。
+ * code 来源：`src-tauri/src/agent_browser/cookies/notes.rs`，以及 Linux 上找 Google Chrome / Chromium 的
+ * `src-tauri/src/agent_browser/edge/chrome_locate.rs`；原文仍原样回给模型。
  */
 export const TOOL_ERROR_CODE_KEYS: Readonly<Record<string, string>> = {
   LOGIN_EXTERNAL_NO_ISOLATED_BROWSER: "tool.output.browserExternalNoIsolated",
   LOGIN_EXTERNAL_SESSION_RESET: "tool.output.browserExternalSessionReset",
+  AGENT_BROWSER_CHROME_NOT_INSTALLED: "tool.output.browserChromeNotInstalled",
+  AGENT_BROWSER_CHROME_TOO_OLD: "tool.output.browserChromeTooOld",
+  AGENT_BROWSER_CHROME_PACKAGING_UNSUPPORTED: "tool.output.browserChromePackagingUnsupported",
   EDGE_UPDATE_PENDING: "tool.output.browserEdgeUpdatePending",
 };
 

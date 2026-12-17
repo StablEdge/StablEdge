@@ -23,6 +23,7 @@ import { CREDENTIALS_IDLE, sessionEndMessage } from "./authStoreSupport";
 import type { AuthGet, AuthSet } from "./authStoreTypes";
 import { AgentAccessDeniedError, type AuthStoreContext } from "./authStoreContext";
 import { ADOPT_PASSWORD_CHANGE_REQUIRED, adoptHostSession } from "./authAdoptHostSession";
+import { restoreKeyringNotice } from "./authKeyringError";
 import { tAuth } from "../i18n/t";
 import {
   AUTH_RESTORE_FAILED_LOG_KEY,
@@ -286,6 +287,9 @@ export function createRestoreSessionAction(set: AuthSet, _get: AuthGet, ctx: Aut
       }
       authManager.detachSession();
       await resetUserStores();
+      // 钥匙串没有或锁着：启动时不弹解锁框，退回登录页并说清楚为什么（只对登录过的机器说）。
+      const keyringMessage = restoreKeyringNotice(error);
+      if (keyringMessage) set({ isAuthenticated: false, error: keyringMessage });
       return false;
     }
   };

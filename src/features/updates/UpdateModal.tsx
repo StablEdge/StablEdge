@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { UPDATE_MODE } from "../../api/updatePolicyConstants";
 import { AppModal, AppModalBody, AppModalHeader } from "../../shared/ui/AppModal";
 import { UpdateHighlightsCarousel } from "./UpdateHighlightsCarousel";
+import { carriesHelperDetail, hostUpdateErrorKey } from "./hostUpdateErrors";
+import { revisionsFor, versionLabel } from "./hostUpdateFlow";
 import { useHasActiveUserWork } from "./useActiveUserWork";
 import { useUsageIntroBlocksUpdate } from "./useUsageIntroBlocksUpdate";
 import { useUpdateStore } from "./updateStore";
@@ -43,6 +45,7 @@ export function UpdateModal() {
   const notifyOnly = useUpdateStore((state) => state.updateMode === UPDATE_MODE.NOTIFY);
   const currentVersion = useUpdateStore((state) => state.currentVersion);
   const latestVersion = useUpdateStore((state) => state.latestVersion);
+  const packageRevisions = useUpdateStore((state) => state.packageRevisions);
   const releaseNotes = useUpdateStore((state) => state.releaseNotes);
   // 检查更新时拿到的签名地址可能已过期；只用本次开窗重新拉取的那份。
   const releaseImages = useUpdateStore((state) =>
@@ -50,6 +53,9 @@ export function UpdateModal() {
   );
   const progress = useUpdateStore((state) => state.progress);
   const error = useUpdateStore((state) => state.error);
+  const errorCode = useUpdateStore((state) => state.errorCode);
+  const hostInstaller = useUpdateStore((state) => state.hostInstaller);
+  const openManualInstall = useUpdateStore((state) => state.openManualInstall);
   const downloadAndInstall = useUpdateStore((state) => state.downloadAndInstall);
   const openDownloadPage = useUpdateStore((state) => state.openDownloadPage);
   const openDownloadSite = useUpdateStore((state) => state.openDownloadSiteAfterFailure);
@@ -69,6 +75,13 @@ export function UpdateModal() {
   // 导览期间不渲染，状态原样保留；导览结束后自动出现。
   const open = hasUpdate && modalOpen && !introBlocking;
   const closable = !forceUpdate && !busy;
+  // Linux：宿主下载没有进度，只说「正在下载」；装不上时一直给「手动安装」。
+  const downloadingLabel = hostInstaller
+    ? t("updates.linux.downloading")
+    : t("updates.forced.downloading", { percent: progress?.percent ?? 0 });
+  const showManualInstall = hostInstaller && status === "error" && !notifyOnly;
+  // Linux 只升修订号时两边版本号一样，带上包号；别的平台 revisions 为 null，写法不变。
+  const revisions = revisionsFor(packageRevisions, latestVersion);
 
   // 有更新且被请求展示：无前台任务、不在新手导览中时开窗；强制更新关闭无效，会一直保持。
   useEffect(() => {
@@ -99,8 +112,10 @@ export function UpdateModal() {
             description={
               latestVersion ? (
                 <>
-                  {currentVersion ? `v${currentVersion} → ` : ""}
-                  <span className="font-medium text-brand-500">v{latestVersion}</span>
+                  {currentVersion ? `${versionLabel(currentVersion, revisions?.current)} → ` : ""}
+                  <span className="font-medium text-brand-500">
+                    {versionLabel(latestVersion, revisions?.latest)}
+                  </span>
                 </>
               ) : currentVersion ? (
                 `v${currentVersion}`
@@ -118,7 +133,11 @@ export function UpdateModal() {
             </p>
           </div>
 
-          {status === "downloading" ? (
+          {status === "downloading" && hostInstaller ? (
+            <p className="mt-5 text-caption text-fg-muted" aria-live="polite">
+              {downloadingLabel}
+            </p>
+          ) : status === "downloading" ? (
             <div className="mt-5 space-y-1.5" aria-live="polite">
               <div className="flex items-center justify-between text-caption text-fg-muted">
                 <span>{t("updates.forced.downloading", { percent: progress?.percent ?? 0 })}</span>
@@ -133,7 +152,14 @@ export function UpdateModal() {
             </div>
           ) : null}
 
-          {status === "error" && error && !notifyOnly ? (
+          {status === "error" && error && !notifyOnly && errorCode ? (
+            <div className="mt-5 rounded-xl bg-danger-soft px-3 py-2 text-caption text-danger">
+              <p>{t(hostUpdateErrorKey(errorCode))}</p>
+              {carriesHelperDetail(errorCode) ? (
+                <p className="mt-1 whitespace-pre-wrap break-words text-micro">{error}</p>
+              ) : null}
+            </div>
+          ) : status === "error" && error && !notifyOnly ? (
             <p className="mt-5 rounded-xl bg-danger-soft px-3 py-2 text-caption text-danger">
               {t("updates.forced.failed")}{" "}
               {/* 应用内更新失败时给一条去官网的路，重试仍是主按钮。 */}
@@ -170,13 +196,23 @@ export function UpdateModal() {
                 : status === "installing"
                   ? t("updates.forced.installing")
                   : status === "downloading"
-                    ? t("updates.forced.downloading", { percent: progress?.percent ?? 0 })
+                    ? downloadingLabel
                     : ready
                       ? t("updates.ready.action")
                       : status === "error"
                         ? t("updates.forced.retry")
                         : t("updates.forced.action")}
             </button>
+            {showManualInstall ? (
+              <button
+                type="button"
+                onClick={() => void openManualInstall()}
+                className="flex items-center gap-2 rounded-xl bg-surface-active px-5 py-3 text-body text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg"
+              >
+                <ExternalLink size={16} />
+                {t("updates.linux.manualInstall")}
+              </button>
+            ) : null}
             {closable ? (
               <button
                 type="button"
@@ -188,7 +224,11 @@ export function UpdateModal() {
             ) : null}
           </div>
 
-          {forceUpdate ? (
+          {hostInstaller && status === "installing" ? (
+            <p className="mt-3 text-center text-micro text-fg-subtle">
+              {t("updates.linux.authHint")}
+            </p>
+          ) : forceUpdate ? (
             <p className="mt-3 text-center text-micro text-fg-subtle">
               {t("updates.forced.required")}
             </p>

@@ -7,10 +7,9 @@ import { authManager } from "../api/auth";
 import { installHostSession } from "../api/auth/hostCredentials";
 import { apiClient } from "../api/client";
 import { CMD } from "../platform/commands";
-import { ERROR_CODE } from "../platform/errorCodes";
-import { CommandError, invokeCmd } from "../platform/invoke";
-import { tAuth } from "../i18n/t";
+import { invokeCmd } from "../platform/invoke";
 import { authIssuerFromJwt, legacyUserIdFromJwt } from "./authIdentity";
+import { keyringErrorMessage } from "./authKeyringError";
 import type { PrincipalKind } from "./authPrincipal";
 import * as establishment from "./companyEstablishmentFailure";
 
@@ -86,7 +85,9 @@ export async function handOffHostSession(
 
 /** 作用域已开始改动后失败：keyring 不可用单独说，其余按「切换作用域」阶段给提示。 */
 export function scopeFailureMessage(e: unknown): string {
-  return CommandError.is(e) && e.code === ERROR_CODE.AUTH_SESSION_OP_FAILED
-    ? tAuth("error.keyringUnavailable")
-    : establishment.switchCompanyFailedMessage(establishment.STAGE.HOST_SCOPE, e);
+  // 钥匙串的错分开报没有 / 锁着 / 其它（Linux 线，`authKeyringError`）。
+  return (
+    keyringErrorMessage(e) ??
+    establishment.switchCompanyFailedMessage(establishment.STAGE.HOST_SCOPE, e)
+  );
 }

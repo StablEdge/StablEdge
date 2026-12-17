@@ -1,0 +1,150 @@
+StablEdge Me
+Copyright 2026 Hangzhou Wainao Zhineng Technology Co., Ltd (杭州外脑知能科技有限公司)
+
+This product is licensed under the Functional Source License, Version 1.1,
+ALv2 Future License (FSL-1.1-ALv2). See LICENSE.
+
+"StablEdge", "StablEdge Me", "稳定岛" and the StablEdge logos are trademarks of
+the licensor and are not licensed under FSL-1.1-ALv2 or Apache-2.0. See
+TRADEMARKS.md.
+
+The start-up video (src/assets/video/splash-field-1440-crf26.mp4) was made by
+the licensor for this project and is licensed under the same terms as the rest
+of the project.
+
+--------------------------------------------------------------------------------
+Third-party files
+--------------------------------------------------------------------------------
+
+The files and directories below are third-party material, or our modified
+copies of third-party material. Each one is licensed only under its own
+license, listed next to it and shipped next to it.
+
+FSL-1.1-ALv2 in LICENSE does not apply to them. When a version of StablEdge Me
+becomes available under Apache-2.0 two years after its release, these files do
+NOT change to Apache-2.0; they stay under their own licenses.
+
+  Path                                         What                      License
+  -------------------------------------------  ------------------------  ------------------------------
+  src-tauri/resources/ffmpeg/                  FFmpeg 9.0.2 with         LGPL-2.1-or-later;
+                                               libopus 1.6.1             libopus: BSD-3-Clause
+  src-tauri/resources/wt/                      Windows Terminal          MIT; Cascadia Code: OFL-1.1;
+                                               1.25.3131.0, unmodified   components: see wt/NOTICE.html
+  src-tauri/resources/ripgrep/                 ripgrep 14.1.1 with       MIT or Unlicense; PCRE2:
+                                               PCRE2 10.43, unmodified   BSD-3-Clause WITH PCRE2-exception
+  public/fonts/harmonyos-sans-sc/              HarmonyOS Sans SC,        HarmonyOS Sans Fonts License
+  public/licenses/HarmonyOS-Sans-LICENSE.txt   unmodified                Agreement
+  src-tauri/vendor/tao/                        tao 0.34.8, modified      Apache-2.0
+  src-tauri/vendor/rappct/                     rappct 0.13.3, modified   MIT
+  python/app/skills/builtin/skill-creator/     skill-creator from        Apache-2.0
+                                               openai/skills, modified
+  python/app/skills/builtin/pdf/               pdf skill adapted from    Apache-2.0
+                                               anthropics/skills
+  src/assets/file-icons/                       Material Icon Theme       MIT
+                                               icons
+  src/assets/provider-logos/                   Provider, model, tool     lobe-icons: MIT; simple-icons:
+  src/assets/llm-icons/                        and app icons             CC0-1.0; project logos: their
+  src/assets/deploy-icons/                                               own licenses (see SOURCES.md);
+  src/assets/app-brand-icons/                                            names and logos remain the
+                                                                         trademarks of their owners
+  src-tauri/resources/me-captable/             models.dev model data     MIT
+  scripts/i18n-han-simplified.json             OpenCC character table    Apache-2.0
+                                               (development only)
+  plugin/com.stabledge.se-office/payload/      Adapted office            Open Government Licence v3.0;
+    templates/                                 templates                 Public Data License (Japan) 1.0
+
+Runtimes placed in the package at build time (not stored in this repository):
+
+  src-tauri/resources/git/                     Git for Windows (MinGit)  GPL-2.0 (git); other components
+                                               2.54.0.windows.1          under their own licenses
+  src-tauri/resources/node/                    Node.js 22.23.0, npm      MIT; npm: Artistic-2.0
+  src-tauri/resources/python/                  CPython 3.12.10 and       PSF-2.0; packages: their own
+                                               preinstalled packages     licenses
+
+Details for each item (versions, checksums, what was changed and why) are in
+THIRD_PARTY_NOTICES.md and src-tauri/vendor/README.md.
+
+--------------------------------------------------------------------------------
+Notices required by third-party licenses
+--------------------------------------------------------------------------------
+
+HarmonyOS Sans
+  Copyright 2021 Huawei Device Co., Ltd.
+  Licensed under the HarmonyOS Sans Fonts License Agreement; the license text
+  ships with the app as licenses/HarmonyOS-Sans-LICENSE.txt and sits next to
+  the font files. The font files are distributed unmodified, only as the
+  user-interface font of this software, and may not be extracted and
+  distributed on their own.
+
+FFmpeg (bundled binary)
+  Licensed under the GNU Lesser General Public License 2.1 or later. Built
+  without --enable-gpl, --enable-nonfree or --enable-version3. The matching
+  source archive is attached to the GitHub Release of every version that
+  ships the binary. For 0.4.6 it is the Release asset
+  stabledge-ffmpeg-9.0.2-src.tar:
+  https://github.com/StablEdge/stabledge/releases/download/v0.4.6/stabledge-ffmpeg-9.0.2-src.tar
+
+Git for Windows, MinGit (bundled binary, Windows only)
+  Git is licensed under the GNU General Public License version 2. MinGit also
+  contains other components under the GPL, the LGPL and other licenses; their
+  license texts ship in git/usr/share/licenses/ and git/mingw64/share/licenses/.
+  The source of Git is attached to the GitHub Release of every version that
+  ships the binary. For 0.4.6 it is the Release asset
+  git-for-windows-2.54.0.windows.1-src.tar.gz:
+  https://github.com/StablEdge/stabledge/releases/download/v0.4.6/git-for-windows-2.54.0.windows.1-src.tar.gz
+  Written offer: for at least three years after we last distribute a given
+  version of MinGit, we will give anyone who asks a complete copy of the
+  corresponding source code of every GPL or LGPL component in it, on a medium
+  customarily used for software interchange, for no more than our cost of
+  physically performing the distribution. Write to support@stabledge.com and
+  name the StablEdge Me version.
+
+Node.js, Python, ripgrep, PCRE2, Windows Terminal (bundled binaries)
+  Under their own licenses (MIT; PSF-2.0; MIT or Unlicense; BSD-3-Clause WITH
+  PCRE2-exception; MIT). License files ship with each runtime.
+
+tao and rappct (modified Rust crates in src-tauri/vendor/)
+  tao 0.34.8, Copyright the tao contributors, Apache-2.0. rappct 0.13.3, MIT.
+  Both are copied from crates.io. Our changes carry "StablEdge patch" comments
+  and are listed, with the reasons, in src-tauri/vendor/README.md.
+
+skill-creator (built-in skill)
+  From openai/skills (commit 4ab6e0fd), Apache License 2.0; see
+  python/app/skills/builtin/skill-creator/LICENSE.txt. Modified by StablEdge:
+  a marked block in SKILL.md, an extended scripts/init_skill.py, and the added
+  files agents/stabledge.yaml, references/stabledge_yaml.md,
+  scripts/generate_stabledge_yaml.py and requirements.txt.
+
+pdf (built-in skill)
+  Adapted from the pdf skill in anthropics/skills (skills/pdf), Apache License
+  2.0; see python/app/skills/builtin/pdf/LICENSE.txt. Modified by StablEdge:
+  translated into Chinese, shortened, reorganized and extended with
+  StablEdge-specific instructions; the scripts in scripts/ were written by
+  StablEdge.
+
+File-type icons
+  From Material Icon Theme (material-extensions/vscode-material-icon-theme),
+  MIT License, Copyright (c) 2025 Material Extensions; see
+  src/assets/file-icons/LICENSE.
+
+Model provider, deployment and app icons
+  Icon files come from @lobehub/icons-static-svg (MIT License,
+  Copyright (c) 2023 LobeHub), simple-icons (CC0-1.0) or the projects' own
+  repositories under their licenses, except a few generic marks drawn by
+  StablEdge (project license); sources are recorded in
+  src/assets/*/SOURCES.md. The icons are used only to identify the providers,
+  projects and apps. All product names, logos and trademarks belong to their
+  respective owners; their use does not imply any affiliation or endorsement.
+
+Office document templates (SE Office plugin)
+  Seven templates are adapted from public sector information licensed under
+  the Open Government Licence v3.0 (© Crown copyright) and other open licenses
+  listed in plugin/com.stabledge.se-office/payload/NOTICE.md. The original
+  publishers do not endorse the adapted versions; their logos were removed.
+
+Libraries compiled or packed into the app
+  Rust crates (src-tauri/Cargo.lock), npm packages (package-lock.json) and
+  Python packages (python/requirements*.txt) are under their own licenses,
+  mostly MIT, Apache-2.0, BSD and ISC, with a few under MPL-2.0. Their sources
+  are available from crates.io, npm and PyPI. Packages installed into the
+  bundled runtimes keep their own license files there.

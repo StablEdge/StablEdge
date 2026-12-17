@@ -23,6 +23,11 @@ vi.mock("../files/ConversationExportSection", () => ({
   ConversationExportSection: () => <div>export-stub</div>,
 }));
 vi.mock("./ResetUserDataSection", () => ({ ResetUserDataSection: () => <div>reset-stub</div> }));
+// 指路那一行只在开放插件的系统上有；门禁也在 Linux 上跑，固定成非 Linux（Linux 见 StorageTab.host.test.tsx）。
+vi.mock("../../../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 vi.mock("../../ui/SettingsPageLink", () => ({
   SettingsPageNote: ({ i18nKey, page }: { i18nKey: string; page: string }) => (
     <div>

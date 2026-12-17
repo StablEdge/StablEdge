@@ -17,6 +17,30 @@ pub const PATH_LIST_SEPARATOR: char = ';';
 #[cfg(not(windows))]
 pub const PATH_LIST_SEPARATOR: char = ':';
 
+/// 放行名单里只在本平台才有的那一段，接在 [`super::constants_text::ENV_ALLOWLIST`] 后面查。
+/// Linux：语言环境（缺了它子进程按 ASCII 读写）、临时目录、登录身份、XDG 目录，
+/// 以及图形会话地址（服务要打开浏览器或弹窗时用）。
+#[cfg(target_os = "linux")]
+pub const ENV_ALLOWLIST_PLATFORM: &[&str] = &[
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TMPDIR",
+    "USER",
+    "LOGNAME",
+    "SHELL",
+    "XDG_RUNTIME_DIR",
+    "XDG_CONFIG_HOME",
+    "XDG_CACHE_HOME",
+    "XDG_DATA_HOME",
+    "WAYLAND_DISPLAY",
+    "DISPLAY",
+    "XAUTHORITY",
+    "DBUS_SESSION_BUS_ADDRESS",
+];
+#[cfg(not(target_os = "linux"))]
+pub const ENV_ALLOWLIST_PLATFORM: &[&str] = &[];
+
 /// 危险模式（§10.2）：小写后按子串匹配完整命令行。
 pub const DANGER_SUBSTRINGS: &[(&str, &str)] = &[
     ("-encodedcommand", "powershell_encoded"),

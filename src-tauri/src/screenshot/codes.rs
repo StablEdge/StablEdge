@@ -2,12 +2,12 @@
 //!
 //! 命令层映射为 [`crate::commands::error::SerializableError`] 时 `code` 只取本文件常量；
 //! 前端 `src/platform/screenshotErrorCodes.ts` 同值登记。偏好库读写失败沿用 `UI_PREF_*`。
-// 非 Windows 只发 `SCREENSHOT_UNSUPPORTED`，其余码只在 Windows 实现里用到。
+// Windows 与 Linux 实现各用到其中一部分；其他平台只发 `SCREENSHOT_UNSUPPORTED`。
 #![cfg_attr(not(target_os = "windows"), allow(dead_code))]
 
 use crate::commands::error::SerializableError;
 
-/// 当前平台不支持截图（只有 Windows 图形版有）。
+/// 当前平台不支持截图，或不支持这一项（Linux 没有框选窗口命令、没有全局快捷键）。
 pub const SCREENSHOT_UNSUPPORTED: &str = "SCREENSHOT_UNSUPPORTED";
 /// 快捷键不合规则：没有 Ctrl / Alt / Win、键不在允许范围、写法不对。
 pub const SCREENSHOT_HOTKEY_INVALID: &str = "SCREENSHOT_HOTKEY_INVALID";
@@ -36,11 +36,11 @@ pub(crate) fn retry(code: &str, message: impl Into<String>) -> SerializableError
     SerializableError::retryable(code, message)
 }
 
-/// 非 Windows 平台上所有命令的统一返回。
+/// 没有实现的平台上所有命令、Linux 上 `overlay_*` 命令的统一返回。
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 pub(crate) fn unsupported() -> SerializableError {
     fail(
         SCREENSHOT_UNSUPPORTED,
-        "screenshot is only available on Windows",
+        "screenshot is not available on this platform",
     )
 }

@@ -107,6 +107,7 @@
   "toolName.team_task": "驗收任務",
   "toolName.submit_task": "交付任務",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "基於安全考量，可執行檔與指令碼不能直接用系統程式開啟，可以在檔案總管中查看。",
+  "openWith.error.executableBlockedLinux": "基於安全考量，可執行檔與指令碼不能直接用系統程式開啟，可以在檔案管理員中查看。",
   "openWith.toast.blockedTitle": "已阻止開啟「{{name}}」",
   "openWith.toast.clickToReveal": "點這裡在資料夾中顯示。",
   "openWith.toast.remoteUnsupportedTitle": "無法開啟遠端檔案「{{name}}」",

@@ -6,7 +6,8 @@
 //! `stop` 走「`shutdown` 通知 → 等 `SHUTDOWN_EXIT_WAIT_SECS` → 强 kill 兜底」三段。
 //!
 //! 子进程由 [`ExitWatch`] 独占（11-23 B1）：自己退出也立刻清代际、PID；`Drop` 丢弃看守即杀子进程，
-//! 避免主程序退出时 sidecar 残留。Windows 额外用 kill-on-close Job Object 纳管完整进程树。
+//! 避免主程序退出时 sidecar 残留。Windows 额外用 kill-on-close Job Object 纳管完整进程树；
+//! Linux 上同一件事交给看门进程。
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -25,6 +26,7 @@ use super::pipe::rpc::SidecarRpc;
 use super::pipe::session::{self, SessionConfig};
 use super::pipe::wire::PipeErr;
 use super::stderr::{log_sidecar_stderr, push_stderr_sample, stderr_sample, StderrBuffer};
+use crate::process::host_job::{spawn_watched, KIND_SIDECAR};
 
 /// 发出 `shutdown` 通知后等子进程自己退出的上限，超时强杀。
 const SHUTDOWN_EXIT_WAIT_SECS: u64 = 3;
@@ -98,15 +100,17 @@ impl SidecarManager {
         // 挂起创建：收进 Job 前子进程一行没跑，派生不出漏网孙进程（flags 同样不弹窗）。
         #[cfg(target_os = "windows")]
         crate::process::suspended::apply_tokio(&mut cmd);
+        let unpack = super::unpack_tmp::prepare_inherited(&mut cmd, KIND_SIDECAR).await;
+
         // T0：spawn 时刻。T0→sidecar 首条 STARTUP_PHASE 日志（sidecar.log）的 wall-clock 差即
         // "onefile 自解压 + 解释器初始化"耗时（见稳定性方案 ③）。
         let spawn_at = Instant::now();
-        let mut child = cmd
-            .stdin(std::process::Stdio::piped())
+        cmd.stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
+            .kill_on_drop(true);
+        // 宿主被强杀时没有 drop，`kill_on_drop` 不起作用：Linux 上自立进程组并登记给看门进程。
+        let mut child = spawn_watched(&mut cmd, KIND_SIDECAR)
             .map_err(|e| spawn_failed(format!("Failed to spawn sidecar: {e}")))?;
         #[cfg(target_os = "windows")]
         let process_job =
@@ -160,7 +164,7 @@ impl SidecarManager {
             on_crash: self.on_crash.clone(),
         };
         // 看守先接管子进程：握手途中退出也能清 PID；握手失败时杀掉它。
-        let watch = ExitWatch::spawn(child, generation, holders);
+        let watch = ExitWatch::spawn(child, generation, holders, unpack);
         let mut config = SessionConfig::new(generation, host_handlers());
         config.on_hung = Some(watch.hung_hook());
         let opened = match session::open(stdout, stdin, config).await {
@@ -244,55 +248,5 @@ impl Drop for SidecarManager {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn new_does_not_touch_shared_pid_holder() {
-        // `new` 不应改写 holder——PID 生命周期只由 spawn 成功 / stop / Drop 驱动。
-        let generation = Arc::new(RwLock::new(None));
-        let pid = Arc::new(AtomicU32::new(7777));
-        let _mgr = SidecarManager::new(generation, pid.clone());
-        assert_eq!(pid.load(Ordering::Relaxed), 7777);
-    }
-
-    #[test]
-    fn drop_clears_shared_pid_holder() {
-        // 模拟 spawn 已写入 PID，manager 析构后 holder 必须回零，网关据此
-        // 不会再把已退出的 Sidecar PID 当成保护目标。
-        let generation = Arc::new(RwLock::new(None));
-        let pid = Arc::new(AtomicU32::new(0));
-        {
-            let _mgr = SidecarManager::new(generation, pid.clone());
-            pid.store(4242, Ordering::Relaxed);
-        }
-        assert_eq!(pid.load(Ordering::Relaxed), 0);
-    }
-
-    #[test]
-    fn handshake_errors_keep_protocol_codes_and_retry_rules() {
-        let stderr: StderrBuffer = Arc::new(Mutex::new(VecDeque::new()));
-        let cases = [
-            (codes::HELLO_TIMEOUT, codes::HELLO_TIMEOUT, true),
-            (codes::READY_TIMEOUT, codes::READY_TIMEOUT, true),
-            (codes::PROTOCOL_MISMATCH, codes::PROTOCOL_MISMATCH, false),
-            (
-                crate::ipc::sidecar_pipe_codes::PEER_GONE,
-                codes::STARTUP_PIPE_CLOSED,
-                true,
-            ),
-        ];
-        for (pipe_code, expected, retry) in cases {
-            let err = handshake_error(PipeErr::new(pipe_code, "x"), &stderr);
-            assert_eq!(err.code, expected);
-            assert_eq!(err.should_retry_start(), retry, "{pipe_code}");
-        }
-    }
-
-    #[test]
-    fn generations_are_unique_and_nonzero() {
-        let a = NEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
-        let b = NEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
-        assert!(a > 0 && b > a);
-    }
-}
+#[path = "manager_tests.rs"]
+mod tests;

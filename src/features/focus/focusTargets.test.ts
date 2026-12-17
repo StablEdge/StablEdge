@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { WindowInfo } from "../../generated/commands";
 import {
   displayCandidate,
+  isPortalCandidate,
+  portalCandidate,
   reconcileTargets,
   resolveTarget,
+  showNoCandidatesNote,
   windowCandidate,
   type FocusCandidate,
 } from "./focusTargets";
@@ -31,6 +34,38 @@ const display = (index: number) =>
     scale_factor: 1,
     primary: false,
   });
+
+describe("showNoCandidatesNote", () => {
+  it("only says so when there are neither screens, windows nor terminals", () => {
+    expect(showNoCandidatesNote(0, 0)).toBe(true);
+    expect(showNoCandidatesNote(0, 2)).toBe(false);
+    expect(showNoCandidatesNote(3, 0)).toBe(false);
+  });
+});
+
+describe("portalCandidate", () => {
+  it("files a system-dialog pick as a screen or a window and keeps it when nothing is listed", () => {
+    const screen = portalCandidate({
+      target: { kind: "portal", id: "p-1" },
+      kind: "monitor",
+      width: 2560,
+      height: 1440,
+    });
+    expect(screen.kind).toBe("display");
+    expect(screen.key).toBe("portal:p-1");
+    expect(isPortalCandidate(screen)).toBe(true);
+    expect(resolveTarget(screen, [])).toEqual({ status: "ok", candidate: screen });
+
+    const appWindow = portalCandidate({
+      target: { kind: "portal", id: "p-2" },
+      kind: "window",
+      width: null,
+      height: null,
+    });
+    expect(appWindow.kind).toBe("window");
+    expect(appWindow.info.width).toBe(0);
+  });
+});
 
 describe("resolveTarget", () => {
   it("keeps a window with the same handle and app", () => {

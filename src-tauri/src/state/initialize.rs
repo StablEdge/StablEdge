@@ -134,7 +134,7 @@ impl AppState {
             resource_dir.clone(),
         ));
 
-        let keyring = Arc::new(ApiKeyStore::new(data_root::keyring_service().to_string()));
+        let keyring = Arc::new(ApiKeyStore::for_host(data_root::keyring_service(), &config_dir));
         if let Ok(registry) = crate::security::credential_registry::CredentialRegistry::for_scope(
             &account_scope.snapshot(),
         ) {

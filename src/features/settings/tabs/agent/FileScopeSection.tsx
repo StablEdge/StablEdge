@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { RemotePermission } from "../../../../generated/commands";
 import { useConfigStore, type AccessScope } from "../../../../stores/configStore";
+import { hostTextKey } from "../../../../platform/linuxTextKeys";
 import { BUILD_CAPS, CLI_BIN } from "../../../../platform/buildFlavor";
 import { logger } from "../../../../platform/log";
 import { SettingsSection, SettingsSelectRow, SettingsToggleRow } from "../../ui/SettingsRows";
@@ -50,7 +51,7 @@ export function FileScopeWarning() {
   if (scope !== "full") return null;
   return (
     <div className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-caption text-warning transition-colors duration-300">
-      {t("agent.scope.fullWarning")}
+      {t(hostTextKey("agent.scope.fullWarning"))}
     </div>
   );
 }

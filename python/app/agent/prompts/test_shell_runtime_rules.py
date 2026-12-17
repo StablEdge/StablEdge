@@ -3,11 +3,16 @@
 防回归点：<terminal_rules> 随 `get_shell_runtime_rules()` 同时进入 Agent Lite 与 Agent Complex
 两条管线，Chat 只读管线不注入；具体调用细节（长超时、常驻终端、按名杀进程红线、
 here-string、截断日志）已挨进 terminal / text_file 的工具 description，断言随之迁移。
+
+这里锁的是 Windows 上的文字（PowerShell / CMD 的写法），所以每个用例都把宿主平台固定成 Windows，
+在哪个系统上跑都查同一份；Linux 上换掉的那几处由 `app/test_linux_wording.py` 查。
 """
 
 from __future__ import annotations
 
+import sys
 import unittest
+from unittest.mock import patch
 
 from app.agent.prompts import PromptBuilder
 from app.agent.prompts.shell_runtime_rules import get_shell_runtime_rules
@@ -16,6 +21,9 @@ from app.primitives.tools import StructuredTool
 from app.tools.file_ops import text_file
 from app.tools.shell_schema import SHELL_PARAM_DESCRIPTION
 from app.tools.shell_tool import terminal
+from app.tools.terminal_description import build_terminal_description
+
+_WINDOWS_PLATFORM = "win32"
 
 #: 按名杀进程的红线（terminal description）：只写一句后果 + 网关会拦，不再列举命令清单。
 _FORBIDDEN_MARKERS = (
@@ -124,7 +132,16 @@ def _state(mode: str, *, harness: bool = False) -> dict:
     return {"chat_mode": mode, "long_term_memory": "", "harness": harness}
 
 
+def _pin_windows(case: unittest.TestCase) -> None:
+    patcher = patch("app.host_platform.current_platform", return_value=_WINDOWS_PLATFORM)
+    patcher.start()
+    case.addCleanup(patcher.stop)
+
+
 class ShellRuntimeRulesTextTests(unittest.TestCase):
+    def setUp(self) -> None:
+        _pin_windows(self)
+
     def test_system_rules_keep_when_and_red_lines(self) -> None:
         rules = get_shell_runtime_rules()
         for marker in _SYSTEM_RULE_MARKERS:
@@ -142,7 +159,9 @@ class ShellRuntimeRulesTextTests(unittest.TestCase):
         self.assertNotIn("$LASTEXITCODE", remote)
 
     def test_terminal_description_carries_call_details(self) -> None:
-        description = terminal.description
+        # 工具对象的 description 在导入时按本机平台定下；marker 查的是 Windows 那一份。
+        self.assertEqual(terminal.description, build_terminal_description(sys.platform))
+        description = build_terminal_description(_WINDOWS_PLATFORM)
         for marker in (
             _FORBIDDEN_MARKERS
             + _GUIDANCE_MARKERS
@@ -175,6 +194,9 @@ class ShellRuntimeRulesTextTests(unittest.TestCase):
 
 
 class ShellRuntimeRulesPipelineInjectionTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        _pin_windows(self)
+
     async def test_lite_pipeline_includes_process_cleanup_rule(self) -> None:
         builder = PromptBuilder()
         text = await builder.build(_state(MODE_AGENT), [_tool("read")])

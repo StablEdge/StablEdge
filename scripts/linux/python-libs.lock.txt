@@ -1,0 +1,51 @@
+# 内置 Python 预装库的锁清单，由 scripts/linux/lock-python-libs.mjs 生成，不要手改。
+# scripts/linux/prepare-runtimes.mjs 用 pip install --require-hashes 按它安装：清单里没有的包、
+# 哈希对不上的文件都装不上。顶层库的名单是 scripts/check-python-office-libs.mjs 那几个库，加各内置
+# 技能目录 requirements.txt 声明的；版本以技能声明和 scripts/skill-python-deps.constraints.txt 钉的为准。
+#
+# 重新生成（名单增减、钉的版本变了之后都要做；没钉版本的库取当时的最新版，生成后看 diff）：
+#   1. 把 runtimes.lock.json 里那份 Python 包解到一个临时目录：
+#        tar -xzf <下载好的包> --strip-components=1 -C <临时目录>
+#   2. 在支持的最老系统里执行（glibc 不高于 2.35，比如 Ubuntu 22.04 容器；
+#      容器里没有 node 时用 src-tauri/resources/node/bin/node）：
+#        node scripts/linux/lock-python-libs.mjs --python <临时目录>/bin/python3
+#   3. 重新准备运行时、打包，跑一遍包检查。
+#
+# 生成环境：Python 3.12.10 · pip 24.3.1 · glibc 2.35 · x86_64
+
+# python_pptx-1.0.2-py3-none-any.whl
+python-pptx==1.0.2 --hash=sha256:160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba
+# python_docx-1.2.0-py3-none-any.whl
+python-docx==1.2.0 --hash=sha256:3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7
+# openpyxl-3.1.5-py2.py3-none-any.whl
+openpyxl==3.1.5 --hash=sha256:5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2
+# pypdf-6.21.4-py3-none-any.whl
+pypdf==6.21.4 --hash=sha256:33e4fb41ca352810eb4e9838aa0d82d6888a5f8bf682f43e99cce5faa666255c
+# pdfplumber-0.11.10-py3-none-any.whl
+pdfplumber==0.11.10 --hash=sha256:7741ea81bf165b474b153e6789d10d18e06b6ddcf3ec84289c3ef2fed6802580
+# pypdfium2-5.14.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+pypdfium2==5.14.0 --hash=sha256:11f281613fa22313d9c7ab89947665e84eccf8ebe40e1198a84a88352305648d
+# pyyaml-6.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+pyyaml==6.0.3 --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc
+
+# 以下是被上面几个库带进来的依赖。
+# cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+cffi==2.1.1 --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf
+# charset_normalizer-3.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+charset-normalizer==3.5.2 --hash=sha256:3d31298449090ab8d47b7b1b2a555ff73cac7ed438a08b7ac160980c7ebed649
+# cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl
+cryptography==50.0.2 --hash=sha256:9dab55f57c74c3cad24c323bacbbd04be4705ba6eb0d92e920b1fc4837ed5079
+# et_xmlfile-2.0.0-py3-none-any.whl
+et-xmlfile==2.0.0 --hash=sha256:7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa
+# lxml-6.1.3-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl
+lxml==6.1.3 --hash=sha256:909f4e927bb051f7740d6367285fc60cdcfdaf0258c2dba4ff5ba7eadadc250c
+# pdfminer_six-20260107-py3-none-any.whl
+pdfminer-six==20260107 --hash=sha256:366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9
+# pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+pillow==13.0.0 --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca
+# pycparser-3.12-py3-none-any.whl
+pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+# typing_extensions-4.16.0-py3-none-any.whl
+typing-extensions==4.16.0 --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+# xlsxwriter-3.3.1-py3-none-any.whl
+xlsxwriter==3.3.1 --hash=sha256:8e2c89e59d733fe59e112317218c64fbbc276d90a8c144ebd6f7fa15e7ab184a

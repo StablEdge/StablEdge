@@ -23,7 +23,6 @@ pub(super) const DISPLAY_GONE: &str = "tui:focus.error.displayGone";
 pub(super) const TERMINAL_GONE: &str = "tui:focus.error.terminalGone";
 pub(super) const WATCH_NOT_FOUND: &str = "tui:focus.error.watchNotFound";
 pub(super) const TERMINAL_NO_REGIONS: &str = "tui:focus.error.terminalNoRegions";
-#[cfg(feature = "focus-screen")]
 pub(super) const LIST_FAILED: &str = "tui:focus.error.listFailed";
 /// 「不认识的专注方法 {{method}}」（客户端比宿主新时会碰到）。
 pub(super) const UNKNOWN_METHOD: &str = "tui:focus.error.unknownMethod";

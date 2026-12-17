@@ -14,8 +14,13 @@
 //! 规则通用，不按任何终端产品特判。宿主没把伪窗口挂到自己窗口下时，根窗口就是伪窗口本身，
 //! 终端宿主进程只能经父进程链按进程排除（与原来一样）。沿父链往上走到桌面外壳（`explorer.exe`）
 //! 就停、且不收它：从资源管理器双击启动时，父链会走到它，排除它等于连资源管理器窗口都不让盯。
-//! 非 Windows 平台返回空集（那里也没有窗口枚举，见 `crate::focus::capture::list_windows`）。
-//! 没开 `focus-screen`（纯终端宿主）时不查窗口（不碰 user32），只按父进程链和控制台句柄本身排除。
+//!
+//! Linux 上进程表从 `/proc` 读；父链会带上终端模拟器（shell 的祖先），它窗口上的 `_NET_WM_PID`
+//! 就是这个进程。走到 pid 1 或用户会话的服务管理进程就停、且不收：它们名下是整个会话的程序。
+//! `console_hwnd` 是终端窗口的 X 窗口号（客户端取 `$WINDOWID`，没给就只靠父链）；拿不到所有者链
+//! 根窗口，走上面的退回路径（终端窗口所属进程按进程排除）。
+//! 其它平台返回空集。
+//! 没开 `focus-screen`（纯终端宿主）时不查窗口（不碰 user32 / X11），只按父进程链和控制台句柄本身排除。
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,8 +30,34 @@ use crate::focus::capture::WindowInfo;
 
 /// 父链最多往上走几层：防 PID 复用形成环、也防异常深的进程树。
 const MAX_ANCESTOR_DEPTH: usize = 32;
-/// 走到这些进程就停、且不收：它们是桌面外壳，名下的窗口不是终端版的。
-const DESKTOP_SHELL_IMAGES: &[&str] = &["explorer.exe"];
+/// 父链走到哪里就停、且不收（按平台各一份数据）：它们名下的窗口不是终端版的。
+#[derive(Debug, Clone, Copy)]
+pub(super) struct StopList {
+    /// 按进程号停。
+    pub pids: &'static [u32],
+    /// 按可执行文件名停（不分大小写）。
+    pub images: &'static [&'static str],
+}
+
+/// Windows：桌面外壳。
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(super) const WINDOWS_STOPS: StopList = StopList {
+    pids: &[],
+    images: &["explorer.exe"],
+};
+
+/// Linux：pid 1（init），以及用户会话的服务管理进程（`systemd --user`，进程名同为 `systemd`）。
+/// 拿不准的不列：多走一层只是多排除几个通常没有窗口的进程。
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(super) const LINUX_STOPS: StopList = StopList {
+    pids: &[1],
+    images: &["systemd"],
+};
+
+#[cfg(not(target_os = "linux"))]
+const PLATFORM_STOPS: StopList = WINDOWS_STOPS;
+#[cfg(target_os = "linux")]
+const PLATFORM_STOPS: StopList = LINUX_STOPS;
 
 /// 客户端自报的身份（`focus.start` / `focus.pick` 的可选参数）。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -42,14 +73,27 @@ pub(super) struct ProcessEntry {
     pub image: String,
 }
 
-fn is_desktop_shell(image: &str) -> bool {
-    DESKTOP_SHELL_IMAGES
-        .iter()
-        .any(|shell| image.eq_ignore_ascii_case(shell))
+impl StopList {
+    fn stops_at(&self, pid: u32, image: &str) -> bool {
+        self.pids.contains(&pid)
+            || self
+                .images
+                .iter()
+                .any(|stop| image.eq_ignore_ascii_case(stop))
+    }
 }
 
-/// 从 `start` 沿父链往上收集 PID（含 `start` 本身）。纯函数，进程表由调用方给。
+/// 从 `start` 沿父链往上收集 PID（含 `start` 本身），用本平台的停止名单。纯函数。
 pub(super) fn ancestor_chain(start: u32, table: &HashMap<u32, ProcessEntry>) -> Vec<u32> {
+    ancestor_chain_until(start, table, &PLATFORM_STOPS)
+}
+
+/// 同 [`ancestor_chain`]，停止名单由调用方给（单测在任何平台上都能测两份名单）。
+pub(super) fn ancestor_chain_until(
+    start: u32,
+    table: &HashMap<u32, ProcessEntry>,
+    stops: &StopList,
+) -> Vec<u32> {
     let mut chain = vec![start];
     let mut current = start;
     while chain.len() < MAX_ANCESTOR_DEPTH {
@@ -61,8 +105,8 @@ pub(super) fn ancestor_chain(start: u32, table: &HashMap<u32, ProcessEntry>) -> 
             break;
         }
         match table.get(&parent) {
-            Some(parent_entry) if !is_desktop_shell(&parent_entry.image) => {}
-            // 父进程已退出（不在快照里）或是桌面外壳：到此为止。
+            Some(parent_entry) if !stops.stops_at(parent, &parent_entry.image) => {}
+            // 父进程已退出（不在快照里）或在停止名单上：到此为止。
             _ => break,
         }
         chain.push(parent);
@@ -150,7 +194,7 @@ fn console_window(hwnd: i64) -> ConsoleWindow {
 
 /// 收集终端版自己的窗口与进程（阻塞调用：进程快照与窗口查询都是同步系统调用）。
 pub(super) fn collect_blocking(client: ClientInfo) -> SelfExclusion {
-    if !cfg!(target_os = "windows") {
+    if !cfg!(any(target_os = "windows", target_os = "linux")) {
         return SelfExclusion::default();
     }
     let ancestors = client
@@ -217,7 +261,24 @@ fn process_table() -> HashMap<u32, ProcessEntry> {
     table
 }
 
-#[cfg(not(target_os = "windows"))]
+/// Linux：`/proc` 下此刻能读到的进程（`hidepid` 挂载时别的用户的进程读不到，父链在那里就断）。
+#[cfg(target_os = "linux")]
+fn process_table() -> HashMap<u32, ProcessEntry> {
+    crate::focus::capture::procfs::all()
+        .into_iter()
+        .map(|(pid, stat)| {
+            (
+                pid,
+                ProcessEntry {
+                    parent: stat.ppid,
+                    image: stat.comm,
+                },
+            )
+        })
+        .collect()
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 fn process_table() -> HashMap<u32, ProcessEntry> {
     HashMap::new()
 }

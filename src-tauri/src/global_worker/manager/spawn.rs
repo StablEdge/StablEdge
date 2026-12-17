@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use crate::plugin::process::PluginStdout;
 use crate::plugin_worker::types::WorkerExecutionPolicy;
+use crate::process::host_job::{spawn_adopted, KIND_GLOBAL_WORKER};
 
 use super::process::{StderrTail, WorkerController, WorkerProcess};
 
@@ -122,8 +123,8 @@ fn spawn(
         .stderr(Stdio::piped())
         .kill_on_drop(true);
     crate::process::no_window::apply_tokio(&mut command);
-    let mut child = command.spawn().map_err(|error| error.to_string())?;
-    crate::process::host_job::adopt_tokio(&child, crate::process::host_job::KIND_GLOBAL_WORKER);
+    let mut child =
+        spawn_adopted(&mut command, KIND_GLOBAL_WORKER).map_err(|error| error.to_string())?;
     let stderr_tail = StderrTail::default();
     if let Some(stderr) = child.stderr.take() {
         forward_stderr(Box::pin(stderr) as PluginStdout, stderr_tail.clone());
@@ -161,7 +162,7 @@ fn forward_stderr(stderr: PluginStdout, tail: StderrTail) {
     });
 }
 
-pub(super) fn runtime_from_entrypoint(entrypoint: &str) -> Result<&'static str, String> {
+pub(crate) fn runtime_from_entrypoint(entrypoint: &str) -> Result<&'static str, String> {
     if entrypoint.ends_with(".py") {
         Ok("python")
     } else if entrypoint.ends_with(".js") || entrypoint.ends_with(".mjs") {
@@ -171,6 +172,13 @@ pub(super) fn runtime_from_entrypoint(entrypoint: &str) -> Result<&'static str, 
     } else {
         Err("PLUGIN_WORKER_RUNTIME_UNSUPPORTED".to_owned())
     }
+}
+
+/// `runtime` 这个值（上面算出来的，或全局 Worker 清单里写的）是不是「入口本身就是可执行文件」。
+/// Linux 上安装时补执行位按它判（`security/worker_exec.rs` 的两个调用方），判断只写在这一处。
+#[cfg(target_os = "linux")]
+pub(crate) fn is_executable_runtime(runtime: &str) -> bool {
+    runtime == "executable"
 }
 
 fn runtime_or_system(bundled: PathBuf, fallback: &str) -> PathBuf {
@@ -190,4 +198,50 @@ fn runtime_or_system(bundled: PathBuf, fallback: &str) -> PathBuf {
         }
     }
     PathBuf::from(fallback)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "spawn_linux_tests.rs"]
+mod linux_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use tokio::io::AsyncWriteExt;
+
+    use super::*;
+    use crate::process::host_job::group_probe;
+
+    const SHELL: &str = "/bin/sh";
+    const ENTRYPOINT: &str = "worker";
+
+    /// 不受限档的全局 Worker 要自立进程组。入口是指向 `sh` 的链接：不带参数的 `sh` 从 stdin
+    /// 读命令，这样不用往磁盘上写可执行文件。
+    #[tokio::test]
+    async fn unrestricted_worker_runs_in_its_own_process_group() {
+        let root = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(SHELL, root.path().join(ENTRYPOINT)).expect("symlink");
+        let mut worker = spawn(
+            root.path(),
+            root.path(),
+            None,
+            "executable",
+            ENTRYPOINT,
+            WorkerExecutionPolicy::Unrestricted,
+            "group-probe",
+            0,
+            0,
+        )
+        .expect("spawn");
+
+        let command = format!("{}\n", group_probe::SCRIPT);
+        worker
+            .stdin
+            .write_all(command.as_bytes())
+            .await
+            .expect("write");
+        worker.stdin.flush().await.expect("flush");
+        let mut line = String::new();
+        worker.stdout.read_line(&mut line).await.expect("read");
+        assert!(group_probe::output_shows_group_leader(&line));
+    }
 }

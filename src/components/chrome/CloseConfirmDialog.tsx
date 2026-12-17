@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDownToLine, Power } from "../../shared/ui/icons";
 import type { CloseBehavior } from "./closeBehavior";
+import { closeToTrayTextKeys } from "../../platform/closeToTrayText";
 import { DISPLAY_NAME } from "../../platform/buildFlavor";
 import { AppModal, AppModalBody, AppModalFooter, AppModalHeader } from "../../shared/ui/AppModal";
 
@@ -9,6 +10,7 @@ import { AppModal, AppModalBody, AppModalFooter, AppModalHeader } from "../../sh
  * 关闭主窗口时的确认弹窗（关闭行为 = 每次询问）：
  * 「最小化到托盘」/「直接退出」二选一，可勾选「记住我的选择」后
  * 不再询问（之后可在 设置 → 系统 里改回）。
+ * Linux 上第一项换一句话，并留一行说明没有托盘时会退出（`platform/closeToTrayText.ts`）；选了以后的动作和设置值不变。
  */
 export function CloseConfirmDialog({
   onChoose,
@@ -19,6 +21,7 @@ export function CloseConfirmDialog({
 }) {
   const { t } = useTranslation("shell");
   const [remember, setRemember] = useState(false);
+  const trayText = closeToTrayTextKeys();
 
   return (
     <AppModal variant="compact" onClose={onCancel}>
@@ -35,7 +38,16 @@ export function CloseConfirmDialog({
           className="flex items-center justify-center gap-2 rounded-xl border border-line px-4 py-3 transition-colors hover:border-brand-500 hover:bg-surface-hover"
         >
           <ArrowDownToLine size={18} className="shrink-0 text-brand-500" />
-          <span className="text-body font-medium text-fg">{t("closeDialog.tray.title")}</span>
+          {trayText.dialogDesc ? (
+            <span className="min-w-0">
+              <span className="block text-body font-medium text-fg">{t(trayText.dialogTitle)}</span>
+              <span className="mt-0.5 block text-caption text-fg-muted">
+                {t(trayText.dialogDesc)}
+              </span>
+            </span>
+          ) : (
+            <span className="text-body font-medium text-fg">{t(trayText.dialogTitle)}</span>
+          )}
         </button>
         <button
           type="button"

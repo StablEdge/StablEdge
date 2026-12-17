@@ -7,6 +7,10 @@
 // `ime_trace!` 宏必须先于使用它的模块声明。
 #[macro_use]
 mod ime_trace;
+#[cfg(target_os = "linux")]
+mod linux_edge_resize;
+#[cfg(target_os = "linux")]
+mod linux_first_map;
 // 界面进程崩溃判定与原生提示框不分平台：Linux 薄层接 WebKitGTK 时直接复用。
 mod renderer_crash;
 mod renderer_crash_notice;
@@ -66,6 +70,9 @@ pub(crate) fn register_plugins(updater_configured: bool) -> tauri::Builder<tauri
         cfg!(debug_assertions) && std::env::var("STABLEDGE_E2E_FAKE_LLM").as_deref() == Ok("1");
     // 终端版自检用隔离数据根，图形版开着也要能跑，不能被转交给它。
     if !e2e_multi_instance && !crate::tui_bridge::is_self_check() {
+        // Linux：第二个进程带的激活凭证要在单实例插件把它结束掉之前写下来，第一个实例叫回窗口时用。
+        #[cfg(target_os = "linux")]
+        crate::single_instance_linux::stash_activation_token();
         builder = builder
             // P3-4：单实例插件**必须**注册在其它 plugin / setup 之前。
             // 第二实例进程在插件初始化时就被互斥锁拒掉并把 argv/cwd 通过 IPC
@@ -90,7 +97,8 @@ pub(crate) fn register_plugins(updater_configured: bool) -> tauri::Builder<tauri
                     }
                     crate::tui_bridge::SecondLaunch::Ignore => {}
                 }
-                commands::file_open::forward_second_instance(app, &argv, &cwd);
+                // 参数分三类：文件交 file_open、其它记日志后忽略；插件没认的链接只在 Linux 上补交 deep-link。
+                crate::launch_args::forward_second_instance(app, &argv, &cwd);
             }));
     }
     builder = builder
@@ -119,6 +127,11 @@ pub(crate) fn register_plugins(updater_configured: bool) -> tauri::Builder<tauri
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     } else {
         tracing::info!("Updater is not configured; updater plugin registration skipped");
+    }
+    // Linux：无边框工作区窗口自己管四边四角的缩放热区和悬停光标（上游只有 5 像素、不换光标）。
+    #[cfg(target_os = "linux")]
+    {
+        builder = builder.plugin(linux_edge_resize::plugin());
     }
 
     builder

@@ -180,6 +180,7 @@ fn clamp_after_device_removed() {
         pairing: None,
         confirm_beta_off: false,
         confirm_off: None,
+        links: Vec::new(),
     };
     state.apply(&json!({"available": true, "devices": [
         {"device_id": "d1", "name": "Pixel", "online": true}

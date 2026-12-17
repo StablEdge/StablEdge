@@ -86,6 +86,9 @@ pub use types::{
     PluginWorkerManifest, PluginWorkerResourceLimits, PluginWorkspaceCaptureProvider,
     PluginWorkspaceDrops, PluginWorkspaceManifest, PluginWorkspacePlacement, ResourceLimits,
 };
+// 只有测试夹具要从外面取（拼当前平台能装的清单）；运行代码都经 `supports_current_platform`。
+#[cfg(test)]
+pub(crate) use validate::current_platform;
 pub(crate) use validate_v3_chat_chips::{
     chat_chip_ids, valid_chat_chip_resource_path, valid_chat_chip_text,
 };
@@ -111,6 +114,10 @@ mod tests_host_only;
 mod tests_oauth_relay;
 #[cfg(test)]
 mod tests_open;
+#[cfg(all(test, target_os = "linux"))]
+mod tests_path_rules_linux;
+#[cfg(test)]
+pub(crate) mod tests_platforms;
 #[cfg(test)]
 mod tests_reserved_id;
 #[cfg(test)]

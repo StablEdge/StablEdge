@@ -2,8 +2,8 @@
 //!
 //! - [`ssh`]：`SSH_CONNECTION` 或 `SSH_TTY` 非空就算在 SSH 下（浏览器开在远端，用户看不到）；
 //! - [`gui_session`]：不在 SSH 下、且本平台判断是交互图形会话。Windows 的判断在
-//!   `environment_windows.rs`；其他平台这里先一律 `false`（Linux 看 `DISPLAY` / `WAYLAND_DISPLAY`
-//!   由 Linux 线另加 cfg 文件补，本线不写）；
+//!   `environment_windows.rs`，Linux 在 `environment_linux.rs`（`DISPLAY` / `WAYLAND_DISPLAY`），
+//!   macOS 先一律 `false`。Linux 上无窗口宿主定凭据存放处也看它（`security/keyring/backend.rs`）；
 //! - [`open_url_if_gui`]：只有 [`gui_session`] 为真才调 `security::open_url_str`，打不开只返回
 //!   `false`，由调用方降级成显示链接（**不取消 flow**）。图形版命令仍走原来的「打不开就取消」。
 //!
@@ -77,8 +77,16 @@ pub(crate) fn ssh_from(get: impl Fn(&str) -> Option<OsString>) -> bool {
 #[path = "environment_windows.rs"]
 mod platform;
 
-/// 非 Windows：本线不判断（Linux 的 `DISPLAY` / `WAYLAND_DISPLAY` 由 Linux 线用新 cfg 文件补）。
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+#[path = "environment_linux.rs"]
+mod platform;
+
+/// 图形版启动前看有没有给 GTK 指显示（`lib.rs` 的 `run_from_args`）。
+#[cfg(all(target_os = "linux", feature = "gui"))]
+pub(crate) use platform::gtk_display_configured;
+
+/// macOS 等：不判断。
+#[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
     pub fn interactive_session() -> bool {
         false

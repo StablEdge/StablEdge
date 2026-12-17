@@ -1,0 +1,22 @@
+# StablEdge sandbox launcher: lets /usr/bin/stabledge-sandbox create user namespaces on systems
+# where AppArmor restricts them for unprivileged programs (the default since Ubuntu 24.04).
+# The launcher uses this to run agent scripts and plugin workers inside a bubblewrap sandbox.
+# It adds no other permission and no confinement.
+#
+# This file is installed by the stabledge package (source: /usr/share/stabledge/apparmor/).
+# - Put your own changes in /etc/apparmor.d/local/stabledge-sandbox; package upgrades never touch it.
+# - If you edit this file itself, upgrades keep your version and save the packaged one next to it
+#   as stabledge-sandbox.dpkg-dist.
+# - To turn it off without removing the package:
+#     sudo ln -s /etc/apparmor.d/stabledge-sandbox /etc/apparmor.d/disable/
+#     sudo apparmor_parser -R /etc/apparmor.d/stabledge-sandbox
+#   Sandboxed scripts and plugins are then refused; they are never run without the sandbox.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile stabledge-sandbox /usr/bin/stabledge-sandbox flags=(unconfined) {
+  userns,
+
+  # Site-specific additions and overrides. See local/README for details.
+  include if exists <local/stabledge-sandbox>
+}

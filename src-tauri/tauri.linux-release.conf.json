@@ -1,0 +1,23 @@
+{
+  "productName": "stabledge",
+  "mainBinaryName": "stabledge-desktop",
+  "bundle": {
+    "externalBin": ["binaries/stabledge-agent-sidecar", "binaries/stabledge-channel-connector"],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/stabledge.desktop.hbs",
+        "files": {
+          "/usr/bin/stabledge-sandbox": "binaries/stabledge-sandbox",
+          "/usr/bin/stabledge": "binaries/stabledge"
+        }
+      },
+      "rpm": {
+        "desktopTemplate": "linux/stabledge.desktop.hbs",
+        "files": {
+          "/usr/bin/stabledge-sandbox": "binaries/stabledge-sandbox",
+          "/usr/bin/stabledge": "binaries/stabledge"
+        }
+      }
+    }
+  }
+}

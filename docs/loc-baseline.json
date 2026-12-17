@@ -8,7 +8,7 @@
   "entries": [
     {
       "path": "src/platform/commands.ts",
-      "lines": 4505,
+      "lines": 4495,
       "tier": "hard"
     },
     {
@@ -132,11 +132,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/browser_profile.rs",
-      "lines": 498,
-      "tier": "assess"
-    },
-    {
       "path": "python/app/agent/context/project_instructions.py",
       "lines": 497,
       "tier": "assess"
@@ -187,11 +182,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/window.rs",
-      "lines": 485,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/enterprise_skills/store.rs",
       "lines": 483,
       "tier": "assess"
@@ -202,12 +192,12 @@
       "tier": "assess"
     },
     {
-      "path": "python/app/tools/skill_tool.py",
+      "path": "src-tauri/src/commands/ui_font.rs",
       "lines": 482,
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/ui_font.rs",
+      "path": "src-tauri/src/commands/window.rs",
       "lines": 482,
       "tier": "assess"
     },
@@ -227,6 +217,11 @@
       "tier": "assess"
     },
     {
+      "path": "python/app/tools/skill_tool.py",
+      "lines": 478,
+      "tier": "assess"
+    },
+    {
       "path": "src/components/Skills/SkillDetailModal.tsx",
       "lines": 477,
       "tier": "assess"
@@ -234,11 +229,6 @@
     {
       "path": "src/features/mobile-companion/mobileBridge.ts",
       "lines": 477,
-      "tier": "assess"
-    },
-    {
-      "path": "src/features/focus/focusStore.ts",
-      "lines": 475,
       "tier": "assess"
     },
     {
@@ -269,6 +259,11 @@
     {
       "path": "python/app/kb/test_store.py",
       "lines": 471,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/focus/focusStore.ts",
+      "lines": 469,
       "tier": "assess"
     },
     {
@@ -378,7 +373,7 @@
     },
     {
       "path": "src-tauri/src/ai_runtime.rs",
-      "lines": 451,
+      "lines": 450,
       "tier": "assess"
     },
     {
@@ -407,11 +402,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/plugin/pack/tests.rs",
-      "lines": 445,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/enterprise_skills/sync.rs",
       "lines": 441,
       "tier": "assess"
@@ -422,8 +412,18 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/plugin/pack/tests.rs",
+      "lines": 440,
+      "tier": "assess"
+    },
+    {
       "path": "python/app/agent/context/test_background_compact.py",
       "lines": 439,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_profile.rs",
+      "lines": 437,
       "tier": "assess"
     },
     {
@@ -492,16 +492,6 @@
       "tier": "assess"
     },
     {
-      "path": "src/features/settings/ui/SettingsRows.tsx",
-      "lines": 428,
-      "tier": "assess"
-    },
-    {
-      "path": "python/app/tools/test_browser_tool.py",
-      "lines": 427,
-      "tier": "assess"
-    },
-    {
       "path": "src/components/Chat/chatCards/PlanCard.tsx",
       "lines": 427,
       "tier": "assess"
@@ -567,6 +557,11 @@
       "tier": "assess"
     },
     {
+      "path": "python/app/tools/test_browser_tool.py",
+      "lines": 417,
+      "tier": "assess"
+    },
+    {
       "path": "python/app/tools/test_delegate.py",
       "lines": 417,
       "tier": "assess"
@@ -612,11 +607,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/global_worker/manager/invoke.rs",
-      "lines": 413,
-      "tier": "assess"
-    },
-    {
       "path": "python/app/skills/loader.py",
       "lines": 412,
       "tier": "assess"
@@ -628,6 +618,11 @@
     },
     {
       "path": "src-tauri/src/agent_browser/system_browser/windows.rs",
+      "lines": 411,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/ui/SettingsRows.tsx",
       "lines": 411,
       "tier": "assess"
     },
@@ -732,11 +727,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/storage/channel_threads.rs",
-      "lines": 400,
-      "tier": "assess"
-    },
-    {
       "path": "src/components/Auth/LoginPage.test.tsx",
       "lines": 400,
       "tier": "assess"
@@ -827,16 +817,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/plugin/installer.rs",
-      "lines": 391,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/channel/lifecycle.rs",
-      "lines": 390,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/issues/tests/ext_cli_adapter_tests.rs",
       "lines": 390,
       "tier": "assess"
@@ -872,6 +852,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/commands/storage/channel_threads.rs",
+      "lines": 387,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/recall/fts_key_tests.rs",
       "lines": 387,
       "tier": "assess"
@@ -898,6 +883,11 @@
     },
     {
       "path": "src-tauri/src/mobile/upload.rs",
+      "lines": 385,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/installer.rs",
       "lines": 385,
       "tier": "assess"
     },
@@ -1078,6 +1068,11 @@
     },
     {
       "path": "src-tauri/src/ai_runtime/spec.rs",
+      "lines": 370,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/channel/lifecycle.rs",
       "lines": 370,
       "tier": "assess"
     },
@@ -1622,11 +1617,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/forge/tests.rs",
-      "lines": 345,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/mcp/types.rs",
       "lines": 345,
       "tier": "assess"
@@ -1653,6 +1643,11 @@
     },
     {
       "path": "python/app/api/agent/test_image_payload_store.py",
+      "lines": 344,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/forge/tests.rs",
       "lines": 344,
       "tier": "assess"
     },
@@ -1698,11 +1693,6 @@
     },
     {
       "path": "python/app/agent/services/tool_protocol.py",
-      "lines": 343,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/agent_browser/edge/process.rs",
       "lines": 343,
       "tier": "assess"
     },
@@ -1837,11 +1827,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/plugin/process.rs",
-      "lines": 340,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/security/server/routes/project_instructions/contracts.rs",
       "lines": 340,
       "tier": "assess"
@@ -1888,11 +1873,6 @@
     },
     {
       "path": "src-tauri/src/sync/scheduler.rs",
-      "lines": 339,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/terminal/shell_integration.rs",
       "lines": 339,
       "tier": "assess"
     },
@@ -2232,11 +2212,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/browser_tab/create.rs",
-      "lines": 328,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/confirm_cards/share_exec.rs",
       "lines": 328,
       "tier": "assess"
@@ -2317,12 +2292,22 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/commands/browser_tab/create.rs",
+      "lines": 326,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/commands/file_manager/cloud_drive/tests.rs",
       "lines": 326,
       "tier": "assess"
     },
     {
       "path": "src-tauri/src/git_ops/suggest.rs",
+      "lines": 326,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/plugin/process.rs",
       "lines": 326,
       "tier": "assess"
     },
@@ -2542,7 +2527,7 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/security/keyring/backend/file_vault_tests.rs",
+      "path": "src-tauri/src/security/keyring/backend/file_vault_windows_tests.rs",
       "lines": 320,
       "tier": "assess"
     },
@@ -2664,16 +2649,6 @@
     {
       "path": "src-tauri/src/security/skill_install/remote.rs",
       "lines": 317,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/storage/domains/registry_tests.rs",
-      "lines": 317,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/cli/install/package.rs",
-      "lines": 316,
       "tier": "assess"
     },
     {
@@ -2807,11 +2782,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/security/keyring.rs",
-      "lines": 313,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/storage/db/migration.rs",
       "lines": 313,
       "tier": "assess"
@@ -2863,11 +2833,6 @@
     },
     {
       "path": "src-tauri/src/plugin/starter/resolve_tests.rs",
-      "lines": 312,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/runtime_bin.rs",
       "lines": 312,
       "tier": "assess"
     },
@@ -3037,6 +3002,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/security/keyring.rs",
+      "lines": 308,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/security/server/routes/plugin_workspace_tests.rs",
       "lines": 308,
       "tier": "assess"
@@ -3053,11 +3023,6 @@
     },
     {
       "path": "src-tauri/src/security/user_config_tests.rs",
-      "lines": 308,
-      "tier": "assess"
-    },
-    {
-      "path": "src/features/updates/updateStore.ts",
       "lines": 308,
       "tier": "assess"
     },
@@ -3103,6 +3068,11 @@
     },
     {
       "path": "python/app/tools/test_delegate_dialog.py",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/edge/process.rs",
       "lines": 306,
       "tier": "assess"
     },
@@ -3153,11 +3123,6 @@
     },
     {
       "path": "python/app/tools/pdf_tool.py",
-      "lines": 305,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/agent_browser/capture.rs",
       "lines": 305,
       "tier": "assess"
     },
@@ -3292,6 +3257,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/agent_browser/capture.rs",
+      "lines": 302,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/storage/db/thread_link.rs",
       "lines": 302,
       "tier": "assess"
@@ -3393,11 +3363,6 @@
     },
     {
       "path": "src-tauri/src/storage/db/user_schema/tests/v15_heal.rs",
-      "lines": 300,
-      "tier": "assess"
-    },
-    {
-      "path": "src/features/focus/focusAutoTurn.test.ts",
       "lines": 300,
       "tier": "assess"
     },

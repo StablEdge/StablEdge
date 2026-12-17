@@ -5,7 +5,12 @@ use crate::cli::exe_name::resolve_executable_on_disk;
 use tempfile::tempdir;
 
 const TOOL: &str = "lark-cli";
-const TOOL_SHIM_FILE: &str = "lark-cli.cmd";
+/// 装在 npm 全局 prefix 里的那个文件：Windows 上是 `.cmd` shim，别的系统上就是命令名本身（按名查找不拼扩展名）。
+const TOOL_SHIM_FILE: &str = if cfg!(target_os = "windows") {
+    "lark-cli.cmd"
+} else {
+    "lark-cli"
+};
 /// 小写：定位时拼成 `lark-cli` + 扩展名，路径比较区分大小写，须与伪造的 `lark-cli.cmd` 一致。
 const TEST_PATHEXT: &str = ".exe;.cmd";
 
@@ -83,7 +88,7 @@ fn agent_env_keeps_bundled_first_and_points_npm_at_the_app_prefix() {
     let bundled = fake_bundled(res.path());
     let existing = host_path(host.path());
     let env = agent_shell_env(res.path(), user.path(), Some(&existing));
-    assert!(npm_global_dir(user.path()).is_dir() && cli_bin_dir(user.path()).is_dir());
+    assert!(npm_global_bin_dir(user.path()).is_dir() && cli_bin_dir(user.path()).is_dir());
     let path = agent_env_path(&env);
     let mut expected = bundled;
     expected.extend(crate::runtime_bin::agent_cli_dirs(

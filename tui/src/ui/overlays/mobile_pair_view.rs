@@ -4,11 +4,14 @@
 //! 3. 面板里放不下：整屏只画码（不要面板外框、状态栏和输入框，静区 2），码下面一行说明；
 //!    手机确认卡开着时不盖住它，不走这一档；
 //! 4. 还放不下：明确提示最大化窗口或调小字号到至少几列几行（按当前码的模块数实时算），
-//!    窗口一调大，下一帧就画出码。
+//!    窗口一调大，下一帧就画出码。Linux 纯文字控制台调不了字号，改给确切的 `setfont`
+//!    命令（[`crate::ui::vt_font_hint`]，只提示，不替用户换字体）。
 //!
-//! 配对链接（它本身就是配对码）只作备用，始终排在最后。画法（半块 / 色块）和写死的黑白见
+//! 配对链接（它本身就是配对码）只作备用，始终排在最后；画在哪几行交给主循环补写 OSC 8
+//! （同授权登录面板）。画法（半块 / 色块）和写死的黑白见
 //! [`crate::ui::qr`]。
 
+use ratatui::buffer::Cell;
 use ratatui::layout::{Alignment, Rect};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Clear, Paragraph};
@@ -17,9 +20,11 @@ use ratatui::Frame;
 use super::mobile_panel::para;
 use crate::i18n::{t, tf};
 use crate::mobile::{expiry, now_secs, Expiry, Pairing};
+use crate::term::hyperlink::Link;
 use crate::text::{countdown, truncate};
 use crate::theme::{Theme, Tone};
-use crate::ui::qr::{self, QrCode, Shape};
+use crate::ui::qr::{self, Paint, QrCode, Shape};
+use crate::ui::vt_font_hint::{self, Room};
 
 /// 二维码右边那栏至少多宽，再窄就把文字挪到码下面。
 const TEXT_MIN: u16 = 24;
@@ -77,15 +82,55 @@ fn address_lines(theme: &Theme, pairing: &Pairing, w: usize) -> Vec<Line<'static
     out
 }
 
-/// 三档共用的尾巴：去哪确认、有效期、地址，最后是备用链接。
-fn tail(theme: &Theme, pairing: &Pairing, w: usize) -> Vec<Line<'static>> {
-    let mut lines = para(theme, &t(SCAN_HINT_KEY), Tone::Muted, w);
+/// 三档共用的尾巴：去哪确认、有效期、地址，最后是备用链接。接在 `lines` 后面，
+/// 返回链接占的行数。
+fn tail(theme: &Theme, pairing: &Pairing, w: usize, lines: &mut Vec<Line<'static>>) -> usize {
+    lines.extend(para(theme, &t(SCAN_HINT_KEY), Tone::Muted, w));
     lines.extend(expiry_line(theme, pairing, w));
     lines.push(Line::default());
     lines.extend(address_lines(theme, pairing, w));
     lines.extend(para(theme, &t(BACKUP_KEY), Tone::Muted, w));
-    lines.extend(para(theme, &pairing.uri, Tone::Accent, w));
-    lines
+    let uri = para(theme, &pairing.uri, Tone::Accent, w);
+    let rows = uri.len();
+    lines.extend(uri);
+    rows
+}
+
+/// 在 `area` 里画文字，最后 `uri_rows` 行是配对链接：返回这几行里画得下的在屏幕上的位置。
+fn render_text(
+    frame: &mut Frame,
+    lines: Vec<Line<'static>>,
+    uri_rows: usize,
+    area: Rect,
+    uri: &str,
+) -> Vec<Link> {
+    let first = lines.len().saturating_sub(uri_rows);
+    let rows: Vec<String> = lines[first..].iter().map(|line| line.to_string()).collect();
+    frame.render_widget(Paragraph::new(lines), area);
+    if area.width == 0 {
+        return Vec::new();
+    }
+    rows.into_iter()
+        .enumerate()
+        .filter_map(|(i, text)| {
+            let y = u16::try_from(first + i)
+                .ok()
+                .map(|d| area.y.saturating_add(d))
+                .filter(|y| *y < area.bottom())?;
+            let style = frame
+                .buffer_mut()
+                .cell((area.x, y))
+                .map(Cell::style)
+                .unwrap_or_default();
+            Some(Link {
+                x: area.x,
+                y,
+                text,
+                url: uri.to_owned(),
+                style,
+            })
+        })
+        .collect()
 }
 
 fn title(theme: &Theme) -> Line<'static> {
@@ -121,7 +166,7 @@ pub(super) fn draw_pairing(
     pairing: &Pairing,
     inner: Rect,
     screen: Option<Rect>,
-) {
+) -> Vec<Link> {
     let n = pairing.modules.len();
     let [preferred, narrow] = qr::shapes(theme);
     let beside_room = inner.width.saturating_sub(MARGIN + QR_GAP + TEXT_MIN);
@@ -137,14 +182,21 @@ pub(super) fn draw_pairing(
     }
     match screen {
         Some(screen) if narrow.fits(n, screen.width, screen.height) => {
-            code_only(frame, theme, pairing, screen, narrow)
+            code_only(frame, theme, pairing, screen, narrow);
+            Vec::new()
         }
         _ => too_small(frame, theme, pairing, inner, narrow, screen),
     }
 }
 
 /// 第 1 档：码在左，文字在右。
-fn beside(frame: &mut Frame, theme: &Theme, pairing: &Pairing, inner: Rect, shape: Shape) {
+fn beside(
+    frame: &mut Frame,
+    theme: &Theme,
+    pairing: &Pairing,
+    inner: Rect,
+    shape: Shape,
+) -> Vec<Link> {
     let (cols, _) = paint(frame, theme, pairing, inner.x + MARGIN, inner.y, shape);
     let x = inner.x + MARGIN + cols + QR_GAP;
     let w = inner.right().saturating_sub(x + MARGIN);
@@ -155,15 +207,19 @@ fn beside(frame: &mut Frame, theme: &Theme, pairing: &Pairing, inner: Rect, shap
         lines.extend(para(theme, &step, Tone::Strong, wide));
     }
     lines.push(Line::default());
-    lines.extend(tail(theme, pairing, wide));
-    frame.render_widget(
-        Paragraph::new(lines),
-        Rect::new(x, inner.y, w, inner.height),
-    );
+    let uri_rows = tail(theme, pairing, wide, &mut lines);
+    let area = Rect::new(x, inner.y, w, inner.height);
+    render_text(frame, lines, uri_rows, area, &pairing.uri)
 }
 
 /// 第 2 档：码在上，文字在下。
-fn above(frame: &mut Frame, theme: &Theme, pairing: &Pairing, inner: Rect, shape: Shape) {
+fn above(
+    frame: &mut Frame,
+    theme: &Theme,
+    pairing: &Pairing,
+    inner: Rect,
+    shape: Shape,
+) -> Vec<Link> {
     let (_, rows) = paint(frame, theme, pairing, inner.x + MARGIN, inner.y, shape);
     let w = inner.width.saturating_sub(MARGIN * 2);
     let text = Rect::new(
@@ -172,7 +228,9 @@ fn above(frame: &mut Frame, theme: &Theme, pairing: &Pairing, inner: Rect, shape
         w,
         inner.height.saturating_sub(rows),
     );
-    frame.render_widget(Paragraph::new(tail(theme, pairing, usize::from(w))), text);
+    let mut lines = Vec::new();
+    let uri_rows = tail(theme, pairing, usize::from(w), &mut lines);
+    render_text(frame, lines, uri_rows, text, &pairing.uri)
 }
 
 /// 第 3 档：整屏只画码，居中；下面还有一行就写说明。
@@ -218,7 +276,7 @@ fn too_small(
     inner: Rect,
     shape: Shape,
     full: Option<Rect>,
-) {
+) -> Vec<Link> {
     let screen = frame.area();
     let (cols, rows) = shape.size(pairing.modules.len());
     let (need_w, need_h) = match full {
@@ -232,23 +290,35 @@ fn too_small(
             rows.saturating_add(screen.height.saturating_sub(inner.height)),
         ),
     };
-    let hint = tf(
-        TOO_SMALL_KEY,
-        &[
-            ("cols", &need_w.to_string()),
-            ("rows", &need_h.to_string()),
-            ("width", &screen.width.to_string()),
-            ("height", &screen.height.to_string()),
-        ],
-    );
+    // 换成半块画法（静区同 `shape`）后，整屏只画码放不放得下。
+    let half = Shape {
+        paint: Paint::HalfBlock,
+        ..shape
+    };
+    let room = Room {
+        need: (need_w, need_h),
+        now: (screen.width, screen.height),
+        half_fits: half.fits(pairing.modules.len(), screen.width, screen.height),
+    };
+    let hint = vt_font_hint::console_hint(theme, room).unwrap_or_else(|| {
+        tf(
+            TOO_SMALL_KEY,
+            &[
+                ("cols", &need_w.to_string()),
+                ("rows", &need_h.to_string()),
+                ("width", &screen.width.to_string()),
+                ("height", &screen.height.to_string()),
+            ],
+        )
+    });
     let w = inner.width.saturating_sub(MARGIN * 2);
     let wide = usize::from(w);
     let mut lines = vec![Line::default(), title(theme), Line::default()];
     lines.extend(para(theme, &hint, Tone::Warning, wide));
     lines.push(Line::default());
-    lines.extend(tail(theme, pairing, wide));
+    let uri_rows = tail(theme, pairing, wide, &mut lines);
     let area = Rect::new(inner.x + MARGIN, inner.y, w, inner.height);
-    frame.render_widget(Paragraph::new(lines), area);
+    render_text(frame, lines, uri_rows, area, &pairing.uri)
 }
 
 #[cfg(test)]

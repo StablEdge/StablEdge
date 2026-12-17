@@ -26,6 +26,7 @@ import { pasteChipAtCaret } from "./pasteUndo";
 import { stripNul } from "../../../shared/format/nulChar";
 
 const PLAIN_MIME = "text/plain";
+const URI_LIST_MIME = "text/uri-list";
 
 /** 粘贴处理只用到这两项；右键菜单读系统剪贴板拼出同样形状的对象（见 `menuPaste`）。 */
 export type PasteEventLike = Pick<React.ClipboardEvent, "clipboardData" | "preventDefault">;
@@ -37,6 +38,17 @@ export type EarlyPasteResult =
 
 export function plainTextOf(event: PasteEventLike): string {
   return stripNul(event.clipboardData?.getData(PLAIN_MIME) ?? "");
+}
+
+/**
+ * 剪贴板报了 `text/uri-list`，但这一项和纯文本都取不到值：WebKitGTK 粘贴文件管理器里复制的文件就是
+ * 这样，既不报 `Files`，也不让网页读路径（12-09 笔记本实录）。调用方应该当作「剪贴板里有文件」处理，
+ * 去问 Host 要路径。从浏览器复制的链接这两项都有值，不算。
+ */
+export function hasUnreadableUriList(event: PasteEventLike): boolean {
+  const data = event.clipboardData;
+  if (!data?.types?.includes(URI_LIST_MIME)) return false;
+  return !stripNul(data.getData(URI_LIST_MIME) ?? "").trim() && !plainTextOf(event).trim();
 }
 
 /** `onLargeText`：Ctrl+Shift+V 粘贴的文本超过阈值时同样交给它存附件，见 `pasteText`。 */

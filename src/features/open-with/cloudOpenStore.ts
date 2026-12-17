@@ -10,6 +10,7 @@ import { CMD } from "../../platform/commands";
 import { ERROR_CODE } from "../../platform/errorCodes";
 import { EVENT } from "../../platform/events";
 import { CommandError, invokeCmd } from "../../platform/invoke";
+import { hostTextKey } from "../../platform/linuxTextKeys";
 import { listenHostEvent } from "../../platform/listen";
 import { logger } from "../../platform/log";
 import { useUiPreferences } from "../../stores/uiPreferencesStore";
@@ -53,7 +54,7 @@ function skipNotice(): boolean {
 /** 宿主具名码对应的文案；不是具名码或没有文案时为 `null`（调用方自己兜底）。 */
 export function cloudOpenErrorText(error: unknown): string | null {
   if (!CommandError.is(error)) return null;
-  const key = `openWith.error.${error.code}`;
+  const key = hostTextKey(`openWith.error.${error.code}`);
   if (i18n.exists(key, { ns: "common" })) return i18n.t(key, { ns: "common" });
   // 下载链路的具名码（重定向被拒等）与「下载 / 另存为」共用一套文案。
   const downloadKey = `cloud.download.error.${error.code}`;

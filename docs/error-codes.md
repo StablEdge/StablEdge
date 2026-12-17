@@ -68,11 +68,12 @@
 - 前端视为已知码（`src/entities/errors/hostErrorCatalog.ts` 的 `HOST_KNOWN_ERROR_CODES`）：错误通知的 `decision.known=true`，诊断报告输出 `known: true`。
 - 来信投递等确认超时（`PEER_SAVE_TIMEOUT_MS`）时先查 `agent_active_streams`：本轮 `stream_id` 仍在跑就按已送达结算，不在跑才释放认领。
 
-终端版桥的应答码：
+终端版桥（`turn.send`、专注 runner）在写库前先按对话占位，撞上时报桥自己的码，不走上面的 `AGENT_THREAD_STREAM_ACTIVE`：
 
 | code | tier | 通道 | 说明 |
 | --- | --- | --- | --- |
-| `TUI_BRIDGE_LOGOUT_FAILED` | warn | 终端版桥应答（`auth.logout`） | 终端里退出登录没做完（`src-tauri/src/tui_bridge/logout.rs`）。先删已存会话（凭据管理器，或无凭据集会话里的本地凭据文件）：删失败直接回本码，同步、凭据会话、身份都没动，仍是登录状态。会话删掉以后撤销凭据会话或清身份出错也回本码，这时已先广播 `auth_changed`。原始错误码与原因只进宿主日志（`stabledge::tui_bridge`，`tui logout failed`）。`message_key` 为 `auth:logout.cleanupFailed`（同图形版）。公开说明见 `docs/桥协议.md` §4.21。 |
+| `TUI_BRIDGE_TURN_BUSY` | warn | 终端版桥应答（`turn.send`） | 这条对话正在别处跑一轮：本桥另一条连接或专注 runner 占着位（`src-tauri/src/tui_bridge/turn_slot.rs`），或宿主流槽 `state.stream_abort` 里已有这条对话（图形版、手机、渠道起的）。占位在写用户消息、建 stream id 之前，所以被拒的一轮什么都没写、没发出、不计费；一轮跑完先放位再推 `turn_end`。`message_key` 为 `tui:bridge.turnBusy`。终端版把原文放回输入框并提示，不自动重试（`tui/src/app/turn.rs`）。公开说明见 `docs/桥协议.md` §7。 |
+| `TUI_BRIDGE_LOGOUT_FAILED` | warn | 终端版桥应答（`auth.logout`） | 终端里退出登录没做完（`src-tauri/src/tui_bridge/logout.rs`）。先删已存会话（钥匙串 / 凭据管理器，或本地凭据文件：Linux 无窗口宿主钥匙串不能用、Windows 无凭据集会话；Linux 钥匙串与凭据文件两份一起删）：删失败且不是 Linux 钥匙串锁着的延后（延后照常成功，回 `cleared: "deferred"`；Windows 不会延后，删失败一律回本码），直接回本码，同步、凭据会话、身份都没动，仍是登录状态。会话删掉以后撤销凭据会话或清身份出错也回本码，这时已先广播 `auth_changed`。原始错误码与原因只进宿主日志（`stabledge::tui_bridge`，`tui logout failed`）。`message_key` 为 `auth:logout.cleanupFailed`（同图形版）。公开说明见 `docs/桥协议.md` §4.21。 |
 | `TUI_BRIDGE_OAUTH_FLOW_NOT_FOUND` | warn | 终端版桥应答（`*.oauth.cancel`、`*.oauth.complete_manual`、`cli.login.cancel`）与 `*.oauth.completed` 推送的 `error_code` | 方案 C O1 纯终端授权（`src-tauri/src/tui_bridge/oauth.rs`、`oauth_flows.rs`）：这次授权已经不在了（超时、已取消、已了结、已经交过一次），或 `flow_id` 不是本连接发起的这一类（别的连接的当不存在）；服务层丢掉了结通道（同一对象重新发起把它顶掉、账号切换清空）时，了结推送也用本码。`message_key` 为 `tui:bridge.oauth.flowNotFound`。公开说明见 `docs/桥协议.md` §8.3。 |
 | `TUI_BRIDGE_OAUTH_MANUAL_INVALID` | warn | 终端版桥应答（`plugin.oauth.complete_manual`、`mcp.oauth.complete_manual`） | 粘回来的回调地址不是这次授权的：host / port / path 与 `redirect_uri` 对不上、state 不对或参数重复。回调地址不进错误文本，日志只记 `security::redaction::redact_callback_url` 脱敏后的地址。`message_key` 为 `tui:bridge.oauth.manualInvalid`。 |
 | `TUI_BRIDGE_OAUTH_CALLBACK_UNSUPPORTED` | warn | 终端版桥应答（`plugin.oauth.complete_manual`） | 对 `https_relay`（UB 中转回调）的授权调 `plugin.oauth.complete_manual`（`host::oauth_flow::ManualError::Unsupported`）：回调落在 UB，宿主轮询中转拿结果，不收粘贴的地址，授权仍在进行；`message_key` 为 `tui:bridge.oauth.manualUnsupported`。中转授权的错误码见 §39.7。0.4.6 起 `plugin.oauth.begin` 不再回本码：custom_scheme（deep-link）插件在纯终端照常发起，应答 `callback_kind` 为 `custom_scheme`、`manual_paste` 为 `true`，用户把浏览器跳到的 `stabledge://…` 地址经 `complete_manual` 粘回来，校验同 deep-link 回调（Q-268）；原 `message_key` `tui:bridge.oauth.callbackUnsupported` 已删。 |
@@ -187,6 +188,30 @@ P5 评审要求给出明确结论而不是悬而未决的"评估边界"。
 | `UPDATE_STAGED_NOT_FOUND` | warn | Tauri command | 要安装的版本没有下载好，或磁盘上的文件与下载时记下的 SHA-256 对不上（此时登记已作废）。 |
 | `UPDATE_STAGED_LAUNCH_FAILED` | warn | Tauri command | 安装包进程启动失败；应用不退出，登记保留。 |
 
+**Linux（deb / rpm）。** 检查、下载、安装都在宿主：`updates_check`（宿主查更新，返回版本、修订号、说明，没有更新返回 `null`，清单接口回 204 也按没有更新）和 `updates_package_identity`（本机包类型 `linux-deb` / `linux-rpm` / `linux-unknown` 和修订号）两条命令同样只许主窗口调用；上面三条命令在 Linux 上多一个可选修订号参数（`expectedRevision` / `revision`），不传时不核对。修订号对不上时 `updates_background_download` 以 `UPDATE_STAGING_VERSION_UNAVAILABLE` 失败。认不出本机包类型时下载以 `UPDATE_STAGING_PACKAGE_UNSUPPORTED` 失败，界面直接弹更新窗口、给「手动安装」。安装由更新安装小程序（经 pkexec 提权）完成，结果按下表对码；前端常量 `UPDATE_LINUX_ERROR`（同一文件），文案和处理见 `src/features/updates/hostUpdateErrors.ts`。任何一种失败应用都照常运行，界面一直给「重试」和「手动安装」，不自动重试（包括小程序 20）。标「丢包」的码宿主已删掉那份安装包，重试从头下载；其余保留安装包，重试直接再装。
+
+| code | tier | 小程序 / pkexec 退出码 | 说明 |
+| --- | --- | --- | --- |
+| `UPDATE_LINUX_HELPER_MISSING` | warn | —（不调 pkexec） | 这个构建没带更新安装小程序：不支持应用内安装，提示手动安装。 |
+| `UPDATE_LINUX_ELEVATOR_MISSING` | warn | — | 系统里没有 pkexec。 |
+| `UPDATE_LINUX_BAD_REQUEST` | warn | 10 | 调用不对（参数、文件属主、大小）。 |
+| `UPDATE_LINUX_BAD_SIGNATURE` | warn | 11 | 签名不对。丢包。 |
+| `UPDATE_LINUX_BAD_PACKAGE` | warn | 12 | 包的类型、包名、架构、版本格式不对。丢包。 |
+| `UPDATE_LINUX_NOT_NEWER` | warn | 13 | 包的版本不比已装的高。丢包。 |
+| `UPDATE_LINUX_SYSTEM_STATE` | warn | 14 | 系统状态不对（查不到已装的包、没有包管理器）。 |
+| `UPDATE_LINUX_UNKNOWN_KEY` | warn | 15 | 签名用的密钥这个版本的小程序不认识。 |
+| `UPDATE_LINUX_PACKAGE_HELD` | warn | 16 | 用户把包锁住不升。 |
+| `UPDATE_LINUX_PKG_MANAGER_BUSY` | warn | 20 | 包管理器一直被占用；用户稍后手动重试，界面不自动重试。 |
+| `UPDATE_LINUX_INSTALL_FAILED` | warn | 21 | 没装上，旧版还在；`message` 带包管理器输出的最后一段，界面显示在文案下面。 |
+| `UPDATE_LINUX_NO_SPACE` | warn | 22 | 磁盘空间不够。 |
+| `UPDATE_LINUX_INSTALL_INCOMPLETE` | warn | 23 | 装到一半，要手动安装；`message` 带包管理器输出的最后一段。 |
+| `UPDATE_LINUX_HELPER_BUSY` | warn | 30 | 已有一个小程序在跑。 |
+| `UPDATE_LINUX_AUTH_CANCELLED` | warn | pkexec 126 | 用户在授权框点了取消。 |
+| `UPDATE_LINUX_AUTH_FAILED` | warn | pkexec 127 | 没有权限、授权出错或系统里没有授权代理。 |
+| `UPDATE_LINUX_UNKNOWN_RESULT` | warn | 其它 | 小程序没写出看得懂的结果，或给了这个版本不认识的码。 |
+
+小程序退出码 0 时宿主重启应用，不返回错误。
+
 ## 8. Diagnostics
 
 | code | tier | 通道 | 说明 |
@@ -243,6 +268,7 @@ P5 评审要求给出明确结论而不是悬而未决的"评估边界"。
 | `CODE_RUN_INVALID` / `CODE_RUN_TIMEOUT` / `CODE_RUN_FAILED` / `CODE_RUN_SNIPPET_ERROR` | warn | Security Gateway `/secure/code/run`（sidecar `api/code_routes.py::run_code` 转发）与 Tauri 命令 `code_node_run`（前端代码节点，`CMD.CODE_NODE_RUN`） | Q315：代码节点改由宿主拉起 code-worker 子进程执行（`src-tauri/src/security/code_run.rs`，常量同文件），子进程收进宿主进程树，超时整树结束，`AGENT_*` 环境变量不传。`INVALID`：语言不在调用方给的白名单里或代码为空——javascript 只对代码节点开放（`code_run.rs::LANGUAGES_CODE_NODE`，Q-265 甲，见 §83），网关 `/secure/code/run` 仍只认 python（`LANGUAGES_GATEWAY`）；`TIMEOUT`：超过 `SNIPPET_TIMEOUT_SECS`（30 秒，与 sidecar `SNIPPET_TIMEOUT_SECONDS` 同值）；`FAILED`：启动、写入、等待或结果解析失败（stderr 只带末尾 2000 字）；`SNIPPET_ERROR`：片段自身抛错。Agent 来源的调用先过执行封顶，外部任务会话返回 `ISSUE_EXEC_CAP_DENIED`。确定性错误，不重试。宿主任务引擎（§82）的 code 节点已接上（`task_engine/nodes/code.rs`，支1b），同样走 code-worker，这些码写进节点 summary，嵌在 `TASK_ENGINE_NODE_FAILED` 的带键文案里。 |
 | `ARTIFACT_PATH_NEEDS_APPROVAL` / `ARTIFACT_RECORD_FAILED` | warn | Sidecar 工具结果（`Error: <code>: ...` 文本，不进 HTTP envelope） | `artifact_report` 侧判定：`ARTIFACT_PATH_NEEDS_APPROVAL` 是 `path_classify` 返回 `ask`（受限范围下工作区外的路径），不提交宿主，提示复制到工作区或把所在文件夹打开为工作区；`ARTIFACT_RECORD_FAILED` 是宿主没给结构化 code（网关不可达、响应不是产出物记录等）时的兜底。宿主有 code 时工具结果直接透传宿主的 code、message 与 retryable，日志里的 message 经 `logging_redaction.redact_paths` 脱敏。 |
 | `LOGIN_SOURCE_READ_FAILED` / `LOGIN_SOURCE_SCOPE_SWITCHING` / `LOGIN_SOURCE_PROFILE_MIGRATION_PENDING` / `LOGIN_SOURCE_IDENTITY_NOT_SHARED` / `LOGIN_SOURCE_SYSTEM_EDGE_FAILED` / `LOGIN_COOKIES_INJECTED` | info | `browser_open` / `navigate` 工具结果的「注意：」行（`[CODE] 句子`，不进 HTTP envelope） | agent 浏览器登录态共享的提示，只给模型看，句子只含条数、域名和来源身份的显示名（只在读到 0 条时出现，默认身份写「默认」），不含 Cookie 值、路径或 WebView label。`READ_FAILED`：从内嵌浏览器标签和它身份的 Profile 都读不出（WebView 未就绪、超时等），句子写明本次未导入 Cookie；`SCOPE_SWITCHING`：账号切换中；`PROFILE_MIGRATION_PENDING`：旧版共享 Profile 还没选保留 / 复制 / 清空；`IDENTITY_NOT_SHARED`：没有系统 Edge、回落到内嵌 WebView2，最近用的身份不是默认身份，带不过去（默认身份或 `off` 不提示）；`SYSTEM_EDGE_FAILED`：询问档里选了系统 Edge，这次读不到；`COOKIES_INJECTED`：注入摘要；导入 0 条时同一个码给「登录态：已导入 0 条 Cookie（原因）」，原因是登录模式为关（`off`，后端回落内嵌 WebView2 时不说）、该站在询问档下选过「不使用」、读到 0 条（附来源：内置浏览器标签或身份 Profile 的身份名 / 本机系统 Edge）、读到了但导入 agent 浏览器失败（`cookies/notes.rs::not_imported`，入口 `service/cookie_io.rs` 的 `read_embedded` / `inject` / `skipped_note`）。`READ_FAILED` 与所有 0 条说明末尾都带「使用 localStorage 保存登录状态的站点不会同步」。询问档下读取失败或读到 0 条的提示同样带回。常量在 `src-tauri/src/agent_browser/cookies/notes.rs`，来源顺序见 `docs/内置浏览器工具自动化设计.md`「登录态共享来源选择」。页面照常打开，不重试。外部任务会话的 `LOGIN_SKIPPED_EXTERNAL_TASK` / `LOGIN_EXTERNAL_*` 见 §34。 |
+| `LOGIN_SOURCE_TAB_REQUIRED` | info | `browser` 的 open / navigate 工具结果的「注意：」行（`[CODE] 句子`，不进 HTTP envelope） | 只在 Linux 上出现，不是错误：Linux 上内嵌网页标签是 WebKitGTK，只能从还开着的内嵌标签（隐藏着的也算）读写登录态，读不了身份 Profile 目录；选来源时一个开着的标签都没有，就不读，直接给这句（不走 `LOGIN_SOURCE_READ_FAILED`）。**每个对话只带一次**；之后从标签读成功过一次就重新计，标签再没了时再提一次；状态只在内存里，重启后重新计。模型该怎么办：页面不需要登录就不用管；需要登录时，请用户先在应用的网页标签里登录这个网站并留着那个标签，再重新打开页面。常量在 `src-tauri/src/agent_browser/cookies/notes.rs`，转换和只带一次的记账在 `cookies/tab_only.rs`（`require_live_tab`、`for_platform`、`once_per_thread`；`source::resolve` 经 `for_platform` 只在 Linux 上套，`service/cookie_io.rs` 的 `read_embedded` 过 `once_per_thread`），读写实现在 `cookies/webkit.rs`。页面照常打开，不重试。 |
 | `UNATTENDED_HARD_EXCEPTION_BLOCKED` | warn | Sidecar 工具结果（`Error: [UNATTENDED_HARD_EXCEPTION_BLOCKED] kind=<kind> …` 文本，不进 HTTP envelope） | 无人值守运行（任务中心节点、试运行，以及后续的定时运行）遇到必须由用户当场确认的调用：任何权限档（read-only / workspace-write / full）、任何显式白名单都不放行，守门 `nodes/tool_execution.py` 直接拒绝，不执行、不弹卡；审批入口 `tool_permissions.request_approval_outcome` 的无人值守分支同样裁决为拒绝。`kind` 取值：`browser_login_sharing`（`browser(action="set_login_sharing")`，开关两个方向都算）、`focus_high_risk_shell`（专注对话里命中高危类别的 terminal execute / write，判定复用 `services/focus_risk.py`）。码、kind 常量与回执模板在 `python/app/agent/services/unattended_policy.py`，判定是 `unattended_hard_exception_kind`。其余硬例外沿用各自回执：`integration_apply` 由工具返回 `apply_unattended`（§9.2），新建对话返回 `conversation_create_unattended`（§9.5），不属于硬例外的越界调用仍是原「不在本任务预声明的权限范围内」文案。确定性错误，不重试；模型应跳过这一步继续，或说明需要用户回来处理。 |
 
 ### 9.1 子代理对话（插话 / 追问 / 回答 / 用户续聊）
@@ -1682,7 +1708,7 @@ sidecar 在 `plugin_worker` 带了 `plugin_id`、目标插件不在本轮绑定�
 | code | 可重试 | 说明 |
 | --- | --- | --- |
 | `BROWSER_USER_TAB_MISSING` | 否 | 没有可读写的用户标签：`last_used_browser_tab` 与 `active_browser_tab` 都取不到（或只有 `agent-` 前缀的标签、标签已关闭），或标签还在但 WebView 不在。码不变，说明文字按 `user_tab::target::MissingCase` 分三种，都让 Agent 转告用户并给出 `target=agent` 的 open 退路：①工作台形态、编辑区没有网页标签（最近一次 `browser_tab_reconcile` 报来的标签里没有非 `agent-` 的）→ 请用户在编辑区标签栏右侧点「+」（新建网页）或在首页点「空白网页标签」打开网址；②工作台形态、标签还在但已休眠（超过热标签上限被降冷、重启后还没点开，或解析到的标签取不到 WebView）→ 请用户点一下那个网页标签恢复；③岛形态（`user_page::current_user_surface` 为 `system_browser`）→ 请用户双击岛小球回到工作区。 |
-| `BROWSER_USER_TAB_READONLY_SURFACE` | 否 | 当前是岛形态，用户页面只读；click / type / js / press_key / navigate 带 `target="user"` 一律拒绝。读动作不受影响。 |
+| `BROWSER_USER_TAB_READONLY_SURFACE` | 否 | 当前是岛形态，用户页面只读；click / type / js / press_key / navigate 带 `target="user"` 一律拒绝。读动作不受影响。Linux 上两种形态都只读（`target::user_page_writable_on` 为假），同一个码、说明不同（不提「回到工作区」，只给「在 agent 浏览器里 open」这条退路），在解析标签和记步骤之前就返回，界面不会出现「Agent 正在操作」。 |
 | `BROWSER_USER_TAB_LOGIN_DENIED` | 否 | `login` / `fill_generated_password` 带了 `target="user"`。保管箱凭据只填进 agent 自己的浏览器。 |
 | `BROWSER_USER_TAB_EXTERNAL_DENIED` | 否 | 外部任务会话（Q315 / Q396，判定同 §34 的 `issues::exec_cap::external_session`：含本人已放开、查不清、判定中断；没有 thread 或 user_root 也按外部）不能碰用户标签：text / screenshot 落到用户页面（显式 `target="user"`，或后台浏览器停用被改指）以及用户标签写动作一律拒绝，不降级成 agent 标签。外部任务会话只能用 `target="agent"` 的独立浏览器。判定入口 `user_tab::target::deny_external_user_tab`（读经 `user_read_target`）。 |
 | `BROWSER_USER_TAB_HIDDEN` | 是 | 用户标签当前隐藏，宿主临时把它放到主窗口客户区外渲染后再截图（`agent_browser/offscreen_capture.rs`，页面会收到一对 `visibilitychange`（hidden → visible → hidden）），这一步失败时报本码，消息带原因（主窗口最小化、出帧或截图超时、同一标签已有截图在进行等）。写动作不受影响。可改用 text 读取，或等用户切回该标签后再截。 |
@@ -2200,8 +2226,8 @@ sidecar 独有：`MEDIA_TRANSCRIBE_GATEWAY_UNAVAILABLE` 表示连不上宿主网
 | `SKILL_SCRIPT_BASH_RUNTIME_NOT_FOUND` | 否 | 422 | 运行 `.sh` 脚本时本机找不到 Git Bash（`runtime_bin::bash_exe`）。需要安装 Git for Windows。 |
 | `SKILL_SCRIPT_NETWORK_HOST_INVALID` | 否 | 422 | `network_hosts` 超过 16 个，或某一项超过 253 字节（只剩请求体积上限；声明不再限制联网目标，也不再按 IP、端口、`localhost` 等形状拒收）。sealed 路径声明里的空项 / 超长项只丢弃该项，超过 16 个只取前 16 个，不报错（`sanitize_declared_hosts`）。 |
 | `SKILL_SCRIPT_WORKSPACE_UNAVAILABLE` | 否 | 422 | 对话没有绑定本地项目（SSH 项目、未配置全局项目目录的全局对话、远端优先的联调组都算），或项目目录无法规范化、不是目录。脚本只能在本地项目里运行。 |
-| `SKILL_SCRIPT_WORKSPACE_PROTECTED` | 否 | 422 | 脚本的可写根（对话绑定的本地项目目录；全局对话为全局项目目录）等于受保护目录，或落在受保护目录里且不在豁免子树内。可写根包住受保护目录（例如项目绑在用户主目录上）时不报这个码：Windows 后端把被包住的目录遮挡在可写范围外后照常执行（断开它的继承，不再继承可写根授给 AppContainer 的允许：应用数据类拒读拒写、安装目录只拒写；授权掩码都不含删除权，脚本改不了它和各级上级的名；结束后恢复继承，见 `sandbox/NOTES.md`），只有还不会遮挡的 macOS 仍按此拒绝。受保护目录 = `DataRoot::protected_app_data_roots()` 的全部条目 + setup 登记的以应用标识命名的目录（Tauri `app_local_data_dir` / `app_data_dir` / `app_cache_dir` / `app_config_dir` / `app_log_dir`，含 WebView2 登录态）+ 插件数据根（应用数据类）+ 安装目录（可执行文件所在目录）；豁免子树与文件通道同源（`FileSecurityGuard::product_exempt_subtrees`：对话产出目录、子代理工作树、当前账号默认知识库）。由 §53.2 的 `SANDBOX_WORKSPACE_PROTECTED` 映射而来，本地与 sealed 两条路径都会返回。处理方式：把项目绑定到应用数据与安装目录以外的普通文件夹（macOS 上包住时改绑到更具体的子目录）。sidecar 提示见 `_GATEWAY_ERROR_HINTS`。 |
-| `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` | 是 | 503 | OS 沙箱当前不可用。由 §53.2 的 `SANDBOX_UNAVAILABLE`、`SANDBOX_WFP_SETUP_FAILED`、`SANDBOX_SETUP_FAILED` 映射而来（`map_sandbox_error`）；本次 CONNECT 代理没能启动时也返回这个码（`runtime.rs::attach_network`，每次调用都会启动）。 |
+| `SKILL_SCRIPT_WORKSPACE_PROTECTED` | 否 | 422 | 脚本的可写根（对话绑定的本地项目目录；全局对话为全局项目目录）等于受保护目录，或落在受保护目录里且不在豁免子树内。可写根包住受保护目录（例如项目绑在用户主目录上）时不报这个码：Windows 后端把被包住的目录遮挡在可写范围外后照常执行（断开它的继承，不再继承可写根授给 AppContainer 的允许：应用数据类拒读拒写、安装目录只拒写；授权掩码都不含删除权，脚本改不了它和各级上级的名；结束后恢复继承，见 `sandbox/NOTES.md`）；Linux 后端让启动器把被包住的应用数据类目录遮住（`--mask`，见 §190：脚本看到的是空目录，写不进、改不了名）后照常执行，被包住的是安装目录时做不到只拒写、仍按此拒绝（装出来的包在系统目录里，工作区包不住；开发构建把仓库当工作区时会碰到）；还不会遮挡的 macOS 仍按此拒绝。受保护目录 = `DataRoot::protected_app_data_roots()` 的全部条目 + setup 登记的以应用标识命名的目录（Tauri `app_local_data_dir` / `app_data_dir` / `app_cache_dir` / `app_config_dir` / `app_log_dir`，含 WebView2 登录态）+ 插件数据根（应用数据类）+ 安装目录（可执行文件所在目录）；豁免子树与文件通道同源（`FileSecurityGuard::product_exempt_subtrees`：对话产出目录、子代理工作树、当前账号默认知识库）。由 §53.2 的 `SANDBOX_WORKSPACE_PROTECTED` 映射而来，本地与 sealed 两条路径都会返回。处理方式：把项目绑定到应用数据与安装目录以外的普通文件夹（macOS 上包住时、Linux 上包住安装目录时改绑到更具体的子目录）。sidecar 提示见 `_GATEWAY_ERROR_HINTS`。 |
+| `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` | 是（Linux 上否） | 503 | OS 沙箱当前不可用。由 §53.2 的 `SANDBOX_UNAVAILABLE`、`SANDBOX_WFP_SETUP_FAILED`、`SANDBOX_SETUP_FAILED` 映射而来（`map_sandbox_error`）；本次 CONNECT 代理没能启动时也返回这个码（`runtime.rs::attach_network`，每次调用都会启动）。Linux 例外：`retryable` 为否（缺的是系统能力，重试无效，`routes/skill_script.rs::route_error`）。信封可带可选字段 `reason`（仅 Linux、仅本地 Skill 的 `execute`；没有原因时字段不出现，别的平台和 `execute-sealed` 永远不带），取值见 §190.3（除 `UNRECOGNIZED`、`NOT_APPLICABLE`），字段说明见 §190 映射表后。 |
 | `SKILL_SCRIPT_SANDBOX_NETWORK_SETUP_REQUIRED` | 否 | 503 | 脚本声明了 `network_hosts`（明确要联网），但 Windows 沙箱联网服务没有就绪：正式包里 WFP 服务未安装；调试构建没有用 `STABLEDGE_WFP_DEV_HELPER=1` 启动。未声明的脚本遇到同样情况不报这个码，而是断网继续跑，stderr 第一行为 `[stabledge] SANDBOX_NETWORK_OFFLINE: WFP_HELPER_NOT_INSTALLED` 或 `…: WFP_DEV_HELPER_DISABLED`（`sandbox/windows_network.rs`）。由 `SANDBOX_NETWORK_SETUP_REQUIRED` 映射而来。处理方式：正式包到「设置 › Agent › Windows Skill 沙箱联网」安装；调试构建带上这个环境变量重启。 |
 | `SKILL_SCRIPT_SANDBOX_NETWORK_HELPER_OUTDATED` | 否 | 503 | 脚本声明了 `network_hosts`，但本机 WFP 联网服务是老协议版本（升级后仍是 v1 助手）。未声明的脚本断网继续跑，stderr 第一行为 `[stabledge] SANDBOX_NETWORK_OFFLINE: WFP_HELPER_NEEDS_REPAIR`。由 `SANDBOX_NETWORK_HELPER_OUTDATED` 映射而来。处理方式：到「设置 › Agent › Windows Skill 沙箱联网」点「修复」（需要 UAC）。 |
 | `SKILL_SCRIPT_SANDBOX_RESTORE_FAILED` | 否 | 500 | 脚本已运行（或超时 / 启动失败），但 Windows 遮挡结束后没能把受保护目录的继承恢复原样，由 §53.2 的 `SANDBOX_ACL_RESTORE_FAILED` 映射而来；优先于运行结果上报。算「可能已启动」（`SkillScriptError::may_have_started`），sealed 路径会进失败账本、不允许当作没跑过而重放。断开的目录里用户、SYSTEM、管理员的权限一条不少，应用自身读写不受影响；残留标记留在数据根 `sandbox-detach/` 下，下次启动自动再恢复，下次运行脚本遇到时也会接管并在结束时恢复。sidecar 提示见 `_GATEWAY_ERROR_HINTS`（提示「下次启动」会自动恢复）。 |
@@ -2210,19 +2236,20 @@ sidecar 独有：`MEDIA_TRANSCRIBE_GATEWAY_UNAVAILABLE` 表示连不上宿主网
 | `SKILL_SCRIPT_SANDBOX_PREPARE_RESUMING` | 是 | 503 | 0.4.5，仅 Windows：同 `SKILL_SCRIPT_SANDBOX_PREPARING`，但登记是上次中断留下的 `Pending`（同一目录、同一 SID，`windows_grant_store.rs::GrantRecord::interrupted`）——上次铺到一半被停止、宿主被杀或断电，这次运行正接着铺。Pending 期间脚本一律不启动，不会静默失败：消息为 "…not ready yet: the previous preparation was interrupted and is resuming now (N items checked so far); the script has not started, retry the same call shortly"。信封同样带 `progress`（本轮已检查的对象数，已铺过的只读不写）。sidecar 同样自动重试，状态帧换成 `@i18n:status.sandboxResuming:<progress>`（中文「Skill 脚本沙盒权限还没准备好：上次准备中断了，正在接着准备（已处理 N 项）」）；超过 1800 秒后交给模型的提示写明「上次中断了、正在接着准备、脚本没跑、稍后重试」。续铺只在真要在该工作区跑脚本时发生，启动时不自动续铺。不算「可能已启动」。由 §53.2 的 `SANDBOX_PREPARE_RESUMING` 映射而来。 |
 | `SKILL_SCRIPT_SANDBOX_NETWORK_BUSY` | 是 | 409 | 0.4.5，仅 Windows：同一工作区（同一固定 SID）正有联网方式不同的脚本在跑（一个联网、一个断网）。WFP 过滤按 SID 装，联网租约存续期间断网运行也能连上本机回环，会破坏它的断网承诺，所以后来者返回本码（`sandbox/windows_network_share.rs`）；都联网时共用一份租约、都断网时互不相干。脚本没有启动。由 §53.2 的 `SANDBOX_NETWORK_MODE_CONFLICT` 映射而来。处理方式：等另一个脚本结束后重试。 |
 | `SKILL_SCRIPT_TIMEOUT` | 否 | 504 | 脚本运行超过 `timeout_seconds`，已被宿主终止（由 `SANDBOX_TIMEOUT` 映射而来）。注意与快照准备超时 `SKILL_SCRIPT_SNAPSHOT_PREPARE_TIMEOUT`（§41）区分。 |
+| `SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED` | 否 | 422 | Linux 沙箱新增；码本身不分平台，现在只有 Linux 的沙箱后端会报。这次调用里所有进程加起来用的内存超过了沙箱的整组内存上限，整组已被宿主结束（由 §53.2 的 `SANDBOX_MEMORY_LIMIT_EXCEEDED` 映射而来）。上限由每进程上限推出来（`sandbox/policy.rs::group_memory_bytes`：每进程上限 × 4 ＋ 64 MiB；Skill 脚本的每进程上限是 512 MiB，整组即 2112 MiB）。HTTP 422：请求本身没问题，但在现有限制下处理不了，和 `SKILL_SCRIPT_SNAPSHOT_TOO_LARGE` 同一类；原样重跑结果相同，所以不可重试。**和超时一样不交回已产生的输出**（里面有进程是半路被结束的，输出不完整），不管主进程的退出码是几。算「可能已启动」（`SkillScriptError::may_have_started`），sealed 路径会进失败账本、不允许当作没跑过而重放。确认不了这一组已经没有进程时不报本码，报 `SKILL_SCRIPT_EXECUTION_FAILED`（由 `SANDBOX_WAIT_FAILED` 映射），真实原因只记进本机日志。已知限制：退出后读不出内存计数时判不了超没超限，报的是脚本自己的结果（见 190.4）；长驻插件 Worker 超限不报本码（见 190.4）。 |
 
 沙箱的其他失败（`SANDBOX_SPAWN_FAILED`、`SANDBOX_WAIT_FAILED`、策略校验失败）一律映射为 `SKILL_SCRIPT_EXECUTION_FAILED`（§41，HTTP 500）。
 
 ### 53.2 OS 沙箱（sandbox，`security/sandbox/`）
 
-`SandboxError`（`security/sandbox/mod.rs`）是宿主内部错误。它的 `Display` 文本就是下表的码，但**不会原样出现在网关或命令的返回里**。对外有两个出口：
+`SandboxError`（`security/sandbox/error.rs`）是宿主内部错误。它的 `Display` 文本就是下表的码，但**不会原样出现在网关或命令的返回里**。对外有两个出口：
 
-- Skill 脚本：按 §53.1 映射成 `SKILL_SCRIPT_*`。日志事件 `skill script sandbox failed` 的 `sandbox_error` 字段记一个短码（`skill_script/error.rs::sandbox_error_code`）：`POLICY_REJECTED`、`WORKSPACE_PROTECTED`、`UNAVAILABLE`、`NETWORK_SETUP_REQUIRED`、`NETWORK_HELPER_OUTDATED`、`WFP_SETUP_FAILED`、`SETUP_FAILED`、`SPAWN_FAILED`、`WAIT_FAILED`、`TIMEOUT`、`ACL_RESTORE_FAILED`、`MASK_INCOMPLETE`、`PREPARING`、`PREPARE_RESUMING`、`NETWORK_MODE_CONFLICT`。
+- Skill 脚本：按 §53.1 映射成 `SKILL_SCRIPT_*`。日志事件 `skill script sandbox failed` 的 `sandbox_error` 字段记一个短码（`skill_script/error.rs::sandbox_error_code`）：`POLICY_REJECTED`、`WORKSPACE_PROTECTED`、`UNAVAILABLE`、`NETWORK_SETUP_REQUIRED`、`NETWORK_HELPER_OUTDATED`、`WFP_SETUP_FAILED`、`SETUP_FAILED`、`SPAWN_FAILED`、`WAIT_FAILED`、`TIMEOUT`、`MEMORY_LIMIT_EXCEEDED`、`ACL_RESTORE_FAILED`、`MASK_INCOMPLETE`、`PREPARING`、`PREPARE_RESUMING`、`NETWORK_MODE_CONFLICT`。
 - 设置页 Tauri 命令 `sandbox_network_configure`（`commands/sandbox_network.rs`）：任何 `SandboxError` 都统一返回 `SANDBOX_NETWORK_SETUP_FAILED`（`SerializableError::unavailable`），见表末行。
 
 | code | 日志短码 | 对外映射 | 说明 |
 | --- | --- | --- | --- |
-| `SANDBOX_WORKSPACE_PROTECTED` | `WORKSPACE_PROTECTED` | `SKILL_SCRIPT_WORKSPACE_PROTECTED` | `SandboxPolicy::validate(protected)`（`sandbox/policy.rs`）发现某个可写根等于受保护目录、或落在里面且不在豁免子树内，判定在 `sandbox/protected.rs` 的 `ProtectedRoots::rejects`；包住受保护目录时 `validate` 返回 `ProtectedRoots::contained_in` 的结果交给后端遮挡（Windows：`sandbox/windows_acl_deny.rs`，断开受保护目录的继承，见 `windows_acl_detach.rs`），不会遮挡的后端（macOS）在 `SandboxExecutor::execute` 里仍返回本码。比较前统一规范化：存在的路径 canonicalize（解开 junction / 符号链接），不存在的部分按词法规范化后拼到最深的已存在祖先上；去掉 `\\?\` 前缀与结尾分隔符；按路径组件、不分大小写比较。三个平台共用。 |
+| `SANDBOX_WORKSPACE_PROTECTED` | `WORKSPACE_PROTECTED` | `SKILL_SCRIPT_WORKSPACE_PROTECTED` | `SandboxPolicy::validate(protected)`（`sandbox/policy.rs`）发现某个可写根等于受保护目录、或落在里面且不在豁免子树内，判定在 `sandbox/protected.rs` 的 `ProtectedRoots::rejects`；包住受保护目录时 `validate` 返回 `ProtectedRoots::contained_in` 的结果交给后端遮挡（Windows：`sandbox/windows_acl_deny.rs`，断开受保护目录的继承，见 `windows_acl_detach.rs`；Linux：`sandbox/linux_protected.rs` 的 `with_contained` 把应用数据类的并进自己的名单让启动器遮，安装目录类的返回本码），不会遮挡的后端（macOS）在 `sandbox/executor.rs` 的 `platform_execute` 里仍返回本码。比较前统一规范化：存在的路径 canonicalize（解开 junction / 符号链接），不存在的部分按词法规范化后拼到最深的已存在祖先上；去掉 `\\?\` 前缀与结尾分隔符；按路径组件、不分大小写比较。三个平台共用。 |
 | `SANDBOX_UNAVAILABLE` | `UNAVAILABLE` | `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` | 本平台没有可用的 OS 沙箱。触发情况：既不是 Windows 也不是 macOS；macOS 上没有 `/usr/bin/sandbox-exec`；在非 Windows 平台配置联网服务。Windows 联网（WFP helper）这一侧的触发：找不到 `stabledge-wfp-helper.exe`，或它不受信任；提权启动 helper 失败（包括用户在 UAC 里点了取消），或提权执行的安装 / 修复 / 卸载命令以非零退出；与 helper 的命名管道在 45 秒（`HANDSHAKE_TIMEOUT`）内没有连上；对端进程校验不过；管道读写或回包解析失败；服务拒绝租约，但回包里没有 `stage` / `os_code`。 |
 | `SANDBOX_NETWORK_SETUP_REQUIRED` | `NETWORK_SETUP_REQUIRED` | `SKILL_SCRIPT_SANDBOX_NETWORK_SETUP_REQUIRED` | 申请联网租约时，正式包里 WFP 服务未安装，或调试构建没有设置 `STABLEDGE_WFP_DEV_HELPER=1`（`windows_wfp.rs::NetworkLease::acquire`）。未声明 `network_hosts` 的脚本遇到它时降级为断网运行，不对外报错（`windows_network.rs`）。 |
 | `SANDBOX_NETWORK_HELPER_OUTDATED` | `NETWORK_HELPER_OUTDATED` | `SKILL_SCRIPT_SANDBOX_NETWORK_HELPER_OUTDATED` | WFP 联网服务协议版本与宿主不一致：v2 助手回了 `UNSUPPORTED_PROTOCOL` 错误帧或别的协议版本；或对 v2 请求不回帧、但用 v1 `Health` 探测时回了 `Healthy`（v1 老助手，`windows_wfp/probe.rs`）。未声明 `network_hosts` 的脚本降级为断网运行。设置页状态 `sandbox_network_status.outdated` 同源。 |
@@ -2236,6 +2263,7 @@ sidecar 独有：`MEDIA_TRANSCRIBE_GATEWAY_UNAVAILABLE` 表示连不上宿主网
 | `SANDBOX_SPAWN_FAILED` | `SPAWN_FAILED` | `SKILL_SCRIPT_EXECUTION_FAILED` | 沙箱里的进程启动失败，或拿不到 pid、stdout、stderr。 |
 | `SANDBOX_WAIT_FAILED` | `WAIT_FAILED` | `SKILL_SCRIPT_EXECUTION_FAILED` | 等待进程结束或读取输出失败（超时另报下一行）。 |
 | `SANDBOX_TIMEOUT` | `TIMEOUT` | `SKILL_SCRIPT_TIMEOUT` | 进程运行超过 `policy.timeout_secs`。 |
+| `SANDBOX_MEMORY_LIMIT_EXCEEDED` | `MEMORY_LIMIT_EXCEEDED` | `SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED` | Linux 沙箱新增；变体不分平台（`SandboxError::MemoryLimitExceeded`，不带数据），现在只有 Linux 后端会造。一次调用的所有进程加起来超了整组内存上限：运行期间盯到就立刻结束，退出后再读一遍（`sandbox/linux_cgroup_run.rs`）。长驻 Worker 超限只把这个码记进本机日志、收掉整组，不往调用方带。 |
 | `SANDBOX_READONLY_ROOT_REQUIRED` 等策略码 | `POLICY_REJECTED` | `SKILL_SCRIPT_EXECUTION_FAILED` | `SandboxPolicy::validate`（`sandbox/policy.rs`）的形状校验（`validate_shape`）拒绝了策略，返回 `SandboxError::Policy(码)`。共 7 个码：`SANDBOX_READONLY_ROOT_REQUIRED`（只读根为空）、`SANDBOX_EXECUTABLE_ROOT_REQUIRED`（可执行根为空）、`SANDBOX_WRITABLE_ROOT_REQUIRED`（可写根为空）、`SANDBOX_TIMEOUT_INVALID`（超时为 0 或超过上限）、`SANDBOX_OUTPUT_LIMIT_INVALID`（输出上限为 0）、`SANDBOX_RESOURCE_LIMIT_INVALID`（内存为 0，或 CPU 百分比为 0 或超过 100）、`SANDBOX_PROXY_POLICY_INVALID`（代理联网但端口为 0 或代理 token 为空）。这些策略都由宿主自己拼出来，出现就说明宿主有 bug，不是用户输入的问题。 |
 | `SANDBOX_NETWORK_SETUP_FAILED` | — | 设置页命令 | `sandbox_network_configure` 安装 / 修复 / 卸载 WFP 联网服务失败（底层是上面哪个 `SandboxError` 都一样，包括用户取消 UAC）。`action` 非法时返回通用校验错误，不是这个码。 |
 
@@ -2343,7 +2371,7 @@ sidecar 独有：`MEDIA_TRANSCRIBE_GATEWAY_UNAVAILABLE` 表示连不上宿主网
 
 | code | 可重试 | 出处 | 说明 |
 | --- | --- | --- | --- |
-| `BROWSER_FILE_URL_REJECTED` | 否 | 入口：403 `PathTraversal`，message 为 `Path traversal blocked: BROWSER_FILE_URL_REJECTED: <原因>`；页面内：只记 debug 日志 | `file://` URL 本身不合规，未进入路径判定：带主机名（UNC / 网络共享，判定时 canonicalize 会去连远端）、`\\?\` / `\\.\` 设备路径、只有盘符没有根（`file:///C:`）、编码后的分隔符或 NUL（`%5c` `%2f` `%00`）、路径段含 `:`（备用数据流）/ 通配 / 控制字符、段尾是点或空格、保留设备名（`CON`、`NUL`、`COM1` 等）。改用规范的 `file:///C:/…` 绝对路径。 |
+| `BROWSER_FILE_URL_REJECTED` | 否 | 入口：403 `PathTraversal`，message 为 `Path traversal blocked: BROWSER_FILE_URL_REJECTED: <原因>`；页面内：只记 debug 日志 | `file://` URL 本身不合规，未进入路径判定：带主机名（UNC / 网络共享，判定时 canonicalize 会去连远端）、`\\?\` / `\\.\` 设备路径、只有盘符没有根（`file:///C:`）、编码后的分隔符或 NUL（`%5c` `%2f` `%00`）、路径段含 `:`（备用数据流）/ 通配 / 控制字符、段尾是点或空格、保留设备名（`CON`、`NUL`、`COM1` 等）。改用规范的 `file:///C:/…` 绝对路径。Linux、macOS 上没有盘符：主机名、多出来的斜杠、编码后的分隔符或 NUL 照样拒，路径要从根 `/` 起头，段名里只拒控制字符（设备名、`:`、段尾的点和空格在这类系统上是普通名字）；规范写法是 `file:///home/…`。 |
 | `BROWSER_FILE_GUARD_UNAVAILABLE` | 否（后端拦不住）/ 是（守卫没就绪，重新 `browser_open`） | `browser_open` / `navigate` 报错（`AgentBrowserError::Unsupported` → 网关 `VALIDATION_FAILED`，message 以码开头） | 当前后端拦不住页面内的 `file://` 请求（没有系统 Edge、回落内嵌 WebView2，或被环境变量强制 WebView2），入口一律拒绝 `file:` URL，后端不打开任何页面，模型应改用 text_file 读本地文件；或 Edge 会话启动时守卫没能就绪（守卫事件通道取不到、浏览器级自动附加失败、下载禁不掉、列不出 target、启动前已存在的 target 10 秒内没挂好又关不掉），进程已杀掉、会话没登记，任何 URL 都没有导航。 |
 | `BROWSER_FILE_GUARD_NOT_ARMED` | 是（重新 `browser_open`） | 浏览器动作报错（`AgentBrowserError::Internal` → 网关 `SandboxExecution`，message 以码开头） | `file://` 守卫没挂到某个标签上：新标签 `Fetch.enable` 失败（标签已关闭、从未放行）或 10 秒内没等到附加（`TARGET_ARM_TIMEOUT`，标签已关闭）。fail closed：不会在没有拦截的情况下导航。 |
 
@@ -2401,6 +2429,7 @@ sidecar 独有：`MEDIA_TRANSCRIBE_GATEWAY_UNAVAILABLE` 表示连不上宿主网
 | `PLUGIN_CHIP_DRAG_SESSION_EXPIRED` | 否 | `plugin_chip_drag_poll`；`chat.chip_drag` end | 没有进行中的拖拽会话：超过总时长上限 `CHIP_DRAG_MAX_DURATION`（20 秒，看门狗再给主窗口投 `cancel`/`timeout`）、已被取消或被新的 start 取代（取代时给主窗口投 `cancel`/`superseded`）。`plugin_chip_drag_signal` 遇到这种情况不报错，回 `{ delivered: false }`。 |
 | `PLUGIN_CHIP_DRAG_SESSION_MISMATCH` | 否 | `plugin_chip_drag_poll` / `_signal`；`chat.chip_drag` end | 调用方窗口 label、`instance_id` 或 `drag_id` 与宿主会话对不上（别的窗口冒用、`drag_id` 不是 64 字符以内的 `[A-Za-z0-9_.-]`）。不结束对方的会话。 |
 | `PLUGIN_CHIP_DRAG_END_REJECTED` | 否 | `chat.chip_drag` end；`plugin_chip_drag_signal` release | 收到 end 或 release 时系统主键（按 `SM_SWAPBUTTON` 取左或右键）仍按着：不是真松手，按伪造的结束处理。宿主结束会话、给主窗口投 `cancel`（reason `forged_end`），不插入。release 时主键已松开但光标不在主窗口内不报错：宿主投 `cancel`（reason `released_outside`），信号照常回 `delivered: true`。 |
+| `PLUGIN_CHIP_DRAG_UNSUPPORTED` | 否 | 两条命令；`chat.chip_drag` start / end | 只在非 Windows 编译时存在：domode 只做 Windows，读系统光标与窗口层叠的实现在 macOS / Linux 分支上补。 |
 | `PLUGIN_CHIP_DRAG_RELAY_UNAVAILABLE` | 否（取消，不重试） | 只在前端产生（壳页 `chipDragController.ts`） | `chat.chip_drag` 中继拿到宿主的 `PLUGIN_AGENT_LITE_UNAVAILABLE`（主窗口未就绪、已重载或超过 `CHIP_DRAG_RELAY_TIMEOUT` 3 秒没应答）时换成本码回给插件；壳页同时发 `cancel`（reason `relay_unavailable`）。宿主代发的落点（release）主窗口没应答时，`plugin_chip_drag_signal` 直接回 `PLUGIN_AGENT_LITE_UNAVAILABLE`，宿主自己给主窗口投 `cancel`（reason `relay_unavailable`）。 |
 
 ## 60. 终端版启动（已下线，Q-296）
@@ -3136,7 +3165,7 @@ DAB 应答「低于底线又没有终端包」（`update_available: false` 且 `
 
 | code | 可重试 | 出处 | 说明 |
 | --- | --- | --- | --- |
-| `SCREENSHOT_UNSUPPORTED` | 否 | 全部 `screenshot_*` | 当前平台没有截图（只有 Windows 图形版有）。前端据此隐藏按钮与设置项。 |
+| `SCREENSHOT_UNSUPPORTED` | 否 | 全部 `screenshot_*` | 当前平台没有截图（Windows 与 Linux 图形版有），或没有这一项：Linux 上框选交给系统截图界面，`screenshot_overlay_*` 不支持；没有全局快捷键，`screenshot_settings_set` 带 `hotkey` 时返回本码。前端据此隐藏按钮与设置项。 |
 | `SCREENSHOT_HOTKEY_INVALID` | 否 | `screenshot_settings_set` | 快捷键不合规则：没有 Ctrl / Alt / Win 之一、键不在允许范围或写法不对。库里存的值被改坏时不报错，`hotkey_state` 为 `invalid`。 |
 | `SCREENSHOT_HOTKEY_CONFLICT` | 否 | `screenshot_settings_set` | 快捷键已被其他程序占用；设置不落库，原快捷键照旧生效。登录后自动注册遇到占用不报错，`hotkey_state` 为 `conflict`。 |
 | `SCREENSHOT_HOTKEY_REGISTER_FAILED` | 是 | `screenshot_settings_set` | 系统注册快捷键失败（不是被占用），`message` 带系统错误；设置不落库。 |
@@ -3239,6 +3268,198 @@ ACP 的 JSON-RPC 错误（`tui/src/headless/acp/rpc.rs::errors`，翻译在 `acp
 | -31000 | 一轮失败：额度 / 余额、实名、账号、策略、模型等（Quota / Denied / 其它类）。自定义码，避开 -32768..-32000 和 -32899..-32800 两个保留段 | `{code, message}` |
 
 一轮被取消（`session/cancel`、`$/cancel_request`、`session/close`）一律回 `stopReason: "cancelled"`，不回错误；DAB 的 `max_tokens_truncated` 回 `stopReason: "max_tokens"`。
+## 190. Linux 沙箱启动器（stabledge-sandbox，`SBX_*`）
+
+> Linux 分支专有的章节从 190 起编号（190 沙箱启动器、191 Google Chrome、192 钥匙串），不接着主线的章节顺号：主线每加一节，这里就不用跟着改号（原为 90–92，合入 046-2 时与主线撞号，整体挪到 190 起）。
+
+独立二进制 `stabledge-sandbox`（源码 `src-tauri/sandbox-launcher/`，只支持 Linux x86_64）自己的错误码，真源是 `src/error.rs` 的 `SbxError::code()` 和 `src/probe.rs` 的 `REASON_*` 常量。它们**不是** Tauri command 的 `code`，不会原样出现在 IPC envelope、事件或 sidecar 响应里。
+
+宿主侧调用启动器的代码在 `src-tauri/src/security/sandbox/linux.rs`（探测在 `linux_probe.rs`）。宿主把启动器的失败翻成自己已有的错误码，`SBX_*` 进日志和诊断信息；探测没过的原因另外放进本地 Skill 脚本错误体的可选字段 `reason`（表后说明）：
+
+| 情况 | 宿主的码（`src-tauri/src/security/sandbox/error.rs`） | Skill 脚本对外的码（`src-tauri/src/security/skill_script/error.rs`） |
+|---|---|---|
+| 启动器文件不在；`probe` 没过、超时或跑不起来 | `SANDBOX_UNAVAILABLE` | `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` |
+| `run` 以 125 退出且 stderr 以 `stabledge-sandbox: ` 开头（启动器自身失败，190.1 的码记进日志）；本次调用的 shm 目录建不出来 | `SANDBOX_SETUP_FAILED` | `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` |
+| 超过策略的超时：宿主结束外层 bubblewrap | `SANDBOX_TIMEOUT` | `SKILL_SCRIPT_TIMEOUT` |
+| 这次调用的所有进程加起来超了整组内存上限（要系统给得出整组上限才会有，见 190.4）：宿主结束整组，不交输出 | `SANDBOX_MEMORY_LIMIT_EXCEEDED` | `SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED` |
+| 整组超了限，但确认不了这一组已经没有进程（收不掉、也等不到里面空） | `SANDBOX_WAIT_FAILED` | `SKILL_SCRIPT_EXECUTION_FAILED` |
+| 启动器进程起不来（含专用启动线程不可用）；等退出或读输出失败 | `SANDBOX_SPAWN_FAILED` / `SANDBOX_WAIT_FAILED` | `SKILL_SCRIPT_EXECUTION_FAILED` |
+| 调用临时目录所在的本机应用目录落在内存文件系统上（还没到调启动器那一步） | 无（不经过 `SandboxExecutor`） | `SKILL_SCRIPT_SANDBOX_TEMP_ON_MEMORY_FS` |
+| 取不到本机应用目录，或调用临时目录建不出来（不回落到系统临时目录） | 无（同上） | `SKILL_SCRIPT_EXECUTION_FAILED` |
+| 对话的工作区就是调用临时目录的基目录，或在它里面（还没到调启动器那一步） | 无（同上） | `SKILL_SCRIPT_WORKSPACE_OVERLAPS_SANDBOX_TEMP` |
+| 对话的工作区包住应用自己的目录（比如主目录当工作区），而那几处护不住：名单还没登记、目录的写法经过工作区里的符号链接、还不存在又建不出来等（本机日志记固定的原因词，整表见 `src-tauri/src/security/sandbox/NOTES.md`）。护得住时照常执行，那几处在沙箱里是空的 | `SANDBOX_SETUP_FAILED` | `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` |
+| 调用的只读根或可执行根（Skill 快照、运行时、解释器所在的目录）和调用临时目录的基目录叠在一起，或解析不出来（还没到调启动器那一步；这些根是宿主自己定的，不另设码，本机日志记是哪一类根） | 无（同上） | `SKILL_SCRIPT_EXECUTION_FAILED` |
+
+错误体的可选字段 `reason`（Linux 沙箱新增；只在 Linux、本地 Skill 的 `/secure/skills/script/execute`、码是 `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` 时可能出现）：沙箱探测没过或启动器文件不在时，宿主把原因码放在这里，取值是 190.3 表里除 `UNRECOGNIZED`、`NOT_APPLICABLE` 以外的那 14 个（单子写死在 `src-tauri/src/security/sandbox/linux_unavailable_reason.rs`；单子外的码、启动器以后新增的码不外传，字段不出现）。它**不是新的错误码**，`code` 还是原来那个；没有原因可说时字段不输出，返回体和加这个字段之前逐字节一样，别的平台和企业 Skill 那条路（`execute-sealed`）永远不输出。同样对外是 `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` 的另外几种情况（上表第二行、倒数第二行，以及 CONNECT 代理没起来）不带。Sidecar 认得这个码就在原来那句提示后面接一句原因（说得准的带一句怎么修；`SBX_USERNS_APPARMOR` 只写原因），并指到「设置 › 高级与诊断 › 沙箱状态」（`python/app/tools/skill_script_platform_hints.py` 的 `sandbox_unavailable_reason_hint`），不认得就和原来一样。宿主只记整个进程最近一次的原因，路由每处理一次本地调用先清掉；几个调用同时进来时可能读到空，此时照旧只有笼统的那句。出处：`src-tauri/src/security/server/routes/skill_script_local_reason.rs`。
+
+`SKILL_SCRIPT_SANDBOX_TEMP_ON_MEMORY_FS`（Linux 沙箱新增，HTTP 503，不可重试，只在 Linux 上出现）：Linux 上每次脚本调用的临时目录建在 `<本机应用目录>/sandbox-tmp/` 下（`docs/data-lifecycle.md` §1.3.4），宿主建目录前读 `/proc/self/mountinfo`，发现它在 tmpfs、ramfs 或 hugetlbfs 上就报此码，脚本不执行：那样脚本写的临时文件和共享内存都记在内存上，沙箱的内存上限管不到。它和 `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` 分开，是因为用户能自己解决：启动应用时把 `XDG_DATA_HOME` 设成磁盘上的目录。消息是固定英文，不带路径。读不到挂载表时宿主不拦，启动器的 `SBX_SHM_DIR_INVALID`（上表第二行，对外是 `SKILL_SCRIPT_SANDBOX_UNAVAILABLE`）兜底。Sidecar 给模型的提示见 `python/app/tools/skill_script_platform_hints.py`。出处：`src-tauri/src/security/skill_script/call_temp.rs` 的 `create_private`。
+
+`SKILL_SCRIPT_WORKSPACE_OVERLAPS_SANDBOX_TEMP`（Linux 沙箱新增，HTTP 422，不可重试，只在 Linux 上出现）：调用的可写根有两个，对话的工作区和宿主当场建的调用临时目录。工作区就是 `<本机应用目录>/sandbox-tmp` 或在它里面时报此码，脚本不执行：那是把别的调用的临时目录当成了工作区。工作区是它上面的某一级（本机应用目录、`~/.local/share`、主目录……）时**不报此码**（早先报，已改）：调用照常执行，整个本机应用目录（连同别的调用的临时目录）由沙箱执行层让启动器遮住，遮不了时报上表的 `SKILL_SCRIPT_SANDBOX_UNAVAILABLE`。两边都取解析掉符号链接后的路径，按路径分量比较。它和 `SKILL_SCRIPT_WORKSPACE_UNAVAILABLE`（对话没有本地工作区）分开，是因为解决办法不同：这里要换一个不在本机应用目录里面的项目文件夹。消息是固定英文，不带路径。工作区路径在这一步解析不出来时报 `SKILL_SCRIPT_WORKSPACE_UNAVAILABLE`。Sidecar 给模型的提示见 `python/app/tools/skill_script_platform_hints.py`，目录的说明见 `docs/data-lifecycle.md` §1.3.4。出处：`call_temp/apart.rs` 的 `keep_apart`。
+
+宿主记进日志的码先过一遍格式检查（只认大写字母、数字、下划线），不合规的记成 `UNRECOGNIZED`；报错行的说明部分不进日志（可以被目标程序伪造，还可能带用户路径），唯一的例外是码为 `SBX_ARG_UNKNOWN` 时，说明符合选项名写法（`--` 加小写字母、数字、连字符，总长不超过 32）就记进字段 `unknown_option`，不符合的记成 `UNRECOGNIZED`（`linux.rs`）；`probe` 这一侧宿主自己的原因码是 `PROBE_SPAWN_FAILED` / `PROBE_WAIT_FAILED` / `PROBE_TIMEOUT` / `PROBE_REPORT_MISSING` / `PROBE_EXIT_MISMATCH` / `PROBE_PROTO_TOO_OLD`（`linux_probe.rs`），同样只进日志。
+
+沙箱状态报告（命令 `sandbox_status_query`，返回 `SandboxStatus`，给设置页和诊断用）的 `reason` 字段会带上面这些原因码，整表见 190.3。它是展示和诊断用的数据，不是 IPC envelope 的 `code`；报告本身也不是开关，功能能不能跑只由执行路径决定。
+
+**契约**
+
+- 只增不改：码名、含义、退出码、命令行参数都不能改。应用内在线更新替换了启动器之后、应用重启之前，是旧宿主在调新启动器。
+- **不得当降级依据**：任何 `SBX_*` 码都只能得出「失败」或「这项功能不可用」，宿主不得因为看到某个码就改用不带沙箱的方式运行。
+- `run`、`inner` 的错误行写在 stderr 上，内层失败时和目标程序共用同一个输出流，目标程序可以伪造一行一样的输出再以 125 退出。所以 190.1 的码只用于展示和诊断，宿主不按码走分支。
+- 能不能用沙箱，在运行任何目标程序之前用 `probe` 子命令单独探测（190.2），按结果决定功能开关。
+
+### 190.1 `run` / `inner` 的错误码
+
+形状：stderr 上一行 `stabledge-sandbox: <码>: <说明>`，然后按下表的退出码退出。说明是给人看的，不保证稳定（`SBX_ARG_UNKNOWN` 除外，见该行）。
+
+| code | 退出码 | 说明 |
+| --- | --- | --- |
+| `SBX_ARGS_INVALID` | 125 | 命令行参数不合法：缺子命令、不认识的子命令、取值不合规（如路径不是绝对路径）、`--env-pass` 点了不允许的变量名、`probe` 或 `--version` 带了多余参数、`run` / `inner` 收到不认识且写法不像选项名的参数（如 `--ro=/etc`、`-r`、没有 `--` 就出现的路径）。`run` 的 `--mask`（遮住一个目录）不能用时也报它，不另开码：写法不对（不在任何一条 `--ro` / `--rx` / `--rw` 路径下面、和其中一条相同、两个被遮目录一个在另一个下面），或者目录本身不行（不存在、不是目录、从 `/` 到它有一级是符号链接、检查不了）——这时启动器不执行，也不替调用方把目录建出来。 |
+| `SBX_ARG_UNKNOWN` | 125 | `run` / `inner` 收到一个写法像选项名（`--` 加小写字母、数字、连字符）但自己不认识的参数；`inner` 收到 `run` 才有的选项也算。典型情形是宿主比启动器新，带了这一版还没有的选项。**这个码的说明部分是契约**：只有选项名本身，如 `stabledge-sandbox: SBX_ARG_UNKNOWN: --shm-dir`；宿主校验写法后把它记进日志字段 `unknown_option`（见下文）。退出码不另开：别的值都可能是目标程序自己的退出码。正常情况下宿主走不到这一步，探测时已按契约代数挡掉太旧的启动器（190.3 的 `PROBE_PROTO_TOO_OLD`）。这个码只进日志，不直接给用户；要给用户说法时和 `PROBE_PROTO_TOO_OLD` 用同一句（zh、en）。 |
+| `SBX_NOT_IMPLEMENTED` | 125 | 保留子命令还没实现。现在三个子命令都已实现，没有地方会报它；码保留给旧宿主和以后的保留子命令。 |
+| `SBX_RLIMIT_FAILED` | 125 | `setrlimit` 失败。 |
+| `SBX_NO_NEW_PRIVS_FAILED` | 125 | `prctl(PR_SET_NO_NEW_PRIVS)` 失败。 |
+| `SBX_LANDLOCK_UNAVAILABLE` | 125 | 内核不支持或没启用 Landlock，规则完全没有生效。 |
+| `SBX_LANDLOCK_FAILED` | 125 | Landlock 规则构造或施加失败（含规则路径不存在）。 |
+| `SBX_SECCOMP_FAILED` | 125 | seccomp 过滤器编译或安装失败。 |
+| `SBX_FD_CLOSE_FAILED` | 125 | 关闭继承的文件描述符失败。 |
+| `SBX_EXEC_NOT_FOUND` | 127 | 目标程序不存在。 |
+| `SBX_EXEC_DENIED` | 126 | 目标程序存在但无权执行（含被 Landlock 拒绝执行）。 |
+| `SBX_EXEC_FAILED` | 125 | 执行目标程序的其他失败。 |
+| `SBX_BWRAP_NOT_FOUND` | 125 | 固定候选路径上没有 bubblewrap。 |
+| `SBX_BWRAP_UNTRUSTED` | 125 | bubblewrap 不是 root 所有、他人不可改写的普通文件，或无法检查。 |
+| `SBX_BWRAP_EXEC_FAILED` | 125 | 执行 bubblewrap 失败。 |
+| `SBX_SELF_PATH_FAILED` | 125 | 取不到启动器自身的绝对路径（内层要在沙箱里重新执行它）。 |
+| `SBX_SIGNAL_RESET_FAILED` | 125 | 执行前恢复 SIGPIPE 或清空信号屏蔽字失败。 |
+| `SBX_BWRAP_VERSION_UNKNOWN` | 125 | 取不到 bubblewrap 的版本（`bwrap --version` 执行失败或输出不是「bubblewrap 版本号」），或版本号看不懂。启动器要按版本决定用不用 `--disable-userns`，说不清版本时直接失败，不按老版本处理。 |
+| `SBX_SHM_DIR_INVALID` | 125 | `run` 的 `--shm-dir` 给的目录不能用：不存在、不是目录（本身是符号链接也算）、在内存文件系统上（tmpfs、ramfs、hugetlbfs）、不是空的，或者检查不了。这个目录会被绑到沙箱里的 `/dev/shm`，必须是每次调用单独建的、磁盘上的空目录；调用方把临时目录放在 tmpfs（有的发行版的 `/tmp`）上时就会报它，要换一个磁盘上的位置。路径写法不对（不是绝对路径、在 `/proc` 或 `/dev` 下、和 `--rx` 的路径重叠、给了两次）报的是 `SBX_ARGS_INVALID`。 |
+
+退出码 125、126、127 以外的值是目标程序自己的退出码；目标程序也可能自己以这三个值退出，所以宿主不能只凭退出码断定是启动器失败。
+
+`run` 成功后进程已经变成 bubblewrap。bubblewrap 自己建沙箱失败时，报错行是它写的，不带 `SBX_` 码，退出码也由它给。例：Ubuntu 24.04 上启动器没被 AppArmor 放行时，stderr 是 `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`，退出码 1。
+
+在 Linux x86_64 以外的平台上，这个 crate 只编出一个空壳：打印 `stabledge-sandbox: SBX_PLATFORM_UNSUPPORTED: …` 后以 125 退出（`src/main.rs`）。空壳只是为了让其他平台上对这个 crate 做 `cargo check` 时不报一堆错，这个码不在 `SbxError` 里。
+
+### 190.2 `probe` 的原因码
+
+`probe` 的报告写在 **stdout**，每行一个 `键=值`（键的清单见 `src/probe.rs` 文件头）；原因码是 `reason` 键的值，不是 stderr 上的错误行。报告是启动器自己写的，这时还没有运行任何目标程序，所以可以用来决定功能开关。结论只有「用沙箱」和「这项功能不可用」两种。
+
+| `reason` | 说明 |
+| --- | --- |
+| `OK` | 可用（`usable=yes`，退出码 0）。只有自检真的通过才给。 |
+| `SBX_LANDLOCK_UNAVAILABLE` | 内核不支持或没启用 Landlock。 |
+| `SBX_BWRAP_NOT_FOUND` | 含义同 190.1 的同名码。 |
+| `SBX_BWRAP_UNTRUSTED` | 含义同 190.1 的同名码。 |
+| `SBX_BWRAP_VERSION_UNKNOWN` | 含义同 190.1 的同名码。 |
+| `SBX_USERNS_DISABLED` | 系统禁用了非特权 user namespace。只出现在 `probe` 报告里。 |
+| `SBX_USERNS_APPARMOR` | AppArmor 限制了非特权 user namespace，而启动器没有被单独放行（没装本软件的 AppArmor 配置，或启动器不在登记的路径上）。只出现在 `probe` 报告里。 |
+| `SBX_SELFTEST_FAILED` | 自检（真的在沙箱里跑一次启动器自身）没过，原因不属于以上几种，看 `detail` 键。只出现在 `probe` 报告里。 |
+
+`probe` 的退出码：0 可用；1 不可用（报告照样完整输出）；125 探测本身没跑成（带了参数，或要自检时取不到自身路径），这时 stdout 没有报告，stderr 有一行 190.1 形状的错误。宿主要同时满足「退出码 0」和「`usable=yes`」才算可用。报告的键只增不改，宿主忽略不认识的键。自检没有超时，宿主调 `probe` 时自己设超时。
+
+### 190.3 沙箱状态报告的 `reason`（命令 `sandbox_status_query`）
+
+命令 `sandbox_status_query`（`src-tauri/src/commands/sandbox_status.rs`，无参数，所有平台都注册）返回 `SandboxStatus`（类型在 `src-tauri/src/security/sandbox/status.rs`，前端封装 `src/platform/sandboxStatus.ts`）。命令本身不失败；下面这些值出现在返回体的 `reason` 字段里，**不是** IPC envelope 的 `code`。
+
+| 字段 | 取值 |
+| --- | --- |
+| `usable` | 启动器自检过没过。和 `reason` 是否为 `null` 始终一致（所有平台）。 |
+| `reason` | 可用时 `null`；否则是下表的一个码。 |
+| `system` | `verified`（在已验证名单里，`linux_os_release.rs`）/ `unverified`（不在名单里或认不出；探测过了照样用沙箱，界面标注）/ `not_applicable`（非 Linux）。 |
+| `apparmor` | 只在 `reason` 是 `SBX_USERNS_APPARMOR` 时有：`facts`（`installed`、`disabled`、`matchesPackaged`、`packagedCopySaved`、`packagedAvailable`）和 `advice`（`install` / `reinstall_package` / `enable` / `restore_packaged` / `reload`）。`advice` 只给种类，命令和文案在界面一侧。 |
+| `groupLimits` | 只有 Linux 有（别的平台 `null`）：整组资源上限有没有强制，见 190.4。和 `usable`、`reason` 无关。 |
+
+| `reason` | 谁给的 | 说明 |
+| --- | --- | --- |
+| `SBX_LANDLOCK_UNAVAILABLE` / `SBX_BWRAP_NOT_FOUND` / `SBX_BWRAP_UNTRUSTED` / `SBX_BWRAP_VERSION_UNKNOWN` / `SBX_USERNS_DISABLED` / `SBX_USERNS_APPARMOR` / `SBX_SELFTEST_FAILED` | 启动器 `probe` | 含义见 190.2。启动器以后新增的 `SBX_*` 原因码也会原样出现在这里，调用方要能处理不认识的码。 |
+| `LAUNCHER_MISSING` | 宿主（`linux_status.rs`） | 启动器文件不在（应用没装全，或不是从我们的包装的）；没有去探测。 |
+| `PROBE_SPAWN_FAILED` | 宿主（`linux_probe.rs`） | 启动器进程起不来。 |
+| `PROBE_WAIT_FAILED` | 宿主（同上） | 等启动器退出或读它的输出失败。 |
+| `PROBE_TIMEOUT` | 宿主（同上） | 探测超过宿主设的时限，已结束。 |
+| `PROBE_REPORT_MISSING` | 宿主（同上） | 启动器退出了，但报告里没有 `usable` 或 `reason` 键。 |
+| `PROBE_EXIT_MISMATCH` | 宿主（同上） | 退出码和报告对不上（要「退出码 0」和「`usable=yes`」同时成立才算可用）。 |
+| `PROBE_PROTO_TOO_OLD` | 宿主（同上） | 启动器比应用旧：报告里的契约代数 `proto` 低于宿主要求的（没有这一行按 0 算）。这样的启动器自检能过，但不认宿主每次调用都带的参数，所以直接判不可用，不拿它执行。它排在启动器自己报的原因前面。给用户的说法只出 zh、en 两种。zh：「沙箱组件的版本和应用对不上，请重启应用；还不行就重新安装软件包。」en：「The sandbox component does not match this version of the app. Restart the app; if that does not help, reinstall the package.」（宿主和启动器在同一个包里。重启管用的情形：软件包换成了旧版而应用还没重启，在跑的是新宿主、磁盘上是旧启动器。）设置页按原因码出文案的地方是 设置 › 高级与诊断 › 沙箱状态（`src/features/settings/tabs/agent/sandboxStatusConstants.ts`，只有 Linux 有这一页），这个码用的就是这两句。各代加了什么见 `src-tauri/src/security/sandbox/NOTES.md` 的「启动器契约代数」。 |
+| `UNRECOGNIZED` | 宿主（同上） | 启动器给的原因码写法不合规（只认大写字母、数字、下划线），原文不外传。 |
+| `NOT_APPLICABLE` | 宿主（`status.rs`） | 非 Linux 平台的固定回答：这份报告说的是 Linux 的沙箱启动器，这个平台上不探测也不下结论。此时 `usable=false`、`system="not_applicable"`、`apparmor=null`。调用方先看 `system`，不要把它显示成「沙箱不可用」。 |
+
+契约：字段和已有取值只增不改；`reason` 是开放集合（见第一行）。每次调用都重新探测一遍，不读也不改执行路径上记住的结论（`groupLimits` 那一段例外，见 190.4）。
+
+### 190.4 状态报告里的整组资源上限（`groupLimits`）
+
+Linux 上沙箱里的进程有两层资源上限：按单个进程算的（启动器的 `--rlimit-*`，一直有），和按「一次调用或一个长驻 Worker 的所有进程加起来」算的。后一层靠在启动器前面套 `systemd-run --user --scope`、由 cgroup 执行（`src-tauri/src/security/sandbox/linux_cgroup.rs`），要系统给得出才有。它是加在沙箱外面的一层，**不是隔离**：给不出时调用照常经启动器在沙箱里执行，只是没有这一层，所以它不影响 `usable`，「给不出」本身也不会让任何调用报错。给得出时，一次性调用整组内存超限会报 `SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED`（§53.1）。
+
+| 字段 | 取值 |
+| --- | --- |
+| `memoryEnforced` | 整组的内存上限现在有没有强制。整组上限给得出时为 `true`（一次性调用和长驻 Worker 两条路都带），给不出时为 `false`。探测要这几样都成才算给得出：memory 控制器交给了用户、带内存上限的 scope 真起得来、每次调用自己的那层 slice 在按名字推出来的位置、它的内存计数读得懂、用完收得掉。上限的数：每进程上限 × 4 ＋ 64 MiB（`sandbox/policy.rs::group_memory_bytes`），不让用交换（`MemorySwapMax=0`）。 |
+| `cpuEnforced` | 清单或策略里的 CPU 百分比现在有没有强制。整组上限给得出、而且系统把 cpu 控制器交给了用户时为 `true`。 |
+| `reason` | 整组上限整个给不出时是下表的一个码，否则 `null`。`null` 而 `cpuEnforced=false`：系统没把 cpu 控制器交给用户（没有单独的码）。 |
+
+| `groupLimits.reason` | 说明 |
+| --- | --- |
+| `CGROUP_SYSTEMD_RUN_MISSING` | `/usr/bin/systemd-run` 不在（只认这一个位置，不沿 `PATH` 找）。 |
+| `CGROUP_USER_MANAGER_UNREACHABLE` | 够不着用户自己的 systemd 管理器：宿主没有 `XDG_RUNTIME_DIR`，或它下面没有管理器的套接字，或找不到管理器那一层的 cgroup（比如不是 cgroup v2）。 |
+| `CGROUP_MEMORY_NOT_DELEGATED` | 系统没把 memory 控制器交给用户管理器。 |
+| `CGROUP_SCOPE_REFUSED` | 试着起一个带上限的 scope 没成。 |
+| `CGROUP_ARGS_NOT_VERBATIM` | scope 起得来，但参数到目标程序手里变了样（这个版本的 `systemd-run` 会改写命令行、又关不掉），不能用。 |
+| `CGROUP_PROBE_TIMEOUT` | 试的那一次超过时限。 |
+| `CGROUP_SLICE_UNUSABLE` | scope 起得来，但每次调用自己的那层 slice 不能用：不在按名字推出来的位置、它的内存计数读不懂，或者收不掉。判不了超没超限，所以整层不套。 |
+
+另有三个**只进本机日志**的码（不进 `groupLimits.reason`，不是协议错误码，不改调用的结果）：
+
+| 日志里的码 | 说明 |
+| --- | --- |
+| `CGROUP_EVENTS_UNREADABLE` | 调用结束后读不出这次的内存计数（slice 的目录不在，或计数文件读不懂；最常见的是 `systemd-run` 自己没起来）。这次判不了超没超限：结果照进程怎么结束的交（退出 0 的也照交），日志带「进程怎么结束的」，并让下一次调用前重探。已知限制：这一次如果其实超了限，报的是脚本自己的结果。 |
+| `CGROUP_SLICE_RELEASE_FAILED` | 调用结束后收 slice（`systemctl --user stop`）没成：起不来、退出码非 0，或者说成了但目录还在。留下的空 slice 由下次启动清（`linux_cgroup_sweep.rs`，只清「建它的进程已经不在了」的），用户注销时用户管理器也会带走。 |
+| `CGROUP_SLICE_RELEASE_TIMEOUT` | 同上，收的那一次到时限（5 秒）还没完。 |
+
+长驻 Worker 整组超限：宿主记一行带 `SANDBOX_MEMORY_LIMIT_EXCEEDED` 的日志、收掉 slice（整组进程一起结束），**不改给调用方的东西**——调用方看到的和 Worker 自己退出一样（`PLUGIN_WORKER_EXITED`），分不出是不是内存的原因（已知限制）。
+
+契约：这些码只出现在 `groupLimits.reason` 和本机日志里，**不是** IPC envelope 的 `code`，不出现在 190.3 的 `reason` 里，也不进 `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` 的可选字段 `reason`；字段和已有取值只增不改，`reason` 是开放集合。每次状态查询都重新探一遍，并把结论写回执行路径记住的那一份。执行路径记住的「给不出」有期限（10 分钟，`linux_cgroup_gate.rs` 的 `REFUSAL_TTL`）：过期后的下一次调用前重探，所以用户修好系统后不看状态页，最迟过这么久后面的调用也会恢复带整组上限；想马上恢复就打开状态页（或重启应用）。「给得出」的结论不过期。带着整组上限的调用退出码非 0 时，下一次调用前也会重探；结果照实交回，绝不去掉这一层重跑。出处：`linux_cgroup.rs`、`linux_cgroup_probe.rs`、`linux_cgroup_gate.rs`、`linux_cgroup_report.rs`、`linux_cgroup_run.rs`、`linux_cgroup_slice.rs`、`linux_cgroup_oom.rs`、`linux_cgroup_sweep.rs`。
+
+## 191. Linux 上 Agent 后台浏览器找不到 Google Chrome 或 Chromium（agent_browser/edge/chrome_locate，Linux 首版）
+
+只在 Linux 上出现。Linux 上 Agent 后台浏览器用用户自己装的 Google Chrome，没有时用 Chromium（12-02 用户定），不随包带，也不回落内嵌标签。用哪些、按什么顺序、怎么认，写在候选表 `CANDIDATES`（`chrome_candidates.rs`）里：先 Google Chrome（`PATH` 里的 `google-chrome-stable`、`google-chrome`，`--version` 输出以 `Google Chrome` 开头），再 Chromium（`chromium`、`chromium-browser`，输出以 `Chromium` 开头）。第一次真要起浏览器时才找，找到后记住，找不到每次重找，所以装好后不用重启应用。码名沿用首版只认 Google Chrome 时的，前端按码选文案。
+
+常量在 `src-tauri/src/agent_browser/edge/chrome_refusal.rs`（经 `chrome_locate` 导出）。前三个码都是 `browser` 工具报错：`AgentBrowserError::Unsupported` → 网关 `VALIDATION_FAILED`，message 以 `[CODE]` 开头（写法同第 34 节的 `LOGIN_EXTERNAL_*`），原文原样回给模型。工具卡按 code 显示 `chat` 的 `tool.output.browserChromeNotInstalled`、`tool.output.browserChromeTooOld`、`tool.output.browserChromePackagingUnsupported`（`TOOL_ERROR_CODE_KEYS`）。
+
+| code | 可重试 | 说明 |
+| --- | --- | --- |
+| `AGENT_BROWSER_CHROME_NOT_INSTALLED` | 装好后可 | 候选表里一个都没找到：`PATH` 里没有候选命令，或有同名命令但 `--version` 的输出不是以该项的前缀开头（Edge 等不算）、起不来、10 秒内没返回。不打开任何页面。 |
+| `AGENT_BROWSER_CHROME_TOO_OLD` | 升级后可 | 找到的都低于各自的最低主版本（两项都与 Windows 上 Edge 的下限共用 `MIN_MAJOR_VERSION`）；Google Chrome 太旧但 Chromium 够新时用 Chromium，不报这个码。message 里带浏览器名、当前主版本和最低主版本，不带本机路径。 |
+| `AGENT_BROWSER_CHROME_PACKAGING_UNSUPPORTED` | 改装后可 | 认出是不支持的打包方式（配置表 `UNSUPPORTED_PACKAGINGS`，目前只有 snap，12-02 用户定）：命中的路径在 `/snap` 下（不再问版本），或 `--version` 输出里版本号后面有整词 `snap`（系统目录里转调 snap 的包装脚本）。snap 版读不到家目录下隐藏目录里的资料目录。只在没有别的能用的时候报；和 `TOO_OLD` 同时出现时报按候选顺序先遇到的那个。message 写浏览器名和打包方式，让用户改装 Google Chrome（表里的 `advice_browser`），不带本机路径。 |
+| `AGENT_BROWSER_CHROME_PROFILE_BUSY` | 关掉占着的窗口后可 | 只有用户看得见的专用 Chrome（`agent_browser/edge/shared_chrome.rs`，常量也在那里）会报。它的资料目录固定一个，启动时发现目录被另一个 Chrome 占着：新进程以退出码 21 退出，或把启动请求转给占着目录的那个实例后以退出码 0 退出，管道随即断开。不换目录重试（换了目录用户在这个窗口里的登录就全没了）。message 说明占着目录的多半是本应用上一次打开的那个 Chrome 窗口（不是用户平时自己用的 Chrome），请用户把那个窗口的标签都关掉再试，找不到窗口时注销后重新登录系统；不带本机路径和 Chrome 的原始输出，这些只进日志。用户在启动的十秒内自己把刚开的窗口关掉，退出码同样是 0，也会报成这个码，没有再细分。 |
+
+专用 Chrome 现在只有宿主命令 `browser_tab_open_shared_browser` 一个入口：表里四个码都以 `[CODE]` 开头写在 message 里，命令的 code 仍是 `BROWSER_TAB_OP_FAILED`（message 形如 `browser_tab_open_shared_browser: [CODE] …`），界面按标记换文案：浏览器标签工具条上的「在专用 Chrome 窗口打开」失败时显示 `editor` 命名空间的 `browser.sharedChrome.*`（对照表在 `src/platform/sharedChrome.ts`，四个码各一句，其余失败用 `browser.sharedChrome.failed`）；按钮的悬停说明是 `browser.sharedChrome.openHint`，打开成功后在同一位置留几秒 `browser.sharedChrome.opened`。`AGENT_BROWSER_CHROME_PROFILE_BUSY` 只会从这个按钮报出来：Agent 不用这个窗口（11-25 定），`browser` 工具碰不到它，所以工具卡上不用给它配 key。
+
+## 192. Linux 上系统钥匙串没有、锁着或不应答（auth keyring，Secret Service）
+
+只在 Linux 上出现（GNOME 钥匙串、KWallet 等 Secret Service 实现）。Windows、macOS 上这两个码不会出现，钥匙串失败仍报 `AUTH_SESSION_OP_FAILED`，行为不变。原则：登录会话只存在系统钥匙串里，存不了就不让登录，不改存到别处。
+
+常量：宿主在 `src-tauri/src/commands/credentials_keyring.rs`（`codes`；`SESSION_OP_FAILED` 的字面量在两种形态共用的 `commands/app_identity.rs` 的 `codes`，这里转出），映射在同文件的 `session_err`（`SecurityError::KeyringUnavailable` / `KeyringLocked`，定义在 `security/error.rs`，HTTP 状态 503）；前端镜像在 `src/platform/authErrorCodes.ts`（`AUTH_ERROR`，经 `errorCodes.ts` 展开进 `ERROR_CODE`；`details.key` 取值是 `KEYRING_REASON`）。经 `SerializableError` 返回，`retryable = false`，原因放在 `details.key`，message 带宿主原文（只进日志，不给用户看）。
+
+会报这两个码的命令：`auth_save_session`、`auth_load_session`、`auth_clear_session`、`auth_keyring_prepare`、`credential_session_install`。
+
+| code | `details.key` | 说明 |
+| --- | --- | --- |
+| `AUTH_KEYRING_UNAVAILABLE` | `no_service` | 会话总线上没有 `org.freedesktop.secrets`，或服务不应答（探测每个 D-Bus 调用 3 秒上限，`security/keyring/availability.rs`）。界面：登录页 `auth.error.keyringMissing`，启动恢复 `auth.error.restoreKeyringMissing`。 |
+| `AUTH_KEYRING_UNAVAILABLE` | `no_default_keyring` | 服务在，但没有默认钥匙串（`default` 别名指向 `/`）。不弹框。界面和「锁着」用同一句（`auth.error.keyringLocked` / `auth.error.restoreKeyringLocked`），提示去系统里解锁或创建。 |
+| `AUTH_KEYRING_UNAVAILABLE` | `not_persisted` | 只由 `credential_session_install` 报：会话装上后没能写进钥匙串（写入那一刻钥匙串被锁上、调用超时等）。宿主当场撤销刚装的会话（`notify_server = true`，服务端那份也作废）、中止在跑的流，前端按登录失败处理。界面同 `no_service`。 |
+| `AUTH_KEYRING_LOCKED` | `locked` | 默认钥匙串锁着。后台路径（启动恢复、读写会话）只报这个，不弹解锁框；令牌轮转落盘时钥匙串锁着，调用方看到的是 `CREDENTIAL_TEMPORARILY_UNAVAILABLE`（`credentials/broker/renewal.rs` 把落盘失败当瞬时错误，下次续期再试），不是这个码。启动恢复撞上时退回登录页并显示 `auth.error.restoreKeyringLocked`。 |
+| `AUTH_KEYRING_LOCKED` | `unlock_not_completed` | 只由 `auth_keyring_prepare` 报：用户点了登录、系统弹了解锁框，但没解开（取消、输错后关掉、120 秒 `UNLOCK_PROMPT_TIMEOUT_SECS` 到时，或命令总时限 130 秒到时）；已有一个解锁框在等时再点登录也报这个，不叠框。界面 `auth.error.keyringLocked`。 |
+| `AUTH_KEYRING_LOCKED` | `call_timed_out` | 单次钥匙串调用 8 秒没回来（多半是 Secret Service 在等一个没人理的解锁框，`security/keyring/guarded.rs`），或上一次超时的调用还没回来、这次直接拒绝（同一时间最多留 1 个卡住的调用）。前端兜底：`auth_keyring_prepare` 150 秒没回时前端合成同一个码和原因（`src/stores/authKeyringError.ts::KEYRING_PREPARE_TIMEOUT_MS`），登录按钮不会无限转圈。界面 `auth.error.keyringLocked`。 |
+
+**退出登录不卡**：`auth_clear_session` 删会话时钥匙串锁着或不应答，宿主不报错，而是把要删的条目名记进待删账本（存储域 `machine.keyring_pending_deletes`，`<config_dir>/keyring-pending-deletes-v1.json`，只记条目名、不记凭据；终端版凭据存文件时另记一本 `keyring-file-pending-deletes-v1.json`，两边不串），照常退出。账上有名字的会话一律当作已删，读不出来，所以重启也不会自己登回去；钥匙串下次能用时（读会话、存会话、点登录准备钥匙串）补删并划账。没接账本的场景（单测）仍按 `AUTH_SESSION_OP_FAILED` 报。
+
+**只在用户点登录时弹框**：`auth_keyring_prepare` 是唯一会请系统弹解锁框的入口，前端只在 Linux 上、点了登录且发出账号密码之前调用（`prepareKeyringForLogin`）；启动、后台恢复都不调用。准备失败就停下，账号密码没有发出，没有任何要回收的东西。
+
+**终端版桥同样先探测**：终端版桥（`tui_bridge/auth.rs::login`）登录时也在发出账号密码之前做同一个只读探测（`commands/credentials.rs::ensure_session_storable`，不弹解锁框；非 Linux 直接通过），探测不过就停下；选完企业后 `credential_session_install` 再被钥匙串拒绝时同样处理。两处都报 `TUI_BRIDGE_LOGIN_FAILED`，`message_key` 同图形版登录页：`AUTH_KEYRING_LOCKED` 和 `no_default_keyring` 是 `auth:error.keyringLocked`，其余 `AUTH_KEYRING_UNAVAILABLE` 是 `auth:error.keyringMissing`（`tui_bridge/login_guard.rs::session_store_failed`）；不计入防爆破的连续失败次数。
+
+**无窗口宿主改存文件**（用户 12-02 定「有钥匙串就存钥匙串，没有才存文件」）：纯终端宿主或 `--headless` 起的宿主启动时探测一次钥匙串（不应答或超时算 `no_service`）。坐在本机桌面前（有 `DISPLAY` 或 `WAYLAND_DISPLAY`、又不是 SSH 登录，见 `host::environment::gui_session`）时允许按需拉起服务，`no_service`、`no_default_keyring` 改存文件，`locked` 照旧存钥匙串（登录时弹解锁框）；其余情况（SSH 含 `ssh -X`、纯控制台）时只问已在跑的服务、不按需拉起，`no_service`、`no_default_keyring`、`locked` 都改存文件。改存文件时凭据放 `<config_dir>/credentials/`（`security/keyring/backend.rs`），本节的码在这个进程里都不会再出现：探测与准备钥匙串一律通过，不弹框。其余情况（图形版、无窗口宿主探到钥匙串能用）照本节原样。两种存放处互相接（`security/keyring/backend/mirror.rs`），换了存放处不用重新登录；只有钥匙串锁着、凭据又只在钥匙串里时，存文件的进程读不到，要重新登录（待问清单 Q-323）。
+
+| 标识 | 出现在哪 | 说明 |
+| --- | --- | --- |
+| `CREDENTIAL_FILE_INSECURE` | 钥匙串错误的 message 开头（`keyring::Error::NoStorageAccess`，经 `SecurityError::Keyring` 原样带出；不是新的 `code`） | 读或写之前核对凭据目录、服务目录、条目文件：属主不是当前 euid、带组或其他人的权限位、是符号链接（文件以 `O_NOFOLLOW` 打开）、类型不对，就拒绝读写，不自动修。message 带路径、具体问题和手动修复提示（`chmod 700` / `chmod 600` / `chown`），不带凭据和文件内容。出处 `security/keyring/backend/file_perms.rs`。 |
+
+会话写不进文件（目录不可写、磁盘满、属主或权限不对）时 `credential_session_install` **不**报 `not_persisted`、不撤销会话：本次登录留在宿主内存里照常可用，`auth.status` / 登录应答的 `credential_store` 带 `session_saved: false` 与 `save_error`（`insecure` / `no_space` / `not_writable` / `write_failed`，`security/keyring/backend/unsaved_session.rs`），终端版客户端据此明说「没存下、宿主退出后要重新登录」。宿主日志记一条 warn，只有原因码。
 
 ## 103. sidecar 私有管道与出口中继（sidecar_pipe / net.upstream，0.4.7）
 

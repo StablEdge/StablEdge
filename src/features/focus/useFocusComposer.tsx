@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { UI_MODE_FOCUS } from "../../entities/chat/modeTiers";
+import { isLinuxHost } from "../../platform/hostPlatform";
 import type { UiChatMode } from "../../stores/chatStore";
 import { serializeEditable } from "../../components/Chat/chatInput";
 import { FocusStartModal } from "./components/FocusStartModal";
@@ -211,7 +212,11 @@ export function useFocusComposer({
       title: reason ?? t("focus.bar.start"),
       busy: starting,
       onClick: () => {
-        if (reason === null && !starting) setConfirmOpen(true);
+        if (reason !== null || starting) return;
+        // 确认框只讲「专注期间换成纯色壁纸」这一件事。Linux 上宿主换不了壁纸（只有 Windows
+        // 实现），没有可选的，所以不弹、直接开始，也不要求换壁纸。
+        if (isLinuxHost()) void confirmStart(false);
+        else setConfirmOpen(true);
       },
     },
     placeholder: t("focus.composer.placeholder"),

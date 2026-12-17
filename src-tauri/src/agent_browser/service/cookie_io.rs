@@ -72,7 +72,8 @@ pub(super) fn merge_notice(notice: Option<String>, note: Option<String>) -> Opti
 }
 
 /// 从内嵌浏览器读取目标站点的 Cookie（来源顺序与标签失败回退见 [`source`]）。来源不可用或
-/// 读取失败时返回空和提示；读到 0 条也给一行说明，附来源身份（[`source_name`]）。
+/// 读取失败时返回空和提示；读到 0 条也给一行说明，附来源身份（[`source_name`]）。只认标签的平台上
+/// 「没有开着的标签」那句提示每个对话只带一次（[`cookies::tab_only::once_per_thread`]）。
 pub(super) async fn read_embedded(
     state: &SharedState,
     thread_id: &str,
@@ -112,7 +113,10 @@ pub(super) async fn read_embedded(
             }
             note => note,
         };
-        (outcome.records, note)
+        (
+            outcome.records,
+            cookies::tab_only::once_per_thread(&thread, note),
+        )
     });
     read.await.unwrap_or_else(|| {
         let note = notes::tagged(notes::CODE_SOURCE_FAILED, notes::NOTE_SOURCE_FAILED);

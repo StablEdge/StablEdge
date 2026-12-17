@@ -69,6 +69,18 @@ export const STATIC_MANIFEST_TARGET = {
  */
 export const UNKNOWN_BUNDLE_TYPE = "unknown";
 
+/**
+ * Linux 的通道由宿主按本机的包类型给（`linux-deb` / `linux-rpm`）；宿主答不上来（不是主窗口、
+ * 查询失败）时用这个，更新服务器对它一律答没有更新。`UPDATE_TARGET.LINUX` 只是算出这个之前的中间值。
+ */
+export const LINUX_UNKNOWN_UPDATE_TARGET = "linux-unknown";
+
+/** Linux 通道都以 `linux-` 开头（`linux-deb` / `linux-rpm` / `linux-unknown`）。 */
+export const LINUX_UPDATE_TARGET_PREFIX = `${UPDATE_TARGET.LINUX}-`;
+
+/** 策略接口的 `revision` 参数：Linux 包的修订号，认不出包类型时不带。 */
+export const POLICY_REVISION_PARAM = "revision";
+
 /** 策略接口 `os_version` 参数：Windows 大版本号，和通道一一对应。 */
 export const WINDOWS_OS_VERSION = {
   WINDOWS_10: "10",

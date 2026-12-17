@@ -7,7 +7,7 @@ use std::time::Duration;
 use tokio::process::Command;
 use tokio::sync::RwLock;
 
-use super::{CrashHook, ExitWatch, Holders};
+use super::{CrashHook, ExitWatch, Holders, UnpackDir};
 
 const GENERATION: u64 = 41_001;
 const EXIT_WAIT: Duration = Duration::from_secs(10);
@@ -65,6 +65,7 @@ fn spawn_with_hook(
             pid: holders.pid.clone(),
             on_crash,
         },
+        UnpackDir::none(),
     );
     (watch, holders, pid)
 }

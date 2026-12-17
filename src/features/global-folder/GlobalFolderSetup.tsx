@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CustomTitlebar } from "../../components/chrome/CustomTitlebar";
 import { pickDirectoryPath } from "../../platform/dialog";
 import { CommandError } from "../../platform/invoke";
+import { hostTextKey } from "../../platform/linuxTextKeys";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 
 const VALIDATION_KEYS: Record<string, string> = {
@@ -50,7 +51,7 @@ export function GlobalFolderSetup({ settingsMode = false }: { settingsMode?: boo
     } catch (cause) {
       const message = CommandError.is(cause) ? cause.message : String(cause);
       const validationCode = Object.keys(VALIDATION_KEYS).find((code) => message.includes(code));
-      setError(validationCode ? t(VALIDATION_KEYS[validationCode]) : message);
+      setError(validationCode ? t(hostTextKey(VALIDATION_KEYS[validationCode])) : message);
     } finally {
       setSaving(false);
     }
@@ -96,7 +97,9 @@ export function GlobalFolderSetup({ settingsMode = false }: { settingsMode?: boo
             {selectedPath || t("globalFolder.choosePlaceholder")}
           </span>
         </button>
-        <p className="mt-2 text-caption text-fg-subtle">{t("globalFolder.emptyHint")}</p>
+        <p className="mt-2 text-caption text-fg-subtle">
+          {t(hostTextKey("globalFolder.emptyHint"))}
+        </p>
         {error && <p className="mt-3 text-caption text-danger">{error}</p>}
       </div>
       <button

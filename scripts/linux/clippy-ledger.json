@@ -1,0 +1,415 @@
+{
+  "note": "Linux 上 cargo clippy 的告警账本，给 scripts/linux/check-clippy-ledger.mjs 用。只许变少：--write-lower 会把它调低，加条目只能手改并在提交里说明。初始内容是 2026-11-23 在 linux/gui 的 a465ce8ea 上记的。",
+  "command": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --features gui,dictation,focus-screen,custom-protocol,codegen,terminal-host --message-format=json",
+  "toolchain": {
+    "rustc": "rustc 1.94.1 (e408947bf 2026-03-25)"
+  },
+  "entries": [
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/cookies/cdp.rs",
+      "item": "filter_for_site",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "BROWSER_WINDOW_CLASSES",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "CAPTURE_TIMEOUT_SECS",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "KNOWN_BROWSERS",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "READ_TIMEOUT_SECS",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "browser_from_process",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "is_browser_window_class",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "normalize_address",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "strip_title_suffix",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/system_browser/mod.rs",
+      "item": "tidy_text",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/user_tab/cdp.rs",
+      "item": "CDP_TIMEOUT",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/user_tab/cdp.rs",
+      "item": "timed_out",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/user_tab/codes.rs",
+      "item": "BROWSER_USER_ACTION_TIMEOUT",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/user_tab/input_watch.rs",
+      "item": "HWND_QUERY_TIMEOUT",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/user_tab/input_watch.rs",
+      "item": "InputKind",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/user_tab/input_watch.rs",
+      "item": "is_takeover",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/agent_browser/user_tab/input_watch.rs",
+      "item": "owner_of",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/app_lifecycle/webview_focus.rs",
+      "item": "note",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/app_lifecycle/webview_position.rs",
+      "item": "WebviewGotFocus",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/constants.rs",
+      "item": "APPROVED_DISABLED_BIT",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/constants.rs",
+      "item": "RUN_KEY",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/constants.rs",
+      "item": "RUN_VALUE_NAME",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/constants.rs",
+      "item": "STARTUP_APPROVED_KEY",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/logic.rs",
+      "item": "AutostartStore",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/logic.rs",
+      "item": "apply",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/logic.rs",
+      "item": "is_disabled_by_user",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/logic.rs",
+      "item": "normalize",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/logic.rs",
+      "item": "query",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/logic.rs",
+      "item": "run_command_line",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/autostart/logic.rs",
+      "item": "same_command_line",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/browser_context_menu.rs",
+      "item": "MENU_LABEL_SAVE_PAGE",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/browser_native_menu.rs",
+      "item": "DOWNLOADABLE_URL_PREFIXES",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/browser_native_menu.rs",
+      "item": "save_menu_entries",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/file_manager/open_handlers.rs",
+      "item": "select_by_token",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/file_manager/system_app.rs",
+      "item": "SYSTEM_APP_EXPLORER",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/file_manager/system_app.rs",
+      "item": "SYSTEM_APP_TERMINAL",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/system_metrics.rs",
+      "item": "SystemMetricsSample",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/window_backdrop.rs",
+      "item": "applied",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/window_backdrop.rs",
+      "item": "availability_reason",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/window_backdrop.rs",
+      "item": "gated_by",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/commands/window_form/backdrop.rs",
+      "item": "suppressed",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "unused_imports",
+      "file": "src/commands/window_form/mod.rs",
+      "item": "suppressed as backdrop_suppressed",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/diag/constants.rs",
+      "item": "OS_NAME_WINDOWS_10",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/diag/constants.rs",
+      "item": "OS_NAME_WINDOWS_11",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/diag/constants.rs",
+      "item": "OS_NAME_WINDOWS_SERVER",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/diag/constants.rs",
+      "item": "WINDOWS_11_FIRST_BUILD",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/focus/capture.rs",
+      "item": "Hidden",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/mcp/client/remote_plan.rs",
+      "item": "trust_pem",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/mcp/constants_launch.rs",
+      "item": "CMD_SWITCHES",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/mcp/test_pki.rs",
+      "item": "ca_text",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/mcp/test_pki.rs",
+      "item": "server_key",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/mcp/test_pki.rs",
+      "item": "server_pem",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/plugin/window/web/policy.rs",
+      "item": "FRAME_BLANK_URLS",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/plugin/window/web/policy.rs",
+      "item": "decide_frame_navigation",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/security/sandbox/policy.rs",
+      "item": "on_lease_unavailable",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/security/sandbox/protected.rs",
+      "item": "passage_to",
+      "count": 1
+    },
+    {
+      "package": "agent-desktop",
+      "lint": "dead_code",
+      "file": "src/storage/legacy_debug_log.rs",
+      "item": "LocalAppData",
+      "count": 1
+    },
+    {
+      "package": "tao",
+      "lint": "deprecated",
+      "file": "vendor/tao/src/platform_impl/linux/event_loop.rs",
+      "item": "channel",
+      "count": 2
+    }
+  ]
+}

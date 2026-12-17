@@ -7,7 +7,7 @@
 //!
 //! 渠道目录名 = profile 名 = 标签标题 = [`channel`]（产品名，即宿主的数据根目录名：正式版
 //! `StablEdge`、内部版 `StablEdge Internal`），两个渠道各写各的目录，`commandline` 不会互相覆盖。
-//! 取值链路：可执行文件（宿主 crate 的 `src/bin/stabledge_tui.rs`）启动时把宿主的
+//! 取值链路：可执行文件（本 crate 的 `src/bin/client.rs`）启动时把宿主的
 //! `stabledge_storage_locator::DATA_DIR_NAME` 经 [`set_channel`] 传进来；没传（只有单测会这样）
 //! 时退回客户端找桥文件用的同名值 `bridge::DATA_DIR_NAME`。安装包卸载时删
 //! `$LOCALAPPDATA\Microsoft\Windows Terminal\Fragments\${PRODUCTNAME}`，名字必须与此一致。卸载时删掉整个渠道目录即可

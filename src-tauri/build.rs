@@ -7,6 +7,21 @@ mod host_build;
 
 const DEFAULT_RELEASE_IMAGE_HOST: &str = "release-images.example.com";
 
+/// Linux 包的修订号文件（相对 `src-tauri/`），出包脚本和应用内更新读同一份。
+/// 个人版 StablEdge Me（feature `me`）有自己的一份（scripts/linux/linux-product-table.mjs 的 releaseFilesDir）。
+#[cfg(not(feature = "me"))]
+const LINUX_PACKAGE_REVISION_FILE: &str = "linux/package-revision";
+#[cfg(feature = "me")]
+const LINUX_PACKAGE_REVISION_FILE: &str = "linux/me/package-revision";
+/// 修订号编进程序时用的环境变量名，`package_identity` 用 `env!` 读它（图形版和纯终端宿主都编）。
+const LINUX_PACKAGE_REVISION_ENV: &str = "STABLEDGE_LINUX_PACKAGE_REVISION";
+/// 修订号的范围，和 `update-helper` 的 `REVISION_MIN` / `REVISION_MAX` 一致。
+const LINUX_PACKAGE_REVISION_MIN: u32 = 1;
+const LINUX_PACKAGE_REVISION_MAX: u32 = 2_147_483_647;
+/// Cargo 给构建脚本的目标系统名，以及 Linux 的取值。
+const TARGET_OS_ENV: &str = "CARGO_CFG_TARGET_OS";
+const LINUX_TARGET_OS: &str = "linux";
+
 fn main() {
     println!("cargo:rerun-if-env-changed=STABLEDGE_BUILDER_ED25519_PUBLIC_KEY_B64");
     println!("cargo:rerun-if-env-changed=STABLEDGE_RELEASE_IMAGE_HOSTS");
@@ -22,6 +37,7 @@ fn main() {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     println!("cargo:rustc-env=STABLEDGE_BUILD_UNIX={build_unix}");
+    emit_linux_package_revision();
 
     // 上面两步不碰 tauri，两种形态都跑；下面按 `gui` feature 分开。
     #[cfg(feature = "gui")]
@@ -58,6 +74,34 @@ fn gui_build() {
         println!("{error:#}");
         std::process::exit(1);
     }
+}
+
+/// 把 Linux 包的修订号编进程序（所有目标都编，单测在 Windows 上也要用到这个值）。
+/// 只有目标是 Linux 时才要求它是 1～2147483647 的十进制数：Windows 构建不读这个值，
+/// 文件不在或内容不对都不影响 Windows。
+fn emit_linux_package_revision() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(LINUX_PACKAGE_REVISION_FILE);
+    println!("cargo:rerun-if-changed={}", file.display());
+    let raw = std::fs::read_to_string(&file).unwrap_or_default();
+    let revision = raw.trim();
+    let target_is_linux = std::env::var(TARGET_OS_ENV).is_ok_and(|os| os == LINUX_TARGET_OS);
+    if target_is_linux {
+        let valid = !revision.starts_with('0')
+            && revision.bytes().all(|byte| byte.is_ascii_digit())
+            && revision.parse::<u32>().is_ok_and(|value| {
+                (LINUX_PACKAGE_REVISION_MIN..=LINUX_PACKAGE_REVISION_MAX).contains(&value)
+            });
+        assert!(
+            valid,
+            "{LINUX_PACKAGE_REVISION_FILE} must hold one revision number in {LINUX_PACKAGE_REVISION_MIN}..={LINUX_PACKAGE_REVISION_MAX}"
+        );
+    }
+    let printable = if revision.bytes().all(|byte| byte.is_ascii_digit()) {
+        revision
+    } else {
+        ""
+    };
+    println!("cargo:rustc-env={LINUX_PACKAGE_REVISION_ENV}={printable}");
 }
 
 fn normalize_release_image_hosts(raw: &str) -> String {

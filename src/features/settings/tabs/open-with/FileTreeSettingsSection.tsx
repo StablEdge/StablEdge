@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { hostTextKey } from "../../../../platform/linuxTextKeys";
 import { useUiPreferences } from "../../../../stores/uiPreferencesStore";
 import {
   FS_WATCH_PREF_OFF,
@@ -23,7 +24,7 @@ export function FileTreeSettingsSection() {
       <div {...settingsSearchTarget([t("general.fsWatch.searchAlias")])}>
         <SettingsToggleRow
           title={t("general.fsWatch.title")}
-          description={t("general.fsWatch.desc")}
+          description={t(hostTextKey("general.fsWatch.desc"))}
           checked={fsWatchEnabled}
           onChange={(next) =>
             setPref(PREF_KEY_FS_WATCH_ENABLED, next ? FS_WATCH_PREF_ON : FS_WATCH_PREF_OFF)

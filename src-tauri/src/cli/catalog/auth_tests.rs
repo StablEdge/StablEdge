@@ -10,7 +10,10 @@ use super::register::{apply_binding, bound};
 use super::types::{AuthStatusSpec, AuthSuccess, CliAuthState, CliAuthStatus, CliCatalogEntry};
 use super::view::views;
 use crate::cli::codes::LOCAL_CLI_CATALOG_LOGIN_FAILED;
-use crate::cli::install::constants::CLI_INSTALL_RUN_SCRIPTS_DEFAULT;
+use crate::cli::install::constants::{
+    CLI_INSTALL_RUN_SCRIPTS_DEFAULT, PYTHON_EXE_FILE, SOURCE_NPM, SOURCE_PIP, SOURCE_WINGET,
+};
+use crate::cli::install::pip_env::PipEnv;
 use crate::cli::install::resolve::InstallEnv;
 use crate::cli::service;
 use crate::cli::store;
@@ -261,14 +264,18 @@ fn binding_prefers_catalog_id_and_fills_an_empty_summary() {
 fn an_installed_supported_cli_is_reused_instead_of_reinstalled() {
     let glab = entry("glab");
     let env = InstallEnv {
-        windows: true,
+        sources: &[SOURCE_WINGET, SOURCE_NPM, SOURCE_PIP],
         path_var: None,
         pathext: None,
         local_app_data: None,
         bundled_python_dir: None,
+        pip: PipEnv::UserSite {
+            python_file: PYTHON_EXE_FILE,
+        },
         npm_prefix: PathBuf::from("C:\\data\\npm-global"),
         resource_dir: None,
         run_scripts: CLI_INSTALL_RUN_SCRIPTS_DEFAULT,
+        system: None,
     };
     let exe = Path::new("C:\\tools\\glab.exe");
     assert!(reusable(&installed("glab", exe, "glab 1.57.0"), glab, &env));

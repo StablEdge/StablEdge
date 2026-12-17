@@ -2,7 +2,7 @@
 //!
 //! Keyring 条目名：`forge|<用户作用域>|<账号键>`。用户作用域取当前账号的
 //! user_hash，避免同一台机器上不同 StablEdge 账号共用令牌。测试用
-//! 内存实现 `MemorySecretStore`，不写系统钥匙串。
+//! 内存实现 `MemorySecretStore`，不写系统钥匙串。系统钥匙串适配在 `store/keyring_store.rs`。
 
 #[cfg(test)]
 use std::collections::HashMap;
@@ -15,6 +15,9 @@ use super::codes;
 use super::constants as c;
 use super::secret_slot::{self, SlotSecret};
 use super::types::{ForgeAccountInfo, ForgeError, ForgeResult};
+
+mod keyring_store;
+pub use keyring_store::KeyringSecretStore;
 
 /// 令牌存储抽象（生产为 OS Keyring）。
 pub trait SecretStore: Send + Sync {
@@ -29,46 +32,6 @@ fn store_failed(what: &str) -> ForgeError {
 
 fn token_missing() -> ForgeError {
     ForgeError::new(codes::ACCOUNT_REQUIRED, "账号令牌缺失，请重新连接".into())
-}
-
-/// OS Keyring 实现（Windows Credential Manager / macOS Keychain）。
-pub struct KeyringSecretStore {
-    service: String,
-}
-
-impl KeyringSecretStore {
-    pub fn new(service: &str) -> Self {
-        Self {
-            service: service.to_string(),
-        }
-    }
-
-    fn entry(&self, name: &str) -> ForgeResult<keyring::Entry> {
-        keyring::Entry::new(&self.service, name).map_err(|_| store_failed("打开系统钥匙串"))
-    }
-}
-
-impl SecretStore for KeyringSecretStore {
-    fn read(&self, entry: &str) -> ForgeResult<Option<String>> {
-        match self.entry(entry)?.get_password() {
-            Ok(secret) => Ok(Some(secret)),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(_) => Err(store_failed("读取系统钥匙串")),
-        }
-    }
-
-    fn write(&self, entry: &str, secret: &str) -> ForgeResult<()> {
-        self.entry(entry)?
-            .set_password(secret)
-            .map_err(|_| store_failed("写入系统钥匙串"))
-    }
-
-    fn delete(&self, entry: &str) -> ForgeResult<()> {
-        match self.entry(entry)?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(_) => Err(store_failed("删除系统钥匙串条目")),
-        }
-    }
 }
 
 /// 内存实现（仅测试：生产路径只用系统钥匙串）。

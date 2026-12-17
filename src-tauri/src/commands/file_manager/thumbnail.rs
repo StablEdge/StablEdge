@@ -4,7 +4,8 @@
 //! 每次气泡挂载都再来一遍。现在只回长边 ≤ [`THUMBNAIL_MAX_EDGE`] 的小图：不透明图出 JPEG，
 //! 带透明的出 PNG（过大时铺白底转 JPEG）。
 //!
-//! 只启用了 `image` 的 png / jpeg 解码；gif / webp / bmp / svg / ico 不解码，原文件不超过
+//! 只解 png / jpeg：先按扩展名分流，解码前再按内容核一次格式（`image` 开了 webp 解码给壁纸
+//! 垫底用，缩略图不用）；gif / webp / bmp / svg / ico 不解码，原文件不超过
 //! [`THUMBNAIL_PASSTHROUGH_MAX_BYTES`] 时原样回传（svg 保持矢量、gif 保持动画），否则返回空串。
 //! 所有失败都返回空串，调用方按“没有缩略图”降级显示图标。
 
@@ -100,8 +101,16 @@ pub(super) fn encode_thumbnail(raw: &[u8]) -> Option<(&'static str, Vec<u8>)> {
 }
 
 /// 按缩略图的尺寸 / 内存上限解码；超限返回 `ImageError::Limits`。
+///
+/// 内容不是 png / jpeg（例如扩展名为 .png 的 webp）返回 `ImageError::Unsupported`，不进解码器：
+/// image 0.24 的 webp 解码器先解完整帧再查上限，画布与码流尺寸对不上还会 panic。
 fn decode_limited(raw: &[u8]) -> image::ImageResult<image::DynamicImage> {
-    let mut reader = image::io::Reader::new(Cursor::new(raw)).with_guessed_format()?;
+    let format = image::guess_format(raw)?;
+    if !matches!(format, image::ImageFormat::Png | image::ImageFormat::Jpeg) {
+        let hint = image::error::ImageFormatHint::Exact(format);
+        return Err(image::ImageError::Unsupported(hint.into()));
+    }
+    let mut reader = image::io::Reader::with_format(Cursor::new(raw), format);
     let mut limits = image::io::Limits::default();
     limits.max_image_width = Some(THUMBNAIL_DECODE_MAX_DIMENSION);
     limits.max_image_height = Some(THUMBNAIL_DECODE_MAX_DIMENSION);
@@ -132,3 +141,7 @@ fn flatten_on_white(image: &image::DynamicImage) -> image::RgbImage {
 #[cfg(test)]
 #[path = "thumbnail_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "thumbnail_webp_tests.rs"]
+mod webp_tests;

@@ -1,0 +1,35 @@
+[package]
+name = "stabledge-update-helper"
+version = "0.4.6"
+edition = "2021"
+publish = false
+
+# 独立 crate：不加入任何 workspace，不链接 Tauri（和 ../sandbox-launcher 同样的放法）。
+# 只支持 Linux x86_64，其他平台编译出的是一个只报错退出的空壳（见 src/main.rs）。
+[[bin]]
+name = "stabledge-update-helper"
+path = "src/main.rs"
+
+# me：个人版 stabledge-me 的包名和路径（src/constants.rs），和官方包同机并存。
+# 程序名在包里改成 stabledge-me-update-helper（scripts/linux/build-update-helper.mjs 拷的时候改），cargo 产物名不变。
+[features]
+me = []
+
+# 发行包里的小程序必须静态链接（它以管理员身份运行，不能让动态库的搜索路径影响它）：
+#   RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked \
+#     --target x86_64-unknown-linux-gnu
+# release 构建必须给环境变量 STABLEDGE_UPDATER_PUBKEY（和主程序同一个），没给会编译失败；
+# debug 构建没给能编，编出来的程序拒绝一切请求（见 src/constants.rs）。
+#
+# 三个依赖都是纯 Rust，不带 C 代码，也都不联网。没有异步运行时，没有 JSON 库。
+# minisign-verify 和主程序锁文件里的是同一个版本。
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.191"
+base64 = "0.22.1"
+minisign-verify = "0.2.5"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+strip = true

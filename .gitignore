@@ -18,6 +18,8 @@ src-tauri/target/
 /dist-me/
 src-tauri/target-me*/
 src-tauri/wfp-helper/target/
+src-tauri/sandbox-launcher/target/
+src-tauri/update-helper/target/
 src-tauri/theme-shell/target/
 # dev 实例运行时主 target 被文件锁占用，codegen/clippy 用这个隔离 target
 src-tauri/target-codegen/
@@ -77,6 +79,8 @@ src-tauri/resources/me-licenses/
 
 # PyInstaller build venv
 python/build_venv/
+# Linux 出 Me 包时按官方版约束另建的、给生成代码检查用的虚拟环境（scripts/linux/build-packages-core.mjs）
+python/codegen_venv/
 
 # PyInstaller
 *.manifest
@@ -135,3 +139,5 @@ src-tauri/upgrade_backups/
 tmp-upgrade-shots/
 /tmp_*.py
 /tmp_*.ps1
+src-tauri/resources/linux/ripgrep/*
+!src-tauri/resources/linux/ripgrep/README.md

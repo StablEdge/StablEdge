@@ -7,6 +7,9 @@
 //!   老控制台配中文代码页（歧义宽度字符可能被画成全宽）先实测 ▄ 占几列（[`record_probe`]，
 //!   `term::probe_glyph_width`）：一列就照样画半块，两列或测不出才用色块。
 //!
+//! Linux 纯文字控制台（console 符号集，`term::vt`）：字体里有 ▄ 才画半块，没有就画色块
+//! （[`console_paint`]）；浅色用标准的白（[`CONSOLE_LIGHT`]）。
+//!
 //! 深浅两色写死成黑白，每一格都同时设前景和底色，不跟终端的前景、底色走：深色终端上也是
 //! 「白底黑码」，扫码器才认。没有颜色（`NO_COLOR`）时也按 16 色黑白画：二维码是功能内容，
 //! 不画就配不了对。四周静区先按规范的 [`QUIET`] 个模块，放不下再退到 [`QUIET_MIN`]（[`pick`]）。
@@ -23,6 +26,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
 use ratatui::widgets::Widget;
 
+use crate::term::vt::{self, FontCoverage};
 use crate::theme::{Depth, GlyphSet, Theme};
 
 /// 静区宽度（模块数）：二维码规范要求四周 4 个模块。
@@ -31,6 +35,8 @@ pub const QUIET: usize = 4;
 pub const QUIET_MIN: usize = 2;
 /// 半块画法每一格都画它（见模块说明）。
 const LOWER: &str = "▄";
+/// 同一个字形，查 Linux 控制台字体覆盖时用。
+const LOWER_CHAR: char = '▄';
 const EMPTY: &str = " ";
 /// 色块画法一个模块占几列（字符格大约高是宽的两倍，两格才接近正方形）。
 const CELL_COLS: usize = 2;
@@ -39,6 +45,10 @@ const RGB_DARK: Color = Color::Rgb(0, 0, 0);
 const RGB_LIGHT: Color = Color::Rgb(255, 255, 255);
 const INDEXED_DARK: Color = Color::Indexed(16);
 const INDEXED_LIGHT: Color = Color::Indexed(231);
+/// Linux 纯文字控制台：浅色用标准的白（SGR 47，亮灰）。亮白底（SGR 107）内核控制台不一定认
+/// （文字模式下底色那一位常被当作闪烁），不认就成了黑底、码是反的，扫不出来。
+const CONSOLE_DARK: Color = Color::Black;
+const CONSOLE_LIGHT: Color = Color::Gray;
 /// 判断区域设置是不是 UTF-8 时依次看的变量（同 C 库的优先级）。
 const LOCALE_VARS: [&str; 3] = ["LC_ALL", "LC_CTYPE", "LANG"];
 /// 实测时写到屏上的字形（就是半块画法唯一用到的那个）。
@@ -124,7 +134,19 @@ fn clamp(v: usize) -> u16 {
 
 /// 这个终端用哪种画法。
 pub fn paint(theme: &Theme) -> Paint {
+    if theme.glyph_set == GlyphSet::Console {
+        return console_paint(vt::font());
+    }
     paint_for(theme, utf8_locale(), probe())
+}
+
+/// Linux 纯文字控制台：字体里有 ▄ 才画半块；没有、或读不到字体，画色块（只用空格和底色）。
+pub fn console_paint(font: Option<&FontCoverage>) -> Paint {
+    if font.is_some_and(|font| font.covers(LOWER_CHAR)) {
+        Paint::HalfBlock
+    } else {
+        Paint::Cells
+    }
 }
 
 fn paint_for(theme: &Theme, utf8: bool, probe: Probe) -> Paint {
@@ -197,10 +219,21 @@ fn colors(depth: Depth) -> (Color, Color) {
     }
 }
 
+/// 按主题取深色、浅色：Linux 纯文字控制台不管色深都用 [`CONSOLE_LIGHT`]，其余见 [`colors`]。
+fn theme_colors(theme: &Theme) -> (Color, Color) {
+    if theme.glyph_set == GlyphSet::Console {
+        (CONSOLE_DARK, CONSOLE_LIGHT)
+    } else {
+        colors(theme.depth)
+    }
+}
+
 /// 这一格是不是半块画法的二维码（▄，前景和底色都是写死的黑或白）。
+/// 16 色和无色下也认 Linux 控制台的 [`CONSOLE_LIGHT`]。
 pub fn is_code_cell(cell: &Cell, depth: Depth) -> bool {
     let (dark, light) = colors(depth);
-    let ours = |c: Color| c == dark || c == light;
+    let console = matches!(depth, Depth::Ansi16 | Depth::Mono);
+    let ours = |c: Color| c == dark || c == light || (console && c == CONSOLE_LIGHT);
     cell.symbol() == LOWER && ours(cell.fg) && ours(cell.bg)
 }
 
@@ -212,7 +245,7 @@ pub struct QrCode<'a> {
 
 impl Widget for QrCode<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let (dark, light) = colors(self.theme.depth);
+        let (dark, light) = theme_colors(&self.theme);
         if !self.shape.fits(self.modules.len(), area.width, area.height) {
             return;
         }

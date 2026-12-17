@@ -19,11 +19,16 @@ pub const SAC_STATE_ENV: &str = "STABLEDGE_SAC_STATE";
 /// `python/app/install_approval/constants.py`、前端 `install-approval/constants.ts` 一致。
 pub const RISK_SAC_BLOCKS_NEW_MODULES: &str = "sac_blocks_new_modules";
 
-/// `VerifiedAndReputablePolicyState` 的取值（DWORD）。
+/// `VerifiedAndReputablePolicyState` 的取值（DWORD）。只有读注册表的 Windows 和取值映射的单测用得到。
+#[cfg(any(windows, test))]
 const POLICY_STATE_OFF: u32 = 0;
+#[cfg(any(windows, test))]
 const POLICY_STATE_ON: u32 = 1;
+#[cfg(any(windows, test))]
 const POLICY_STATE_EVALUATION: u32 = 2;
 
+// 非 Windows 上只会构造 `NotApplicable`，其余取值留着是为了和 sidecar 的取值表一一对应。
+#[cfg_attr(not(windows), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SacState {
     Off,
@@ -49,6 +54,7 @@ impl SacState {
     }
 
     /// 注册表原值 → 状态；`None` 表示没有这个值或读不到。
+    #[cfg(any(windows, test))]
     pub const fn from_raw(raw: Option<u32>) -> Self {
         match raw {
             None => Self::NotApplicable,

@@ -17,6 +17,11 @@ vi.mock("react-i18next", () => ({
 // 「全部」里另两个自带数据源的区块走宿主命令与事件；本文件只看能力合集这一段。
 vi.mock("../mcp/McpLoadedSection", () => ({ McpLoadedSection: () => null }));
 vi.mock("../cli/CliLoadedSection", () => ({ CliLoadedSection: () => null }));
+// 「全部」里的插件段只在开放插件的系统上挂：宿主平台固定成非 Linux，在哪种系统上跑结果都一样。
+vi.mock("../../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 // 编辑弹窗自己读候选成员（Skill / 合集 / 知识库）；这里只看它有没有就地打开、打开的是哪一包。
 vi.mock("./PowerPackEditDialog", () => ({
   PowerPackEditDialog: ({ pack }: { pack: PowerPack | null }) => (

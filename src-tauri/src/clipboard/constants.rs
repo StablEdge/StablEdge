@@ -1,4 +1,7 @@
 //! 虚拟文件粘贴的上限与 `FILEGROUPDESCRIPTORW` 二进制布局。
+//!
+//! Linux 图形版只用单文件上限（粘贴的图片），其余是 Windows 描述解析用的，在那里按死代码放行。
+#![cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
 
 /// 一次粘贴最多收几个文件；多出的记为 `TooMany`。
 pub(super) const VIRTUAL_PASTE_MAX_FILES: usize = 20;

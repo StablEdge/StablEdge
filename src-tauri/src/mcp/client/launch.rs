@@ -6,8 +6,8 @@ use super::super::config::fingerprint::{launch_fingerprint, ExecutableStamp};
 use super::super::config::interpolate::{expand, is_reference, Expanded, VarSource};
 use super::super::config::secret_like::is_credential_name;
 use super::super::constants_launch::{
-    CMD_ENV_COMSPEC, CMD_EXE, CMD_META_CHARS, CMD_UNSAFE_CHARS, DEFAULT_PATHEXT, ENV_PATH,
-    ENV_PATHEXT, PATH_LIST_SEPARATOR, SHIM_EXTENSIONS,
+    CMD_ENV_COMSPEC, CMD_EXE, CMD_META_CHARS, CMD_UNSAFE_CHARS, DEFAULT_PATHEXT,
+    ENV_ALLOWLIST_PLATFORM, ENV_PATH, ENV_PATHEXT, PATH_LIST_SEPARATOR, SHIM_EXTENSIONS,
 };
 use super::super::constants_text::{APP_ENV_PREFIX, ENV_ALLOWLIST, VAR_OPEN, WORK_DIR_SEGMENTS};
 use super::super::types::McpServerDraft;
@@ -61,6 +61,7 @@ pub fn inherited_env(host: impl Iterator<Item = (String, String)>) -> Vec<(Strin
         !key.to_ascii_uppercase().starts_with(APP_ENV_PREFIX)
             && ENV_ALLOWLIST
                 .iter()
+                .chain(ENV_ALLOWLIST_PLATFORM)
                 .any(|allowed| allowed.eq_ignore_ascii_case(key))
     })
     .collect()

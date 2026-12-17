@@ -1,32 +1,43 @@
-//! preview 的行为（模板与风险、注入开关、拒绝不签票）与测试夹具。
-//! 副作用全部经 [`FakeEffects`] 注入：不跑真实安装器、不依赖本机装了什么。commit 的行为在
-//! [`super::commit_tests`]，npm prefix 与 pip 解释器选择在 [`super::resolve_tests`]。
+//! 测试夹具。
+//! 副作用全部经 [`FakeEffects`] 注入：不跑真实安装器、不依赖本机装了什么。preview 的行为在
+//! [`super::preview_tests`]，commit 的行为在 [`super::commit_tests`]，npm prefix 与 pip 解释器选择在 [`super::resolve_tests`]，pip 装进应用自有环境在
+//! [`super::pip_env_tests`]，系统包管理器来源在 [`super::system_tests`]。夹具里来源取全部已知来源、pip 取用户级
+//! 目录、系统包管理器取假安装器目录里的那一套，和跑测试的系统无关。
 
-use super::super::codes::{LOCAL_CLI_INSTALL_FAILED, LOCAL_CLI_INSTALL_UNATTENDED_DENIED};
 use super::super::service_tests::Recorder;
 use super::commit::commit;
-use super::constants::{RunScripts, CLI_INSTALL_RUN_SCRIPTS_DEFAULT, RISK_RUNS_INSTALL_SCRIPTS};
+use super::constants::{
+    CLI_INSTALL_RUN_SCRIPTS_DEFAULT, PYTHON_EXE_FILE, SOURCE_NPM, SOURCE_PIP, SOURCE_SYSTEM,
+    SOURCE_WINGET,
+};
 use super::dto::{
     CliInstallApproval, CliInstallCommitRequest, CliInstallCommitResponse,
     CliInstallPreviewRequest, CliInstallPreviewResponse, InstallDecision, InstallSource, NpmMode,
 };
 use super::effects::{Effects, RunError, RunOutput};
 use super::package::InstallMode;
+use super::pip_env::PipEnv;
 use super::preview::preview;
 use super::resolve::InstallEnv;
+use super::system_pkg::{self, ELEVATOR_PROGRAM, SYSTEM_INSTALLERS};
 use super::token::CliInstallTokenStore;
 use crate::mcp::gateway_types::Unattended;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
 const THREAD: &str = "t1";
+/// 测试环境里的可用来源：全部已知来源，和跑测试的系统无关。
+pub(super) const ALL_SOURCES: &[&str] = &[SOURCE_WINGET, SOURCE_NPM, SOURCE_PIP, SOURCE_SYSTEM];
 
 pub(super) struct FakeEffects {
     pub(super) env: Mutex<InstallEnv>,
     outcome: Result<RunOutput, RunError>,
     located: Option<String>,
     pub(super) runs: Mutex<Vec<(String, Vec<String>)>>,
+    /// 其中经 [`Effects::run_elevated`] 执行的次数。
+    pub(super) elevated: AtomicUsize,
     pub(super) lock: tokio::sync::Mutex<()>,
 }
 
@@ -41,6 +52,10 @@ impl Effects for FakeEffects {
         let call = (program.display().to_string(), args.to_vec());
         self.runs.lock().expect("runs").push(call);
         self.outcome.clone()
+    }
+    async fn run_elevated(&self, program: &Path, args: &[String]) -> Result<RunOutput, RunError> {
+        self.elevated.fetch_add(1, Ordering::SeqCst);
+        self.run(program, args).await
     }
     async fn locate(&self, _name: &str, _mode: InstallMode, _program: &Path) -> Option<String> {
         self.located.clone()
@@ -83,7 +98,10 @@ impl Fixture {
         touch(bin.path(), "npm", "cmd");
         touch(bin.path(), "npx", "cmd");
         touch(bin.path(), "winget", "exe");
-        std::fs::write(bin.path().join("python.exe"), b"x").expect("python");
+        std::fs::write(bin.path().join(PYTHON_EXE_FILE), b"x").expect("python");
+        for program in [ELEVATOR_PROGRAM, SYSTEM_INSTALLERS[0].program] {
+            std::fs::write(bin.path().join(program), b"x").expect("system");
+        }
         Self {
             bin,
             root: tempfile::tempdir().expect("root"),
@@ -93,14 +111,18 @@ impl Fixture {
 
     pub(super) fn env(&self) -> InstallEnv {
         InstallEnv {
-            windows: true,
+            sources: ALL_SOURCES,
             path_var: Some(self.bin.path().display().to_string()),
             pathext: Some(".EXE;.CMD".to_owned()),
             local_app_data: None,
             bundled_python_dir: None,
+            pip: PipEnv::UserSite {
+                python_file: PYTHON_EXE_FILE,
+            },
             npm_prefix: crate::runtime_bin::npm_global_dir(self.root.path()),
             resource_dir: None,
             run_scripts: CLI_INSTALL_RUN_SCRIPTS_DEFAULT,
+            system: system_pkg::detect_in(&[self.bin.path().to_path_buf()]),
         }
     }
 
@@ -114,6 +136,7 @@ impl Fixture {
             outcome,
             located: located.map(str::to_owned),
             runs: Mutex::new(Vec::new()),
+            elevated: AtomicUsize::new(0),
             lock: tokio::sync::Mutex::new(()),
         }
     }
@@ -214,80 +237,4 @@ pub(super) fn preview_code(response: &CliInstallPreviewResponse) -> &str {
         CliInstallPreviewResponse::Error { error_code, .. } => error_code,
         other => panic!("expected error, got {other:?}"),
     }
-}
-
-#[test]
-fn npm_global_preview_shows_absolute_program_args_and_risk() {
-    let fx = Fixture::new();
-    let response = fx.preview(&request("tsc", InstallSource::Npm, "typescript"));
-    let CliInstallPreviewResponse::Ok {
-        command,
-        args,
-        source,
-        risk,
-        ..
-    } = response
-    else {
-        panic!("{response:?}");
-    };
-    assert!(Path::new(&command).is_absolute(), "{command}");
-    assert_eq!(super::resolve::program_stem(Path::new(&command)), "npm");
-    assert_eq!(args.last().map(String::as_str), Some("typescript"));
-    assert_eq!(source, InstallSource::Npm);
-    assert_eq!(risk, vec![RISK_RUNS_INSTALL_SCRIPTS.to_owned()]);
-    assert_eq!(fx.tokens.len(), 1);
-}
-
-#[test]
-fn run_scripts_switch_is_injected_through_the_env() {
-    let fx = Fixture::new();
-    let mut env = fx.env();
-    env.run_scripts = RunScripts {
-        npm_global: false,
-        pip: false,
-    };
-    let pip = request("http", InstallSource::Pip, "httpie");
-    let response = preview(fx.root.path(), &fx.tokens, &pip, &env);
-    let CliInstallPreviewResponse::Ok { args, risk, .. } = response else {
-        panic!("{response:?}")
-    };
-    assert!(risk.is_empty());
-    assert!(args.contains(&"--only-binary=:all:".to_owned()));
-}
-
-#[test]
-fn preview_rejections_issue_no_token() {
-    let fx = Fixture::new();
-    let gh = request("gh", InstallSource::Winget, "GitHub.cli");
-    let mut not_windows = fx.env();
-    not_windows.windows = false;
-    let response = preview(fx.root.path(), &fx.tokens, &gh, &not_windows);
-    assert_eq!(preview_code(&response), LOCAL_CLI_INSTALL_FAILED);
-
-    let mut bad_mode = request("http", InstallSource::Pip, "httpie");
-    bad_mode.npm_mode = Some(NpmMode::Global);
-    assert_eq!(
-        preview_code(&fx.preview(&bad_mode)),
-        LOCAL_CLI_INSTALL_FAILED
-    );
-
-    let mut away = gh.clone();
-    away.unattended = unattended();
-    let code = preview_code(&fx.preview(&away)).to_owned();
-    assert_eq!(code, LOCAL_CLI_INSTALL_UNATTENDED_DENIED);
-
-    let mut no_npm = fx.env();
-    no_npm.path_var = Some(String::new());
-    let tsc = request("tsc", InstallSource::Npm, "typescript");
-    let response = preview(fx.root.path(), &fx.tokens, &tsc, &no_npm);
-    assert_eq!(preview_code(&response), LOCAL_CLI_INSTALL_FAILED);
-
-    let repo = request("x", InstallSource::Npm, "user/repo");
-    assert_eq!(preview_code(&fx.preview(&repo)), LOCAL_CLI_INSTALL_FAILED);
-    let bad_name = request("bad name", InstallSource::Pip, "httpie");
-    assert_eq!(
-        preview_code(&fx.preview(&bad_name)),
-        LOCAL_CLI_INSTALL_FAILED
-    );
-    assert!(fx.tokens.is_empty());
 }

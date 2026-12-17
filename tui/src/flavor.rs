@@ -4,6 +4,11 @@
 //! 由宿主 crate 的 `me` feature 连带打开本 crate 的 `me`；连上之后以宿主在 `hello` 应答里下发的
 //! `flavor` 为准（显示名、能力位），终端版不再自己写死。
 
+// `GUI_HOST_NAME`：图形版主程序的文件名（带平台后缀），`bridge::spawn` 找宿主用；`HOST_EXE_STEM`：
+// Windows 上小程序拉起的主程序名。Linux 包里主程序另起了名（`PACKAGED_GUI_PROGRAM`），这两个在 Linux
+// 生产代码里用不到（HOST_EXE_STEM 只有 Windows 用），只给单测和别的平台，所以那些构建放过未使用。
+// `PACKAGED_GUI_PROGRAM`：非 Windows 安装包里图形主程序的文件名（Q-321 甲：`/usr/bin/stabledge` 让给
+// 命令行小程序），与宿主 `linux_package_layout::MAIN_PROGRAM` 同值；Windows 上用不到。
 #[cfg(not(feature = "me"))]
 mod values {
     pub const FLAVOR_NAME: &str = "release";
@@ -16,11 +21,14 @@ mod values {
     pub const APP_IDENTIFIER: &str = "com.agent-desktop.app";
     #[allow(dead_code)] // 只有 Windows 的小程序找主程序时用（Linux 主程序另有名字）
     pub const HOST_EXE_STEM: &str = "agent-desktop";
+    #[cfg_attr(all(target_os = "linux", not(test)), allow(dead_code))]
     pub const GUI_HOST_NAME: &str = if cfg!(windows) {
         "agent-desktop.exe"
     } else {
         "agent-desktop"
     };
+    #[cfg_attr(windows, allow(dead_code))]
+    pub const PACKAGED_GUI_PROGRAM: &str = "stabledge-desktop";
     pub const TERMINAL_CLI_NAME: &str = "stabledge-tui";
     /// npm 包 `stabledge` 本来就带 `stabledge-tui` 这个命令，不用换。
     pub const NPM_CLI_NAME: Option<&str> = None;
@@ -41,11 +49,14 @@ mod values {
     pub const APP_IDENTIFIER: &str = "com.stabledge.me";
     #[allow(dead_code)] // 只有 Windows 的小程序找主程序时用（Linux 主程序另有名字）
     pub const HOST_EXE_STEM: &str = "stabledge-me";
+    #[cfg_attr(all(target_os = "linux", not(test)), allow(dead_code))]
     pub const GUI_HOST_NAME: &str = if cfg!(windows) {
         "stabledge-me.exe"
     } else {
         "stabledge-me"
     };
+    #[cfg_attr(windows, allow(dead_code))]
+    pub const PACKAGED_GUI_PROGRAM: &str = "stabledge-me-desktop";
     /// Linux 包把客户端装成 `/usr/bin/seme`（Linux 对齐稿 §7）；Windows 的 zip 里是 `stabledge-tui.exe`。
     pub const TERMINAL_CLI_NAME: &str = if cfg!(target_os = "linux") {
         "seme"
@@ -60,6 +71,9 @@ mod values {
     pub const CLI_LEGACY_ALIASES: &[&str] = &[];
 }
 
+/// `PACKAGED_GUI_PROGRAM`：非 Windows 安装包里图形主程序的文件名（见文件头注释）。
+#[cfg_attr(windows, allow(unused_imports))]
+pub use values::PACKAGED_GUI_PROGRAM;
 /// `GUI_HOST_NAME`：图形版主程序的文件名（带平台后缀），`bridge::spawn` 找宿主用。
 /// `FLAVOR_NAME`：和宿主 `flavor::FLAVOR_NAME` 同值，连上后核对 `hello` 里的形态（[`mismatch`]）。
 /// `LINUX_PACKAGE`：Linux 包名前缀（纯终端宿主装成 `<LINUX_PACKAGE>-host`），和宿主

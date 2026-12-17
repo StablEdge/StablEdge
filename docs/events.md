@@ -1541,7 +1541,7 @@ type FocusFileEventPayload =
   前端同值常量在 `src/platform/focusPickWindow.ts`）。带标题栏的普通不透明窗口、置顶、隐藏建窗；前端握手后宿主才显示，
   8 秒没握手也兜底显示。同一时间只允许一个选择。
 - **权限**：没有 capability。`plugin/window/guard.rs` 只放行 `FOCUS_PICKER_WINDOW_COMMANDS`（`focus_list_targets`、
-  `focus_preview`、三条 `focus_pick_*`、主题 / 语言 / 偏好只读与日志）；三条 `focus_pick_*` 另按调用方 label 核对
+  `focus_capabilities`（只读，列不出画面时问能不能盯）、`focus_preview`、三条 `focus_pick_*`、主题 / 语言 / 偏好只读与日志）；三条 `focus_pick_*` 另按调用方 label 核对
   `pick_id`（`FOCUS_PICK_FORBIDDEN`）。关窗和改标题都由宿主做，小窗不需要窗口权限。
 - **流程**：
   1. 挂载后调 `focus_pick_bootstrap {pickId, title}`：`title` 是小窗按界面语言渲染好的窗口标题；返回
@@ -1561,7 +1561,7 @@ type FocusFileEventPayload =
 
 ### 2.20 `app_open_requested`（0.4.6 由 `plugin_package_open_requested` 泛化）
 
-- **来源**：宿主 `src-tauri/src/commands/file_open.rs`：`forward_second_instance`（单实例插件回调）与 `request_open`（Skill 网关 `/secure/theme/open_preview`）
+- **来源**：宿主 `src-tauri/src/commands/file_open.rs`：`forward_files`（单实例插件回调经 `src-tauri/src/launch_args::forward_second_instance` 分类参数后调用）与 `request_open`（Skill 网关 `/secure/theme/open_preview`）
 - **发送方式**：`app.emit_to(label, "app_open_requested", OpenRequest)`，每条新入队的请求发一次；队列里已有的同一请求不重发
 - **作用域**：单窗口（最近聚焦的工作区窗口）；没有工作区窗口时不发，请求留在队列里等冷启动取
 - **典型监听方**：
@@ -2572,7 +2572,7 @@ interface ThreadAccessScopeChangedPayload {
 - **事件 `plugin_chip_drag_window_signal`**（宿主 → 主窗口，只 `emit_to("main")`）。payload 是 `PluginChipDragWindowSignalPayload { kind: "move" | "cancel", drag_id, instance_id, plugin_id, point?, reason? }`，身份字段都由宿主按会话填。主窗口端 `src/features/plugin-window/relay/relayChipDragHandler.ts` 以 `window:<instance_id>:<drag_id>` 为会话键，转给 `pluginChipDragSession` 的 move / cancel；落下不走本事件，走上面的 end。
 - **调用方限制**：两条命令在插件窗口壳页白名单 `PLUGIN_WINDOW_SHELL_COMMANDS` 里，实现里再按调用方 label 查插件窗口登记表、核对 `instance_id` 和会话；网页子 WebView 和浏览器标签调不了。
 - **不做的事**：不设鼠标穿透（`set_ignore_cursor_events` 会丢掉系统鼠标捕获），也不把插件窗口调成半透明（不改变命中，还有 WebView2 透明渲染的风险）。插件窗口盖住主窗口时，光标下最上层是插件窗口，按「不在主窗口上」处理，提示用户把窗口挪开或改用按钮。
-- **平台**：只在 Windows 实现；macOS / Linux 的读光标与窗口层叠实现在各自平台分支上做。
+- **平台**：只在 Windows 实现；非 Windows 编译时两条命令和打戳都返回 `PLUGIN_CHIP_DRAG_UNSUPPORTED`。
 - 名称常量真相源：`src-tauri/src/ipc/constants/plugin_window_events.rs::PLUGIN_CHIP_DRAG_WINDOW_SIGNAL`（codegen 枚举源 `CHIP_DRAG_ALL`，由 `codegen_ipc::host_events` 接在 `RELAY_ALL` 之后）↔ 生成的 `HOST_EVENT.PLUGIN_CHIP_DRAG_WINDOW_SIGNAL`。类型源头在 `chip_drag/types.rs`。改动后需重跑 `codegen:ipc` 与 `codegen:commands`。前端契约 `src/platform/pluginChipDragCommands.ts` 与事件 `pluginChipDragEvents.ts` 都引用 `src/generated` 的生成类型和常量，事件由 `pluginWindowRelayEvents.ts` 展开并入 `EVENT.HOST`。错误码见 `error-codes.md` §59。
 
 ### 2.63 归档：`workspace_archive_changed` / `thread_archive_changed`（0.4.7）
@@ -3182,7 +3182,7 @@ interface XxxEvent {
 （方法表、事件表、错误码表和版本行由 `scripts/gen-bridge-protocol-doc.mjs` 从代码生成，`npm run check:bridge-doc` 核对）。
 本节只记实现侧的说明，不再重复字段表。
 
-终端版是宿主 crate 里的另一个二进制 `stabledge-tui`（`src-tauri/src/bin/stabledge_tui.rs`），客户端逻辑在
+终端版是 `tui/` crate 的二进制 `stabledge-tui`（`tui/src/bin/client.rs`，feature `client-bin`，不链宿主库），客户端逻辑在
 库 `tui/`（`stabledge-tui-client`，只用 crossterm / ctrlc 等跨平台库）。客户端不走 Tauri IPC，经本机 TCP 连宿主的
 TUI 桥（`src-tauri/src/tui_bridge/`）。名称常量两边各一份：宿主 `tui_bridge/protocol.rs`，客户端 `tui/src/protocol.rs`，
 改名要两边一起改。
@@ -3190,12 +3190,13 @@ TUI 桥（`src-tauri/src/tui_bridge/`）。名称常量两边各一份：宿主 
 - **启动**：宿主每次启动都开桥（有没有窗口都开）。`agent-desktop --headless` 启动时不显示主窗口；第二实例带
   `--headless` 时单实例回调不去聚焦窗口（`tui_bridge/handoff.rs`）。`stabledge-tui` 是纯客户端（0.4.6 起，
   不链接宿主库、不在自己进程里起宿主），找宿主的顺序：已有能连上的桥 > 拉起同目录的纯终端宿主 `stabledge-host`
-  > 拉起图形版的 `--headless`（Linux 上是 `/usr/bin/stabledge`，没有显示时套 xvfb），最多等 90 秒；
+  > 拉起图形版的 `--headless`（Windows 上是同目录的 `agent-desktop.exe`；Linux 只拉起 `stabledge-host`，
+  只用 `setsid`，不套 `dbus-run-session`、不套 xvfb），最多等 90 秒；
   `STABLEDGE_TUI_HOST` 指定时最优先。都没有就报错退出；`--no-spawn` 连不上就退出。原来的「内嵌宿主」与
   `gui_requested` 推送已去掉（桥协议 1.7.0）。`stabledge-tui --self-check` 在系统临时目录下建隔离根，带
   `--tui-self-check <隔离根>` 拉起同一个宿主做冒烟检查（约定见 `storage-locator/src/self_check.rs`）。
 - **桥文件**：`<数据根>/tui-bridge.json`（`{version, port, token, pid, app_version}`，先写 `.tmp` 再改名，
-  `tui_bridge/bridge_file.rs`）。宿主 `RunEvent::Exit` 时只删 `pid` 是自己的那份。
+  `tui_bridge/bridge_file.rs`）。Unix 上 `.tmp` 新建时就是 `0600`，改名后沿用；宿主 `RunEvent::Exit` 时只删 `pid` 是自己的那份。
   客户端查找顺序：`STABLEDGE_TUI_BRIDGE` > `STABLEDGE_E2E_DATA_DIR\StablEdge`（仅 debug 构建）> 系统数据根
   （`%APPDATA%\StablEdge` 等，各平台见公开文档 §2.1）。
   只听 `127.0.0.1` 的随机端口，拒绝非回环连接；`token` 每次启动随机生成。端口和令牌只在桥文件里，不进日志、
@@ -3211,24 +3212,45 @@ TUI 桥（`src-tauri/src/tui_bridge/`）。名称常量两边各一份：宿主 
   - `auth.status` 不含任何服务器地址。`company_name` 取自本宿主进程里终端登录时选中的企业（凭据快照、钥匙串会话、
     企业 JWT 里都只有 uuid）；图形版登录的会话、宿主重启后或企业对不上时省略。
   - `auth.status` 没登录时带可选 `restore`（`pending` / `none` / `failed`，`tui_bridge/restore_state.rs`）：启动恢复登录由隐藏的前端做，
-    宿主只旁记——前端 `auth_load_session` 读到会话记 `pending`、没有记 `none`、读失败（凭据库不可用）记 `failed`，
+    宿主只旁记——前端 `auth_load_session` 读到会话记 `pending`、没有记 `none`、读失败（凭据库不可用，Linux 上钥匙串没有、锁着）记 `failed`，
     `auth_clear_session` 成功记 `none`；两个命令的接口不变。还没读过时第一次取 `auth.status` 看一次 `system.db` 的当前身份，没有记
     `none`、有（或读不了）记 `pending`，之后只读内存。`restore` 变了不推 `auth_changed`。终端版启动和重连时 `none` / `failed` 不等，
     直接出登录页；`pending` 或老宿主没有这一项时照旧最多等 20 秒（`tui/src/startup.rs`）。
+    纯终端宿主（`stabledge-host`）没有前端，由宿主自己恢复（`tui_bridge/session_resume.rs`，判定在 `session_resume_rules.rs`；
+    起桥时 `auth_watch::spawn` 起一次，终端里解开钥匙串后再起一次，同一时间只跑一个）：读当前身份槽位的会话（与
+    `auth_load_session` 同一份 `commands::auth::load_stored_session`）→ `op=refresh` 续期、换到的令牌马上写回 → `op=companies`
+    按当前身份的 `tenant_id` 选企业（对不上只有一家用那家，没有企业装个人会话）→ `op=me` 补真名 → 与终端登录同一份 `finish`
+    装会话，装好由 `auth_watch` 轮询推 `auth_changed`。连不上（网络错、5xx）隔 5/15/30 秒重试，仍不行记 `failed`、会话留着；
+    被拒、要改密码、企业停用或对不上清会话（被拒、企业问题连当前身份一起清）记 `none`。broker 里已有会话就不恢复。
   - `auth.status`（以及 `hello.auth`、登录完成的应答）的 `credential_store` 取自 `security/keyring/backend.rs::credential_backend()`
-    （`tui_bridge/credential_store.rs` 拼形状）。存放处在启动步骤 `InitHostLogging` 里定一次、整个进程不变：Windows 上用
-    `CredReadW` 读一个不存在的探测条目（`<服务名>/credential-store-probe`，只读、不写），只有返回 1312
-    `ERROR_NO_SUCH_LOGON_SESSION`（SSH 密钥登录、WinRM 这类没有凭据集的会话）才经 `keyring::set_default_credential_builder`
-    改存文件（`%LOCALAPPDATA%\<数据目录名>\credentials\<转义后的服务名>\<条目名 SHA-256>.json`，一个条目一个文件，布局与 Linux
-    线同一份 `file_vault`；权限层 `file_perms_windows`：目录与文件属主本人、DACL 受保护且只给本人和 SYSTEM，读前核对、不符拒读
-    不修；先写临时文件再改名；存储域 `machine.keyring_file_vault`），并在宿主日志里写一行「未检测到可用的凭据管理器，凭据保存在
-    <路径>」。探到别的错误码照旧用凭据管理器、照旧报错；交互式登录除那一次探测外不变。文件不加密、不用 DPAPI。退出登录删条目
-    即删文件，目录空了也删；不迁回凭据管理器；卸载 `--purge-credentials` 整个删掉该目录。
+    （`tui_bridge/credential_store.rs` 拼形状）。存放处在启动步骤 `InitHostLogging` 里定一次、整个进程不变。两平台的文件布局是同一份
+    `file_vault`（`<凭据目录>/<转义后的服务名>/<条目名 SHA-256>.json`，一个条目一个文件，先写临时文件再改名），存储域都是
+    `machine.keyring_file_vault`（布局见 data-lifecycle），权限层各按平台；文件不加密。退出登录删条目即删文件，目录空了也删；
+    Windows 文件与凭据管理器不互相迁移；Linux 两边互相接（`backend/mirror.rs`，见下）。
+    - Linux（12-02「有钥匙串就存钥匙串，没有才存文件」）：图形版不探测、照旧走系统钥匙串（锁着照旧走解锁流程）。无窗口宿主
+      （纯终端宿主或 `--headless`）启动时探一次（超时算 `NoService`，全进程一次并记一行日志：档、原因、毫秒数、选了 system 还是
+      file）：坐在本机桌面前（`host::environment::gui_session`：有显示器、不是 SSH）用 `availability::probe`，`NoService`、`NoDefaultKeyring` 改存文件、
+      `Locked` 仍存钥匙串；其余（SSH 含 `ssh -X`、纯控制台）用 `availability::probe_running_only`（不按需拉起），不是 `Usable` 就改存文件
+      （`<config_dir>/credentials/`，目录 0700、文件 0600、读前核对属主与权限），宿主日志写一行「系统钥匙串此刻不能用，凭据保存在
+      <路径>」。两种存放处都装 `backend/mirror.rs` 的构造器把两边接起来：换了存放处读得到另一边的凭据，不用重新登录；退出登录
+      两边一起删。卸载软件包不删。
+    - Linux 在终端里解钥匙串（Q-323 甲，`backend/terminal_unlock.rs`）：纯终端宿主改存文件且不在本机桌面前时，启动定一次
+      `UnlockOffer`：锁着且服务有 GNOME 私有接口（内省问不到按有）或没在跑但总线能拉起 → `terminal`，锁着但没有该接口 →
+      `unsupported`。没登录时 `credential_store` 带 `keyring_unlock`。桥方法 `auth.keyring_unlock`（`tui_bridge/keyring_unlock.rs`）
+      在阻塞线程里把密码经 `UnlockWithMasterPassword` 交给默认钥匙串，再只问在跑服务定解没解开；连错按 `tries.rs` 冷却；
+      成功后 `mirror::forget_unusable` 清掉「不能用」记录、后台补删待删账本、跑一次 `session_resume`；存放处仍是文件。密码
+      在宿主里放 `Zeroizing`，不进日志和错误。非 GNOME 只能重新登录（丙）。
+    - Windows（`backend/choose_windows.rs`）：用 `CredReadW` 读一个不存在的探测条目（`<服务名>/credential-store-probe`，只读、不写），
+      只有返回 1312 `ERROR_NO_SUCH_LOGON_SESSION`（SSH 密钥登录、WinRM 这类没有凭据集的会话）才经
+      `keyring::set_default_credential_builder` 改存文件（`%LOCALAPPDATA%\<数据目录名>\credentials\`；权限层 `file_perms_windows`：
+      目录与文件属主本人、DACL 受保护且只给本人和 SYSTEM，读前核对、不符拒读不修），并在宿主日志里写一行「未检测到可用的
+      凭据管理器，凭据保存在 <路径>」。探到别的错误码照旧用凭据管理器、照旧报错；交互式登录除那一次探测外不变。不用 DPAPI。
+      卸载 `--purge-credentials` 整个删掉该目录。
   - 文件后端上会话写不进文件不拒登录、续期也照常换上新会话（`credentials::KeyringSessionSink::persist` 经
     `security/keyring/backend/unsaved_session.rs::keep` 放行，会话只在宿主内存里），`credential_store` 带 `session_saved: false` 与
-    `save_error`（`insecure` / `no_space` / `not_writable` / `write_failed`；Windows 上 ERROR_DISK_FULL、ERROR_HANDLE_DISK_FULL 归
+    `save_error`（`insecure` / `no_space` / `not_writable` / `write_failed`；Linux 上 ENOSPC 归 `no_space`，EACCES / EPERM / EROFS 归 `not_writable`；Windows 上 ERROR_DISK_FULL、ERROR_HANDLE_DISK_FULL 归
     `no_space`，拒绝访问、写保护归 `not_writable`，ACL 不符归 `insecure`，超时等其余归 `write_failed`）；之后落盘成功、退出登录、
-    换账号时清掉。系统凭据管理器上照旧报错。形状与 Linux 线同。
+    换账号时清掉。系统凭据管理器上照旧报错。两平台形状相同。
 - **方法的实现口径**（参数与返回见 docs/桥协议.md §4）：
   - `auth.login` 不接受服务器地址；`session_days` 原样作为 UB 登录的 `refresh_ttl_days`。能选的企业口径同图形版
     `authLogin.ts::selectableCompanies`：两个 uuid 非空、`status` / `company_status` 下发了就必须是 1、按企业 uuid 去重留第一条
@@ -3257,13 +3279,17 @@ TUI 桥（`src-tauri/src/tui_bridge/`）。名称常量两边各一份：宿主 
     启停、信任、配置、密钥等）成功后由 `tui_bridge/manage/mod.rs::notify_changed` 经同一路进程内广播发给所有已认证连接
     （含发起的那条）；`kind` 是 `skill` / `mcp` / `cli`。图形版在自己的页面里改不发本事件。客户端收到后重拉 `manage.list`（面板开着时）
     并丢掉「/」菜单缓存的 `capabilities.list`；老客户端不认识，按未知事件忽略。
+  - `auth_changed`（广播，`tui_bridge/auth_watch.rs`）：起桥后每 2 秒（`POLL`）取一次 `auth.status` 同一份结果——只读内存
+    （`credential_broker.snapshot()` 的会话锁 + 本进程记的企业名），不读钥匙串、不读磁盘——「是否登录 + `username` +
+    `company_uuid`」和上次不同才推，第一次只记不推；`data` 同 `auth.status`。终端版收到后：没登录回登录页，换了人收起当前对话、
+    按新账号重拉（`tui/src/auth_sync.rs`、`tui/src/app/sync.rs`）。多窗口规则见 `docs/tui/多窗口.md`。`auth.logout` 做完
+    马上强制推一次（`auth_watch::check(force)`）；轮询与它共用「上次看到的」和同一把锁，不会重复推、也不会晚到一份旧状态。
   - `auth.logout`（`tui_bridge/logout.rs`，协议 1.3.0）：调图形版退出登录同一批宿主实现，命令接口不变——
-    `commands/auth/sign_out.rs::clear_stored_session`（即 `auth_clear_session`，删凭据管理器或本地凭据文件里的会话）→
+    `commands/auth/sign_out.rs::clear_stored_session`（即 `auth_clear_session`，删钥匙串 / 凭据管理器或本地凭据文件里的会话）→
     `sync_deactivate` → `credential_session_revoke(reason="user logout", notify_server=true)` → `sign_out::clear_identity`（即
     `auth_clear_active_identity`，作用域变了发 `account_scope_changed`、`source_window` 为 `tui`，开着的图形版窗口据此重载）→
-    马上强制推一次 `auth_changed`（`auth_watch::check(force)`，与轮询共用「上次看到的」和同一把锁，不重复推、不晚到旧状态）。
-    和图形版只差顺序：先删会话，删失败就回 `LOGOUT_FAILED`、别的都不动；删掉之后的步骤出错也回 `LOGOUT_FAILED`，但照样推。
-    没登录（broker 无会话且 `system.db` 无当前身份）回 `{cleared: "none"}`、不推。Windows 上不会回 `deferred`。
+    推 `auth_changed`。和图形版只差顺序：先删会话，删失败（不是延后）就回 `LOGOUT_FAILED`、别的都不动；删掉之后的步骤出错
+    也回 `LOGOUT_FAILED`，但照样推。没登录（broker 无会话且 `system.db` 无当前身份）回 `{cleared: "none"}`、不推。只有 Linux 上钥匙串锁着、记进待删账本时回 `deferred`，Windows 上不会。
 - **更新策略**（`tui_bridge/update_policy.rs`）：图形版的强更弹窗在前端，无窗口宿主里没人看得见，所以桥自己查：同一个公开接口
   `GET {DAB}/api/v1/desktop/updates/policy`（不带用户凭据），`target` / `arch` / `os_version` 的算法与 `src/api/updateTarget.ts` 一致，
   DAB 地址取登录同一张内置表。起桥后查一次，之后每 6 小时查，失败 10 分钟后重试并沿用上次结果；自检模式不查。
@@ -3300,7 +3326,7 @@ TUI 桥（`src-tauri/src/tui_bridge/`）。名称常量两边各一份：宿主 
 - **错误码**：完整列表与「客户端怎么处理」见公开文档 §7（从 `protocol.rs` 的 `codes` 生成）。实现侧补充：
   `STORAGE_FAILED` 只有 `thread.model.set` 回，`turn.send` 读写记住的思考强度失败只记日志、按模型默认档跑；
   `LOGIN_THROTTLED` 的 `retry_after_seconds` 供客户端倒计时，不从文案里取数字；`MODE_UNSUPPORTED` 见下「会话模式」。
-  专注的 `FOCUS_*` 码见下「7A.1 专注」。
+  专注的 `FOCUS_*` 码见下「7A.1 专注」。`TURN_BUSY`（同一对话正在别处跑一轮，写库前按对话占位）见 `docs/error-codes.md` §3.1。
   终端版只给用户看 `message`，不显示错误码。宿主命令返回的错误照搬原 code（登录链路除外，见下）。
 - **会话模式**（`tui_bridge/mode.rs`，客户端 `tui/src/mode.rs`，名字两边各一份）：终端能发四种，签名与图形版
   `modeFromSignature` / `canonical_mode_signature` 同一套：
@@ -3613,7 +3639,10 @@ TUI 桥（`src-tauri/src/tui_bridge/`）。名称常量两边各一份：宿主 
   `{terminals, screens: {available, reason?}, windows: {available, reason?}, picker_window, visual, visual_reason?, max_terminals: 16, max_targets: 8}`。
   按实测填：真截到一帧屏幕才算 `screens`，真截到一个窗口（最多试 3 个未最小化的）才算 `windows`，`picker_window` 由 picker
   模块判断；`visual = picker_window && (screens.available || windows.available)`。`reason` 取 `no_display` / `no_window` /
-  `capture_failed`；`visual` 为假时 `visual_reason` 为 `webview_unavailable`（小窗建不出）或屏幕那一项的原因。
+  `capture_failed` / `system_dialog_only`；`visual` 为假时 `visual_reason` 为 `webview_unavailable`（小窗建不出）或屏幕那一项的原因。
+  只在宿主能自己列出画面时（`selection = list`：Windows、macOS、Linux X11）才实测；Linux 上只能由系统弹框选画面时
+  （`selection = system_dialog`，Wayland 的 xdg-desktop-portal）两项都报 `system_dialog_only`，终端版暂不能选屏幕和窗口；
+  Linux 上两种方式都用不了时两项报 `no_display` / `no_window`。
 - **方法**：
 
 | 方法 | 参数 | 结果 |

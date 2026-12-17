@@ -74,7 +74,9 @@ pub(in crate::tui_bridge) async fn prepare_turn(
         thread_id: thread_id.clone(),
         stream_id: stream_id.clone(),
         assistant_turn_id: Some(stream_id.clone()),
-        history: Some(history),
+        history: Some(history.items),
+        // 压缩过的对话前缀已换，缓存阶段要跟着走（同图形版请求里的 cacheEpoch）。
+        cache_epoch: Some(history.cache_epoch),
         model_key: Some(model.clone()),
         enable_thinking: Some(true),
         reasoning_effort: effort.clone(),

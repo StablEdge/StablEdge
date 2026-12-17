@@ -1,6 +1,7 @@
 use serde_json::json;
 
-use super::super::channel_segments::{history_from_segments, merge_turn};
+use super::super::channel_history::history_from_segments;
+use super::super::channel_segments::merge_turn;
 use super::*;
 use crate::commands::agent::generated_midround_delivery::{
     MidRoundDeliveryEvent, MidRoundDeliveryOrigin, SCHEMA_VERSION,
@@ -228,9 +229,9 @@ fn history_replays_delivery_full_text_in_order() {
     assert_eq!(
         spoken,
         vec![
-            ("human", "问"),
+            ("user", "问"),
             ("assistant", "先回一句"),
-            ("human", "<foot>模型全文</foot>"),
+            ("user", "<foot>模型全文</foot>"),
             ("assistant", "结论"),
         ]
     );

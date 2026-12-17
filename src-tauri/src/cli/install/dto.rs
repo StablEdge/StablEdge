@@ -17,6 +17,8 @@ pub enum InstallSource {
     Winget,
     Npm,
     Pip,
+    /// 系统包管理器（以管理员身份安装系统软件包）。
+    System,
 }
 
 /// npm 来源的两种方式：全局安装，或登记成按需下载的 npx 条目（不执行安装）。

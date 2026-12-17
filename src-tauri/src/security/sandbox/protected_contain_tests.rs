@@ -223,3 +223,34 @@ fn detect_includes_registered_app_identifier_dirs() {
     assert!(roots.rejects(&local_data.join("EBWebView")));
     assert!(roots.rejects(&roaming));
 }
+
+/// Linux 上工作区放在本机应用目录里的任何位置都拒，不只快照基目录和调用临时目录的基目录：辅助进程的解包
+/// 目录也在里面，脚本改得到它就等于让沙箱外面的应用替它执行。工作区包住本机应用目录时整个目录交后端遮，
+/// 里面那两处不再单列。别的平台名单里没有这一处，同样的位置不拒。
+#[test]
+fn linux_rejects_a_workspace_anywhere_inside_the_local_app_dir() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data_root = crate::storage::data_root::DataRoot::e2e(tmp.path());
+    let local = data_root.local_app_dir().expect("local app dir");
+    let snapshots = data_root.skill_snapshot_base().expect("snapshot base");
+    let unpacked = local.join("unpack-tmp").join("run-0123456789ab");
+    fs::create_dir_all(&unpacked).unwrap();
+    fs::create_dir_all(&data_root.config_dir).unwrap();
+    let roots = ProtectedRoots::new(data_root.sandbox_protected_app_data_roots());
+    let on_linux = cfg!(target_os = "linux");
+
+    assert_eq!(roots.rejects(&local), on_linux);
+    assert_eq!(roots.rejects(&unpacked), on_linux);
+    assert_eq!(roots.rejects(&local.join("not-there-yet")), on_linux);
+    assert!(roots.rejects(&snapshots), "快照基目录各平台都拒");
+    assert!(!roots.rejects(tmp.path()));
+
+    let outermost = if on_linux { &local } else { &snapshots };
+    assert_eq!(
+        kinds(&roots, tmp.path()),
+        vec![
+            (resolve(&data_root.config_dir), ProtectedKind::AppData),
+            (resolve(outermost), ProtectedKind::AppData),
+        ]
+    );
+}

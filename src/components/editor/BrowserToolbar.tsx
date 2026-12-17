@@ -10,6 +10,7 @@ import { listenHostEvent } from "../../platform/listen";
 import { AddressSuggestionList } from "./AddressSuggestionList";
 import { BrowserHistoryPanel } from "./BrowserHistoryPanel";
 import { BrowserIdentityPicker } from "./BrowserIdentityPicker";
+import { BrowserSharedChromeButton } from "./BrowserSharedChromeButton";
 import { BROWSER_NEW_TAB_URL, PREF_KEY_BROWSER_SEARCH_ENGINE } from "./constants";
 
 /** 空白新标签页（about:blank）在地址栏显示为空，露出 placeholder。 */
@@ -18,7 +19,8 @@ function displayUrl(url: string): string {
 }
 
 /**
- * 浏览器标签工具条：后退 / 前进 / 刷新 + 地址栏 + 在系统浏览器打开 + 保持活跃。
+ * 浏览器标签工具条：后退 / 前进 / 刷新 + 地址栏 + 保持活跃 + 在系统浏览器打开。Linux 上另有一个
+ * 「在专用 Chrome 窗口打开」（`BrowserSharedChromeButton`），别的系统上不画。
  *
  * 地址栏维护本地输入态，回车时提交导航；`tab.url` 外部变化（后退/前进/会话
  * 恢复）时同步回输入框。导航 / 历史 / WebView 操作全部下沉到 editorStore，
@@ -195,6 +197,7 @@ export function BrowserToolbar({ tab }: { tab: BrowserEditorTab }) {
       >
         {tab.keepAlive ? <Pin size={14} /> : <PinOff size={14} />}
       </button>
+      <BrowserSharedChromeButton url={tab.url} className={iconBtn} />
       <button
         onClick={() => openExternal(tab.id)}
         className={iconBtn}

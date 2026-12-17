@@ -58,6 +58,8 @@ pub(crate) mod preview_protocol;
 #[cfg(feature = "gui")]
 mod reload;
 #[cfg(feature = "gui")]
+mod shared_browser;
+#[cfg(feature = "gui")]
 mod user_zoom;
 
 use serde::Deserialize;
@@ -95,6 +97,10 @@ pub use lifecycle::{
     __specta__fn__browser_tab_set_theme, __specta__fn__browser_tab_set_visible,
     __specta__fn__browser_tab_set_zoom,
 };
+#[cfg(feature = "codegen")]
+pub use shared_browser::__specta__fn__browser_tab_open_shared_browser;
+#[cfg(feature = "gui")]
+pub use shared_browser::{__cmd__browser_tab_open_shared_browser, browser_tab_open_shared_browser};
 
 /// `browser_tab` 域的 `SerializableError.code` 常量。
 ///

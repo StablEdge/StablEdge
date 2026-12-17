@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use super::{AiRuntimeService, AiRuntimeSpec};
+use crate::process::host_job::kill_adopted;
 use crate::state::AccountScope;
 
 pub struct AiRuntimeRegistry {
@@ -141,7 +142,7 @@ impl AiRuntimeService {
         }
         let mut stop_error = None;
         if let Some(mut process) = self.process.lock().await.take() {
-            if let Err(error) = process.child.kill().await {
+            if let Err(error) = kill_adopted(&mut process.child).await {
                 stop_error = Some(format!("AI_RUNTIME_STOP_FAILED:{error}"));
             }
         }

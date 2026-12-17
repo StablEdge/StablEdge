@@ -5,6 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 import { ArtifactCard } from "./ArtifactCard";
 import type { ArtifactCardLabels } from "./types";
 
+// 本文件测开放插件的系统：宿主平台固定成非 Linux，在哪种系统上跑结果都一样（Linux 见 `artifactRows.host.test`）。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
+
 const LABELS: ArtifactCardLabels = {
   openWorkspace: "在工作区打开",
   openFile: "打开文件",

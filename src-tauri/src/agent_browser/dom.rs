@@ -7,7 +7,7 @@
 //! 再由 [`parse_envelope`] 解出。
 //!
 //! WebView2 专用的部分（type 脚本、用户标签快照脚本、`ExecuteScript` 原生求值）在
-//! `dom_webview.rs`，只进图形版。
+//! `dom_webview.rs`，只进图形版；Linux（WebKitGTK）的带返回值求值在 `webkit_gtk/`，同样只进图形版。
 
 use super::{AgentBrowserError, DOM_RESULT_MAX_CHARS};
 

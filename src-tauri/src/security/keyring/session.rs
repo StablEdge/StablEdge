@@ -7,6 +7,32 @@ use specta::Type;
 
 use super::ApiKeyStore;
 
+/// 会话删不掉时要不要先记账、照常退出。只有 Linux 会碰上锁着或不应答的钥匙串；其余平台
+/// 删失败照旧报错。
+const DEFER_FAILED_SESSION_DELETE: bool = cfg!(target_os = "linux");
+const SESSION_RESOURCE: &str = "userbackend";
+const SESSION_SLOT: &str = "session";
+
+/// 清掉会话的结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ClearOutcome {
+    /// 从钥匙串里删掉了。
+    Deleted,
+    /// 钥匙串暂时不能用，条目记在待删账上；从现在起当作已删，以后补删。
+    Deferred,
+}
+
+pub(super) fn session_locator(
+    scope: &crate::state::AccountScopeSnapshot,
+) -> Result<CredentialLocator, SecurityError> {
+    CredentialLocator::for_scope(
+        scope,
+        crate::security::credential_registry::CredentialKind::AuthSession,
+        SESSION_RESOURCE,
+        SESSION_SLOT,
+    )
+}
+
 /// 登录会话在 keyring 中的序列化形状。
 ///
 /// 整份 JSON 存入**单条** keyring 键（user 字段 = `<tenant_id>:<user_hash>:<slot>`），
@@ -51,17 +77,15 @@ impl ApiKeyStore {
         user_hash: &str,
     ) -> Result<Option<AuthSession>, SecurityError> {
         let key = Self::session_key(tenant_id, user_hash);
-        let entry = keyring::Entry::new(&self.service_name, &key)
-            .map_err(|e| SecurityError::Keyring(e.to_string()))?;
-        match entry.get_password() {
-            Ok(json) => {
-                let session: AuthSession = serde_json::from_str(&json)
-                    .map_err(|e| SecurityError::Keyring(format!("deserialize: {e}")))?;
-                Ok(Some(session))
-            }
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(SecurityError::Keyring(e.to_string())),
+        if self.is_delete_pending(&key) {
+            return Ok(None);
         }
+        self.read_raw(&key)?
+            .map(|json| {
+                serde_json::from_str(&json)
+                    .map_err(|e| SecurityError::Keyring(format!("deserialize: {e}")))
+            })
+            .transpose()
     }
 
     pub fn store_v2_auth_session(
@@ -70,22 +94,21 @@ impl ApiKeyStore {
         session: &AuthSession,
     ) -> Result<(), SecurityError> {
         let registry = crate::security::credential_registry::CredentialRegistry::for_scope(scope)?;
-        let locator = CredentialLocator::for_scope(
-            scope,
-            crate::security::credential_registry::CredentialKind::AuthSession,
-            "userbackend",
-            "session",
-        )?;
+        let locator = session_locator(scope)?;
         let legacy = Self::session_key(&scope.tenant_id, &scope.user_hash);
         let json = serde_json::to_string(session)
             .map_err(|error| SecurityError::Keyring(format!("serialize: {error}")))?;
+        // 先补删旧账：否则下面刚写进去的会话会被以后的补删误删。
+        self.purge_pending_deletes();
         registry.store_secret(
             self,
             &locator,
             &json,
             Some(&legacy),
             crate::security::credential_registry::LEGACY_KEY_GC_MIN_VERSION,
-        )
+        )?;
+        self.forget_pending_delete(&locator.keyring_key()?);
+        Ok(())
     }
 
     pub fn load_v2_auth_session(
@@ -93,13 +116,18 @@ impl ApiKeyStore {
         scope: &crate::state::AccountScopeSnapshot,
     ) -> Result<Option<AuthSession>, SecurityError> {
         let registry = crate::security::credential_registry::CredentialRegistry::for_scope(scope)?;
-        let locator = CredentialLocator::for_scope(
-            scope,
-            crate::security::credential_registry::CredentialKind::AuthSession,
-            "userbackend",
-            "session",
-        )?;
-        let legacy = vec![Self::session_key(&scope.tenant_id, &scope.user_hash)];
+        let locator = session_locator(scope)?;
+        if self.has_pending_deletes() {
+            self.purge_pending_deletes();
+        }
+        // 记了账的会话当作已经退出：不读、也不从旧槽搬回来。
+        if self.is_delete_pending(&locator.keyring_key()?) {
+            return Ok(None);
+        }
+        let legacy: Vec<String> = [Self::session_key(&scope.tenant_id, &scope.user_hash)]
+            .into_iter()
+            .filter(|key| !self.is_delete_pending(key))
+            .collect();
         registry
             .load_with_legacy(
                 self,
@@ -114,22 +142,37 @@ impl ApiKeyStore {
             .transpose()
     }
 
-    pub fn delete_v2_auth_session(
+    /// 退出登录时清掉会话。Linux 上钥匙串锁着或不应答时不卡住、不弹框：把条目记账后
+    /// 返回 [`ClearOutcome::Deferred`]，从此读不出这份会话，等钥匙串能用时补删。
+    pub(crate) fn clear_v2_auth_session(
         &self,
         scope: &crate::state::AccountScopeSnapshot,
-    ) -> Result<(), SecurityError> {
+    ) -> Result<ClearOutcome, SecurityError> {
+        self.clear_session_with_policy(scope, DEFER_FAILED_SESSION_DELETE)
+    }
+
+    /// `defer` 单独成参数，是为了在 Windows 上也能测记账这条路。
+    pub(super) fn clear_session_with_policy(
+        &self,
+        scope: &crate::state::AccountScopeSnapshot,
+        defer: bool,
+    ) -> Result<ClearOutcome, SecurityError> {
         let registry = crate::security::credential_registry::CredentialRegistry::for_scope(scope)?;
-        let locator = CredentialLocator::for_scope(
-            scope,
-            crate::security::credential_registry::CredentialKind::AuthSession,
-            "userbackend",
-            "session",
-        )?;
-        registry.delete_secret(
-            self,
-            &locator,
-            &[Self::session_key(&scope.tenant_id, &scope.user_hash)],
-        )
+        let locator = session_locator(scope)?;
+        let legacy = [Self::session_key(&scope.tenant_id, &scope.user_hash)];
+        let error = match registry.delete_secret(self, &locator, &legacy) {
+            Ok(()) => return Ok(ClearOutcome::Deleted),
+            Err(error) => error,
+        };
+        if !(defer && error.is_keyring_access()) {
+            return Err(error);
+        }
+        let keys = [locator.keyring_key()?, legacy[0].clone()];
+        if !self.defer_deletes(&keys)? {
+            return Err(error);
+        }
+        tracing::warn!(error = %error, "session delete deferred until the keyring is usable");
+        Ok(ClearOutcome::Deferred)
     }
 }
 

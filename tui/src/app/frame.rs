@@ -69,8 +69,11 @@ impl App {
         }
         match &self.screen {
             Screen::Splash(s) if s.failed.is_none() && self.theme.animates() => want(logo::FRAME),
+            // 解开钥匙串后等恢复：这里只定每秒醒，查在主循环（本函数也在 `call` 的等待圈里调，不能发请求）。
             #[cfg(not(feature = "me"))]
-            Screen::Login(form) if form.locked_left().is_some() => want(SECOND),
+            Screen::Login(form) if form.locked_left().is_some() || form.restoring.is_some() => {
+                want(SECOND)
+            }
             _ => {}
         }
         if self.repaint {
@@ -134,6 +137,11 @@ impl App {
         self.term = Some(term);
         self.dirty = false;
         self.last_draw = Instant::now();
+        // 纯文字控制台第一次把中文等画成 `?`：对话里说明一次，下一帧画出来。
+        if let Some(text) = crate::ui::vt_wide_text_notice() {
+            self.notice(text);
+            self.dirty = true;
+        }
     }
 
     /// 把终端交给外部编辑器改一段文字（`/settings` 里的长文本）；回来后整屏重画。
@@ -167,12 +175,19 @@ impl App {
     /// 这一帧画了链接（授权地址）就补写 OSC 8；兼容显示下不写（老式控制台会把序列当字画出来）。
     /// 写不进去不要紧：纯文本地址还在屏幕上。
     fn write_links(&mut self, term: &mut crate::term::Term) {
-        let legacy = self.theme.profile.legacy;
-        if let Some(super::Overlay::OAuth(panel)) = &mut self.overlay {
-            let links = std::mem::take(&mut panel.links);
-            if !legacy {
-                let _ = crate::term::hyperlink::write(term.backend_mut(), &links);
-            }
+        let ok = self.osc_ok();
+        let links = match &mut self.overlay {
+            Some(super::Overlay::OAuth(panel)) => std::mem::take(&mut panel.links),
+            Some(super::Overlay::Mobile(panel)) => std::mem::take(&mut panel.links),
+            _ => return,
+        };
+        if ok {
+            let _ = crate::term::hyperlink::write(term.backend_mut(), &links);
         }
+    }
+
+    /// 能写 OSC 8 / OSC 52：老式控制台和内核 VT（含指定了符号集的 VT）都不写，免得把序列打在屏幕上。
+    pub(crate) fn osc_ok(&self) -> bool {
+        self.theme.osc_ok() && crate::term::vt::font().is_none()
     }
 }

@@ -1,8 +1,9 @@
 //! 打开请求的窗口通知与 Tauri command（只在 GUI 宿主编译）。
 //!
-//! 从 `commands/file_open.rs` 原样移出；请求识别、去重队列仍在上层模块。
+//! 从 `commands/file_open.rs` 移出；请求识别、去重队列仍在上层模块。第二次启动的参数由
+//! `launch_args` 分类（链接、文件、忽略），文件部分经 [`forward_files`] 交到这里。
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 use tauri::{AppHandle, Emitter, Runtime};
@@ -13,6 +14,8 @@ use super::{
 use crate::commands::error::CommandResult;
 use crate::commands::window_workspace::last_focused_workspace_window;
 use crate::ipc::constants::events::APP_OPEN_REQUESTED;
+use crate::launch_args;
+use crate::security::redaction::redact_sensitive;
 
 /// 把新入队的请求逐条通知最近聚焦的工作区窗口；没有工作区窗口时留在队列里等冷启动取。
 fn notify<R: Runtime>(app: &AppHandle<R>, added: &[OpenRequest]) {
@@ -29,9 +32,36 @@ fn notify<R: Runtime>(app: &AppHandle<R>, added: &[OpenRequest]) {
     }
 }
 
-/// 单实例回调：第二次启动带来的插件包 / 主题包入队，并通知最近聚焦的工作区窗口来取。
-pub fn forward_second_instance<R: Runtime>(app: &AppHandle<R>, argv: &[String], cwd: &str) {
-    let added = enqueue(open_requests(argv, Path::new(cwd)));
+/// 已分类、已是绝对路径的文件里挑出存在的插件包 / 主题包；不收的各记一条日志。
+fn open_files(files: &[PathBuf]) -> Vec<OpenRequest> {
+    files
+        .iter()
+        .filter_map(|path| {
+            let skip = match OpenRequestKind::of_path(path) {
+                None => "not an openable package",
+                Some(_) if !path.is_file() => "not a file",
+                Some(kind) => {
+                    return Some(OpenRequest {
+                        kind,
+                        path: path.to_string_lossy().into_owned(),
+                    })
+                }
+            };
+            tracing::info!(
+                target: launch_args::LOG_TARGET,
+                reason = skip,
+                path = %redact_sensitive(path.to_string_lossy()),
+                "launch file ignored"
+            );
+            None
+        })
+        .collect()
+}
+
+/// 单实例回调（经 `launch_args::forward_second_instance` 分类）：第二次启动带来的插件包 /
+/// 主题包入队，并通知最近聚焦的工作区窗口来取。
+pub fn forward_files<R: Runtime>(app: &AppHandle<R>, files: &[PathBuf]) {
+    let added = enqueue(open_files(files));
     notify(app, &added);
 }
 
@@ -56,8 +86,8 @@ pub fn request_open<R: Runtime>(app: &AppHandle<R>, kind: OpenRequestKind, path:
 #[specta::specta]
 pub fn app_take_open_requests(kind: Option<OpenRequestKind>) -> CommandResult<Vec<OpenRequest>> {
     if !LAUNCH_ARGS_TAKEN.swap(true, Ordering::SeqCst) {
-        let argv: Vec<String> = std::env::args().collect();
-        let cwd = std::env::current_dir().unwrap_or_default();
+        let argv = launch_args::process_argv();
+        let cwd = launch_args::process_cwd();
         enqueue(open_requests(&argv, &cwd));
     }
     let mut pending = PENDING.lock().unwrap_or_else(|e| e.into_inner());

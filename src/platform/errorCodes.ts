@@ -30,6 +30,7 @@
  */
 import { PLUGIN_ERROR } from "../generated/pluginProtocol";
 import { ARCHIVE_ERROR } from "./archiveErrorCodes";
+import { AUTH_ERROR } from "./authErrorCodes";
 import { CICD_ERROR } from "./cicdErrorCodes";
 import { CLOUD_DRIVE_ERROR } from "./cloudDriveErrorCodes";
 import { DIAGNOSTICS_ERROR } from "./diagnosticsErrorCodes";
@@ -69,13 +70,8 @@ export const ERROR_CODE = {
   /** 当前平台暂不支持（macOS），前端在 `supported=false` 时已隐藏开关。 */
   AUTOSTART_UNSUPPORTED: "AUTOSTART_UNSUPPORTED",
 
-  // ---- auth 域（P1-1b 第 1 步 + 评审修正） ----
-  /** 登录会话 keyring 操作失败（`auth_save/load/clear_session`），底层通常是 OS keyring 不可用或权限问题。 */
-  AUTH_SESSION_OP_FAILED: "AUTH_SESSION_OP_FAILED",
-  /** 后端账号身份字段非法或无法写入 system.db。 */
-  AUTH_IDENTITY_OP_FAILED: "AUTH_IDENTITY_OP_FAILED",
-  /** Host 运行期账号作用域 teardown / rebind / sidecar 重启失败。 */
-  AUTH_SCOPE_SWITCH_FAILED: "AUTH_SCOPE_SWITCH_FAILED",
+  // ---- auth 域（P1-1b 第 1 步 + 评审修正），见 `authErrorCodes.ts` ----
+  ...AUTH_ERROR,
 
   // ---- window 域（P1-1b 第 2 步） ----
   /**
@@ -479,6 +475,10 @@ export const ERROR_CODE = {
   // URL scheme 白名单 + `Window::add_child` 与 WebView show/hide/navigate/close 等 `tauri::Error`，操作名写在 message 里；
   // retryable 默认 false，“WebView 不存在”宿主侧吸收为幂等成功不上抛。
   BROWSER_TAB_OP_FAILED: "BROWSER_TAB_OP_FAILED",
+
+  // Linux 系统文件选择框（`native_file_dialog.rs`）：建框失败、主线程排不上、框没回应就没了；其它平台调用也报它。
+  // 前端 `linuxFileDialog.ts` 遇到就退回对话框插件，不弹提示。
+  NATIVE_FILE_DIALOG_FAILED: "NATIVE_FILE_DIALOG_FAILED",
 
   // 第三方知识库插件域（真相源：plugin/protocol/v1/registry.json）。
   ...PLUGIN_ERROR,

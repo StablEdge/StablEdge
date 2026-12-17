@@ -24,6 +24,11 @@ mod service_tier;
 mod spawn;
 mod store;
 
+/// 入口按扩展名算脚本还是可执行文件，规则只有这一处；Linux 上安装时补执行位也按它判
+/// （`security/worker_exec.rs`）。
+#[cfg(target_os = "linux")]
+pub(crate) use spawn::{is_executable_runtime, runtime_from_entrypoint};
+
 #[cfg(test)]
 use crate::global_worker::codes::PLUGIN_WORKER_HANDSHAKE_INVALID;
 use process::WorkerProcess;

@@ -9,17 +9,23 @@ import {
   AppModalFooter,
   AppModalHeader,
 } from "../../../shared/ui/AppModal";
+import { isLinuxHost } from "../../../platform/hostPlatform";
 import { useTerminalStore } from "../../../stores/terminalStore";
 import { useFocusStore } from "../focusStore";
+import { dialogKindsOf, needsCapabilityCheck, visualKindsOf } from "../focusCapabilities";
 import { addFileTarget, fileKey, type FocusFileTarget } from "../focusFiles";
 import { ALL_FOCUS_PICKER_KINDS, type FocusPickerKind } from "../focusPickerKinds";
-import { isExcludedWindow, type FocusCandidate } from "../focusTargets";
+import { isExcludedWindow, showNoCandidatesNote, type FocusCandidate } from "../focusTargets";
 import { terminalTarget, type FocusTerminalTarget } from "../focusTerminals";
 import { useFocusTerminalStore } from "../focusTerminalStore";
 import { useLiveTerminals } from "../useLiveTerminals";
+import { usePortalPicks } from "../usePortalPicks";
+import { useFocusCapabilities, visualUnavailableState } from "../useVisualUnavailableNote";
 import { FocusFilePickerSection } from "./FocusFilePickerSection";
+import { FocusSystemDialogButtons } from "./FocusSystemDialogButtons";
 import { FocusTargetCard } from "./FocusTargetCard";
 import { FocusTerminalCard } from "./FocusTerminalCard";
+import { FocusVisualUnavailableNote } from "./FocusVisualUnavailableNote";
 
 const NO_TERMINALS: TerminalSessionInfo[] = [];
 const NO_IDS: readonly number[] = [];
@@ -116,8 +122,11 @@ function PickerView({
     for (const shellId of shellIds.split("\n")) void refreshTerminalPreview(shellId);
   }, [shellIds, refreshTerminalPreview]);
 
+  const portal = usePortalPicks(initial);
   // 上次选的窗口可能已经关了（句柄只在本次开机有效），只认当前列得出来的；终端同理。
-  const picked = candidates.filter((c) => selected.includes(c.key));
+  // 系统弹框选的不在列表里，另算。
+  const shown = [...candidates, ...portal.picks.filter((c) => kinds.includes(c.kind))];
+  const picked = shown.filter((c) => selected.includes(c.key));
   const pickedTerminals = terminals
     .filter((info) => selectedShells.includes(info.shell_id))
     .map(terminalTarget);
@@ -136,11 +145,33 @@ function PickerView({
     ? files.filter((f) => selectedFiles.includes(fileKey(f.source)))
     : [];
   const total = picked.length + pickedTerminals.length + pickedFiles.length;
+  // 一个画面都没列出来时问宿主：是这台机器盯不了（说明原因），还是只是此刻没有。
+  // Linux 上每次都问：要知道是列出来挑还是由系统弹框选、截窗口会不会带上挡在前面的内容。
+  const noteNeeded = candidatesLoaded && needsCapabilityCheck(kinds, candidates.length);
+  const caps = useFocusCapabilities(
+    noteNeeded || (candidatesLoaded && isLinuxHost() && visualKindsOf(kinds).length > 0),
+  );
+  const unavailable = visualUnavailableState(noteNeeded, caps, kinds);
+  const dialogKinds = dialogKindsOf(kinds, caps);
+  const pickViaDialog = async (kind: "display" | "window") => {
+    const candidate = await portal.select(kind);
+    if (!candidate) return;
+    setSelected((keys) => [...keys.filter((k) => k !== candidate.key), candidate.key]);
+  };
+  const cancel = () => {
+    portal.settle([]);
+    onCancel();
+  };
+  const confirm = () => {
+    portal.settle(picked.map((c) => c.key));
+    onConfirm(picked, pickedTerminals, pickedFiles);
+  };
 
-  const group = (title: string, items: FocusCandidate[]) =>
+  const group = (title: string, items: FocusCandidate[], note?: string) =>
     items.length > 0 && (
       <section>
         <h3 className="mb-2 text-caption font-medium text-fg-muted">{title}</h3>
+        {note && <p className="-mt-1 mb-2 text-caption text-fg-subtle">{note}</p>}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
           {items.map((candidate) => (
             <FocusTargetCard
@@ -156,7 +187,7 @@ function PickerView({
     );
 
   return (
-    <AppModal variant="workspace" onClose={onCancel}>
+    <AppModal variant="workspace" onClose={cancel}>
       <AppModalHeader
         title={t("focus.picker.title")}
         icon={<Monitor size={16} className="text-brand-500" />}
@@ -194,19 +225,37 @@ function PickerView({
             }}
           />
         )}
-        {!candidatesLoaded ? (
+        {!candidatesLoaded || unavailable === "pending" ? (
           <p className="py-10 text-center text-body text-fg-subtle">{t("focus.picker.loading")}</p>
-        ) : candidates.length === 0 && terminals.length === 0 ? (
+        ) : unavailable ? (
+          <FocusVisualUnavailableNote
+            note={unavailable}
+            withAlternatives={withTerminals && withFiles}
+          />
+        ) : dialogKinds.length === 0 && showNoCandidatesNote(shown.length, terminals.length) ? (
           <p className="py-10 text-center text-body text-fg-subtle">{t("focus.picker.empty")}</p>
         ) : (
           <>
+            {dialogKinds.length > 0 && (
+              <FocusSystemDialogButtons
+                kinds={dialogKinds}
+                busy={portal.busy}
+                failed={portal.failed}
+                onPick={(kind) => void pickViaDialog(kind)}
+              />
+            )}
             {group(
               t("focus.picker.displays"),
-              candidates.filter((c) => c.kind === "display"),
+              shown.filter((c) => c.kind === "display"),
+              // 这种会话里拿不到本应用窗口在屏上的位置，盯整块屏时挡不掉自己界面的变化。
+              caps?.selection === "system_dialog"
+                ? t("focus.picker.displaysSelfUnmasked")
+                : undefined,
             )}
             {group(
               t("focus.picker.windows"),
-              candidates.filter((c) => c.kind === "window"),
+              shown.filter((c) => c.kind === "window"),
+              caps?.windows_include_overlap ? t("focus.picker.windowsOverlap") : undefined,
             )}
           </>
         )}
@@ -227,14 +276,14 @@ function PickerView({
         <div className="flex gap-3">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={cancel}
             className="rounded-lg px-4 py-2 text-body text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             {t("focus.picker.cancel")}
           </button>
           <button
             type="button"
-            onClick={() => onConfirm(picked, pickedTerminals, pickedFiles)}
+            onClick={confirm}
             className="rounded-lg bg-brand-500 px-4 py-2 text-body text-on-accent transition-opacity hover:opacity-90"
           >
             {t("focus.picker.confirm", { count: total })}

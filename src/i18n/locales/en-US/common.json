@@ -107,6 +107,7 @@
   "toolName.team_task": "Review the task",
   "toolName.submit_task": "Deliver the task",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "For safety, executables and scripts cannot be opened with a system program. You can show them in File Explorer instead.",
+  "openWith.error.executableBlockedLinux": "For safety, executables and scripts cannot be opened with a system program. You can show them in the file manager instead.",
   "openWith.toast.blockedTitle": "Opening \u201c{{name}}\u201d was blocked",
   "openWith.toast.clickToReveal": "Click here to show it in its folder.",
   "openWith.toast.remoteUnsupportedTitle": "Cannot open the remote file \u201c{{name}}\u201d",

@@ -20,15 +20,15 @@ use super::constants::{
     FFMPEG_ENV_KEEP, FFMPEG_ENV_TEMP, FFMPEG_STALL_TIMEOUT, FFMPEG_STDERR_HEAD_BYTES,
     FFMPEG_STDERR_TAIL_BYTES,
 };
-use crate::process::host_job::{adopt_tokio, KIND_MEDIA_FFMPEG};
+use crate::process::host_job::{spawn_adopted, KIND_MEDIA_FFMPEG};
 
 const PROGRESS_OUT_TIME_KEY: &str = "out_time_us=";
 const STDERR_READ_CHUNK: usize = 8 * 1024;
 
-/// 随包 ffmpeg 存在才返回路径（布局见 [`crate::runtime_bin::ffmpeg_exe`]）。
+/// 随包 ffmpeg 存在才返回路径（布局和查找顺序见 [`crate::runtime_bin::resolve_ffmpeg`]）。
 pub(crate) fn resolve_ffmpeg(resource_dir: &Path) -> Option<PathBuf> {
-    let exe =
-        crate::runtime_bin::strip_verbatim_prefix(crate::runtime_bin::ffmpeg_exe(resource_dir));
+    let located = crate::runtime_bin::resolve_ffmpeg(resource_dir);
+    let exe = crate::runtime_bin::strip_verbatim_prefix(located);
     exe.is_file().then_some(exe)
 }
 
@@ -75,8 +75,7 @@ pub(crate) async fn run(
         .stderr(Stdio::piped())
         .kill_on_drop(true);
     crate::process::no_window::apply_tokio(&mut cmd);
-    let mut child = cmd.spawn().map_err(FfmpegError::Spawn)?;
-    adopt_tokio(&child, KIND_MEDIA_FFMPEG);
+    let mut child = spawn_adopted(&mut cmd, KIND_MEDIA_FFMPEG).map_err(FfmpegError::Spawn)?;
 
     let stderr_task = child
         .stderr
@@ -190,6 +189,27 @@ mod tests {
         assert_eq!(parse_out_time("out_time_us=N/A"), None);
         assert_eq!(parse_out_time("out_time_us=-5"), None);
         assert_eq!(parse_out_time("progress=continue"), None);
+    }
+
+    /// Linux 上 ffmpeg 要自立进程组。拿 `sh` 当 ffmpeg，让它把自己的进程组写到 stderr。
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn ffmpeg_runs_in_its_own_process_group() {
+        use crate::process::host_job::group_probe;
+
+        let temp = tempfile::tempdir().unwrap();
+        let script = format!("{{ {}; }} 1>&2", group_probe::SCRIPT);
+        let args = [OsString::from("-c"), OsString::from(script)];
+        let output = run(
+            Path::new("/bin/sh"),
+            &args,
+            temp.path(),
+            Duration::from_secs(20),
+        )
+        .await
+        .expect("run");
+        assert!(output.success, "stderr: {}", output.stderr_head);
+        assert!(group_probe::output_shows_group_leader(&output.stderr_head));
     }
 
     #[test]

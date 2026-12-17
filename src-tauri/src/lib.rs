@@ -10,10 +10,18 @@ mod asr_client;
 mod autostart;
 /// 图形版 `--app-server` 拉起自己时也带开机自启参数（进托盘、不弹主窗口，`main.rs`）。
 pub use autostart::constants::AUTOSTART_ARG;
+// Linux 窗口垫底的桌面壁纸小图，只有图形版的窗口用。
+#[cfg(feature = "gui")]
+mod backdrop_wallpaper;
 #[cfg_attr(feature = "me", allow(dead_code))]
 mod billing_client;
 // 品牌显示名只用在窗口标题、托盘与弹框上，纯终端宿主没有这些。
 #[cfg(feature = "gui")]
+mod brand;
+// 纯终端宿主只要生成物里的显示名（关于、诊断包里的产品名，见 sidecar::bin_names），不编覆盖 helper。
+#[cfg(not(feature = "gui"))]
+#[path = "brand/generated.rs"]
+#[allow(dead_code)] // IS_DEFAULT 只给图形版的覆盖 helper 用。
 mod brand;
 mod channel;
 mod cicd;
@@ -48,6 +56,9 @@ mod git_status;
 mod git_worktree;
 mod global_worker;
 mod governance;
+// Linux 显卡可用性判定，只给图形版锁低图形模式用。
+#[cfg(feature = "gui")]
+mod graphics_capability;
 mod host;
 #[cfg(feature = "gui")]
 mod html_annotation;
@@ -56,6 +67,11 @@ mod install_source;
 pub mod ipc;
 mod issues;
 mod kb_client;
+// 启动参数分类与二次启动转交（图形版单实例、deep-link）。
+#[cfg(feature = "gui")]
+mod launch_args;
+// Linux 包名和安装路径（官方版 / feature me 个人版）。
+mod linux_package_layout;
 mod mcp;
 mod me_core;
 mod media_transcribe;
@@ -67,6 +83,7 @@ mod notify;
 mod observability;
 mod office_version;
 mod office_worker;
+mod package_identity;
 mod peer;
 mod plugin;
 mod plugin_events;
@@ -99,6 +116,8 @@ mod sidecar;
 mod sidecar_wake;
 #[cfg(feature = "gui")]
 mod single_instance;
+#[cfg(all(target_os = "linux", feature = "gui"))]
+mod single_instance_linux;
 mod state;
 mod storage;
 mod task_engine;
@@ -126,6 +145,9 @@ mod update_staging;
 mod web_research;
 mod workspace_search;
 
+// `main.rs` 在建应用之前就要转进看门进程，只为它露出入口和参数名，`process` 其余内容不对外。
+#[cfg(target_os = "linux")]
+pub use process::host_watchdog::{run_host_watchdog, HOST_WATCHDOG_ARG};
 #[cfg(test)]
 mod test_support;
 
@@ -144,8 +166,31 @@ pub fn run_from_args() {
         if let Err(code) = tui_bridge::self_check::prepare(&base) {
             std::process::exit(code);
         }
+    } else {
+        #[cfg(target_os = "linux")]
+        exit_without_display();
     }
     run();
+}
+
+/// 没有图形显示时（ssh 进来、纯文字控制台）给的说明。终端里不一定能显示中文，只用 ASCII 英文。
+#[cfg(all(feature = "gui", target_os = "linux"))]
+const NO_DISPLAY_MESSAGE: &str =
+    "stabledge: no graphical display (DISPLAY / WAYLAND_DISPLAY is not set). \
+Start it from a desktop session, or use the terminal edition: stabledge-tui";
+/// 上面那种情况的退出码（原先 GTK 起不来会 panic、退出 101）。
+#[cfg(all(feature = "gui", target_os = "linux"))]
+const NO_DISPLAY_EXIT_CODE: i32 = 1;
+
+/// 环境里没给 GTK 指任何显示就说明一句、退出，不建应用。只看变量、不去连：变量在而连不上
+/// （`ssh -X` 断了之类）仍交给 GTK，免得误拦用得了的显示。自检宿主不走这里。
+#[cfg(all(feature = "gui", target_os = "linux"))]
+fn exit_without_display() {
+    if host::environment::gtk_display_configured() {
+        return;
+    }
+    eprintln!("{NO_DISPLAY_MESSAGE}");
+    std::process::exit(NO_DISPLAY_EXIT_CODE);
 }
 
 /// 纯终端宿主 `stabledge-host`（方案 C 第 2 步）：不建 tauri 应用，跑到收到退出请求为止，
@@ -180,7 +225,10 @@ fn build_app() -> tauri::App {
     // 命令清单按领域分在 `command_registry` 目录下各文件，整体展开为一次 `generate_handler!`。
     app_lifecycle::assemble(&context)
         // 插件窗口（`plugin-window-*`）只能调白名单命令，见 `plugin::window::guard`。
-        .invoke_handler(plugin::window::guard::guarded(command_registry::handler()))
+        // 不开放插件的平台上，装插件一类的命令在分发前拒绝，见 `plugin::availability`。
+        .invoke_handler(plugin::window::guard::guarded(
+            plugin::availability::guarded(command_registry::handler()),
+        ))
         .build(context)
         .expect("error while building tauri application")
 }

@@ -107,6 +107,10 @@ pub(crate) const PLUGIN_WINDOW_SHELL_COMMANDS: &[&str] = &[
     "ui_pref_get",
     "ui_pref_list",
     "ui_font_load",
+    // 插件窗口与主窗口共用入口，Linux 上同样要知道是否锁定低图形模式（只读、不含隐私）
+    "graphics_capability_probe",
+    // Linux 上插件窗口的系统文件框走这条（其它平台仍走 capability 里的 dialog:allow-open / allow-save）
+    "native_file_dialog_pick",
     // 用户主题只读：workspace-* 弹出窗口要套同一套主题（壳页本身不挂 SkinBridge）
     "ui_theme_load",
     "ui_theme_asset_read",
@@ -122,8 +126,9 @@ pub(crate) const PLUGIN_WINDOW_SHELL_COMMANDS: &[&str] = &[
 /// 不含终端、文件类命令（小窗只选显示器与窗口），也不含 `window_set_backdrop`
 /// （小窗是带标题栏的普通窗口，背板由宿主建窗决定）。
 pub(crate) const FOCUS_PICKER_WINDOW_COMMANDS: &[&str] = &[
-    // 候选与缩略图
+    // 候选与缩略图；列不出画面时问一下能不能盯（只读）
     "focus_list_targets",
+    "focus_capabilities",
     "focus_preview",
     // 本次选择：宿主按调用方 label 核对 pick_id
     "focus_pick_bootstrap",
@@ -173,6 +178,9 @@ pub(crate) const SURFACE_ONLY_COMMANDS: &[&str] = &[
     "updates_background_download",
     "updates_staged_get",
     "updates_staged_install",
+    // Linux 应用内更新：宿主查更新、读本机的包类型和修订号。实现里同样只认 `main`。
+    "updates_check",
+    "updates_package_identity",
     // 应用内更新 U2：登记「退出时静默安装这一版」。别的 label 能调就能让宿主在用户退出时
     // 装上一个策略并不允许静默安装的版本。实现里同样只认 `main`。
     "update_exit_install_set",

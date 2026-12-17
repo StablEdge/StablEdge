@@ -30,8 +30,17 @@ export interface CommandSignatures {
  *
  * 按 `<tenant_id>:<user_hash>:` 前缀语义删除。登出同时断开全部 SSH 远程
  * 连接（会话缓存持有明文认证后的连接，不应跨登录态存活）。
+ *
+ * Linux 上钥匙串锁着或不应答时不卡住：会话记进待删账本、照常成功返回，以后补删，
+ * 期间读不出这份会话。
  */
   authClearSession(): Promise<Result<null, SerializableError>>;
+/**
+ * 用户点「登录」之后、发账号密码之前调：确认系统钥匙串存得了会话。Linux 上锁着就请系统
+ * 弹一次解锁框，最多等 [`KEYRING_PREPARE_DEADLINE`]；没有钥匙串服务或默认钥匙串时直接
+ * 报错。只在用户操作时调，启动和后台恢复不调。Windows、macOS 直接放行。
+ */
+  authKeyringPrepare(): Promise<Result<null, SerializableError>>;
 /**
  * 持久化后端登录身份。运行中身份不变；调用方收到 `relaunch_required=true`
  * 后必须先把 session 写入新身份 keyring 槽，再重启应用。
@@ -88,7 +97,7 @@ export interface CommandSignatures {
 /**
  * 把主窗口隐藏到系统托盘（桌面右下角）。
  *
- * 隐藏后刷新托盘菜单为「显示主窗口」，便于再从托盘恢复。
+ * 隐藏后刷新托盘菜单为「显示主窗口」，便于再从托盘恢复。系统没有托盘时改走托盘「退出」那条退出流程（见 `tray_presence`）。
  */
   windowHideToTray(showLabel: string, hideLabel: string, exitLabel: string): Promise<Result<null, SerializableError>>;
 /**
@@ -182,6 +191,22 @@ export interface CommandSignatures {
  * 读取当前形态快照（拖拽结束后前端用它拿最新锚点）。
  */
   windowGetForm(): Promise<Result<WindowFormState, SerializableError>>;
+/**
+ * 本机图形性能结论（进程内只采集一次）。只有 Linux 真正探测；Windows / macOS
+ * 直接返回「不适用、不是低性能」。用 async 让首次采集的 sysfs 读取不占主线程。
+ */
+  graphicsCapabilityProbe(): Promise<Result<GraphicsCapability, SerializableError>>;
+/**
+ * 当前桌面壁纸缩小模糊后的小图（Data URL）。只有 Linux（GNOME 系桌面）真正去取；
+ * Windows / macOS 直接返回 `not_applicable`。取不到时 `status = unavailable` 并带原因码，
+ * 不报错：前端照旧走实色兜底。解码在阻塞线程池里做，不占主线程。
+ */
+  windowBackdropWallpaper(): Promise<Result<BackdropWallpaper, SerializableError>>;
+/**
+ * 打开系统文件选择框（只有 Linux 实现，父窗口是调用方窗口）。用户取消返回 `null`，
+ * 选中返回绝对路径列表（单选也是一项的列表）。其它平台报 `NATIVE_FILE_DIALOG_FAILED`。
+ */
+  nativeFileDialogPick(request: NativeFileDialogRequest): Promise<Result<string[] | null, SerializableError>>;
 /**
  * **P5 评审深修**：startup failure 探测命令。
  *
@@ -285,16 +310,29 @@ export interface CommandSignatures {
  * 这个版本已经就绪时直接返回；同一时刻只跑一次下载。
  * `target` 是更新通道（替换清单地址里的 `{{target}}`），由界面按真实 Windows build 算好传进来，
  * 和界面检查更新时用的是同一个；宿主不自己算，免得两边对不上。
+ * Linux 上不用 `target`（包类型由宿主自己认），`expected_revision` 是 `updates_check` 给的修订号。
  */
-  updatesBackgroundDownload(expectedVersion: string, target: string): Promise<Result<StagedUpdate, SerializableError>>;
+  updatesBackgroundDownload(expectedVersion: string, target: string, expectedRevision: number | null): Promise<Result<StagedUpdate, SerializableError>>;
 /**
  * 当前已就绪的安装包；没有时返回 `None`。主窗口重新加载后用它找回「已就绪」。
+ * Linux 上给了 `revision` 时只认这个修订号的那一份。
  */
-  updatesStagedGet(): Promise<Result<StagedUpdate | null, SerializableError>>;
+  updatesStagedGet(revision: number | null): Promise<Result<StagedUpdate | null, SerializableError>>;
 /**
  * 「重启并更新」：启动已就绪的 `version` 安装包，然后应用退出。
+ * Linux 上交给更新安装小程序（会弹系统授权框），装好后重启；没装上时应用照常运行。
  */
-  updatesStagedInstall(version: string): Promise<Result<null, SerializableError>>;
+  updatesStagedInstall(version: string, revision: number | null): Promise<Result<null, SerializableError>>;
+/**
+ * Linux：宿主自己查有没有新版本（清单请求带本机修订号）。没有时返回 `None`。
+ * 别的平台以 `UPDATE_STAGING_PACKAGE_UNSUPPORTED` 失败：那里由界面直接用更新插件查。
+ */
+  updatesCheck(): Promise<Result<HostUpdateInfo | null, SerializableError>>;
+/**
+ * Linux：本机是哪种包装的、修订号是多少；不是 Linux 时返回 `None`。
+ * 界面拿它算策略请求的通道和 `revision`。
+ */
+  updatesPackageIdentity(): Promise<Result<PackageIdentity | null, SerializableError>>;
 /**
  * 登记「这一版允许在用户退出时静默安装」；`version` 不传或为空表示解除。
  * 只存在宿主内存里，进程重启后要由界面重新登记。
@@ -310,6 +348,12 @@ export interface CommandSignatures {
   appChangelog(): Promise<Result<ChangelogEntry[], SerializableError>>;
   sandboxNetworkStatus(): Promise<Result<SandboxNetworkStatus, SerializableError>>;
   sandboxNetworkConfigure(action: string): Promise<Result<SandboxNetworkStatus, SerializableError>>;
+/**
+ * Skill 脚本沙箱在这台机器上的状态，给设置页和诊断用。只有 Linux 真的去查，而且每次调用都
+ * 重新探测一遍（用户按提示修好系统后回来看到的是当下的结果）；Windows / macOS 直接返回
+ * 「不适用」（`system` 为 `not_applicable`）。报告不是开关：功能能不能跑只由执行路径决定。
+ */
+  sandboxStatusQuery(): Promise<Result<SandboxStatus, SerializableError>>;
 /**
  * 发一条系统通知，返回怎么处理的（[`DesktopNotifyOutcome`]：先去重、再看前台、最后过闸门）。
  * 去重在前：前台那次已占了去重键，别的窗口再报同一条得到 `Duplicate`，一条只提醒一次。
@@ -439,6 +483,11 @@ export interface CommandSignatures {
  *
  * 返回新的 `authContextId`。前端应把它随长任务一起带着，后续申请凭据时回填，以
  * 便宿主在用户中途登出或切账号时明确拒绝，而不是让任务静默落到新身份下继续跑。
+ *
+ * Linux 上会话必须存进系统钥匙串：存不了（没有存处、锁着、写了读不回）就拒绝这次登录，
+ * 报 `AUTH_KEYRING_UNAVAILABLE` / `AUTH_KEYRING_LOCKED`，不改存到别处。终端版存文件的宿主例外：
+ * 写不进文件时 `KeyringSessionSink::persist` 不报错（见 `security::keyring::unsaved_session`），
+ * 本次登录留在内存里，`auth.status` 明说没存下。
  */
   credentialSessionInstall(payload: CredentialSessionPayload): Promise<Result<CredentialSessionView, SerializableError>>;
 /**
@@ -1386,6 +1435,12 @@ export interface CommandSignatures {
  */
   focusListTargets(): Promise<Result<FocusTargetList, SerializableError>>;
 /**
+ * 这台机器上能不能盯屏幕、窗口，以及怎么选。列表方式按实测（真截到一帧才算能），
+ * 与终端版 `hello.focus` 同一份探测和 30 秒缓存；系统弹框方式按 portal 报的来源类型
+ * （弹框前截不到画面，没法实测）。选择弹窗据此决定长什么样、盯不了时说明原因。
+ */
+  focusCapabilities(): Promise<Result<FocusCapabilities, SerializableError>>;
+/**
  * 目标当前画面的缩略图，JPEG data URL。
  */
   focusPreview(target: FocusTarget, maxWidth: number | null): Promise<Result<string, SerializableError>>;
@@ -1399,12 +1454,30 @@ export interface CommandSignatures {
  *
  * `solid_wallpaper`：盯梢期间桌面壁纸换成纯色，所有要求纯色的盯梢都停了再换回。
  * `regions`：只盯裁切框内、不看蒙版盖住的地方。
+ *
+ * 系统弹框选的画面（`portal`）这一路还没开时先凭记住的选择重开，桌面可能再弹一次框；
+ * 用户取消报 `FOCUS_PORTAL_CANCELLED`。
  */
   focusWatchStart(target: FocusTarget, solidWallpaper: boolean | null, regions: FocusRegions | null): Promise<Result<string, SerializableError>>;
 /**
  * 停止一个盯梢。已经停了返回 `false`。
  */
   focusWatchStop(watchId: string): Promise<Result<boolean, SerializableError>>;
+/**
+ * 弹系统框让用户选一块屏或一扇窗（`monitor` / `window` 限定能选哪几类）。用户选多久就等多久；
+ * 取消时报 [`FOCUS_PORTAL_CANCELLED`]。选中的流一直开着，直到 `focus_portal_release`。
+ */
+  focusPortalSelect(monitor: boolean, window: boolean): Promise<Result<FocusPortalPicked, SerializableError>>;
+/**
+ * 关掉一路系统弹框选的画面（选择器里取消、移除，专注结束）。`forget` 时连记住的选择一起删，
+ * 下次要重新在系统弹框里选。不是 portal 目标或已经关了都算成功。
+ */
+  focusPortalRelease(target: FocusTarget, forget: boolean): Promise<Result<null, SerializableError>>;
+/**
+ * 撤掉正开着的系统选择框（选择弹窗关了）：正在等的 `focus_portal_select` 报
+ * [`FOCUS_PORTAL_CANCELLED`]；用户刚选完、流正在开的也一并取消。之后的选取不受影响。不阻塞。
+ */
+  focusPortalCancel(): Promise<Result<null, SerializableError>>;
 /**
  * 所有对话的专注设定，最近改过的在前。
  */
@@ -2470,7 +2543,7 @@ export interface CommandSignatures {
   browserHistoryClear(scopeToken: AccountScopeToken): Promise<Result<null, SerializableError>>;
   browserVisitStatsList(limit: number): Promise<Result<string, SerializableError>>;
 /**
- * 清除当前账号 default identity Profile 的缓存 / Cookie。
+ * 清除当前账号 default identity Profile 的缓存 / Cookie；Linux 上另外再清专用 Chrome 那份。
  */
   browserDataClear(kinds: BrowserDataClearKinds, scopeToken: AccountScopeToken): Promise<Result<null, SerializableError>>;
 /**
@@ -2562,8 +2635,7 @@ export interface CommandSignatures {
  */
   browserTabSetZoom(tabId: string, factor: number): Promise<Result<null, SerializableError>>;
 /**
- * 显示 / 隐藏内嵌浏览器标签 WebView（标签切换保活：隐藏不销毁实例）。
- * WebView 不存在时幂等成功。
+ * 显示 / 隐藏内嵌浏览器标签 WebView（标签切换保活：隐藏不销毁实例）。WebView 不存在时幂等成功。
  */
   browserTabSetVisible(tabId: string, visible: boolean): Promise<Result<null, SerializableError>>;
 /**
@@ -2576,8 +2648,7 @@ export interface CommandSignatures {
 /**
  * 把内嵌浏览器标签 WebView 导航到新 URL（地址栏跳转 / 刷新）。
  * 请求 URL 与当前页完全相同（前端刷新 / 自动重载）时改为忽略缓存的强制刷新，
- * 见 [`super::reload::navigate_or_reload`]。
- * WebView 不存在时幂等成功。
+ * 见 [`super::reload::navigate_or_reload`]。WebView 不存在时幂等成功。
  */
   browserTabNavigate(tabId: string, url: string): Promise<Result<null, SerializableError>>;
 /**
@@ -2601,8 +2672,7 @@ export interface CommandSignatures {
  */
   browserTabSetTheme(tabId: string, dark: boolean): Promise<Result<null, SerializableError>>;
 /**
- * 销毁内嵌浏览器标签 WebView（关闭标签 / LRU 回收降级到 warm/cold）。
- * WebView 不存在时幂等成功。
+ * 销毁内嵌浏览器标签 WebView（关闭标签 / LRU 回收降级到 warm/cold）。WebView 不存在时幂等成功。
  */
   browserTabClose(tabId: string): Promise<Result<null, SerializableError>>;
 /**
@@ -2621,6 +2691,13 @@ export interface CommandSignatures {
  * WebView，因此无需 `tab_id`。
  */
   browserTabOpenExternal(url: string): Promise<Result<null, SerializableError>>;
+/**
+ * 在专用 Chrome 窗口里新开一个标签并打开 `url`（只收 `http` / `https`）。
+ *
+ * 专用 Chrome 没开着时先启动它；被用户关掉过的话重新启动，登录还在，之前的标签不恢复。
+ * 只在 Linux 上可用。
+ */
+  browserTabOpenSharedBrowser(url: string): Promise<Result<null, SerializableError>>;
 /**
  * 抓取站点 favicon 并转成 `data:` URL 供前端标签图标渲染。
  *
@@ -3695,7 +3772,7 @@ loginMode: LoginMode;
  */
 rememberedSites: number;
 /**
- * 当前生效后端：`edge_cdp`（系统 Edge headless）或 `webview2`（回落）。
+ * 当前生效后端：`edge_cdp`（系统 Edge headless）、`chrome_cdp`（Linux 上的 Google Chrome）或 `webview2`（回落）。
  */
 backend: BackendKind;
 /**
@@ -3940,6 +4017,47 @@ export type AiRuntimeTorchBackend = {
  */
 gpu: string; cpu: string }
 /**
+ * 建议用户做哪一步。只给种类：要执行的命令和文案在界面那一侧。
+ */
+export type AppArmorProfileAdvice =
+/**
+ * 配置不在，包里那份在：重跑安装后脚本把它装上。
+ */
+"install" |
+/**
+ * 配置不在，包里那份也不在：重装应用的安装包。
+ */
+"reinstall_package" |
+/**
+ * 被停用：去掉停用链接再加载。
+ */
+"enable" |
+/**
+ * 在用的和包里的不一样：换回包里的那份再加载。
+ */
+"restore_packaged" |
+/**
+ * 文件没问题或者比不了：加载一次。
+ */
+"reload"
+/**
+ * 我们给启动器装的那份 AppArmor 配置，在这台机器上看到的事实。
+ */
+export type AppArmorProfileFacts = { installed: boolean; disabled: boolean;
+/**
+ * 和包里那份逐字节相同。任何一份读不到、或者太大时是 `None`（比不了）。
+ */
+matchesPackaged: boolean | null;
+/**
+ * 升级时保留了现有的那份，包里的新版另存在旁边。
+ */
+packagedCopySaved: boolean;
+/**
+ * 包里那份在不在。不在说明应用没装全，没有东西可装。
+ */
+packagedAvailable: boolean }
+export type AppArmorProfileReport = { facts: AppArmorProfileFacts; advice: AppArmorProfileAdvice }
+/**
  * 当前运行形态。
  */
 export type AppForm =
@@ -4054,6 +4172,35 @@ otherEnabled: boolean;
  */
 otherDisabled: boolean }
 /**
+ * 只含模糊后的小图与摘要，不含壁纸文件路径。
+ */
+export type BackdropWallpaper = { status: BackdropWallpaperStatus;
+/**
+ * 原因码，见 `constants::reason`；`ready` 时为 `ok`。
+ */
+reason: string;
+/**
+ * `ready` 时为 `data:image/jpeg;base64,...`，否则为 `null`。
+ */
+dataUrl: string | null;
+/**
+ * 壁纸路径 + 修改时间 + 大小 + 明暗的摘要；不变就不用换图。只在 `ready` 时给出。
+ */
+sourceKey: string | null }
+export type BackdropWallpaperStatus =
+/**
+ * 已取到壁纸并做好模糊小图。
+ */
+"ready" |
+/**
+ * Linux 上取不到或处理不了，原因见 `reason`；前端照旧走实色兜底。
+ */
+"unavailable" |
+/**
+ * 非 Linux：不取壁纸。
+ */
+"not_applicable"
+/**
  * 后端种类（用于日志 / 设置页只读展示）。
  */
 export type BackendKind =
@@ -4064,7 +4211,11 @@ export type BackendKind =
 /**
  * 系统 Edge headless 进程 + CDP（默认）。
  */
-"edge_cdp"
+"edge_cdp" |
+/**
+ * Linux：用户自己装的 Google Chrome headless 进程 + CDP。
+ */
+"chrome_cdp"
 /**
  * `thread_question_answer_batch` 的一条（字段同单条 `thread_question_answer`）。`handoff` 只对
  * 提问卡问题（`agent_card`）有意义：为真时先暂缓认领，留给前端转交给仍在等的卡片。
@@ -6702,6 +6853,31 @@ export type FilterReason =
 export type FlowHttpRequestInput = { method: string; url: string; headers?: Partial<{ [key in string]: string }>; body?: string; timeoutSecs?: number | null }
 export type FlowHttpResponse = { status: number; headers: Partial<{ [key in string]: string }>; body: string; truncated: boolean }
 /**
+ * 这台机器上能不能盯屏幕、窗口。
+ */
+export type FocusCapabilities = { screens: FocusCaptureAvailability; windows: FocusCaptureAvailability;
+/**
+ * 怎么选目标：`list` 列出来挑，`system_dialog` 由系统弹框选；一类都盯不了时为空。
+ */
+selection: FocusSelection | null;
+/**
+ * 截窗口截的是屏幕上那块区域：窗口被挡住时会截到挡在前面的内容。
+ */
+windows_include_overlap: boolean;
+/**
+ * 图形会话类型（`XDG_SESSION_TYPE`，小写，如 `wayland`、`x11`），只用来给原因措辞；没有时为空。
+ */
+session_type: string | null }
+/**
+ * 一类画面（屏幕或窗口）在这台机器上能不能盯。
+ */
+export type FocusCaptureAvailability = { available: boolean;
+/**
+ * 不能盯的原因，能盯时为空。实测的：`no_display` / `no_window` / `capture_failed`；
+ * 选不出取帧方式的：`not_x11` / `no_portal` / `no_source_types` / `backend_failed`。
+ */
+reason: string | null }
+/**
  * `focus_change` 事件 payload。
  */
 export type FocusChangePayload = { watch_id: string; target: FocusTarget;
@@ -6759,6 +6935,18 @@ exclude_pids: number[];
  */
 exclude_hwnds: number[] }
 /**
+ * 系统弹框里选的是哪一类。
+ */
+export type FocusPortalKind = "monitor" | "window"
+/**
+ * 开好的一路画面。portal 不告诉应用窗口标题和进程，只有类别和尺寸。
+ */
+export type FocusPortalPicked = {
+/**
+ * `{ kind: "portal", id }`，存进专注设定；跨重启不变。
+ */
+target: FocusTarget; kind: FocusPortalKind; width: number | null; height: number | null }
+/**
  * 一版工作要求。
  */
 export type FocusPromptVersion = { id: string; threadKey: string; prompt: string; configJson: string; createdAt: number }
@@ -6784,6 +6972,18 @@ export type FocusRemoteInboundPayload = { thread_key: string; sender_id: string;
 attachments: number }
 export type FocusRemoteSender = { id: string; name: string | null; last_at_ms: number }
 /**
+ * 选择器怎么选目标。
+ */
+export type FocusSelection =
+/**
+ * 应用自己列出屏幕和窗口，用户在列表里挑。
+ */
+"list" |
+/**
+ * 应用列不出来，用户点一下由系统弹框选（Wayland 的 xdg-desktop-portal）。
+ */
+"system_dialog"
+/**
  * 盯梢为什么停了。
  */
 export type FocusStopReason = "requested" | "target_gone" |
@@ -6794,7 +6994,16 @@ export type FocusStopReason = "requested" | "target_gone" |
 /**
  * 锁定的是什么。
  */
-export type FocusTarget = { kind: "window"; hwnd: number } | { kind: "display"; index: number }
+export type FocusTarget =
+/**
+ * Windows 上是顶层窗口句柄，X11 上是 X 窗口号。
+ */
+{ kind: "window"; hwnd: number } | { kind: "display"; index: number } |
+/**
+ * 用户在系统弹框里选的一块屏或一扇窗（Linux Wayland 的 xdg-desktop-portal）。`id` 是宿主
+ * 生成的，跨重启不变；重启后开始盯梢时凭存着的凭证重开，桌面可能再弹一次框。
+ */
+{ kind: "portal"; id: string }
 /**
  * 可以锁定的目标。
  */
@@ -7720,6 +7929,66 @@ export type GlobalWorkerManifest = { schema_version: number; service_id: string;
 execution_policy?: WorkerExecutionPolicy | null; platforms: string[]; files: Partial<{ [key in string]: string }>; publisher: string; publisher_key_id: string; signature: string }
 export type GlobalWorkerResourceLimits = { memory_mb: number; cpu_percent: number; max_concurrency: number }
 export type GlobalWorkerServiceRecord = { manifest: GlobalWorkerManifest; status: string }
+/**
+ * 只含硬件与会话的技术读数（驱动名、CPU 型号、原因码），不含用户隐私。
+ */
+export type GraphicsCapability = { verdict: GraphicsVerdict;
+/**
+ * 为真时前端把低图形模式锁定为开启。
+ */
+lowPerformance: boolean;
+/**
+ * 判定依据的原因码，见 `constants::reason`。
+ */
+reasons: string[];
+/**
+ * 判为可用的那块卡的驱动名。
+ */
+gpuDriver: string | null;
+/**
+ * 全部卡读到的驱动名（读不到的不列）。
+ */
+drmDrivers: string[]; renderNodes: number; cpuModel: string | null; chassisType: number | null }
+export type GraphicsVerdict =
+/**
+ * 非 Linux：不探测。
+ */
+"not_applicable" |
+/**
+ * 有桌面渲染用得上的显卡。
+ */
+"gpu_usable" |
+/**
+ * 没有可用显卡，且像服务器 / 虚拟机环境。
+ */
+"server_cpu" |
+/**
+ * 没有可用显卡，CPU 是桌面型号。
+ */
+"no_usable_gpu" |
+/**
+ * 结论由 `STABLEDGE_GRAPHICS_CAPABILITY` 强制给出。
+ */
+"overridden"
+/**
+ * 整组资源上限（一次调用或一个长驻 Worker 的所有进程加起来的上限）在这台机器上有没有强制。
+ *
+ * 它是加在沙箱外面的一层，不是隔离：给不出时沙箱照常用，只剩按单个进程算的上限，所以和 `usable` 无关。
+ */
+export type GroupLimitsReport = {
+/**
+ * 整组的内存上限现在有没有强制。
+ */
+memoryEnforced: boolean;
+/**
+ * 清单或策略里的 CPU 百分比现在有没有强制。
+ */
+cpuEnforced: boolean;
+/**
+ * 整组上限整个给不出时的原因码（`CGROUP_*`，见 `docs/error-codes.md` 的 55.4 节）；给得出时为 `None`。
+ * 给得出而 `cpu_enforced` 为 `false`，是系统没把 cpu 控制器交给用户。
+ */
+reason: string | null }
 export type HarnessInput = { plan_id: string; revision: number; todo: string | null }
 /**
  * 提示条摆在小球的哪一侧。
@@ -7728,6 +7997,14 @@ export type HarnessInput = { plan_id: string; revision: number; todo: string | n
  * 由宿主按工作区算出来（见 `geometry::place_hint`）。
  */
 export type HintSide = "left" | "right"
+/**
+ * 宿主查到的新版本（Linux 的 `updates_check`）。别的平台只用到它的类型。
+ */
+export type HostUpdateInfo = { version: string; currentVersion: string;
+/**
+ * 清单里的修订号；清单没带时为 `None`。下载、安装时原样传回，宿主据此核对是不是同一份包。
+ */
+revision: number | null; notes: string | null }
 /**
  * 每 N 小时（缺省 1，取值 1～23）在第 `minute` 分触发，按登记时区墙钟、从当天 00:MM 起算。
  */
@@ -9216,6 +9493,22 @@ export type ModeTokens = { light: Partial<{ [key in string]: JsonValue }>; dark:
  */
 export type MonthlyWhen = { day: number; time: string }
 /**
+ * 扩展名过滤器，与对话框插件的 `DialogFilter` 同形（`extensions` 不带点）。
+ */
+export type NativeFileDialogFilter = { name: string; extensions: string[] }
+/**
+ * 选什么。`save` 是另存为：选一个（可能还不存在的）文件，已存在时框里先确认覆盖。
+ */
+export type NativeFileDialogKind = "openFile" | "openFiles" | "openDirectory" | "openDirectories" | "save"
+/**
+ * 打开选择框的参数，字段与 `platform/dialog.ts` 的选项一一对应。
+ */
+export type NativeFileDialogRequest = { kind: NativeFileDialogKind; title: string | null;
+/**
+ * 初始位置：目录就打开这个目录；文件就打开所在目录，另存为时再预填文件名。
+ */
+defaultPath: string | null; filters: NativeFileDialogFilter[] }
+/**
  * 待确定项：bridgeDecisions.ts `currentDecisionNeeds` 的一项，原样透传。
  */
 export type NeedInput = JsonValue
@@ -9453,6 +9746,22 @@ export type Outcome = "completed" | "merged" | "closed" | "dropped" | "cancelled
  * 包里的一个云端知识库文件夹：`id` 是 library UUID，`title` 只用于展示。
  */
 export type PackKbFolderRequest = { id: string; title?: string }
+/**
+ * 本机这份程序是哪种包装的（Linux 的 `updates_package_identity`）。别的平台只用到它的类型。
+ */
+export type PackageIdentity = {
+/**
+ * 更新通道：`linux-deb` / `linux-rpm`，认不出时 `linux-unknown`。
+ */
+target: string;
+/**
+ * 上报给更新服务器的修订号；认不出包类型时为 `None`。
+ */
+revision: number | null;
+/**
+ * 这个构建能不能在应用内安装（认得出包类型）。小程序在不在要到下载、安装时才查。
+ */
+installable: boolean }
 /**
  * 名单外的会话第一次来消息时怎么处理。
  *
@@ -11073,6 +11382,40 @@ export type SandboxNetworkStatus = { supported: boolean; developmentMode: boolea
  * 服务在跑但协议版本过旧（升级后仍是老助手），设置页据此提示「需要修复」。
  */
 outdated: boolean; requiresSetup: boolean }
+/**
+ * 只含本机系统能力的读数（原因码、系统是否验证过、配置文件在不在），不含账号数据和路径。
+ */
+export type SandboxStatus = {
+/**
+ * 启动器的自检过没过。和 `reason` 是否为空始终一致；非 Linux 恒为 `false`，先看 `system`。
+ */
+usable: boolean;
+/**
+ * 不可用的原因码：启动器 `probe` 报的 `SBX_*`，或者宿主这一侧的码，整表见
+ * `docs/error-codes.md` 的 55.3 节。写法不合规的记成 `UNRECOGNIZED`。可用时为 `None`。
+ */
+reason: string | null; system: SandboxSystemSupport;
+/**
+ * 只在原因是 AppArmor 不放行时有。
+ */
+apparmor: AppArmorProfileReport | null;
+/**
+ * 只有 Linux 有；别的平台恒为 `None`（那里的资源上限不走这套机制，这份报告不说）。
+ */
+groupLimits: GroupLimitsReport | null }
+export type SandboxSystemSupport =
+/**
+ * 非 Linux：不查，报告里别的字段都不带信息。
+ */
+"not_applicable" |
+/**
+ * 在已验证名单里（`linux_os_release.rs`）。
+ */
+"verified" |
+/**
+ * 不在名单里，或者认不出是什么系统。探测过了照样用沙箱，界面标「此系统未经验证」。
+ */
+"unverified"
 export type SandboxUsage = {
 /**
  * 沙箱目录占用的磁盘字节数（含被忽略的依赖与编译产物）。
@@ -12949,7 +13292,7 @@ export type VirtualPasteResult = { found: boolean; files: VirtualPastedFile[]; s
 /**
  * 某个虚拟文件没能成为附件的原因；前端据此提示用户改用拖入。
  *
- * 只有 Windows 读取会构造这些值；其它平台它只出现在返回形状里，按死代码放行。
+ * Windows 读取会构造全部取值，Linux 图形版只用 `TooLarge`、`Unreadable`；其余按死代码放行。
  */
 export type VirtualPasteSkipReason =
 /**

@@ -23,6 +23,8 @@ pub(super) mod methods {
     pub const FORGE_ACCOUNT_ADD: &str = "forge.account.add";
     /// 改界面语言：`{locale}`（`system` 或支持的语言之一）→ `{ui_locale}`，随即广播 `ui_locale_changed`。只有纯终端宿主列 `ui_locale.set`，图形版回 `TUI_BRIDGE_UNSUPPORTED`。
     pub const UI_LOCALE_SET: &str = "ui_locale.set";
+    /// 在终端里解开系统钥匙串（Q-323 甲，只在 Linux）：`{password}` → `{unlocked: true}`，解开后宿主接着恢复上次的登录：回应答前 `auth.status` 的 `restore` 已置为 `pending`，恢复成了推 `auth_changed`；没成时 `restore` 变成 `none` / `failed` 但不推事件，客户端拿到应答后轮询 `auth.status`，直到 `logged_in` 或 `restore` 不是 `pending`（宿主连不上服务器时最多重试约 50 秒）。只在没登录、`credential_store.keyring_unlock` 为 `terminal` 时用。密码不对或没解开回 `TUI_BRIDGE_LOGIN_FAILED`，连错冷却回 `TUI_BRIDGE_LOGIN_THROTTLED`（带 `retry_after_seconds`），只能在桌面上解、此刻不用解或已登录回 `TUI_BRIDGE_UNSUPPORTED`。只有 Linux 纯终端宿主列 `auth.keyring_unlock`。
+    pub const AUTH_KEYRING_UNLOCK: &str = "auth.keyring_unlock";
 }
 
 /// 错误码（`TUI_BRIDGE_` 开头，§73）。
@@ -72,6 +74,8 @@ pub(super) mod capabilities {
     pub const FORGE_TOKEN: &str = "forge.token";
     pub const THREADS_MESSAGES_BEFORE: &str = "threads.messages.before";
     pub const UI_LOCALE_SET: &str = "ui_locale.set";
+    /// 只有 Linux 纯终端宿主列（Q-323 甲）。
+    pub const AUTH_KEYRING_UNLOCK: &str = "auth.keyring_unlock";
 }
 
 /// 桥自己的文案键（`tui.json` 的 `bridge` 组）。
@@ -104,6 +108,14 @@ pub(super) mod keys {
     pub const BAD_CURSOR: &str = "tui:bridge.badCursor";
     /// 图形版宿主收到 `ui_locale.set`（`TUI_BRIDGE_UNSUPPORTED`）。
     pub const LOCALE_SET_UNSUPPORTED: &str = "tui:bridge.localeSetUnsupported";
+    /// `auth.keyring_unlock`：密码不对（`LOGIN_FAILED`）。
+    #[cfg(target_os = "linux")]
+    pub const KEYRING_UNLOCK_WRONG: &str = "tui:bridge.keyringUnlock.wrong";
+    /// `auth.keyring_unlock`：没解开（服务没起来、不应答、正在解；`LOGIN_FAILED`）。
+    #[cfg(target_os = "linux")]
+    pub const KEYRING_UNLOCK_FAILED: &str = "tui:bridge.keyringUnlock.failed";
+    /// `auth.keyring_unlock`：只能在桌面上解、此刻不用解或已登录（`UNSUPPORTED`）。
+    pub const KEYRING_UNLOCK_UNSUPPORTED: &str = "tui:bridge.keyringUnlock.unsupported";
 }
 
 #[cfg(test)]

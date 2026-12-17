@@ -119,7 +119,7 @@ chrono-tz = "0.10"
 # 对话定时（task_sched::thread::tz）：登记时缺省取本机 IANA 时区名。0.1.65 已在锁文件里
 # （chrono 的 clock feature 间接依赖），这里只是升为直接依赖，不引入新 crate。
 iana-time-zone = "0.1"
-image = { version = "0.24", default-features = false, features = ["png", "jpeg"] }
+image = { version = "0.24", default-features = false, features = ["png", "jpeg", "webp"] }
 sha2 = "0.10"
 hmac = "0.12"
 # 外部操作审计的上下文包本机 gzip 与上传（0.4.7 P11）；锁文件里已有（传递依赖）。
@@ -220,13 +220,20 @@ gui = [
     "dep:window-vibrancy",
     "dep:webview2-com",
     "dep:tauri-winrt-notification",
+    # Linux 上的 GTK / WebKitGTK 一系（内嵌标签、子视图、托盘探测）；纯终端宿主不链接它们。
+    "dep:gio",
+    "dep:gtk",
+    "dep:webkit2gtk",
+    "dep:javascriptcore-rs",
+    "dep:soup",
     "dictation",
     "focus-screen",
 ]
 # 听写录音（`commands::voice_input`，cpal 采集麦克风）。
 dictation = ["dep:cpal"]
 # 专注里的屏幕与窗口目标（选择小窗、截屏比对）；关掉时只剩终端日志专注。
-focus-screen = []
+# Linux 上取帧的 X11（xcb）与 portal（PipeWire）后端只在它下面编。
+focus-screen = ["dep:xcb", "dep:pipewire"]
 custom-protocol = ["gui", "tauri/custom-protocol"]
 # `--codegen-commands`：用 tauri-specta 导出 `src/generated/commands.ts`（`npm run codegen:commands` 带上）。
 # 运行时的 invoke_handler 走 `command_registry`，不经 tauri-specta，所以正式包不开它：
@@ -237,6 +244,7 @@ terminal-host = []
 # 个人版 StablEdge Me（me 分支专有，见 src/flavor.rs）：数据、凭据、协议名与团队版完全分开；
 # 连带打开 storage-locator 的 me，数据根落在 `StablEdge Me` 下；终端客户端库同步切到 Me 的名字。
 # 本地模型核心只在图形版里拉起（`me_core::start` 跟 `gui`）。
+# Linux 包名 stabledge-me 和由它推出的安装路径（src/linux_package_layout.rs）也跟这个开关，和官方包同机并存。
 me = ["stabledge-storage-locator/me", "stabledge-tui-client/me"]
 
 # P8-新：`tauri::test::mock_builder` 在 Windows 上的测试二进制启动期会
@@ -348,6 +356,47 @@ objc2 = "0.6"
 mac-notification-sys = "0.6.15"
 objc2-foundation = "0.3"
 
+# Skill 脚本的调用临时目录删不掉时按描述符加回属主权限（security::skill_script::call_temp::owner_access），
+# 要 O_PATH、O_NOFOLLOW、O_DIRECTORY 三个打开标志的值，标准库不提供。libc 已是传递依赖，版本与
+# Cargo.lock 一致，不引入新依赖树。
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+# 收起主窗口前问会话总线「现在有没有托盘」（commands::tray_presence）。gio 0.18 已是 gtk、webkit2gtk
+# 的传递依赖，版本与 Cargo.lock 一致，不引入新依赖树。
+gio = { version = "0.18", optional = true }
+# 把主窗口的子视图（网页标签等）挪进叠放容器按坐标摆放（commands::child_webview::gtk_stack）。
+# gtk 0.18 已是 tauri、wry 的依赖，版本与 Cargo.lock 一致，不多编东西；glib、gdk 经它的再导出用。
+gtk = { version = "0.18", optional = true }
+# 内嵌标签上带返回值的求值和页面快照（agent_browser::webkit_gtk）。两个都已是 tauri、wry 的依赖，版本和特性
+# 照它们写的（Cargo.lock 里是 2.0.2、1.1.2），不多编东西。
+webkit2gtk = { version = "2.0", features = ["v2_40"], optional = true }
+javascriptcore-rs = { version = "1.1", features = ["v2_28"], optional = true }
+# 在内嵌标签上读写 Cookie 同步登录态（agent_browser::cookies::webkit），webkit2gtk 的接口要 soup::Cookie 却不导出它。
+# soup3 已是 webkit2gtk 的传递依赖，版本与 Cargo.lock 一致（0.5.0），不多编东西。
+soup = { package = "soup3", version = "0.5", optional = true }
+# 调系统钥匙串之前先只读地问会话总线：钥匙串服务在不在、默认钥匙串有没有、锁没锁
+# （security::keyring::availability）；用户点登录时请系统弹一次解锁框（security::keyring::prepare）。
+# 两个都是 keyring 的 sync-secret-service 已经带进来的传递依赖，版本与 Cargo.lock 一致，不新增下载的包，
+# 不开额外特性（与 keyring 一样只用明文会话通道）。
+dbus = "0.9"
+dbus-secret-service = "4.1"
+
+# ---- 专注取帧 · X11 后端（focus::capture::linux::x11；只由 X11 块在这一行下面加）----
+# 列窗口（EWMH）、列显示器（RandR）、取帧（GetImage / MIT-SHM，Composite 截被挡住的窗口）。
+# xcb 1.7.0 已是 display-info、screenshots 的依赖，锁文件里同版本，不新增包；扩展由 xcb 在 Rust 里
+# 自己定义，只链接 libxcb.so（libx11 本来就依赖它），不链接 libxcb-randr / -composite / -shm。
+xcb = { version = "1.7", features = ["randr", "composite", "shm"], optional = true }
+
+# ---- 专注取帧 · portal 后端（focus::capture::linux::portal；只由 Wayland 块在这一行下面加）----
+# 调 xdg-desktop-portal 的 ScreenCast（建会话、选来源、开始、拿 PipeWire 的 fd）。锁文件里已有 5.15.0
+# （tauri-plugin-single-instance 在 Linux 上按默认特性 async-io + blocking-api 引入），这里同样用默认特性，不新增 crate。
+zbus = "5"
+# 从 PipeWire 画面流里取帧（pipewire-rs，MIT）；libspa 经它的再导出 `pipewire::spa` 使用，不单独列。
+# 只用默认特性，不开任何 v0_3_xx / v1_x 特性：下限是 Ubuntu 22.04 的 PipeWire 0.3.48，libspa-sys 的 wrapper.h
+# 按头文件里的 PW_CHECK_VERSION 取舍。构建期 bindgen 要 libclang，pkg-config 要找到 libpipewire-0.3 与 libspa-0.2
+# 的头文件；运行期链接 libpipewire-0.3.so.0。要求 rustc ≥ 1.80。
+pipewire = { version = "0.10", optional = true }
+
 # 上游 tauri#15408 未修复：tao 在 Windows 上用非原子 Rc 共享事件循环 runner，而
 # tauri-runtime-wry 会在非主线程 clone/drop 它，计数竞态导致宿主堆损坏闪退。
 # 另外，带阴影的无边框窗口最小化时 tao 会把 client rect 扣成负宽度，`inner_size` 回绕成 ~42 亿，
@@ -355,9 +404,12 @@ objc2-foundation = "0.3"
 # vendor/tao 是 tao 0.34.8 原样副本，只做这两项改动（Rc→Arc、最小化尺寸钳到 0），说明见 vendor/README.md。
 # vendor/rappct 是 rappct 0.13.3 原样副本，只给 LaunchOptions 加了 creation_flags：上游 CreateProcessW 不带
 # CREATE_NO_WINDOW，GUI 宿主拉起的沙箱 node/python Worker 会弹出可见控制台窗口。说明见 vendor/rappct/VENDOR.md。
+# vendor/libspa 是 libspa 0.10.1（pipewire-rs 的安全封装）原样副本，只改了两个文件：上游不分头文件版本地用了
+# spa_video_info_raw.flags 等新头文件才有的东西，在 Ubuntu 22.04（PipeWire 0.3.48）的头文件下编不过。说明见 vendor/README.md。
 [patch.crates-io]
 tao = { path = "vendor/tao" }
 rappct = { path = "vendor/rappct" }
+libspa = { path = "vendor/libspa" }
 
 # 调试构建只留行号表：完整调试信息让 libagent_desktop 的 debug rlib 长到 4.30 GB，超过 MSVC 链接器
 # 能读的 4 GiB，整库被当成「无效的库格式」忽略（LNK4003），随后链接报 LNK1120。release profile 不动。

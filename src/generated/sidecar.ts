@@ -824,10 +824,7 @@ export interface components {
         };
         /** Body_upload_api_v1_kb_upload_post */
         Body_upload_api_v1_kb_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Path

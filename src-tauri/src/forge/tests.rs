@@ -235,10 +235,9 @@ async fn long_retry_after_gives_up_immediately() {
 
 #[tokio::test]
 async fn network_failure_is_retryable_network_error() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://{}", listener.local_addr().unwrap());
-    drop(listener);
-    let client = ForgeClient::new(&base, AuthStyle::Bearer, TOKEN.into(), true).unwrap();
+    let dead = crate::test_support::dead_port::DeadPort::new();
+    let client =
+        ForgeClient::new(&dead.http_base(), AuthStyle::Bearer, TOKEN.into(), true).unwrap();
     let err = client.get("/x", "/x", &[]).await.unwrap_err();
     assert_eq!(err.code, codes::NETWORK);
     assert!(err.retryable);

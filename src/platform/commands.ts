@@ -325,8 +325,7 @@ export const CMD = {
 
   /**
    * 跑一轮完整的 skill 注册表同步：拉后端 `installed` manifest → 下载缺失
-   * 包 → 合并到本地 `skill_registry` 表（`user.db`）→ 清理"已从远端下线"
-   * 的 marketplace 孤儿条目。
+   * 包 → 合并到本地 `skill_registry` 表（`user.db`）→ 清理"已从远端下线"的 marketplace 孤儿条目。
    *
    * **离线兜底语义**：`backend_credentials` 缺失 / HTTP 失败 / 非 2xx 时
    * 返回 `Ok({ offline: true, ... })`——这是产品层的**正常路径**（前端
@@ -435,9 +434,8 @@ export const CMD = {
   //
   // `storage.rs` 按"域是能力而非文件"原则切分为两个正交 IPC 域：
   // `storage_*` 负责 `user_root` 层的用户配置 + 存储占用概览；`thread_*`
-  // 负责 `conversations/<thread_id>/` 容器生命周期。两域共用同一 Rust 文
-  // 件，但错误 code 分离（`STORAGE_OP_FAILED` / `THREAD_OP_FAILED`，见
-  // `errorCodes.ts`），契约独立演进。
+  // 负责 `conversations/<thread_id>/` 容器生命周期。两域共用同一 Rust 文件，但错误 code 分离
+  // （`STORAGE_OP_FAILED` / `THREAD_OP_FAILED`，见 `errorCodes.ts`），契约独立演进。
   /** 读取当前 `UserConfig` 快照。 */
   STORAGE_USER_CONFIG_GET: "storage_user_config_get",
   /** 写入 `UserConfig`；成功后宿主异步推送 scope 到 sidecar（不影响返回）。 */
@@ -1021,8 +1019,7 @@ export const CMD = {
   // 内嵌 WebView（Tauri 2 unstable 多 WebView）作为主窗口子视图，承载编辑区里
   // 的浏览器标签。生命周期（创建 / 重定位 / 显隐 / 导航 / 销毁）全部经本域命令
   // 收口，外部页面只加载远端 / opaque URL（http/https/data/about），不继承主
-  // webview 的 Tauri IPC。错误码收敛为域级单 `BROWSER_TAB_OP_FAILED`（见
-  // `errorCodes.ts`）。
+  // webview 的 Tauri IPC。错误码收敛为域级单 `BROWSER_TAB_OP_FAILED`（见 `errorCodes.ts`）。
   /** 创建（或复用）内嵌浏览器标签 WebView 并定位到 bounds 后显示。 */
   BROWSER_TAB_CREATE: "browser_tab_create",
   /** 重定位 / 调整内嵌浏览器标签 WebView 的逻辑像素区域（WebView 不存在时幂等成功）。 */
@@ -1093,13 +1090,11 @@ export const CMD = {
   /** 读取 thread 的全部用户消息轻量索引；不返回 assistant/tool 正文。 */
   THREAD_USER_MESSAGES_LIST: "thread_user_messages_list",
   /**
-   * 写入 thread 的 `segments.json` 并顺带更新 `index.json` 的
-   * `msg_count` / `updated_at`。
+   * 写入 thread 的 `segments.json` 并顺带更新 `index.json` 的 `msg_count` / `updated_at`。
    *
    * 语义纪律（评审裂缝修复）：**先写 segments 再写 index**——消息是
    * truth source，segments 写入失败时 index 未动（真实）；`write_index`
-   * 失败降级为宿主 warn（msg_count 陈旧非强不一致，`rebuild_index`
-   * 下次扫自愈）。
+   * 失败降级为宿主 warn（msg_count 陈旧非强不一致，`rebuild_index` 下次扫自愈）。
    */
   THREAD_MESSAGES_SAVE: "thread_messages_save",
   /** 写入消息备份到 `{thread_dir}/segments.json.bak`（供"重新生成"前留底稿用）。 */
@@ -1118,8 +1113,7 @@ export const CMD = {
   // 自动化任务中心：任务定义（内嵌节点图）+ 运行记录（任务级 + 节点级）
   // 的 JSON 文件持久化（`{user_root}/tasks/`）。错误码两套：
   // `TASK_STORAGE_OP_FAILED`（operational 失败）与 `TASK_GRAPH_INVALID`
-  // （保存定时任务时图不满足无人值守约束）。设计真源
-  // `docs/task/自动化任务中心设计.md` §5 / §6.1。
+  // （保存定时任务时图不满足无人值守约束）。设计真源 `docs/task/自动化任务中心设计.md` §5 / §6.1。
   /** 列出任务索引（摘要行）。 */
   TASK_LIST: "task_list",
   /** 读取任务定义 `definition.json`（typed 图，未知节点类型即报错）。 */
@@ -1148,9 +1142,8 @@ export const CMD = {
   // ---- sidecar 域（P1-2 + P1-1b 第 13 步） ----
   //
   // `sidecar_*` 域语义：sidecar 生命周期邻近面（生命周期快照 / 端口 / 凭据）。
-  // 与 `agent_*` 域（会话交互）正交，错误码独立（`SIDECAR_OP_FAILED`）。
-  // `sidecar_ready` / `sidecar_failed` 事件仍归 P1-2 登记（事件侧），命令
-  // 侧按 Step 13 口径统一 `sidecar_*` 前缀。
+  // 与 `agent_*` 域（会话交互）正交，错误码独立（`SIDECAR_OP_FAILED`）。`sidecar_ready` /
+  // `sidecar_failed` 事件仍归 P1-2 登记（事件侧），命令侧按 Step 13 口径统一 `sidecar_*` 前缀。
   /**
    * 读取 sidecar 当前生命周期快照，返回 `SidecarLifecycleSnapshot`。
    *
@@ -1189,9 +1182,8 @@ export const CMD = {
    * 推送一条消息到 sidecar 并把 SSE 事件透传为宿主 `agent_stream` 事件。
    *
    * 宿主入口做**单飞保护**（评审高优修复）：同一时刻已有一条 agent 流在
-   * 进行时，后续 invoke 短路返回 `AGENT_OP_FAILED` / `retryable = false`
-   * （`message` 含 `"已有一条 agent 流在进行中"`）。UI 层的 `isStreaming`
-   * debounce 命中该分支属异常。
+   * 进行时，后续 invoke 短路返回 `AGENT_OP_FAILED` / `retryable = false`（`message` 含
+   * `"已有一条 agent 流在进行中"`）。UI 层的 `isStreaming` debounce 命中该分支属异常。
    *
    * 事件契约不变：`agent_stream` 事件名 / payload / emit 时机与 Step 13 前完全一致（见 `docs/events.md` §2.1）。
    */
@@ -1531,6 +1523,7 @@ import type { OfficeCommandContracts } from "./officeCommands";
 import type { CollabCommandContracts } from "./collabCommands";
 import type { CredentialCommandContracts } from "./credentialCommands";
 import type { MobileSecretCommandContracts } from "./mobileSecretCommands";
+import type { LinuxCommandContracts } from "./linuxCommands";
 import type { AuthCommandContracts } from "./authCommands";
 import type { MeCoreCommandContracts } from "./meCoreCommands";
 import type { MobileBridgeCommandContracts } from "./mobileBridgeCommands";
@@ -2103,7 +2096,8 @@ export interface CommandContracts
     MobileBridgeCommandContracts,
     BrowserDataCommandContracts,
     StorageResetCommandContracts,
-    DataRecoveryCommandContracts {
+    DataRecoveryCommandContracts,
+    LinuxCommandContracts {
   [CMD.UPDATE_RELEASE_IMAGE_DATA_URL]: {
     args: { url: string };
     result: import("../generated/commands").ReleaseImageData;
@@ -2581,11 +2575,9 @@ export interface CommandContracts
   //   前端"不传该字段 → 宿主 `default_retention()` = 30"的 wire 行为不变。
   // - `storage_directory_size` / `storage_overview` 的 `u64` 字段 specta
   //   走 `BigIntExportBehavior::Number` 导出为 `number`（见 `codegen.rs`
-  //   注释），消费点 `total_bytes` / `file_count` / `conversations_count`
-  //   仍然是 `number`。
+  //   注释），消费点 `total_bytes` / `file_count` / `conversations_count` 仍然是 `number`。
   // - `storage_migrate` 参数 `storage_type` / `new_path` 经 Tauri 默认
-  //   snake_case → camelCase 转换为 `storageType` / `newPath`，与迁前手
-  //   写字段名一致。
+  //   snake_case → camelCase 转换为 `storageType` / `newPath`，与迁前手写字段名一致。
   //
   [CMD.STORAGE_USER_CONFIG_GET]: {
     result: GeneratedCommandResult<StorageUserConfigGetCommand>;
@@ -3191,8 +3183,7 @@ export interface CommandContracts
   // - `threadMessagesLoad` / `threadMessagesSave` / `threadMessagesBackup`
   //   的消息载荷刻意保留 `string`（见 `commands/storage.rs` 模块顶部纪律）：
   //   消息体作为 segments.json 的原始文本透传，不把 `serde_json::Value` 抬
-  //   成 IPC 契约，以守住 `工程化落地标准.md §2.3` "IPC 不用 Value 黑盒"
-  //   的硬约束。
+  //   成 IPC 契约，以守住 `工程化落地标准.md §2.3` "IPC 不用 Value 黑盒" 的硬约束。
   [CMD.THREAD_LIST]: { result: GeneratedCommandResult<ThreadListCommand> };
   [CMD.THREAD_CREATE]: {
     args: {
@@ -3376,8 +3367,7 @@ export interface CommandContracts
   // ---- task_storage（P3-任务中心 P1） ----
   //
   // wire shape 全部由 `src/generated/commands.ts` 推导（T4 不手抄、不
-  // any）；`TaskDefinition` / `TaskRunRecord` 等类型消费方直接
-  // `import type` 生成物。
+  // any）；`TaskDefinition` / `TaskRunRecord` 等类型消费方直接 `import type` 生成物。
   [CMD.TASK_LIST]: { result: GeneratedCommandResult<TaskListCommand> };
   [CMD.TASK_GET]: {
     args: { taskId: Parameters<TaskGetCommand>[0] };

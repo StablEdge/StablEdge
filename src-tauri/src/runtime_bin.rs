@@ -9,9 +9,14 @@
 //! 本模块只负责"路径布局 + PATH 拼接"这一件事：
 //! - 子目录名 / 可执行文件名 / 环境变量名集中为具名常量（零魔法值）；
 //! - `resource_check` 与 `shell` 路由都从这里取路径，避免双源拼路径。
+//!
+//! 受控 Bash 不随包带，定位规则单独放在 `runtime_bin/bash.rs`，对外仍是 `runtime_bin::bash_exe`。
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+
+mod bash;
+pub use bash::bash_exe;
 
 /// bundle 内置 runtime 顶层子目录名（与 `tauri.conf.json` `bundle.resources` 一致）。
 pub const DIR_PYTHON: &str = "python";
@@ -28,6 +33,9 @@ const RG_EXE_WINDOWS: &str = "rg.exe";
 const RG_EXE_UNIX: &str = "rg";
 const FFMPEG_EXE_WINDOWS: &str = "ffmpeg.exe";
 const FFMPEG_EXE_UNIX: &str = "ffmpeg";
+/// 仓库里 Linux 版的随包程序放在 `resources/linux/<目录名>`，打包配置（`tauri.linux.conf.json`）
+/// 把它映射成包里的 `<资源>/<目录名>`。包里没有这一层（包检查锁着）。
+const DIR_LINUX_SOURCE: &str = "linux";
 
 /// `{user_root}/runtime` 下的二级段名：npm/npx 全局 prefix。
 pub const DIR_NPM_GLOBAL: &str = "npm-global";
@@ -136,62 +144,6 @@ pub fn resolve_tsx_entry(resource_dir: &Path) -> PathBuf {
     tsx::resolve(&tsx_entry(resource_dir))
 }
 
-/// 解析受控 Bash。Windows 只接受 Git for Windows 的标准完整安装布局，不查 PATH；
-/// macOS 固定系统 `/bin/bash`。
-#[allow(clippy::needless_return)]
-pub fn bash_exe() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        let mut candidates = Vec::new();
-        if let Some(program_files) = std::env::var_os("ProgramFiles") {
-            candidates.push(
-                PathBuf::from(program_files)
-                    .join("Git")
-                    .join("bin")
-                    .join("bash.exe"),
-            );
-        }
-        if let Some(program_files_x86) = std::env::var_os("ProgramFiles(x86)") {
-            candidates.push(
-                PathBuf::from(program_files_x86)
-                    .join("Git")
-                    .join("bin")
-                    .join("bash.exe"),
-            );
-        }
-        if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-            candidates.push(
-                PathBuf::from(local_app_data)
-                    .join("Programs")
-                    .join("Git")
-                    .join("bin")
-                    .join("bash.exe"),
-            );
-        }
-        return candidates.into_iter().find_map(|candidate| {
-            let canonical = candidate.canonicalize().ok()?;
-            let root = canonical.parent()?.parent()?;
-            if root.join("cmd").join("git.exe").is_file()
-                && root.join("usr").join("bin").is_dir()
-                && root.join("mingw64").is_dir()
-            {
-                Some(strip_verbatim_prefix(canonical))
-            } else {
-                None
-            }
-        });
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let candidate = PathBuf::from("/bin/bash");
-        return candidate.is_file().then_some(candidate);
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        None
-    }
-}
-
 /// 返回内置便携 git 的绝对路径（仅做布局推导，不保证存在）。
 pub fn git_exe(resource_dir: &Path) -> PathBuf {
     if cfg!(target_os = "windows") {
@@ -221,6 +173,29 @@ pub fn ffmpeg_exe(resource_dir: &Path) -> PathBuf {
         } else {
             FFMPEG_EXE_UNIX
         })
+}
+
+/// 包里的位置没有这个文件时，Linux 上再看仓库布局 `<资源>/linux/<同样的相对路径>`：单测直接拿仓库的
+/// `resources/` 当资源目录，那里 Linux 版的文件还没被打包配置挪到正式位置。
+/// 其他平台、或者两处都没有，原样返回包里的位置，调用方照旧按「不存在」处理。
+fn or_linux_source_layout(resource_dir: &Path, bundled: PathBuf) -> PathBuf {
+    if !cfg!(target_os = "linux") || bundled.is_file() {
+        return bundled;
+    }
+    let Ok(relative) = bundled.strip_prefix(resource_dir) else {
+        return bundled;
+    };
+    let source = resource_dir.join(DIR_LINUX_SOURCE).join(relative);
+    if source.is_file() {
+        source
+    } else {
+        bundled
+    }
+}
+
+/// 解析随包 ffmpeg：包里的位置优先，Linux 上从仓库直接运行时看仓库布局。仍然不查系统 PATH。
+pub fn resolve_ffmpeg(resource_dir: &Path) -> PathBuf {
+    or_linux_source_layout(resource_dir, ffmpeg_exe(resource_dir))
 }
 
 /// 解析 ripgrep 可执行文件：优先内置资源，dev 下缺失时回退系统 PATH。

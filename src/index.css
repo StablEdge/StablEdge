@@ -609,15 +609,17 @@ html[data-theme="dark"],
 /* 原生磨砂不可用 → 实色兜底（见 :root 里 *-solid 的说明）。
    `suppressed` 例外：悬浮球形态是宿主主动清掉背板、要求窗口整体透明，不能补实色。
    `style_solid` 例外：用户选了「纯色」，实色已由 `data-backdrop-style="solid"` 负责；进岛后
-   胶囊重新套上磨砂，不能被这条规则刷成实色。 */
+   胶囊重新套上磨砂，不能被这条规则刷成实色。
+   `data-backdrop-wallpaper="on"` 例外：Linux 主窗口 / 工作区窗口已经垫了不透明的模糊壁纸
+   （features/backdrop-wallpaper/backdropWallpaper.css），半透明层叠在它上面，不会透出桌面。 */
 :root[data-native-backdrop="none"]:not([data-native-backdrop-reason="suppressed"]):not(
     [data-native-backdrop-reason="style_solid"]
-  ) {
+  ):not([data-backdrop-wallpaper="on"]) {
   --system-backdrop-bg: var(--system-backdrop-bg-light-solid);
 }
 :root.dark[data-native-backdrop="none"]:not([data-native-backdrop-reason="suppressed"]):not(
     [data-native-backdrop-reason="style_solid"]
-  ) {
+  ):not([data-backdrop-wallpaper="on"]) {
   --system-backdrop-bg: var(--system-backdrop-bg-dark-solid);
 }
 
@@ -878,6 +880,46 @@ html,
   min-height: 100vh;
   background: transparent;
   overflow: hidden;
+}
+
+/*
+ * Linux 窗口圆角（linux/gui 分支；开关由 shared/theme/windowCorners.ts 挂到 <html>）。
+ * 无边框透明窗口在 Windows 11 由 DWM 画圆角，Linux 上没有任何一层替它画，只能页面自己裁。
+ * 只对 Linux 的主窗口 / 工作区窗口、非岛形态、非最大化 / 全屏生效；插件窗口永远不挂开关，
+ * 所以这里的变量与规则全部写在开关选择器下，不进 :root。
+ *
+ * - 底色由各页面根容器画（AppLayout 的 bg-system-backdrop、登录 / 加载页各自的底），
+ *   html / body / #root 本身透明，所以裁 body 就够了；
+ * - 裁剪作用在 body 而不是 #root：antd 弹层与遮罩挂在 body 下，只裁 #root 弹窗一开四角又变直。
+ *   clip-path 连 position: fixed 的后代一起裁，且不像 transform / filter / contain 那样改变
+ *   fixed 的包含块；border-radius + overflow 兜住不支持 clip-path 圆角的情形；
+ * - 根元素背景透明时 body 的背景会被提升到整张画布上、不受 body 裁剪（极简态就给 body 上了底色），
+ *   根元素挂一层透明渐变阻断这次提升，画布本身仍透明；
+ * - 描边画在 body::after：body 的 clip-path 自成层叠上下文，伪元素排在最后、z-index 顶格，
+ *   压在所有弹层之上；pointer-events: none 不拦鼠标，窗口边缘缩放热区不受影响。
+ */
+html[data-window-corners="rounded"] {
+  --window-corner-radius: 12px;
+  --window-outline-width: 1px;
+  --window-outline-color: var(--border-default);
+  --window-outline-z: 2147483647;
+  background-image: linear-gradient(transparent, transparent);
+}
+
+html[data-window-corners="rounded"] body {
+  border-radius: var(--window-corner-radius);
+  overflow: hidden;
+  clip-path: inset(0 round var(--window-corner-radius));
+}
+
+html[data-window-corners="rounded"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: var(--window-outline-z);
+  border: var(--window-outline-width) solid var(--window-outline-color);
+  border-radius: var(--window-corner-radius);
+  pointer-events: none;
 }
 
 /*

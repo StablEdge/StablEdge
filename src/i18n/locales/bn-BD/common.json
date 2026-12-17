@@ -107,6 +107,7 @@
   "toolName.team_task": "টাস্ক যাচাই",
   "toolName.submit_task": "টাস্ক জমা",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "নিরাপত্তার কারণে এক্সিকিউটেবল ফাইল ও স্ক্রিপ্ট সরাসরি সিস্টেম প্রোগ্রাম দিয়ে খোলা যায় না; ফাইল এক্সপ্লোরারে দেখতে পারেন।",
+  "openWith.error.executableBlockedLinux": "নিরাপত্তার কারণে এক্সিকিউটেবল ফাইল ও স্ক্রিপ্ট সরাসরি সিস্টেম প্রোগ্রাম দিয়ে খোলা যায় না; ফাইল ম্যানেজারে দেখতে পারেন।",
   "openWith.toast.blockedTitle": "“{{name}}” খোলা আটকানো হয়েছে",
   "openWith.toast.clickToReveal": "ফোল্ডারে দেখতে এখানে ক্লিক করুন।",
   "openWith.toast.remoteUnsupportedTitle": "রিমোট ফাইল “{{name}}” খোলা যাচ্ছে না",

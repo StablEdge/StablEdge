@@ -31,6 +31,11 @@ vi.mock("../../stores/browserOverlaySuspend", () => ({
   useSuspendBrowserViewsForOverlay: vi.fn(),
 }));
 vi.mock("../abilities/cli/CliLoadedSection", () => ({ CliLoadedSection: () => null }));
+// 本文件测开放插件的系统：宿主平台固定成非 Linux，在哪种系统上跑结果都一样（Linux 见 `.host.test`）。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 vi.mock("../abilities/power-pack/PowerPackLoadedSection", () => ({
   PowerPackLoadedSection: () => null,
 }));

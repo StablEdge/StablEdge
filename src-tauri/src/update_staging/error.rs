@@ -3,6 +3,8 @@
 use crate::commands::error::SerializableError;
 
 use super::codes;
+#[cfg(target_os = "linux")]
+use super::helper_outcome::InstallFailure;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum StagingError {
@@ -25,6 +27,18 @@ pub(crate) enum StagingError {
     NotStaged,
     /// 安装器进程启动失败；带底层错误文本。
     Launch(String),
+    /// Linux：这个构建没带更新安装小程序。
+    #[cfg(target_os = "linux")]
+    HelperMissing,
+    /// Linux：系统里没有 pkexec。
+    #[cfg(target_os = "linux")]
+    ElevatorMissing,
+    /// Linux：小程序没装上（或 pkexec 没放行）；`detail` 是包管理器输出的最后一段，可以是空串。
+    #[cfg(target_os = "linux")]
+    Install {
+        failure: InstallFailure,
+        detail: String,
+    },
 }
 
 impl StagingError {
@@ -40,11 +54,21 @@ impl StagingError {
             Self::Write(_) => codes::UPDATE_STAGING_WRITE_FAILED,
             Self::NotStaged => codes::UPDATE_STAGED_NOT_FOUND,
             Self::Launch(_) => codes::UPDATE_STAGED_LAUNCH_FAILED,
+            #[cfg(target_os = "linux")]
+            Self::HelperMissing => codes::linux::UPDATE_LINUX_HELPER_MISSING,
+            #[cfg(target_os = "linux")]
+            Self::ElevatorMissing => codes::linux::UPDATE_LINUX_ELEVATOR_MISSING,
+            #[cfg(target_os = "linux")]
+            Self::Install { failure, .. } => failure.code(),
         }
     }
 
     /// 原样再调一次有没有可能成功。版本对不上、包形态不支持这类要先重新检查更新，不算。
     pub(crate) fn retryable(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        if let Self::Install { failure, .. } = self {
+            return failure.retryable();
+        }
         matches!(self, Self::InProgress | Self::Download(_) | Self::Write(_))
     }
 
@@ -62,6 +86,18 @@ impl StagingError {
             Self::Write(detail) => format!("保存更新安装包失败: {detail}"),
             Self::NotStaged => "这个版本的更新安装包没有下载好或已不可用，需要重新下载".to_owned(),
             Self::Launch(detail) => format!("启动更新安装器失败: {detail}"),
+            #[cfg(target_os = "linux")]
+            Self::HelperMissing => "此构建不支持应用内安装".to_owned(),
+            #[cfg(target_os = "linux")]
+            Self::ElevatorMissing => "系统里没有 pkexec，无法获取管理员权限安装更新".to_owned(),
+            #[cfg(target_os = "linux")]
+            Self::Install { failure, detail } => {
+                if failure.carries_detail() && !detail.is_empty() {
+                    format!("{}: {detail}", failure.message())
+                } else {
+                    failure.message().to_owned()
+                }
+            }
         }
     }
 }

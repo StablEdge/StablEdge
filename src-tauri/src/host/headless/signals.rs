@@ -29,11 +29,14 @@ pub enum ShutdownCause {
     Requested,
     /// Ctrl+C / Ctrl+Break。
     Interrupted,
-    /// 控制台窗口被关。
+    /// 控制台窗口被关。只有 Windows 控制台事件产生（下同），别的系统上只在测试里出现。
+    #[cfg_attr(not(windows), allow(dead_code))]
     ConsoleClosed,
     /// 用户注销。
+    #[cfg_attr(not(windows), allow(dead_code))]
     Logoff,
     /// 系统关机。
+    #[cfg_attr(not(windows), allow(dead_code))]
     SystemShutdown,
 }
 

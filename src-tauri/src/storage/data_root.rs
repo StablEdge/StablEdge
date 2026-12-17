@@ -16,6 +16,11 @@
 //! 全部从 [`config_dir`] 派生；keyring 服务名与默认知识库 / 项目主目录也随覆盖切换。
 
 pub mod codes;
+#[cfg(unix)]
+mod private_root;
+pub(crate) mod protected_roots;
+#[cfg(unix)]
+pub use private_root::secure_current as secure_root;
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -42,9 +47,10 @@ pub const E2E_HOME_DIR: &str = "home";
 pub const E2E_LOCAL_DIR: &str = "local";
 /// Skill 运行快照缓存（Q-94）在本机应用目录下的目录名。名字取短，给 Skill 内相对路径多留余量。
 pub const SKILL_SNAPSHOT_DIR: &str = "ss";
-/// 文件凭据库的目录名（在本机应用目录下）：Windows 上无凭据集的登录会话（SSH / WinRM）
-/// 把凭据存到这里（`security::keyring::backend`）。
-pub const CREDENTIALS_DIR: &str = "credentials";
+/// Linux 上 Skill 脚本每次调用的临时目录在本机应用目录下的目录名，见 [`DataRoot::sandbox_tmp_base`]。
+pub const SANDBOX_TMP_DIR: &str = "sandbox-tmp";
+/// Linux 上 sidecar、渠道连接器解包目录的基目录名，见 [`DataRoot::unpack_tmp_base`]。
+pub const UNPACK_TMP_DIR: &str = "unpack-tmp";
 
 /// 编译期构建渠道；release.mjs 打包时设置，dev 构建通常为空。诊断环境信息也读它。
 pub const BUILD_CHANNEL: Option<&str> = option_env!("STABLEDGE_BUILD_CHANNEL");
@@ -201,25 +207,10 @@ impl DataRoot {
         self.local_app_dir().map(|dir| dir.join(SKILL_SNAPSHOT_DIR))
     }
 
-    /// 文件凭据库目录 `<本机应用目录>/credentials`。取不到系统本机数据目录时为 `None`。
-    pub fn credentials_dir(&self) -> Option<PathBuf> {
-        self.local_app_dir().map(|dir| dir.join(CREDENTIALS_DIR))
-    }
-
-    /// 产品目录保护要覆盖的应用数据根：当前数据根、Skill 快照基目录和文件凭据库目录（里面是
-    /// 仅靠文件 ACL 保护的凭据，Agent 的文件工具和 shell 不许碰）；覆盖生效时正式的这几处也照样保护。
-    /// 第一项固定是当前数据根（`ProductScope::app_data_root` 取第一项）。
-    pub fn protected_app_data_roots(&self) -> Vec<PathBuf> {
-        let mut roots = vec![self.config_dir.clone()];
-        roots.extend(self.skill_snapshot_base());
-        roots.extend(self.credentials_dir());
-        if self.e2e_base.is_some() {
-            let system = Self::system();
-            roots.push(system.config_dir.clone());
-            roots.extend(system.skill_snapshot_base());
-            roots.extend(system.credentials_dir());
-        }
-        roots
+    /// Linux 上 sidecar、渠道连接器每次启动的解包目录的基目录 `<本机应用目录>/unpack-tmp`，见
+    /// `security::skill_script::call_temp::unpack`。不进产品目录保护：内置 Skill 的文件在里面。
+    pub fn unpack_tmp_base(&self) -> Option<PathBuf> {
+        self.local_app_dir().map(|dir| dir.join(UNPACK_TMP_DIR))
     }
 }
 
@@ -276,8 +267,21 @@ pub fn skill_snapshot_base() -> Option<PathBuf> {
     current().skill_snapshot_base()
 }
 
+/// Linux 上 Skill 脚本调用临时目录的基目录；系统本机数据目录取不到时为 `None`（调用方 fail-closed）。
+pub fn sandbox_tmp_base() -> Option<PathBuf> {
+    current().sandbox_tmp_base()
+}
+
+/// Linux 上辅助进程解包目录的基目录；系统本机数据目录取不到时为 `None`（调用方退回系统临时目录）。
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn unpack_tmp_base() -> Option<PathBuf> {
+    current().unpack_tmp_base()
+}
+
 /// 宿主日志就绪后记录本次数据根的来源（覆盖生效 / 变量被忽略）。
 pub fn log_resolution() {
+    #[cfg(unix)]
+    private_root::log_outcome();
     let root = current();
     if let Some(reason) = root.rejected {
         tracing::warn!(

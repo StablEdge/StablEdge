@@ -15,6 +15,8 @@ mod text;
 #[path = "scene_toolbar.rs"]
 mod toolbar;
 
+// 只有 Windows 原生截图层（`screenshot::win::native`）和本模块的测试用到。
+#[cfg(any(windows, test))]
 pub(crate) use text::{on_text_draft, text_caret};
 
 use std::cell::RefCell;

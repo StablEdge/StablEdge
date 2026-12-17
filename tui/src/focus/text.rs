@@ -7,8 +7,8 @@ use crate::msg::RemoteError;
 use crate::protocol::codes;
 use crate::protocol::focus::{
     KIND_DISPLAY, KIND_TERMINAL, LOST_APP, LOST_CAPTURE, LOST_FRAME, LOST_TERMINAL,
-    REASON_CAPTURE_FAILED, REASON_HOST_UNSUPPORTED, REASON_NO_DISPLAY, REASON_WEBVIEW_UNAVAILABLE,
-    REQUIREMENT_MAX,
+    REASON_CAPTURE_FAILED, REASON_HOST_UNSUPPORTED, REASON_NO_DISPLAY, REASON_SYSTEM_DIALOG_ONLY,
+    REASON_WEBVIEW_UNAVAILABLE, REQUIREMENT_MAX,
 };
 
 /// `focus_stopped.reason`（宿主 `tui_bridge/focus/runner.rs`）：客户端叫停 / 发起专注的连接断了。
@@ -33,6 +33,7 @@ pub fn visual_reason_text(reason: &str) -> String {
         REASON_NO_DISPLAY => t("tui:focus.visual.noDisplay"),
         REASON_CAPTURE_FAILED => t("tui:focus.visual.captureFailed"),
         REASON_WEBVIEW_UNAVAILABLE => t("tui:focus.visual.webviewUnavailable"),
+        REASON_SYSTEM_DIALOG_ONLY => t("tui:focus.visual.systemDialogOnly"),
         REASON_HOST_UNSUPPORTED => t("tui:focus.visual.hostUnsupported"),
         _ => t("tui:focus.visual.unavailable"),
     }

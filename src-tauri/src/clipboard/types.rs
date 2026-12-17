@@ -1,8 +1,8 @@
-//! 虚拟文件读取的结果形状（跨平台；Windows 以外只用到 [`VirtualRead::absent`]）。
+//! 虚拟文件读取的结果形状（跨平台；Linux 图形版粘贴图片也用它）。
 
 /// 某个虚拟文件没能成为附件的原因；前端据此提示用户改用拖入。
 ///
-/// 只有 Windows 读取会构造这些值；其它平台它只出现在返回形状里，按死代码放行。
+/// Windows 读取会构造全部取值，Linux 图形版只用 `TooLarge`、`Unreadable`；其余按死代码放行。
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
@@ -20,7 +20,7 @@ pub enum VirtualPasteSkipReason {
 /// 一次读取的结果：`items` 是 sink 产出的记录，`skipped` 按出现顺序记下每个跳过的文件。
 #[derive(Debug)]
 pub struct VirtualRead<T> {
-    /// 剪贴板里是否有 `FileGroupDescriptorW`。
+    /// 剪贴板里是否有 `FileGroupDescriptorW`（Linux 图形版：是否有 `image/png`）。
     pub found: bool,
     pub items: Vec<T>,
     pub skipped: Vec<VirtualPasteSkipReason>,
