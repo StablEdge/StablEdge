@@ -29,7 +29,6 @@ from app.agent.team.constants import (
     EVENT_DELIVERED,
     EVENT_FAILED,
     EVENT_QUESTION,
-    MEMBER_INSTANCE_PREFIX,
     MEMBER_RESULT_PREVIEW_CHARS,
     PIPELINE_TEAM,
     TASK_SUMMARY_CHARS,
@@ -37,6 +36,7 @@ from app.agent.team.constants import (
 from app.agent.team.group_log import GROUP_LOG_KEY, group_context
 from app.agent.team.inbox import with_inbox
 from app.agent.team.knowledge_tool import create_role_knowledge_tool
+from app.agent.team.member_ids import member_instance_id, member_thread_id
 from app.agent.team.member_scope import member_scope
 from app.agent.team.policy import grant_tools, role_grants
 from app.agent.team.prompts import member_system_prompt
@@ -58,17 +58,9 @@ from app.tools.delegate_stream import consume_subagent_events
 logger = logging.getLogger(__name__)
 
 
-def member_instance_id(member_id: str) -> str:
-    return f"{MEMBER_INSTANCE_PREFIX}{member_id}"
-
-
-def member_thread_id(parent_thread_id: str, member_id: str) -> str:
-    """成员在这条对话里的隐藏线程 id：同一对话同一成员恒定。"""
-    digest = hashlib.sha256(f"{parent_thread_id}\0team\0{member_id}".encode()).hexdigest()[:24]
-    return f"{SUBAGENT_THREAD_PREFIX}team-{digest}"
-
-
 def _child_worker_id(instance_id: str, model_key: str, rules_fingerprint: str) -> str:
+    # 实例和隐藏线程沿用 member_ids 的稳定标识；这里只划分子模型请求的上下文。
+    # 模型或项目规则改变后不能复用原来的请求命名空间。
     worker = f"{instance_id}:model:{hashlib.sha256(model_key.encode()).hexdigest()[:12]}"
     if rules_fingerprint:
         worker = f"{worker}:rules:{hashlib.sha256(rules_fingerprint.encode()).hexdigest()[:12]}"
@@ -290,14 +282,22 @@ async def commit_member(store: SubagentStore, launch: MemberLaunch, result: dict
 
 async def release_member(store: SubagentStore, launch: MemberLaunch) -> None:
     try:
-        await store.release(parent_thread_id=launch.parent_thread_id, instance_id=launch.instance_id, run_id=launch.worker_id)
+        await store.release(
+            parent_thread_id=launch.parent_thread_id, instance_id=launch.instance_id, run_id=launch.worker_id
+        )
     except Exception:
         logger.exception("Failed to release team member instance")
 
 
 async def execute_member(
-    launch: MemberLaunch, *, engine: Any, base_tools: list[BaseTool], skill_registry: Any, store: SubagentStore,
-    job: MemberJob, extra_tools: Sequence[BaseTool] = (),
+    launch: MemberLaunch,
+    *,
+    engine: Any,
+    base_tools: list[BaseTool],
+    skill_registry: Any,
+    store: SubagentStore,
+    job: MemberJob,
+    extra_tools: Sequence[BaseTool] = (),
 ) -> dict[str, Any]:
     """在后台跑完这张卡片，返回交给负责人的结果（交付 / 提问 / 失败 / 被中止）。整轮取消照常向上抛。"""
     name = str(launch.spec.get("name") or "")

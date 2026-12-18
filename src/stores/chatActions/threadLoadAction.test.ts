@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatSegment } from "../../entities/chat/types";
 import { CMD } from "../../platform/commands";
 import { useChatStore } from "../chatStore";
+import { singleChunk } from "../threadChunkFixture";
 import { createSegment } from "../renderTurns";
 import { isThreadHydrated, resetThreadHydration } from "../chatHydrationGate";
 import { resetChatPersistenceForTest, saveThreadNow } from "../chatPersistence";
@@ -19,9 +20,7 @@ const TEST_SCOPE = {
 const invokeCmdMock = vi.hoisted(() => vi.fn());
 const sidecarFetchMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../../platform/invoke", () => ({
-  invokeCmd: invokeCmdMock,
-}));
+vi.mock("../../platform/invoke", () => ({ invokeCmd: invokeCmdMock }));
 
 vi.mock("../../platform/listen", () => ({
   listenHostEvent: vi.fn(() => Promise.resolve(() => undefined)),
@@ -74,8 +73,8 @@ describe("thread message loading", () => {
           revision: 7,
         });
       }
-      if (command === CMD.THREAD_MESSAGES_LOAD) {
-        return Promise.resolve(JSON.stringify([persistedSegment]));
+      if (command === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
+        return Promise.resolve(singleChunk([persistedSegment], 7));
       }
       if (command === CMD.AGENT_OUTPUT_LIST) return Promise.resolve([]);
       return Promise.resolve(undefined);
@@ -112,6 +111,7 @@ describe("thread message loading", () => {
       ]);
     });
     expect(invokeCmdMock).not.toHaveBeenCalledWith(CMD.THREAD_MESSAGES_LOAD, expect.anything());
+    expect(invokeCmdMock.mock.calls.flat()).not.toContain(CMD.THREAD_MESSAGES_LOAD_CHUNK);
   });
 
   it("retries a failed history load on the next switch", async () => {
@@ -156,7 +156,7 @@ describe("thread message loading", () => {
     expect(useChatStore.getState().segmentsByThread["history-thread"]).toEqual([persistedSegment]);
     expect(useChatStore.getState().hydratedRevisionByThread["history-thread"]).toBe(7);
     expect(
-      invokeCmdMock.mock.calls.filter(([command]) => command === CMD.THREAD_MESSAGES_LOAD),
+      invokeCmdMock.mock.calls.filter(([cmd]) => cmd === CMD.THREAD_MESSAGES_LOAD_CHUNK),
     ).toHaveLength(1);
   });
 
@@ -173,7 +173,7 @@ describe("thread message loading", () => {
     await useChatStore.getState().ensureThreadHydrated("history-thread");
 
     expect(
-      invokeCmdMock.mock.calls.filter(([command]) => command === CMD.THREAD_MESSAGES_LOAD),
+      invokeCmdMock.mock.calls.filter(([cmd]) => cmd === CMD.THREAD_MESSAGES_LOAD_CHUNK),
     ).toHaveLength(1);
     expect(useChatStore.getState().segmentsByThread["history-thread"]).toEqual([
       persistedSegment,
@@ -202,7 +202,7 @@ describe("thread message loading", () => {
           revision: 7,
         });
       }
-      if (command === CMD.THREAD_MESSAGES_LOAD) {
+      if (command === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
         return Promise.reject(new Error("full history unavailable"));
       }
       return Promise.resolve(undefined);
@@ -224,7 +224,8 @@ describe("thread message loading", () => {
 
     await useChatStore.getState().ensureThreadHydrated("history-thread");
 
-    expect(invokeCmdMock).toHaveBeenCalledWith(CMD.THREAD_MESSAGES_LOAD, {
+    expect(invokeCmdMock).toHaveBeenCalledWith(CMD.THREAD_MESSAGES_LOAD_CHUNK, {
+      afterOrd: null,
       threadId: "history-thread",
     });
     expect(useChatStore.getState().segmentsByThread["history-thread"]).toEqual([persistedSegment]);
@@ -267,23 +268,22 @@ describe("thread message loading", () => {
   });
 
   it("旧格式拆分出的片段多于宿主条目数时照常完成水合", async () => {
-    const legacy = JSON.stringify([
+    const legacy = [
       { id: "u1", role: "user", content: "hi", timestamp: 1 },
       { id: "a1", role: "assistant", content: "done", thinkingContent: "think", timestamp: 2 },
-    ]);
-    invokeCmdMock.mockImplementation((command: string) => {
+    ];
+    invokeCmdMock.mockImplementation(async (command: string) => {
       if (command === CMD.THREAD_MESSAGES_LOAD_PAGE) {
-        return Promise.resolve({
-          segmentsJson: legacy,
+        return {
+          segmentsJson: JSON.stringify(legacy),
           hasMore: false,
           minSeqNo: 0,
           maxSeqNo: 0,
           totalCount: 2,
           revision: 9,
-        });
+        };
       }
-      if (command === CMD.THREAD_MESSAGES_LOAD) return Promise.resolve(legacy);
-      return Promise.resolve(undefined);
+      return command === CMD.THREAD_MESSAGES_LOAD_CHUNK ? singleChunk(legacy, 9) : undefined;
     });
 
     await useChatStore.getState().ensureThreadHydrated("history-thread");

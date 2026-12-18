@@ -86,8 +86,6 @@ describe("staticPolicyFor", () => {
 describe("staticDownloadPageUrl", () => {
   it.each([
     "https://github.com/stabledge/stabledge/releases",
-    "https://stabledge.com/download",
-    "https://www.stabledge.com/download",
     "https://stabledge.cn/download",
     "https://www.stabledge.cn/download",
   ])("收 %s", (url) => {
@@ -97,6 +95,9 @@ describe("staticDownloadPageUrl", () => {
   it.each([
     "http://github.com/stabledge/stabledge/releases",
     "http://stabledge.cn/download",
+    // 团队版域名不在 Me 的下载白名单里（对齐稿 §4.2）。
+    "https://stabledge.com/download",
+    "https://www.stabledge.com/download",
     "https://stabledge.cn.evil.example/",
     "https://evil.example/github.com",
     "https://github.com.evil.example/",

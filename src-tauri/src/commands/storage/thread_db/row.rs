@@ -1,7 +1,7 @@
 //! `thread` 行 → [`ThreadInfo`] 的映射与列清单：`list_threads` / `get_thread` 与对话搜索共用，
 //! 列的顺序与 [`row_to_thread`] 的下标一一对应，加列时两处一起改。
 
-use super::{forked_from_meta_json, thread_metadata_from_meta_json, ThreadInfo};
+use super::{thread_metadata_from_meta_json, JsonMap, ThreadInfo, FORKED_FROM_META_KEY};
 
 /// [`row_to_thread`] 读取的列（不带表别名）。
 pub(super) const THREAD_SELECT_COLUMNS: &str = "id, title, created_at, updated_at, is_pinned, \
@@ -11,7 +11,14 @@ pub(super) const THREAD_SELECT_COLUMNS: &str = "id, title, created_at, updated_a
 pub(in crate::commands::storage) fn row_to_thread(
     row: &rusqlite::Row<'_>,
 ) -> rusqlite::Result<ThreadInfo> {
-    let meta_json = row.get::<_, String>(9)?;
+    let raw = row
+        .get_ref(9)?
+        .as_str()
+        .map_err(|_| rusqlite::Error::InvalidQuery)?;
+    let mut meta = serde_json::from_str::<JsonMap>(raw).unwrap_or_default();
+    let forked_from: Option<super::ThreadForkOrigin> = meta
+        .remove(FORKED_FROM_META_KEY)
+        .and_then(|value| serde_json::from_value(value).ok());
     let (
         cache_epoch,
         history_trim_fingerprint,
@@ -19,7 +26,7 @@ pub(in crate::commands::storage) fn row_to_thread(
         scope_fingerprint,
         model_config_fingerprint,
         cache_boundary_pending,
-    ) = thread_metadata_from_meta_json(&meta_json);
+    ) = thread_metadata_from_meta_json(&meta);
     Ok(ThreadInfo {
         id: row.get(0)?,
         title: row.get(1)?,
@@ -38,7 +45,7 @@ pub(in crate::commands::storage) fn row_to_thread(
         cache_boundary_pending,
         usage_segment_id: row.get(10)?,
         mode_signature: row.get(11)?,
-        forked_from: forked_from_meta_json(&meta_json),
+        forked_from,
         archived_at: row.get(12)?,
     })
 }

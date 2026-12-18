@@ -18,6 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { checkMeUpdateHost } from "./check-me-update-host.mjs";
 
 import {
   BridgeClient,
@@ -137,6 +138,7 @@ export async function runMeTuiE2e({
 }) {
   for (const file of [hostExe, clientExe])
     if (!fs.existsSync(file)) throw new Error(`没找到 ${file}`);
+  checkMeUpdateHost(fs.readFileSync(hostExe));
   const started = Date.now();
   const steps = [];
   const step = (text) => {

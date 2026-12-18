@@ -26,7 +26,11 @@ _KEY = {"action": "append", "scope": "user", "workspace_uuid": "", "kind": "deep
 
 
 def _card(content_key: str = "h1") -> dict:
-    return {"action": "append", "summary": "回复用简体中文", MEMORY_GROUP_CARD_FIELD: {**_KEY, "content_key": content_key}}
+    return {
+        "action": "append",
+        "summary": "回复用简体中文",
+        MEMORY_GROUP_CARD_FIELD: {**_KEY, "content_key": content_key},
+    }
 
 
 @contextmanager

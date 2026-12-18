@@ -40,8 +40,10 @@ fn parses_header_none_and_self_signed_styles() {
     assert_eq!(data.auth_style("signed"), Some(&AuthStyle::SelfSigned));
     assert_eq!(data.auth_style("missing"), None);
     assert!(data.default_origins.contains("https://api.example.com"));
-    assert!(data.is_probe("http://127.0.0.1:11434", "/api/version"));
-    assert!(!data.is_probe("http://127.0.0.1:11434", "/v1/models"));
+    // 只比 origin：探测路径之外的请求也算默认地址；端口或主机不同则不算。
+    assert!(data.is_local_default("http://127.0.0.1:11434"));
+    assert!(!data.is_local_default("http://127.0.0.1:11435"));
+    assert!(!data.is_local_default("http://localhost:11434"));
 }
 
 #[test]

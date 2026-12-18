@@ -35,9 +35,7 @@ async def test_exact_duplicate_skips_the_card_with_success_receipt() -> None:
     assert "mem-7" in receipt
     fields = json.loads(receipt.splitlines()[-1])
     assert fields == {"duplicate": True, "duplicate_of": "mem-7", "revision": 3, "match": MEMORY_MATCH_EXACT}
-    proxy.memory_duplicate.assert_awaited_once_with(
-        "project", "thread-1", "回复用简体中文", kind="deep", title=None
-    )
+    proxy.memory_duplicate.assert_awaited_once_with("project", "thread-1", "回复用简体中文", kind="deep", title=None)
 
 
 @pytest.mark.asyncio

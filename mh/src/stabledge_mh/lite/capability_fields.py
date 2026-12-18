@@ -228,13 +228,15 @@ def canonical_field(name: str) -> str:
     return FIELD_ALIASES.get(name, name)
 
 
-def entry_is_multimodal(options: dict[str, Any]) -> bool:
-    """``is_multimodal`` of a model entry; without one, ``input_modalities`` decides."""
-    flag = options.get("is_multimodal")
+def entry_is_multimodal(options: dict[str, Any]) -> bool | None:
+    """Read saved or canonical table fields; missing evidence is not a denial."""
+    flag = options.get("is_multimodal", options.get(FIELD_VISION))
     if isinstance(flag, bool):
         return flag
     modalities = options.get(FIELD_INPUT_MODALITIES)
-    return isinstance(modalities, list) and MODALITY_IMAGE in modalities
+    if not isinstance(modalities, list) or not modalities:
+        return None
+    return MODALITY_IMAGE in modalities
 
 
 def entry_supports_chat(options: dict[str, Any]) -> bool:

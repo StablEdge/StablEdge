@@ -15,6 +15,21 @@ type P<K extends keyof G> = Parameters<G[K]>;
 type R<K extends keyof G> = GeneratedCommandResult<G[K]>;
 
 export interface ThreadRecordCommandContracts {
+  thread_find_page: {
+    args: { threadId: P<"threadFindPage">[0]; afterOrd: P<"threadFindPage">[1] };
+    result: R<"threadFindPage">;
+  };
+  thread_anchor_window: {
+    args: { threadId: P<"threadAnchorWindow">[0]; segmentId: P<"threadAnchorWindow">[1] };
+    result: R<"threadAnchorWindow">;
+  };
+  thread_messages_load_chunk: {
+    args: {
+      threadId: P<"threadMessagesLoadChunk">[0];
+      afterOrd: P<"threadMessagesLoadChunk">[1];
+    };
+    result: R<"threadMessagesLoadChunk">;
+  };
   thread_error_notice_report: {
     args: {
       threadId: P<"threadErrorNoticeReport">[0];

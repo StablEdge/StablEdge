@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::thread_user_source::{classify, is_user_segment, ThreadUserMessageOrigin};
 
-const USER_MESSAGE_PREVIEW_CHARS: usize = 300;
+use super::thread_projection::{page_sql, USER_MESSAGE_PREVIEW_CHARS};
 
 pub(super) const DEFAULT_PAGE_SEGMENTS: usize = 50;
 pub(super) const MAX_PAGE_SEGMENTS: usize = 200;
@@ -37,11 +37,11 @@ pub(super) struct UserMessageSummary {
     pub origin: ThreadUserMessageOrigin,
 }
 
-fn segment_seq(value: &Value) -> i64 {
+pub(super) fn segment_seq(value: &Value) -> i64 {
     value.get("seqNo").and_then(Value::as_i64).unwrap_or(0)
 }
 
-fn segment_created_at(value: &Value) -> i64 {
+pub(super) fn segment_created_at(value: &Value) -> i64 {
     value.get("createdAt").and_then(Value::as_i64).unwrap_or(0)
 }
 
@@ -74,26 +74,30 @@ pub(super) fn page_rows(
         return Ok(None);
     }
     let (limit, max_bytes) = clamp_page(requested_limit, requested_max_bytes);
-    let mut statement = conn.prepare_cached(
-        "SELECT content_json, seq_no FROM segment_row
-         WHERE thread_id = ?1 AND (?2 IS NULL OR seq_no < ?2)
-         ORDER BY seq_no DESC, created_at_ms DESC, ord DESC",
-    )?;
-    let mut rows = statement.query(params![thread_id, before_seq_no])?;
+    // 分开首屏和翻页：带 OR 的可空谓词会让深页从最新一段重新跳过所有更晚的行。
+    let mut statement = conn.prepare_cached(page_sql(before_seq_no))?;
+    let mut rows = match before_seq_no {
+        Some(cursor) => statement.query(params![thread_id, cursor, limit + 1])?,
+        None => statement.query(params![thread_id, limit + 1])?,
+    };
     let mut selected: Vec<(String, i64)> = Vec::new();
     let mut selected_bytes = 2usize;
     let mut has_more = false;
     while let Some(row) = rows.next()? {
-        let content: String = row.get(0)?;
-        let encoded_len = content.len() + usize::from(!selected.is_empty());
-        if selected.len() >= limit
-            || (!selected.is_empty() && selected_bytes.saturating_add(encoded_len) > max_bytes)
-        {
+        // 探测行可能本身很大，越过预算前不复制正文。
+        let bytes = row
+            .get_ref(0)?
+            .as_str()
+            .map_err(|_| rusqlite::Error::InvalidQuery)?;
+        let encoded_len = bytes.len() + usize::from(!selected.is_empty());
+        let over_bytes =
+            !selected.is_empty() && selected_bytes.saturating_add(encoded_len) > max_bytes;
+        if selected.len() >= limit || over_bytes {
             has_more = true;
             break;
         }
         selected_bytes = selected_bytes.saturating_add(encoded_len);
-        selected.push((content, row.get::<_, Option<i64>>(1)?.unwrap_or(0)));
+        selected.push((row.get(0)?, row.get::<_, Option<i64>>(1)?.unwrap_or(0)));
     }
     selected.reverse();
     let mut segments_json = String::with_capacity(selected_bytes);
@@ -116,9 +120,7 @@ pub(super) fn page_rows(
 
 /// 用户消息索引的输入：逐段行取用户段，以及带模型记录的助手段（只投影序号与模型，
 /// 不带正文）；旧格式返回整段数组。
-pub(super) fn user_message_source(conn: &Connection, thread_id: &str) -> rusqlite::Result<String> {
-    let mut statement = conn.prepare_cached(
-        "SELECT CASE
+pub(super) const USER_PROJECTION: &str = "SELECT CASE
                   WHEN json_extract(content_json, '$.segType') = 'user'
                        OR json_extract(content_json, '$.role') = 'user'
                   THEN content_json
@@ -136,8 +138,9 @@ pub(super) fn user_message_source(conn: &Connection, thread_id: &str) -> rusqlit
                 OR json_extract(content_json, '$.role') = 'user'
                 OR (json_extract(content_json, '$.role') = 'assistant'
                     AND json_extract(content_json, '$.metadata.modelKey') IS NOT NULL))
-         ORDER BY seq_no, created_at_ms, ord",
-    )?;
+         ORDER BY seq_no, created_at_ms, ord";
+pub(super) fn user_message_source(conn: &Connection, thread_id: &str) -> rusqlite::Result<String> {
+    let mut statement = conn.prepare_cached(USER_PROJECTION)?;
     let parts = statement
         .query_map([thread_id], |row| row.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -159,38 +162,27 @@ pub(super) fn page_messages(
     let total_count = all.len();
     let (limit, max_bytes) = clamp_page(requested_limit, requested_max_bytes);
 
-    let eligible: Vec<Value> = all
-        .into_iter()
-        .filter(|segment| {
-            before_seq_no
-                .map(|cursor| segment_seq(segment) < cursor)
-                .unwrap_or(true)
-        })
-        .collect();
-    let mut selected_reversed = Vec::new();
+    // 排序后游标之前的段是连续前缀，直接借用尾部切片，避免复制旧格式正文。
+    let end = before_seq_no.map_or(total_count, |cursor| {
+        all.partition_point(|segment| segment_seq(segment) < cursor)
+    });
+    let mut start = end;
+    // 数组括号和段间逗号也占预算；即使首段超限也要让翻页游标前进。
     let mut selected_bytes = 2usize;
-    for segment in eligible.iter().rev() {
-        if selected_reversed.len() >= limit {
-            break;
-        }
-        let encoded_len =
-            serde_json::to_vec(segment)?.len() + usize::from(!selected_reversed.is_empty());
-        if !selected_reversed.is_empty() && selected_bytes.saturating_add(encoded_len) > max_bytes {
+    for segment in all[..end].iter().rev().take(limit) {
+        let encoded_len = serde_json::to_vec(segment)?.len() + usize::from(start < end);
+        if start < end && selected_bytes.saturating_add(encoded_len) > max_bytes {
             break;
         }
         selected_bytes = selected_bytes.saturating_add(encoded_len);
-        selected_reversed.push(segment.clone());
+        start -= 1;
     }
-    selected_reversed.reverse();
-
-    let min_seq_no = selected_reversed.first().map(segment_seq);
-    let max_seq_no = selected_reversed.last().map(segment_seq);
-    let has_more = eligible.len() > selected_reversed.len();
+    let selected = &all[start..end];
     Ok(MessagePage {
-        segments_json: serde_json::to_string(&selected_reversed)?,
-        has_more,
-        min_seq_no,
-        max_seq_no,
+        segments_json: serde_json::to_string(selected)?,
+        has_more: start > 0,
+        min_seq_no: selected.first().map(segment_seq),
+        max_seq_no: selected.last().map(segment_seq),
         total_count,
     })
 }
@@ -210,42 +202,50 @@ pub(super) fn user_message_summaries(
 ) -> Result<Vec<UserMessageSummary>, serde_json::Error> {
     let mut segments: Vec<Value> = serde_json::from_str(raw)?;
     segments.sort_by_key(|segment| (segment_seq(segment), segment_created_at(segment)));
-    let mut messages: Vec<UserMessageSummary> = Vec::new();
-    // 只有紧跟在用户消息之后、下一条用户消息之前的回复才算这条消息的模型。
-    let mut awaiting_model = false;
+    let mut messages = Vec::new();
+    let mut awaiting = false;
     for segment in &segments {
-        if is_user_segment(segment) {
-            let Some(id) = segment.get("id").and_then(Value::as_str) else {
-                continue;
-            };
-            messages.push(UserMessageSummary {
-                turn_id: segment
-                    .get("turnId")
-                    .and_then(Value::as_str)
-                    .unwrap_or(id)
-                    .to_string(),
-                id: id.to_string(),
-                seq_no: segment_seq(segment),
-                created_at: segment_created_at(segment),
-                content: segment
-                    .get("content")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .chars()
-                    .take(USER_MESSAGE_PREVIEW_CHARS)
-                    .collect(),
-                model_key: None,
-                origin: classify(segment),
-            });
-            awaiting_model = true;
-        } else if awaiting_model {
-            if let (Some(key), Some(last)) = (assistant_model_key(segment), messages.last_mut()) {
-                last.model_key = Some(key.to_string());
-                awaiting_model = false;
-            }
-        }
+        push_summary(&mut messages, &mut awaiting, segment);
     }
     Ok(messages)
+}
+
+// 只有紧跟在用户消息之后、下一条用户消息之前的回复才算这条消息的模型。
+pub(super) fn push_summary(
+    messages: &mut Vec<UserMessageSummary>,
+    waiting: &mut bool,
+    segment: &Value,
+) {
+    if is_user_segment(segment) {
+        let Some(id) = segment.get("id").and_then(Value::as_str) else {
+            return;
+        };
+        messages.push(UserMessageSummary {
+            turn_id: segment
+                .get("turnId")
+                .and_then(Value::as_str)
+                .unwrap_or(id)
+                .to_string(),
+            id: id.to_string(),
+            seq_no: segment_seq(segment),
+            created_at: segment_created_at(segment),
+            content: segment
+                .get("content")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .chars()
+                .take(USER_MESSAGE_PREVIEW_CHARS)
+                .collect(),
+            model_key: None,
+            origin: classify(segment),
+        });
+        *waiting = true;
+    } else if *waiting {
+        if let (Some(key), Some(last)) = (assistant_model_key(segment), messages.last_mut()) {
+            last.model_key = Some(key.to_string());
+            *waiting = false;
+        }
+    }
 }
 
 #[cfg(test)]

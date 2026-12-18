@@ -33,6 +33,7 @@ import { PLUGIN_EVENT } from "../generated/pluginProtocol";
 import { CONTENT_AUDIT_HOST_EVENT } from "./contentAuditEvents";
 import { FOLDERS_HOST_EVENT, type FoldersChangedPayload } from "./foldersEvents";
 import { logger } from "./log";
+import { createListenMultiplexer } from "./listenMultiplex";
 import { inPluginWindow, listenViaPluginWindow } from "./pluginWindowListen";
 import type {
   HostEventName,
@@ -118,6 +119,10 @@ function hardenedListen<T>(name: string, handler: EventCallback<T>): Promise<Unl
   return routedListen(name, handler, () => listen<T>(name, handler));
 }
 
+/** 每条对话流各订一次、终止帧即退订的事件：共用一个原生监听（见 `listenMultiplex.ts`）。 */
+const MULTIPLEXED_HOST_EVENTS: ReadonlySet<string> = new Set([HOST_EVENT.AGENT_STREAM]);
+const multiplexedListen = createListenMultiplexer(hardenedListen);
+
 /**
  * 订阅宿主 → 前端事件（`EVENT.HOST.*`）。
  *
@@ -138,6 +143,9 @@ export function listenHostEvent<N extends HostEventName>(
   name: N,
   handler: EventCallback<HostEventPayloadMap[N]>,
 ): Promise<UnlistenFn> {
+  if (MULTIPLEXED_HOST_EVENTS.has(name)) {
+    return multiplexedListen<HostEventPayloadMap[N]>(name, handler);
+  }
   return hardenedListen<HostEventPayloadMap[N]>(name, handler);
 }
 

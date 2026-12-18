@@ -31,7 +31,13 @@ def _fields(receipt: str) -> dict:
 async def test_append_duplicate_receipt_names_existing_entry() -> None:
     proxy = MagicMock()
     proxy.memory_append = AsyncMock(
-        return_value={"success": True, "duplicate": True, "duplicate_of": "mem-3", "revision": 2, "entry": {"id": "mem-3"}}
+        return_value={
+            "success": True,
+            "duplicate": True,
+            "duplicate_of": "mem-3",
+            "revision": 2,
+            "entry": {"id": "mem-3"},
+        }
     )
     receipt = await memory_actions.memory_append(proxy, "user", "同一句话", "t1")
 
@@ -66,7 +72,9 @@ async def test_update_unchanged_receipt_keeps_revision() -> None:
 async def test_conflict_receipt_carries_redacted_short_preview() -> None:
     proxy = MagicMock()
     proxy.memory_update = AsyncMock(side_effect=RuntimeError("MEMORY_REVISION_CONFLICT: actual revision is 4"))
-    proxy.memory_get = AsyncMock(return_value={"id": "mem-1", "text": "token sk-abcdefghijklmnopqrstuvwx " + "长" * 400})
+    proxy.memory_get = AsyncMock(
+        return_value={"id": "mem-1", "text": "token sk-abcdefghijklmnopqrstuvwx " + "长" * 400}
+    )
     receipt = await memory_actions.memory_update(proxy, "mem-1", "新", "t1", 3)
 
     error = _fields(receipt)["error"]

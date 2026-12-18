@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RenderTurn } from "../../../stores/chatStore";
 import { COLLAPSE_DURATION_MS } from "../../../shared/ui/Collapse";
+import { bindReadingLock, notifyFollow } from "../render-window/readingPosition";
 
 vi.mock("../../../components/Chat/chatCards", () => ({
   TodoListCard: () => null,
@@ -99,6 +100,48 @@ describe("AssistantTurnBody 大折叠", () => {
       vi.advanceTimersByTime(COLLAPSE_DURATION_MS + FRAME_MS);
     });
     expect(screen.queryByText("过程说明")).not.toBeInTheDocument();
+  });
+
+  it.each(["scroll", "button"])("长流结束保留切片和正文，回底后才折叠：%s", (action) => {
+    vi.useFakeTimers();
+    const turn = turnOf(
+      Array.from({ length: 61 }, (_, i) => (i % 2 ? tool(i, `t${i}`) : output(i, `正文-${i}`))),
+    );
+    const body = (streaming: boolean) => (
+      <div data-chat-scroll-root="" data-testid="scroll-root">
+        <AssistantTurnBody turn={turn} isStreaming={streaming} />
+      </div>
+    );
+    const { rerender } = render(body(true));
+    const root = screen.getByTestId("scroll-root");
+    Object.defineProperty(root, "scrollHeight", { value: 4111 });
+    Object.defineProperty(root, "clientHeight", { value: 640 });
+    root.scrollTop = 3071;
+    root.getBoundingClientRect = () => new DOMRect(0, 0, 600, 640);
+    root.firstElementChild!.getBoundingClientRect = () => new DOMRect(0, -3000, 600, 4000);
+    const lock = { current: true };
+    const unbind = bindReadingLock(root, lock);
+    const line = screen.getByText("正文-48");
+    expect(screen.queryByText("正文-0")).toBeNull();
+    rerender(body(false));
+    act(() => {
+      vi.advanceTimersByTime(COLLAPSE_DURATION_MS + FRAME_MS);
+    });
+    expect(screen.queryByTestId("turn-process-fold")).toBeNull();
+    expect(screen.queryByText("正文-0")).toBeNull();
+    expect(screen.getByText("正文-48")).toBe(line);
+    root.scrollTop = root.scrollHeight - root.clientHeight;
+    fireEvent.scroll(root);
+    expect(screen.queryByTestId("turn-process-fold")).toBeNull();
+    lock.current = false;
+    if (action === "button") act(() => notifyFollow(root));
+    else fireEvent.scroll(root);
+    expect(screen.getByTestId("turn-process-fold").querySelector("button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByText("正文-60")).toBeInTheDocument();
+    unbind();
   });
 
   it("没有工具调用时不出现大折叠", () => {

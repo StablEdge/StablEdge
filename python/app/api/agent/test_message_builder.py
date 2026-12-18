@@ -353,19 +353,17 @@ class BuildMessagesImageBlockTests(unittest.TestCase):
             _write_test_png(png_path)
             att = ImageAttachment(path=str(png_path), name="first.png", mime_type="image/png")
 
-            current = _build_messages(None, "第一轮", [att], thread_id="t-shape")
-            following = _build_messages(
-                [
-                    HistoryItem(
-                        role="human",
-                        content="第一轮",
-                        image_attachments=[att],
-                    ),
-                    HistoryItem(role="ai", content="第一轮回答"),
-                ],
-                "第二轮",
-                thread_id="t-shape",
-            )
+            current = _build_messages(None, "第一轮", [att], thread_id="t-shape", supports_vision=True)
+            history = [
+                HistoryItem(role="human", content="第一轮", image_attachments=[att]),
+                HistoryItem(role="ai", content="第一轮回答"),
+            ]
+            with mock.patch("app.api.agent.image_budget.resolve_attachment_block") as read:
+                plain = _build_messages(history, "第二轮", thread_id="t-shape", supports_vision=False)
+            read.assert_not_called()
+            self.assertEqual(history[0].image_attachments, [att])
+            self.assertEqual([m.content for m in plain], ["第一轮", "第一轮回答", "第二轮"])
+            following = _build_messages(history, "第二轮", thread_id="t-shape", supports_vision=True)
 
         self.assertEqual(current[0].content, following[0].content)
         self.assertEqual([block["type"] for block in following[0].content], ["text", "image"])
@@ -387,6 +385,7 @@ class BuildMessagesImageBlockTests(unittest.TestCase):
                 "第二轮",
                 [second],
                 thread_id="t-consecutive",
+                supports_vision=True,
             )
 
         self.assertEqual([type(msg) for msg in msgs], [HumanMessage, AIMessage, HumanMessage])
@@ -401,6 +400,7 @@ class BuildMessagesImageBlockTests(unittest.TestCase):
                 [HistoryItem(role="human", content="旧问题", image_attachments=[missing])],
                 "继续",
                 thread_id="t-missing",
+                supports_vision=True,
             )
 
         detail = raised.exception.detail

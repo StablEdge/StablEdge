@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import type { RenderTurn } from "../../stores/chatStore";
 import { isExplorationScanPart, type RenderPart } from "./MessageRenderBlocks";
 import { usePartRenderWindow } from "../../features/chat/render-window/usePartRenderWindow";
+import { useDeferredTurnFold } from "../../features/chat/render-window/readingPosition";
 import { Collapse } from "../../shared/ui/Collapse";
 import {
   renderAssistantParts,
@@ -98,9 +99,9 @@ export function AssistantTurnBody({
   // 登记的图片和本轮生图 / 截图是同一张时只显示一次；没有重复时是同一个对象。
   const turn = useMemo(() => dedupeArtifactImageTurn(sourceTurn), [sourceTurn]);
   // 这一轮是否在本组件里流式过：是则结束时的大折叠先展开再收起，并保持流式时的分组。
-  const streamedRef = useRef(false);
-  if (isStreaming) streamedRef.current = true;
-  const finishedHere = streamedRef.current && !isStreaming;
+  const streamedRef = useRef<string | null>(null);
+  if (isStreaming) streamedRef.current = turn.turnId;
+  const finishedHere = streamedRef.current === turn.turnId && !isStreaming;
 
   // 只有轮次的最后一段才可能还在写：思考后跟了工具调用 / 卡片，思考就已结束，
   // 不能再按"最后一个非工具段"把它标成进行中。
@@ -117,11 +118,14 @@ export function AssistantTurnBody({
   // 不增高度时，提示每步收起又出现，贴底的对话就跟着一缩一长。
   const waitingSlotOpen = useHeldWhileStreaming(awaitingNextStep, isStreaming);
   const partWindow = usePartRenderWindow(turn.turnId, turn.parts.length, isStreaming);
+  const reading = useDeferredTurnFold(turn.turnId, isStreaming, partWindow.rootRef);
+  // 延后切换布局，不延后工具状态、结束标记或正文定稿。
+  const keepLayout = isStreaming || reading;
   const seqNos = useMemo(() => turn.parts.map((part) => part.seqNo), [turn.parts]);
   const enterAfterSeqNo = usePartEnterBaseline(seqNos, isStreaming);
   const segments = useMemo(
-    () => (foldProcess && !isStreaming ? buildTurnSegments(turn.parts) : null),
-    [foldProcess, isStreaming, turn.parts],
+    () => (foldProcess && !keepLayout ? buildTurnSegments(turn.parts) : null),
+    [foldProcess, keepLayout, turn.parts],
   );
   const folded = segments !== null && hasFoldSegment(segments);
   // 查找命中 part 窗口裁掉的正文：先把前面的 part 放回来。
@@ -167,7 +171,7 @@ export function AssistantTurnBody({
                   key={`fold-${segment.parts[0].seqNo}`}
                   toolCount={segment.toolCount}
                   thinkingCount={segment.thinkingCount}
-                  collapseOnMount={finishedHere}
+                  collapseOnMount={finishedHere && !partWindow.hasEarlier}
                   findSegmentIds={partSegmentIds(segment.parts)}
                   renderBody={() => renderAssistantParts(segment.parts, ctx)}
                 />,
@@ -177,7 +181,7 @@ export function AssistantTurnBody({
   const showEarlier = partWindow.hasEarlier && !folded;
 
   return (
-    <TurnStreamingContext.Provider value={isStreaming}>
+    <TurnStreamingContext.Provider value={keepLayout}>
       <div ref={partWindow.rootRef} className="space-y-2">
         {showEarlier && (
           <button

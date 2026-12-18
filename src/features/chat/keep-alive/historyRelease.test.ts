@@ -39,7 +39,7 @@ describe("thread history holds", () => {
     await elapse(THREAD_HISTORY_RELEASE_DELAY_MS - 1);
     expect(releaseMock).not.toHaveBeenCalled();
     await elapse(1);
-    expect(releaseMock).toHaveBeenCalledWith("t");
+    expect(releaseMock).toHaveBeenCalledWith("t", expect.any(Function));
   });
 
   it("延时内重新占用则取消释放", async () => {

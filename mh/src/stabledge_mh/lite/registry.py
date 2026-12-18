@@ -34,8 +34,12 @@ from stabledge_mh.domain.models.thinking_efforts import parse_thinking_efforts
 from stabledge_mh.lite.capability_fields import (
     ENTRY_SUPPORTS_TOOLS,
     ENTRY_USER_OVERRIDES,
+    FIELD_INPUT_MODALITIES,
     FIELD_MAX_OUTPUT_TOKENS,
     FIELD_TOOLS,
+    FIELD_VISION,
+    canonical_field,
+    entry_is_multimodal,
 )
 from stabledge_mh.lite.capability_table import capability_table
 from stabledge_mh.lite.config_model import (
@@ -290,6 +294,28 @@ def model_thinking_efforts(
     ):
         return None
     return inherited_efforts(preset_catalog(), provider)
+
+
+def declared_image_input(provider_type: str, options: dict[str, Any]) -> bool | None:
+    """Publish the entry's declaration or, for older entries, the local table's.
+
+    An intentional clear suppresses lookup. A missing declaration stays unknown:
+    only an explicit denial should prevent the client from sending an image.
+    """
+    declared = entry_is_multimodal(options)
+    if declared is not None:
+        return declared
+    overrides = options.get(ENTRY_USER_OVERRIDES)
+    if isinstance(overrides, list) and any(
+        canonical_field(key) in {FIELD_VISION, FIELD_INPUT_MODALITIES}
+        for key in overrides
+        if isinstance(key, str)
+    ):
+        return None
+    name = options.get("provider_model_name")
+    if not isinstance(name, str) or not name:
+        return None
+    return entry_is_multimodal(capability_table().lookup(provider_type, name))
 
 
 def declared_supports_tools(provider_type: str, options: dict[str, Any]) -> bool:
@@ -561,6 +587,7 @@ __all__ = [
     "effective_origin",
     "effective_origins",
     "CredentialTarget",
+    "declared_image_input",
     "declared_max_output_tokens",
     "model_max_output_tokens",
     "model_thinking_efforts",

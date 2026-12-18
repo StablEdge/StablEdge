@@ -22,6 +22,7 @@ import {
 } from "../question-nav/questionSource";
 
 export interface HostUserMessage {
+  segmentId?: string;
   turnId: string;
   seqNo: number;
   createdAt?: number;
@@ -101,6 +102,7 @@ export function buildRemoteIndex(
       anchor: {
         ...source,
         turnId: message.turnId,
+        ...(message.segmentId ? { segmentId: message.segmentId } : {}),
         seqNo: message.seqNo,
         content: "",
         ...(message.modelKey ? { modelKey: message.modelKey } : {}),
@@ -116,6 +118,7 @@ function sameAnchor(a: UserQuestionAnchor, b: UserQuestionAnchor): boolean {
     a === b ||
     (a.turnId === b.turnId &&
       a.seqNo === b.seqNo &&
+      a.segmentId === b.segmentId &&
       a.modelKey === b.modelKey &&
       a.content === b.content &&
       sameSource(a, b))

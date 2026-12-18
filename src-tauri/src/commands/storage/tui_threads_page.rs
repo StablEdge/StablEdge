@@ -14,8 +14,8 @@ use serde_json::Value;
 use crate::commands::error::SerializableError;
 use crate::state::AppState;
 
+use super::tui_threads::read;
 use super::tui_threads::{legacy_segments, Tail};
-use super::types::thread_err;
 
 /// 带 `before` 时 `limit` 的默认值与上限（超出按上限截断）。
 pub(crate) const BEFORE_DEFAULT_LIMIT: usize = 200;
@@ -174,10 +174,11 @@ pub(crate) async fn load_page(
     cursor: Cursor,
     limit: usize,
 ) -> Result<Option<Tail>, SerializableError> {
-    let _guard = state.conversations_index_lock.lock().await;
-    let conn = crate::storage::db::open_user_db(&state.user_root())
-        .map_err(|e| thread_err("tui_threads.open_user_db", e))?;
-    page_on(&conn, thread_id, cursor, limit).map_err(|e| thread_err("tui_threads.page", e))
+    let id = thread_id.to_owned();
+    read(state, "tui_threads.page", move |db| {
+        page_on(db, &id, cursor, limit)
+    })
+    .await
 }
 
 #[cfg(test)]

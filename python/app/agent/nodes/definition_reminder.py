@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.agent.constants import TOOL_RESULT_INVOKED_KEY
 from app.agent.eventbus.dispatch import dispatch
 from app.agent.eventbus.names import CUSTOM_EVENT_TOOL_RESULT_REMINDER
 from app.agent.prompts.definition import (
@@ -30,7 +31,7 @@ from app.agent.prompts.definition import (
     render_reminder,
     tool_result_content,
 )
-from app.agent.prompts.definition_keys import HEAD_INBOX, HEAD_MCP
+from app.agent.prompts.definition_keys import HEAD_INBOX, HEAD_MCP, HEAD_TODOS
 from app.agent.prompts.definition_providers import (
     IN_TURN_PROVIDERS,
     TOOL_PATHS,
@@ -46,6 +47,7 @@ from app.agent.prompts.inbox_head import (
     UNATTENDED_CTX_KEY,
 )
 from app.agent.prompts.mcp_head import MCP_TOOL_RESULT_PROVIDER
+from app.agent.prompts.workspace_head import lite_todos_head
 from app.agent.services.ability_visibility import mode_metadata_from_state
 from app.agent.services.image_injection import ToolImageInjection
 from app.agent.services.image_injection_constants import IMAGE_INJECTION_META_KEY
@@ -53,6 +55,7 @@ from app.agent.services.tool_call_utils import file_paths_from_input
 from app.agent.skill_identity import verbatim_call_ids
 from app.primitives.config import RunnableConfig
 from app.primitives.messages import BaseMessage, ToolMessage
+from app.tools.todo_tool import TODO_TOOL_NAME, normalize_todos
 
 #: 每批工具结果后都重算的提供者（不看路径）。
 TOOL_RESULT_PROVIDERS: tuple[HeadProvider, ...] = (MCP_TOOL_RESULT_PROVIDER, INBOX_TOOL_RESULT_PROVIDER)
@@ -167,6 +170,31 @@ def _remember(state: Mapping[str, Any], update: dict[str, Any], entries: Mapping
         update.update(remember_head_values(base, remembered))
 
 
+def _remember_lite_todos(
+    state: Mapping[str, Any], update: dict[str, Any], executed: list[tuple[Any, dict[str, Any]]]
+) -> None:
+    """工具回执已有最新进度；只刷新压缩补发值，不追加重复的 reminder 或伪造已发指纹。"""
+    if state.get("harness"):
+        return
+    for _, result in reversed(executed):
+        if (
+            result.get("tool_name") != TODO_TOOL_NAME
+            or not result.get("success")
+            or not result.get(TOOL_RESULT_INVOKED_KEY)
+        ):
+            continue
+        raw = (result.get("tool_input") or {}).get("todos")
+        if not isinstance(raw, list):
+            continue
+        todos = normalize_todos(raw)
+        if raw and not todos:  # 非空但全部无效：工具拒绝了这次写入，不是清空。
+            continue
+        value = lite_todos_head([(item["content"], item["status"]) for item in todos])
+        base = {HEAD_VALUES_STATE_KEY: update.get(HEAD_VALUES_STATE_KEY, state.get(HEAD_VALUES_STATE_KEY))}
+        update.update(remember_head_values(base, {HEAD_TODOS: value}))
+        return
+
+
 async def apply_definition_reminder(
     state: Mapping[str, Any],
     update: dict[str, Any],
@@ -183,6 +211,7 @@ async def apply_definition_reminder(
     seen = state.get(SEEN_STATE_KEY)
     if not isinstance(seen, Mapping):
         return ""
+    _remember_lite_todos(state, update, executed)
     call_id, current = await _skill_values(state, update, executed, skill_registry)
     current.update(await compute_values(TOOL_RESULT_PROVIDERS, TOOL_RESULT, _tool_result_ctx(state, executed)))
     call_id = call_id or _first_result_call_id(executed)

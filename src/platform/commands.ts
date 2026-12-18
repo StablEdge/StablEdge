@@ -1078,15 +1078,15 @@ export const CMD = {
   THREAD_WORKTREE_LIST: "thread_worktree_list",
   /** 结束对话的工作树：改动提交到分支、移除目录，返回分支与改动概要。 */
   THREAD_WORKTREE_FINISH: "thread_worktree_finish",
-  /**
-   * 删除 thread（`index.json` 去条目 + 物理 `remove_dir_all`）。
-   *
+  /** 删除 thread（`index.json` 去条目 + 物理 `remove_dir_all`）。
    * 语义纪律（评审裂缝修复）：`write_index` 成功后物理删除失败**不**上
    * 抛——前端是乐观删除，UI 里 thread 已消失，上抛会让用户陷入"索引
    * 已没这条、重试永远失败"的幽灵循环。残留目录由后续 GC 切片扫。
    */
   THREAD_DELETE: "thread_delete",
-  /** 读取 thread 的 `segments.json`；容器不存在时退回老版 flat `{thread_id}.json`；都不存在返回 `"[]"`。 */
+  THREAD_FIND_PAGE: "thread_find_page",
+  THREAD_ANCHOR_WINDOW: "thread_anchor_window",
+  THREAD_MESSAGES_LOAD_CHUNK: "thread_messages_load_chunk",
   THREAD_MESSAGES_LOAD: "thread_messages_load",
   /** 按 `seqNo` cursor 返回 thread 尾部消息页；仅用于 UI 渲染投影。 */
   THREAD_MESSAGES_LOAD_PAGE: "thread_messages_load_page",

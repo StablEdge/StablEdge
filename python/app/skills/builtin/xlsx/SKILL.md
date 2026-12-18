@@ -58,8 +58,8 @@ for col in range(1, len(headers) + 1):
 ws.cell(row=len(data) + 2, column=3, value=f"=SUM(C2:C{len(data) + 1})")
 ws.cell(row=len(data) + 2, column=2, value="合计")
 
-wb.save('output.xlsx')
-print('电子表格已保存: output.xlsx')
+wb.save("output.xlsx")
+print("电子表格已保存: output.xlsx")
 ```
 
 ## 读取电子表格 {#read}
@@ -67,7 +67,7 @@ print('电子表格已保存: output.xlsx')
 ```python
 from openpyxl import load_workbook
 
-wb = load_workbook('input.xlsx', data_only=True)
+wb = load_workbook("input.xlsx", data_only=True)
 ws = wb.active
 
 print(f"工作表: {ws.title}, 行数: {ws.max_row}, 列数: {ws.max_column}")
@@ -81,7 +81,7 @@ for row in ws.iter_rows(min_row=1, max_row=ws.max_row, values_only=True):
 ```python
 import csv
 
-with open('input.csv', 'r', encoding='utf-8') as f:
+with open("input.csv", "r", encoding="utf-8") as f:
     reader = csv.reader(f)
     for row in reader:
         print(row)
@@ -92,11 +92,11 @@ with open('input.csv', 'r', encoding='utf-8') as f:
 ```python
 from openpyxl import load_workbook
 
-wb = load_workbook('input.xlsx')
+wb = load_workbook("input.xlsx")
 ws = wb.active
 
 # 修改单元格
-ws['A1'] = '新值'
+ws["A1"] = "新值"
 ws.cell(row=2, column=3, value=99999)
 
 # 插入行
@@ -105,7 +105,7 @@ ws.insert_rows(2)
 # 删除行
 ws.delete_rows(5)
 
-wb.save('output.xlsx')
+wb.save("output.xlsx")
 ```
 
 ## 数据分析 {#analysis}
@@ -113,7 +113,7 @@ wb.save('output.xlsx')
 ```python
 from openpyxl import load_workbook
 
-wb = load_workbook('input.xlsx', data_only=True)
+wb = load_workbook("input.xlsx", data_only=True)
 ws = wb.active
 
 # 收集一列数据
@@ -123,7 +123,7 @@ for row in ws.iter_rows(min_row=2, min_col=3, max_col=3, values_only=True):
         values.append(float(row[0]))
 
 print(f"总计: {sum(values)}")
-print(f"平均: {sum(values)/len(values):.2f}")
+print(f"平均: {sum(values) / len(values):.2f}")
 print(f"最大: {max(values)}")
 print(f"最小: {min(values)}")
 ```

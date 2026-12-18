@@ -5,12 +5,16 @@
  */
 import type { ChatSegment } from "../../entities/chat/types";
 import type { ChatState } from "../chatState";
-import { CMD } from "../../platform/commands";
-import { invokeCmd } from "../../platform/invoke";
+import {
+  currentAccountScopeGeneration,
+  isCurrentAccountScopeGeneration,
+} from "../../platform/accountScope";
+import { readThreadChunks } from "../readThreadChunks";
+import { dropThreadSaveBaseline, seedThreadSaveBaseline } from "../chatSaveBaseline";
 import { logger } from "../../platform/log";
-import { sortSegments, getNextSeqNo } from "../renderTurns";
+import { mergeHydrationTail } from "../mergeHydrationTail";
 import { markThreadHydrated, takeThreadReleased } from "../chatHydrationGate";
-import { normalizeLoadedSegments } from "../historyBuilder";
+import { normalizeParsedSegments } from "../historyLegacy";
 import type { StreamContext } from "./streamSegments";
 
 /**
@@ -18,16 +22,7 @@ import type { StreamContext } from "./streamSegments";
  * 某个用户段同一回合（释放后重放同一轮的 task / 插话），以历史为准，不再追加第二份。
  */
 export function prependHistory(history: ChatSegment[], live: ChatSegment[]): ChatSegment[] {
-  const known = new Set(history.map((segment) => segment.id));
-  const userTurns = new Set(
-    history.filter((segment) => segment.role === "user").map((segment) => segment.turnId),
-  );
-  let next = getNextSeqNo(history);
-  const appended = live
-    .filter((segment) => !known.has(segment.id))
-    .filter((segment) => !(segment.role === "user" && userTurns.has(segment.turnId)))
-    .map((segment) => ({ ...segment, seqNo: next++ }));
-  return sortSegments([...history, ...appended]);
+  return mergeHydrationTail(history, live, "subagent").segments;
 }
 
 export async function hydrateSubagentThread(
@@ -35,10 +30,17 @@ export async function hydrateSubagentThread(
   subTid: string,
   reusesHistory: boolean,
 ) {
+  const generation = currentAccountScopeGeneration();
+  let revision: number | null = null;
   if (reusesHistory) {
     try {
-      const raw = await invokeCmd(CMD.THREAD_MESSAGES_LOAD, { threadId: subTid });
-      const { segments: history } = normalizeLoadedSegments(subTid, raw);
+      const snapshot = await readThreadChunks(subTid, generation);
+      if (!snapshot || !isCurrentAccountScopeGeneration(generation)) return;
+      const changed = new WeakSet<ChatSegment>();
+      const { segments: history, migrated } = normalizeParsedSegments(subTid, snapshot.rows, (s) =>
+        changed.add(s),
+      );
+      revision = snapshot.revision;
       if (history.length > 0) {
         ctx.set((s: ChatState) => ({
           segmentsByThread: {
@@ -47,12 +49,14 @@ export async function hydrateSubagentThread(
           },
         }));
       }
+      if (migrated || history.length !== snapshot.rows.length) dropThreadSaveBaseline(subTid);
+      else seedThreadSaveBaseline(subTid, history, revision, (s) => !changed.has(s));
     } catch (e) {
       logger.warn("subagent history load failed; live run will not be persisted:", e);
       return;
     }
   }
-  markThreadHydrated(subTid);
+  markThreadHydrated(subTid, revision, generation);
   const segments = ctx.get().segmentsByThread[subTid];
   if (segments?.length) ctx.scheduleSave(subTid, segments);
 }

@@ -12,7 +12,7 @@ pub(crate) mod remote_index_cache;
 
 use super::super::SecurityState;
 use crate::security::error::SecurityError;
-use crate::security::path_norm::{norm, path_starts_with, strip_unc_prefix};
+use crate::security::path_norm::{norm, path_starts_with, strip_unc_prefix, strip_verbatim_str};
 use crate::security::thread_scope::{ProjectMemoryScope, ThreadScope};
 use crate::storage::db::constants::WORKSPACE_KIND_SSH;
 use axum::{extract::State, Json};
@@ -311,7 +311,7 @@ fn resolve_tool_target(
     tool_path: &str,
     external_baseline: bool,
 ) -> Result<(ProjectMemberRoot, String, Vec<String>), SecurityError> {
-    let tool_path = tool_path.trim();
+    let tool_path = &*strip_verbatim_str(tool_path.trim());
     let local_path = PathBuf::from(tool_path);
     let contained_absolute = local_path.is_absolute()
         && members.iter().any(|member| {

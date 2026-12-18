@@ -45,6 +45,7 @@ p.level = 1
 slide_layout = prs.slide_layouts[6]  # Blank
 slide = prs.slides.add_slide(slide_layout)
 from pptx.util import Inches
+
 txBox = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(8), Inches(1))
 tf = txBox.text_frame
 tf.text = "自定义文本框"
@@ -57,8 +58,8 @@ slide = prs.slides.add_slide(slide_layout)
 table = slide.shapes.add_table(3, 4, Inches(1), Inches(1.5), Inches(8), Inches(3)).table
 table.cell(0, 0).text = "标题"
 
-prs.save('output.pptx')
-print('演示文稿已保存: output.pptx')
+prs.save("output.pptx")
+print("演示文稿已保存: output.pptx")
 ```
 
 ## 读取演示文稿 {#read}
@@ -66,7 +67,7 @@ print('演示文稿已保存: output.pptx')
 ```python
 from pptx import Presentation
 
-prs = Presentation('input.pptx')
+prs = Presentation("input.pptx")
 
 for i, slide in enumerate(prs.slides):
     print(f"\n--- 幻灯片 {i + 1} ---")
@@ -84,14 +85,14 @@ for i, slide in enumerate(prs.slides):
 ```python
 from pptx import Presentation
 
-prs = Presentation('input.pptx')
+prs = Presentation("input.pptx")
 
 # 修改第一张幻灯片标题
 slide = prs.slides[0]
 if slide.shapes.title:
     slide.shapes.title.text = "新标题"
 
-prs.save('output.pptx')
+prs.save("output.pptx")
 ```
 
 ## 最佳实践 {#best-practices}

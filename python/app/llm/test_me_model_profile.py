@@ -15,8 +15,12 @@ import pytest
 
 from app.agent.context.autocompact import known_context_window
 from app.agent.context.config import DEFAULT_CONTEXT_WINDOW
+from app.api.agent import deps
+from app.api.agent.contracts import ImageAttachment, MessageRequest
+from app.api.agent.message_builder import _resolve_image_support, resolve_model_vision_support
 from app.llm import engine as engine_mod
 from app.llm import model_catalog
+from app.llm.core.catalog import catalog_payload
 from app.llm.engine import LLMEngine
 
 ONE_M = 1_000_000
@@ -65,8 +69,56 @@ async def test_me_profile_carries_user_window_from_local_catalog(no_dab: None) -
 async def test_unknown_window_still_falls_back_to_default(no_dab: None) -> None:
     with _local(_catalog(_item("doubao", is_multimodal=True))):
         profile = await _engine().get_model_profile("doubao")
-    assert profile == {}
+    assert profile == {"supports_multimodal": True}
     assert known_context_window("doubao", profile.get("context_window")) == DEFAULT_CONTEXT_WINDOW
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("flag", [True, False, None, "false", "true", 1, 0])
+async def test_me_image_support_uses_only_explicit_booleans(
+    flag: object, no_dab: None, caplog: pytest.LogCaptureFixture
+) -> None:
+    caps = {"is_multimodal": flag, "context_window_tokens": ONE_M, "tools": False}
+    catalog = catalog_payload({"items": [{"model_id": "probe", "capabilities": caps}]})
+    att = ImageAttachment(path="probe.png", name="probe.png")
+    req = MessageRequest(thread_id="t-me", content="看图", model_key="probe", image_attachments=[att])
+    with _local(catalog), mock.patch.object(deps, "_get_engine", return_value=_engine()) as get_engine:
+        vision = await resolve_model_vision_support("probe")
+        images, notice = await _resolve_image_support(req, "probe", vision=vision)
+    get_engine.assert_called_once_with()
+    supported, profile = vision
+    expected = {"context_window": ONE_M, "supports_tools": False}
+    if isinstance(flag, bool):
+        expected["supports_multimodal"] = flag
+    assert profile == expected
+    assert supported is (flag is not False)
+    if supported:
+        assert images == [att] and not notice
+    else:
+        assert images is None and "1 image(s)" in notice
+        assert flag is False
+        assert "supports_multimodal=false" in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "profile", [None, {}, [], "bad profile", {"supports_multimodal": 0}, {"supports_multimodal": "false"}]
+)
+async def test_vision_lookup_only_blocks_boolean_false(profile: object) -> None:
+    engine = mock.Mock(get_model_profile=mock.AsyncMock(return_value=profile))
+    with mock.patch.object(deps, "_get_engine", return_value=engine):
+        assert await resolve_model_vision_support("probe") == (True, profile if isinstance(profile, dict) else {})
+    engine.get_model_profile.assert_awaited_once_with("probe")
+
+
+@pytest.mark.asyncio
+async def test_vision_lookup_failure_allows_images_for_parent_and_subagent() -> None:
+    from app.tools.delegate_support import _resolve_subagent_vision
+
+    engine = mock.Mock(get_model_profile=mock.AsyncMock(side_effect=TimeoutError))
+    with mock.patch.object(deps, "_get_engine", return_value=engine):
+        assert await resolve_model_vision_support("probe") == (True, {})
+        assert await _resolve_subagent_vision("probe") is True
 
 
 @pytest.mark.asyncio

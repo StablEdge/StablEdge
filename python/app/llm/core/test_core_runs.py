@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from app.api.agent.stream_terminal_payload import error_payload
 from app.credentials.lease import ME_LOCAL_AUTH_CONTEXT, CredentialLease, local_core_lease
 from app.llm.core import client as core_client
 from app.llm.core import constants as c
@@ -146,6 +147,50 @@ def test_core_error_detail_dict_keeps_upstream_text() -> None:
     assert info.value.info.request_id == "req-1"
     assert info.value.info.upstream_error == {"upstream_context_window_tokens": 128000}
     assert upstream_text in str(info.value)
+
+
+_PHOTO = HumanMessage(content=[{"type": "image_url", "image_url": {"url": "data:image/png;base64,QUJD"}}])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["core", "stream", "upstream", "nonstream"])
+async def test_image_rejection_is_actionable_only_in_terminal_payload(source: str) -> None:
+    detail = {"request_id": "req-1", "upstream_http_status": 400} if source == "upstream" else {"request_id": "req-1"}
+    code = "VALIDATION_ERROR"
+    status = 502 if source == "upstream" else 400
+    error = CoreError(code, "rejected", status=status, detail=detail)
+    frame = {"code": code, "message": "rejected", "status_code": status, "internal_retried": True, **detail}
+    core = FakeCore([{"type": "error", "error": frame}]) if source in ("upstream", "stream") else FakeCore(error=error)
+    core_client.install(core)
+    args = {**_ARGS, "messages": [_PHOTO, HumanMessage(content="again")]}
+    with pytest.raises(BackendProxyHttpError) as caught:
+        if source == "nonstream":
+            await runs_mod.run_generate_async(**args)
+        else:
+            async for _ in runs_mod.run_stream_async(**args):
+                pass
+    assert len(core.bodies) == 1
+    assert core.bodies[0]["messages"][0]["content"][0]["type"] == "image"
+    assert caught.value.info.code == code
+    assert was_internal_retried(caught.value) is (source in ("stream", "upstream"))
+    payload = error_payload(caught.value, "s")
+    assert payload["code"] == "IMAGE_REQUEST_REJECTED" and payload["retryable"] is False
+    assert payload["upstream_error"]["original_error_code"] == code
+    assert payload["status"] == status and payload["request_id"] == "req-1" and payload["detail"] == "rejected"
+    assert "QUJD" not in str(payload)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "code", "has_image"),
+    [(400, "VALIDATION_ERROR", False), (503, "PROVIDER_OVERLOADED", True), (400, "CONTEXT_TIER_LIMIT_EXCEEDED", True)],
+)
+async def test_other_failures_keep_their_code(status: int, code: str, has_image: bool) -> None:
+    core_client.install(FakeCore(error=CoreError(code, "image request rejected", status=status)))
+    messages = [_PHOTO] if has_image else [HumanMessage(content='{"type":"image"}')]
+    with pytest.raises(BackendProxyHttpError) as caught:
+        await runs_mod.run_generate_async(**{**_ARGS, "messages": messages})
+    assert error_payload(caught.value, "s")["code"] == code
 
 
 def test_missing_component_is_retryable_not_ready() -> None:

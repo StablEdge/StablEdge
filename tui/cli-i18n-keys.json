@@ -12,5 +12,5 @@
     "host.",
     "mode."
   ],
-  "chat": ["mode."]
+  "chat": ["errors.codes.imageRequestRejected", "mode."]
 }

@@ -59,6 +59,7 @@ import { useColleagueStripStore } from "../features/chat/colleague-strip/stripSt
 import { useAnnotationSendStore } from "../features/editor/markdown-annotations/annotationSendStore";
 import { useFilePreviewModeStore } from "./filePreviewModeStore";
 import { useThreadAccessScopeStore } from "./threadAccessScopeStore";
+import { useConversationFindStore } from "../features/conversation-find/conversationFindStore";
 import { useThreadSafetyStore } from "./threadSafetyStore";
 import { useIssuesStore } from "../features/issues/issuesStore";
 import { usePendingOffersStore } from "../features/issues/colleague/pendingOffersStore";
@@ -166,6 +167,7 @@ async function bestEffort(step: string, run: () => unknown): Promise<void> {
 }
 
 export async function resetUserStores(): Promise<void> {
+  useConversationFindStore.setState({ byThread: {}, revealByThread: {} });
   // 后台流积压的对话 store 通知先发出去，订阅方拿到完整的旧账号状态再清空（Q-286 1c）。
   await bestEffort("flush chat notifications", flushChatNotify);
   await bestEffort("drain chat persistence", cancelAndDrainChatPersistence);

@@ -44,6 +44,12 @@ export function isSystemTurn(
   return !turn.userText?.trim() && !turn.hasAttachments;
 }
 
+/** 系统送达也占一轮，但只有本人发送才可以移走阅读窗口。插件示例卡仍是本人发送。 */
+export function sendAnchorId(turn: RenderTurn | null): string | null {
+  if (!turn || turn.role !== "user" || turn.midRound || turn.pluginInitiated) return null;
+  return isSystemTurn(turn) ? null : turn.turnId;
+}
+
 /** 只看 `systemOrigin` 原值的来源（导航行只有 origin、没有正文时也用它）。 */
 const SOURCE_BY_ORIGIN: ReadonlyMap<string, SystemTurnSource> = new Map<string, SystemTurnSource>([
   [SYSTEM_ORIGIN_PEER_MESSAGE, SYSTEM_TURN_SOURCE.PEER],

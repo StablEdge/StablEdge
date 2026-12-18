@@ -6,17 +6,21 @@
  * 而且交叉观察驱动的自动展开会在轮次挂载 / 滚动经过时连锁改变高度，
  * 让外层轮次窗口的滚动补偿失控（表现为整页乱跳、scrollHeight 反复膨胀收缩）。
  *
- * 向前展开时由本 hook 自行补偿 scrollTop：哨兵在视口上方（用户上滚读到窗口顶部）
- * 则锚定其下第一行保持不动；哨兵本身可见（定位到轮次开头）则让内容自然向下展开。
+ * 上翻接近开头时分批补回，按原首行补偿。下滚遇到开头时只在正文露出前预取，
+ * 按钮已进视口就留给用户点，不能让自动前插把刚读到的行反复推到屏幕下面。
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   CHAT_PART_WINDOW_BATCH,
   CHAT_PART_WINDOW_INITIAL,
   CHAT_PART_WINDOW_THRESHOLD,
+  PART_EDGE_EPSILON_PX,
+  PART_PREFETCH_ABOVE_PX,
 } from "./constants";
 import { chatTrace } from "./trace";
 import { findScrollParent } from "../../../shared/dom/findScrollParent";
+import { isReadingHistory } from "./readingPosition";
+import { distanceFromBottom } from "../../../components/Chat/chatScrollLogic";
 
 export interface PartRenderWindow {
   start: number;
@@ -40,11 +44,6 @@ interface PendingAnchor {
   top: number;
   scroller: HTMLElement;
   compensate: boolean;
-}
-
-function nearBottom(scroller: HTMLElement | null): boolean {
-  if (!scroller) return true;
-  return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < scroller.clientHeight;
 }
 
 export function usePartRenderWindow(
@@ -74,6 +73,7 @@ export function usePartRenderWindow(
 
   useEffect(() => {
     expandedRef.current = false;
+    pendingRef.current = null;
     setStart(windowed ? Math.max(0, partCount - initial) : 0);
     // turn 切换必须建立新的窗口；partCount 由下面的流式 effect 单独处理。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,7 +82,9 @@ export function usePartRenderWindow(
   useEffect(() => {
     if (!isStreaming || !windowed || expandedRef.current) return;
     // 用户已上滚离开底部时不再裁掉顶部，否则正在阅读的内容会被抽走。
-    if (!nearBottom(findScrollParent(rootRef.current))) return;
+    const scroller = findScrollParent(rootRef.current);
+    if (scroller && isReadingHistory(scroller)) return;
+    if (scroller && distanceFromBottom(scroller) >= scroller.clientHeight) return;
     setStart((current) => Math.max(current, partCount - initial));
   }, [initial, isStreaming, partCount, windowed]);
 
@@ -97,7 +99,7 @@ export function usePartRenderWindow(
         element: anchor,
         top: anchor.getBoundingClientRect().top,
         scroller,
-        compensate: sentinelBottom <= viewportTop + 1,
+        compensate: sentinelBottom <= viewportTop + PART_EDGE_EPSILON_PX,
       };
     }
     expandedRef.current = true;
@@ -105,6 +107,7 @@ export function usePartRenderWindow(
   }, [batch]);
 
   const showAll = useCallback(() => {
+    pendingRef.current = null;
     expandedRef.current = true;
     setStart(0);
   }, []);
@@ -113,9 +116,9 @@ export function usePartRenderWindow(
   useLayoutEffect(() => {
     const pending = pendingRef.current;
     pendingRef.current = null;
-    if (!pending?.compensate) return;
+    if (!pending?.compensate || !pending.scroller.contains(pending.element)) return;
     const delta = pending.element.getBoundingClientRect().top - pending.top;
-    if (Math.abs(delta) < 1) return;
+    if (Math.abs(delta) < PART_EDGE_EPSILON_PX) return;
     const before = pending.scroller.scrollTop;
     pending.scroller.scrollTop += delta;
     chatTrace("part.compensate", {
@@ -130,15 +133,34 @@ export function usePartRenderWindow(
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel || !windowed || start === 0) return;
+    const root = findScrollParent(sentinel);
+    if (!root) return;
+    let active = true;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) loadEarlier();
+        if (!active || !entries.some((entry) => entry.isIntersecting)) return;
+        // 交叉通知可能晚于滚动或卸载。重新量真实容器，不能按上帧的方向猜。
+        if (sentinelRef.current !== sentinel || !root.clientHeight) return;
+        const edge = sentinel.getBoundingClientRect();
+        const viewport = root.getBoundingClientRect();
+        if (edge.bottom < viewport.top - PART_PREFETCH_ABOVE_PX) return;
+        if (edge.top > viewport.bottom + root.clientHeight) return;
+        if (edge.bottom <= viewport.top + PART_EDGE_EPSILON_PX) {
+          loadEarlier();
+        } else if (edge.top >= viewport.bottom && start <= initial) {
+          // 下滚时只在正文露出前预取，最多再放一个初始窗口。与手动展开不同，
+          // 预取不永久关闭裁剪；回底继续出字时仍可恢复尾窗。
+          setStart(0);
+        }
       },
-      { rootMargin: "40px 0px" },
+      { root, rootMargin: `${PART_PREFETCH_ABOVE_PX}px 0px ${root.clientHeight}px` },
     );
     observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [loadEarlier, start, windowed]);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [initial, loadEarlier, start, windowed]);
 
   const effectiveStart = windowed ? start : 0;
   return {

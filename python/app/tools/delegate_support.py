@@ -40,15 +40,11 @@ def discard_forgotten_scope(idle: Any, operable_capability: str) -> None:
 
 
 async def _resolve_subagent_vision(model_key: str) -> bool:
-    """子代理模型的图片能力（与主图同一判定源）；profile 拉取失败保守视为不支持。
+    """子代理与主图共用判定和查询失败回退：仅明确不支持时禁图。
 
     延迟导入：`app.api.agent.message_builder` 依赖 deps → tools 链，模块级导入会成环。
     """
     from app.api.agent.message_builder import resolve_model_vision_support
 
-    try:
-        supports, _profile = await resolve_model_vision_support(model_key)
-    except Exception:
-        logger.warning("Subagent vision capability lookup failed for %s", model_key, exc_info=True)
-        return False
+    supports, _profile = await resolve_model_vision_support(model_key)
     return supports

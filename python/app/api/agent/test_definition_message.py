@@ -16,7 +16,7 @@ from app.agent.prompts.definition import (
 )
 from app.agent.prompts.definition_providers import TURN_START, compute_values
 from app.agent.prompts.scope_hint import LEFT_WORKTREE_SENTENCE, WORKTREE_SENTENCE_LEAD
-from app.agent.prompts.workspace_head import TODOS_ALL_DONE, todos_value
+from app.agent.prompts.workspace_head import LITE_TODO_REMINDER
 from app.api.agent.contracts import HistoryItem, TodoSnapshotItem
 from app.api.agent.definition_message import TURN_PROVIDERS, decide_turn_head, history_seen, resume_turn_content
 
@@ -124,8 +124,10 @@ def test_post_turn_splice_resends_keys_last_seen_in_the_summarized_prefix() -> N
     assert head.entries == {"scope": SCOPE, "opennow": "a.py", "todos": todos}
 
 
-def _turn(history: list[HistoryItem], todos: list[TodoSnapshotItem]) -> dict[str, str | None]:
-    head, _ = decide_turn_head({"scope": SCOPE, "todos": todos_value(todos)}, history, {})
+async def _turn(history: list[HistoryItem], todos: list[TodoSnapshotItem]) -> dict[str, str | None]:
+    ctx = {"todos": todos, "harness": False, "harness_snapshot": None}
+    values = await compute_values([p for p in TURN_PROVIDERS if p.key == "todos"], TURN_START, ctx)
+    head, _ = decide_turn_head({"scope": SCOPE, **values}, history, {})
     history += [
         HistoryItem(type="human", role="user", content="hi", definition_state=head.state),
         HistoryItem(type="ai", role="assistant", content="好"),
@@ -133,20 +135,22 @@ def _turn(history: list[HistoryItem], todos: list[TodoSnapshotItem]) -> dict[str
     return head.entries
 
 
-def test_todos_repeat_each_turn_and_vanish_after_the_done_marker() -> None:
+@pytest.mark.asyncio
+async def test_todos_repeat_each_turn_until_done_then_vanish_immediately() -> None:
     history: list[HistoryItem] = []
     todos = [TodoSnapshotItem(content="读代码", status="in_progress"), TodoSnapshotItem(content="改接口")]
-    assert _turn(history, todos) == {"scope": SCOPE, "todos": "<todos(1/2):读代码>"}
-    assert _turn(history, todos) == {"todos": "<todos(1/2):读代码>"}
+    first = f"<todos(1/2):读代码> {LITE_TODO_REMINDER}"
+    assert await _turn(history, todos) == {"scope": SCOPE, "todos": first}
+    assert await _turn(history, todos) == {"todos": first}
     todos = [TodoSnapshotItem(content="读代码", status="completed"), TodoSnapshotItem(content="改接口")]
-    assert _turn(history, todos) == {"todos": "<todos(2/2):改接口>"}
+    assert await _turn(history, todos) == {"todos": f"<todos(2/2):改接口> {LITE_TODO_REMINDER}"}
     done = [TodoSnapshotItem(content=item.content, status="completed") for item in todos]
-    assert _turn(history, done) == {"todos": f"<todos(2/2):{TODOS_ALL_DONE}>"}
-    assert _turn(history, done) == {}
-    assert _turn(history, done) == {}
+    assert await _turn(history, done) == {}
+    assert await _turn(history, done) == {}
+    assert await _turn(history, done) == {}
     # 全部完成后开了新清单：又每轮都写。
     fresh = [TodoSnapshotItem(content="发版", status="in_progress")]
-    assert _turn(history, fresh) == {"todos": "<todos(1/1):发版>"}
+    assert await _turn(history, fresh) == {"todos": f"<todos(1/1):发版> {LITE_TODO_REMINDER}"}
 
 
 def _resume(history, *, harness_text=None, compact_resume=False):

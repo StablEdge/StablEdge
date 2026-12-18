@@ -9,7 +9,7 @@ import {
   resolveToolIdentity,
 } from "../../entities/chat/deferredTool";
 import type { ChatState } from "../chatState";
-import { sortSegments, getNextSeqNo } from "../renderTurns";
+import { sortSegments } from "../renderTurns";
 import {
   extractMutationPath,
   isEditChangesRefreshTool,
@@ -25,9 +25,11 @@ import {
 } from "../../features/background-subagents/terminalBackground";
 import {
   appendAssistantSegment,
+  nextSequence,
   type StreamContext,
   type StreamLocalState,
 } from "./streamSegments";
+import { appendToolOutput, recordToolCallState, updateToolArguments } from "./streamToolSegments";
 import { bufferToolDeltaWrite, flushToolDelta } from "./streamToolDeltaBuffer";
 import { permissionMetadata, segmentMetadata, withResultFlags } from "./toolSegmentMetadata";
 import { withToolResultModelText } from "./streamDefinition";
@@ -52,32 +54,10 @@ export function resolveStreamToolCallId(
   return `call-${assistantTurnId}-${local.toolCallCounter}`;
 }
 
-/** 只更新本地累计状态（不写 store）：`tool_delta` 逐帧调用，写 store 由合帧决定时机。 */
-function recordToolCallState(
-  ctx: StreamContext,
-  local: StreamLocalState,
-  callId: string,
-  toolName: string,
-  args: string,
-) {
-  const state = local.toolDeltaStates.get(callId);
-  if (state) {
-    local.toolDeltaStates.set(callId, {
-      ...state,
-      toolName: toolName || state.toolName,
-      args,
-    });
-    return;
-  }
-  local.toolDeltaStates.set(callId, {
-    segmentId: `seg-${ctx.threadId}-delta-${callId}`,
-    toolCallId: callId,
-    toolName,
-    args,
-  });
-}
-
-/** 把 `local.toolDeltaStates[callId]` 的当前值写成 / 更新成 tool_call 段。 */
+/**
+ * 把 `local.toolDeltaStates[callId]` 的当前值写成 / 更新成 tool_call 段。
+ * 只登记新建段的位置，重放的旧段仍由按 id 更新的路径处理。
+ */
 export function writeToolCallSegment(
   ctx: StreamContext,
   local: StreamLocalState,
@@ -93,30 +73,30 @@ export function writeToolCallSegment(
       : undefined;
   ctx.set((s: ChatState) => {
     const current = s.segmentsByThread[tid] || [];
-    const existingSegment = current.find((seg) => seg.id === state.segmentId);
-    if (existingSegment) {
+    // 参数在同一工具段上连续增长。位置提示仅用于查找，不持有历史数组。
+    const updated = updateToolArguments(current, state, (seg) => ({
+      ...seg,
+      content: state.args,
+      toolCallId: state.toolCallId,
+      toolName: state.toolName || seg.toolName,
+      metadata: metadata ?? seg.metadata,
+    }));
+    if (updated) {
       return {
         segmentsByThread: {
           ...s.segmentsByThread,
-          [tid]: current.map((seg) =>
-            seg.id === state.segmentId
-              ? {
-                  ...seg,
-                  content: state.args,
-                  toolCallId: state.toolCallId,
-                  toolName: state.toolName || seg.toolName,
-                  metadata: metadata ?? seg.metadata,
-                }
-              : seg,
-          ),
+          [tid]: updated,
         },
       };
     }
+
+    // 新段的 seqNo 严格大于当前最大值，即使旧段乱序，排序后也在末尾。
+    state.indexHint = current.length;
     const seg: ChatSegment = {
       id: state.segmentId,
       threadId: tid,
       turnId: assistantTurnId,
-      seqNo: getNextSeqNo(current),
+      seqNo: nextSequence(current),
       createdAt: Date.now(),
       role: "assistant",
       segType: "tool_call",
@@ -129,7 +109,7 @@ export function writeToolCallSegment(
     return {
       segmentsByThread: {
         ...s.segmentsByThread,
-        [tid]: sortSegments([...current, seg]),
+        [tid]: appendToolOutput(current, seg),
       },
     };
   });
@@ -267,7 +247,7 @@ export function handleToolResult(
           id: segmentId,
           threadId: ctx.threadId,
           turnId: ctx.assistantTurnId,
-          seqNo: getNextSeqNo(current),
+          seqNo: nextSequence(current),
           createdAt: Date.now(),
           role: "assistant",
           segType: "tool_result",
@@ -281,11 +261,10 @@ export function handleToolResult(
     return {
       segmentsByThread: {
         ...s.segmentsByThread,
-        [ctx.threadId]: sortSegments(
-          existing
-            ? current.map((segment) => (segment.id === segmentId ? patch : segment))
-            : [...current, patch],
-        ),
+        // 重放结果仍按 id 整体更新；首次结果复用已核对过的顺序与卡片位置。
+        [ctx.threadId]: existing
+          ? sortSegments(current.map((segment) => (segment.id === segmentId ? patch : segment)))
+          : appendToolOutput(current, patch),
       },
     };
   });

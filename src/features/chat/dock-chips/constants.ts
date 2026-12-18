@@ -145,6 +145,13 @@ export const DOCK_FADE_TRANSITION_CLASS =
 export const DOCK_COLOR_TRANSITION_CLASS =
   "transition-[background-color,box-shadow,color] duration-150 reduce-motion:transition-none";
 
+// ---- 胶囊分段的默认颜色 ----
+export const DOCK_CHIP_SEGMENT_TONE = {
+  title: "text-fg-secondary",
+  meta: "text-fg-muted",
+  secondary: "text-fg-subtle",
+} as const;
+
 // ---- 醒目提醒（待确认） ----
 /** 品牌主色实底、无描边，字和图标用主色上的前景色（12-09 用户定，取代琥珀与蓝描边）。 */
 export const DOCK_CHIP_ATTENTION_CLASS = "bg-brand";

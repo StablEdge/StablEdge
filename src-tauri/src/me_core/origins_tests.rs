@@ -148,6 +148,28 @@ fn saving_a_provider_registers_its_base_url_as_a_local_origin() {
 }
 
 #[test]
+fn connecting_a_draft_registers_its_base_url_before_forwarding() {
+    let (_dir, path) = temp_store();
+    const DISCOVERY: &str = "/v1/config/model-discovery";
+    let draft = json!({"preset_id": "localai", "base_url": "http://192.168.1.9:8080/v1"});
+    // 别的方法、别的路由、存好的服务商（不带 base_url）、坏地址都不登记。
+    before_config_request(&path, "GET", DISCOVERY, Some(&draft));
+    before_config_request(&path, "POST", "/v1/config/providers", Some(&draft));
+    before_config_request(&path, "POST", DISCOVERY, Some(&json!({"provider_id": "a"})));
+    before_config_request(
+        &path,
+        "POST",
+        DISCOVERY,
+        Some(&json!({"preset_id": "x", "base_url": "ftp://a.example"})),
+    );
+    before_config_request(&path, "POST", DISCOVERY, None);
+    assert!(local_origins(&path).is_empty());
+
+    before_config_request(&path, "POST", DISCOVERY, Some(&draft));
+    assert_eq!(local_origins(&path), origins(&["http://192.168.1.9:8080"]));
+}
+
+#[test]
 fn picks_the_named_provider_origin() {
     let status = json!({"providers": [
         {"id": "a", "effective_origin": "https://a.example"},

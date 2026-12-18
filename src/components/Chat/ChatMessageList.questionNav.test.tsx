@@ -155,12 +155,20 @@ describe("ChatMessageList 用户问题提纲", () => {
     });
 
     const nav = document.querySelector(".sd-questionNav")!;
+    const forwarded: number[][] = [];
+    scrollBox.addEventListener("wheel", (event) => {
+      forwarded.push([scrollBox.scrollTop, event.deltaY, event.deltaMode, Number(event.bubbles)]);
+    });
+    fireEvent.wheel(nav, { deltaY: -80, ctrlKey: true });
+    expect(scrollBox.scrollTop).toBe(100);
     fireEvent.wheel(nav, { deltaY: 80, deltaMode: 0 });
+    expect(forwarded).toEqual([[100, 80, 0, 0]]);
     expect(scrollBox.scrollTop).toBe(180);
     fireEvent.wheel(nav, { deltaY: 2000, deltaMode: 0 });
     expect(scrollBox.scrollTop).toBe(800);
     fireEvent.wheel(nav, { deltaY: -2000, deltaMode: 0 });
     expect(scrollBox.scrollTop).toBe(0);
+    expect(forwarded.at(-1)).toEqual([800, -2000, 0, 0]);
   });
 
   it("导航自身可滚时滚到头也不带动对话", () => {
@@ -180,12 +188,15 @@ describe("ChatMessageList 用户问题提纲", () => {
     Object.defineProperty(nav, "clientHeight", { configurable: true, value: 300 });
     Object.defineProperty(nav, "scrollTop", { configurable: true, writable: true, value: 300 });
 
+    const forwarded = vi.fn();
+    scrollBox.addEventListener("wheel", forwarded);
     const atBottom = fireEvent.wheel(nav, { deltaY: 120, deltaMode: 0 });
     nav.scrollTop = 0;
     fireEvent.wheel(nav, { deltaY: -120, deltaMode: 0 });
 
     expect(scrollBox.scrollTop).toBe(100);
     expect(atBottom).toBe(true);
+    expect(forwarded).not.toHaveBeenCalled();
   });
 
   it("模型切换处插入标记，点击定位到分割线", () => {

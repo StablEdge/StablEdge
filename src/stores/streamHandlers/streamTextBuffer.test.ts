@@ -68,14 +68,18 @@ describe("流式文本合帧", () => {
     expect(segments(state)[0].content).toBe("你好世界");
   });
 
-  it("thinking 与 token 交替时按到达顺序分段，不会串到一起", () => {
-    const { state, ctx, local } = createCtx();
+  it("thinking 与 token 交替时按到达顺序分段，一个窗口仅发布一次", () => {
+    const { state, ctx, local, setCalls } = createCtx();
+    const original = segments(state);
 
     handleStreamEvent({ type: "thinking", content: "想一" }, ctx, local);
     handleStreamEvent({ type: "thinking", content: "想二" }, ctx, local);
     handleStreamEvent({ type: "token", content: "答一" }, ctx, local);
     vi.advanceTimersByTime(STREAM_TEXT_FLUSH_MS);
 
+    expect(setCalls).toHaveLength(1);
+    expect(original).toHaveLength(1);
+    expect(original[0]).toMatchObject({ segType: "assistant_final", content: "" });
     const segs = segments(state);
     expect(segs).toHaveLength(2);
     expect(segs[0]).toMatchObject({ segType: "thinking", content: "想一想二" });

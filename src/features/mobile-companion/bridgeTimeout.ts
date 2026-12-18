@@ -15,6 +15,7 @@ import { approvalCategory } from "../chat/decision-card/approvalOverdue";
 import { useCardTimeoutStore } from "../../stores/cardTimeoutStore";
 import { ACK, fail, str, type Body } from "./bridgeAck";
 import { needOf, type MobileNeed } from "./snapshot";
+import { cardSegments } from "./cardSegments";
 
 export type TimedNeed = MobileNeed & {
   timeout_category: string;
@@ -57,7 +58,7 @@ export function timedNeedsOf(
 ): TimedNeed[] {
   const needs: TimedNeed[] = [];
   const now = Date.now();
-  for (const segment of segments ?? []) {
+  for (const segment of cardSegments(segments)) {
     const need = needOf(segment, thread);
     if (!need) continue;
     const timed = timedNeed(need, segment);

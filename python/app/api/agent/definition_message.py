@@ -44,7 +44,7 @@ from app.agent.prompts.definition_keys import (
     HOOK_HEAD_VALUE_MAX,
     hook_head_key,
 )
-from app.agent.prompts.definition_providers import SKILLS_PROVIDER, HeadProvider
+from app.agent.prompts.definition_providers import SKILLS_PROVIDER, HeadProvider, SkipValue
 from app.agent.prompts.focus_prompt import focus_context
 from app.agent.prompts.harness_messages import plan_progress_value
 from app.agent.prompts.inbox_head import INBOX_HEAD_PROVIDER
@@ -52,7 +52,7 @@ from app.agent.prompts.interrupt_head import interrupt_value
 from app.agent.prompts.mcp_head import MCP_HEAD_PROVIDER
 from app.agent.prompts.runtime_hint import remote_runtime_hint
 from app.agent.prompts.scope_hint import LEFT_WORKTREE_SENTENCE, WORKTREE_SENTENCE_LEAD, scope_hint_text
-from app.agent.prompts.workspace_head import opennow_value, recent_edits_value, todos_value
+from app.agent.prompts.workspace_head import lite_todos_head, opennow_value, recent_edits_value
 
 from .contracts import FocusContext, HistoryItem
 from .definition_foot import plan_value, requested_skills_value, user_turn_foot
@@ -217,7 +217,10 @@ def _resuming(ctx: Mapping[str, Any]) -> bool:
 def _todos(ctx: Mapping[str, Any]) -> str:
     snapshot = ctx["harness_snapshot"]
     if snapshot is None:
-        return todos_value(ctx["todos"])
+        value = lite_todos_head([(item.content, item.status) for item in ctx["todos"]])
+        if value is None:
+            raise SkipValue
+        return value
     return plan_progress_value(snapshot.get("plan_todos") or [], int(snapshot.get("current_todo_index") or 0))
 
 

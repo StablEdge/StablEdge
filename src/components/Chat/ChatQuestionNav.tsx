@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { useTranslation } from "react-i18next";
 import { useModelStore } from "../../stores/modelStore";
 import { questionModelSwitches } from "./modelSwitch";
+import { maxScrollTop } from "./chatScrollLogic";
 import type { QuestionNavTarget, UserQuestionAnchor } from "./useQuestionNav";
 import {
   QUESTION_ATTACHMENT_KIND,
@@ -214,6 +215,7 @@ export const ChatQuestionNav = memo(function ChatQuestionNav({
     // 导航放不下时滚轮只滚导航：滚到头也不转给对话，否则同一次手势的余量（触控板惯性尤甚）
     // 会把对话带着滚走；`overscroll-behavior: contain` 挡住原生滚动链。放得下则一律转给对话。
     const forwardWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || !event.deltaY) return;
       if (nav.scrollHeight - nav.clientHeight > NAV_SCROLLABLE_EPSILON) {
         hideTip();
         return;
@@ -221,17 +223,17 @@ export const ChatQuestionNav = memo(function ChatQuestionNav({
       const scrollBox = scrollContainerRef.current;
       if (!scrollBox) return;
       event.preventDefault();
+      // 导航与列表是兄弟节点。先让贴底控制器记下这次手势，再滚动，否则下次出字会拉回底部。
+      const { deltaX, deltaY, deltaMode } = event;
+      scrollBox.dispatchEvent(new WheelEvent("wheel", { deltaX, deltaY, deltaMode }));
       const deltaScale =
         event.deltaMode === WheelEvent.DOM_DELTA_LINE
           ? WHEEL_LINE_PX
           : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
             ? scrollBox.clientHeight
             : 1;
-      const maxScrollTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-      scrollBox.scrollTop = Math.max(
-        0,
-        Math.min(maxScrollTop, scrollBox.scrollTop + event.deltaY * deltaScale),
-      );
+      const target = scrollBox.scrollTop + deltaY * deltaScale;
+      scrollBox.scrollTop = Math.max(0, Math.min(maxScrollTop(scrollBox), target));
     };
 
     nav.addEventListener("wheel", forwardWheel, { passive: false });

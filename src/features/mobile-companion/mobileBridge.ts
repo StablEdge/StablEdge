@@ -405,10 +405,7 @@ export function installMobileBridge(): UnlistenFn {
     useBackgroundSubagentStore.subscribe(scheduleFlush),
     useCardTimeoutStore.subscribe(scheduleFlush),
     // 待确定表：启动时读一次，变了重算待处理项并检查推送。
-    watchDecisions(() => {
-      scheduleFlush();
-      scheduleNotifyCheck();
-    }),
+    watchDecisions(scheduleFlush, (delta) => scheduleNotifyCheck({ decisions: delta })),
     ...watchSummaryStores(scheduleFlush),
     watchQueues(),
     () => clearInterval(terminalTimer),
@@ -437,7 +434,6 @@ export function installMobileBridge(): UnlistenFn {
     unlistens.push(...own);
     online().catch((error) => logger.warn("[mobile] status failed", error));
     void armNotify();
-    scheduleNotifyCheck();
   })();
   return () => {
     disposed = true;

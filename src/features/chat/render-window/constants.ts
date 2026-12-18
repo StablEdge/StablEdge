@@ -10,6 +10,11 @@ export const CHAT_PART_WINDOW_THRESHOLD = 40;
 export const CHAT_PART_WINDOW_INITIAL = 32;
 /** 每次向前扩展的 part 数量。 */
 export const CHAT_PART_WINDOW_BATCH = 24;
+/** 接近分片开头时，从视口上方提前补一批；允许不足一像素的布局误差。 */
+export const PART_PREFETCH_ABOVE_PX = 40;
+export const PART_EDGE_EPSILON_PX = 1;
+/** 夹紧到底后主动恢复跟随，即使未产生 scroll 也通知正文释放延后的折叠。 */
+export const CHAT_FOLLOW_RESUMED = "sd-chat-follow-resumed";
 /** 单个 Markdown render row 的字符软上限。 */
 export const CHAT_MARKDOWN_ROW_CHAR_LIMIT = 16 * 1024;
 /** 滚动停下多久后才裁剪远处轮次。 */

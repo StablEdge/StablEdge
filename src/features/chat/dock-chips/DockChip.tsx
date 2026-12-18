@@ -17,6 +17,7 @@ import {
   DOCK_CHIP_ATTENTION_TONE,
   DOCK_CHIP_FLASH_CLASS,
   DOCK_CHIP_RESERVED_CLASS,
+  DOCK_CHIP_SEGMENT_TONE,
   DOCK_CHIP_HEIGHT,
   DOCK_CHIP_ICON_GAP,
   DOCK_CHIP_KIND_LABEL_KEY,
@@ -68,6 +69,8 @@ export interface DockChipProps {
   flashKey?: number;
   /** 只占位、不显示（不可见、不可点、读屏跳过）。 */
   reserved?: boolean;
+  /** 已处理完的提示态：照常显示、占着原位，但不可点、不弹泡泡。 */
+  settled?: boolean;
 }
 
 const WRAPPER_MEASURED_CLASS = "absolute";
@@ -76,11 +79,6 @@ const CHIP_CLASS =
   "flex w-full min-w-0 items-center rounded-full text-left text-caption tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-focus";
 const OUTLINE_CLASS = "ring-[1.5px] ring-chat-surface";
 const SEGMENT_CLASS = "inline-flex flex-none items-center whitespace-nowrap";
-const SEGMENT_TONE = {
-  title: "text-fg-secondary",
-  meta: "text-fg-muted",
-  secondary: "text-fg-subtle",
-};
 
 /**
  * 停靠条里的一个胶囊：图标 + 分段内容 + 快捷操作，点击在上方弹出泡泡（明细 + 全部操作）。
@@ -101,6 +99,7 @@ export function DockChip({
   attention = false,
   flashKey = 0,
   reserved = false,
+  settled = false,
 }: DockChipProps) {
   const { t } = useTranslation("chat");
   const host = useDockHost();
@@ -181,10 +180,10 @@ export function DockChip({
         ? DOCK_CHIP_ATTENTION_TONE.title
         : DOCK_CHIP_ATTENTION_TONE.other
       : index === 0
-        ? SEGMENT_TONE.title
+        ? DOCK_CHIP_SEGMENT_TONE.title
         : secondary
-          ? SEGMENT_TONE.secondary
-          : SEGMENT_TONE.meta;
+          ? DOCK_CHIP_SEGMENT_TONE.secondary
+          : DOCK_CHIP_SEGMENT_TONE.meta;
   const kindLabel = t(DOCK_CHIP_KIND_LABEL_KEY[kind]);
   const bubblePlace = slot ? placeBubble(kind, host?.width ?? 0, slot.left, slot.width) : null;
   const fallbackBubble = placeBubble(kind, 0, 0, 0);
@@ -199,7 +198,7 @@ export function DockChip({
       className={`${slot ? `${WRAPPER_MEASURED_CLASS} ${stretchClass}` : WRAPPER_FLOW_CLASS} ${
         reserved ? DOCK_CHIP_RESERVED_CLASS : ""
       }`}
-      {...(reserved ? { inert: true, "aria-hidden": true } : {})}
+      {...(reserved ? { inert: true, "aria-hidden": true } : settled ? { inert: true } : {})}
       style={
         slot
           ? { left: slot.left, top: slot.top, width: slot.width, zIndex: slot.zIndex }

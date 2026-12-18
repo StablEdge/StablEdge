@@ -833,7 +833,7 @@ async def test_path_skills_from_history_go_to_the_skills_key(monkeypatch) -> Non
 
 @pytest.mark.asyncio
 async def test_client_reported_workspace_keys_go_to_the_head(monkeypatch) -> None:
-    from app.agent.prompts.workspace_head import opennow_value
+    from app.agent.prompts.workspace_head import LITE_TODO_REMINDER, opennow_value
 
     scope = {"workspace_kind": "local", "active_workspace": "D:\\w"}
 
@@ -852,7 +852,7 @@ async def test_client_reported_workspace_keys_go_to_the_head(monkeypatch) -> Non
         )
     )
     head = reported.effective_content
-    assert "\ntodos: <todos(1/1):改接口>\n" in head
+    assert f"\ntodos: <todos(1/1):改接口> {LITE_TODO_REMINDER}\n" in head
     assert "\nopennow:\n  src/a.ts (focused)\n  b.ts\n" in head
     assert "\nrecent_edits: b.ts\n" in head
 

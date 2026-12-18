@@ -22,6 +22,8 @@ export interface RenderTurn {
   systemOrigin?: string;
   /** 系统轮是本轮还没结束时送达的（用户段带 `metadata.midRoundDelivery`），提示条标「轮中送达」。 */
   midRound?: boolean;
+  /** 插件自行发起，而非用户点击插件示例卡；只影响发送定位，不改变气泡类型。 */
+  pluginInitiated?: boolean;
   /** 用户段带附件（图片等）；正文为空也仍是用户自己发的消息。 */
   hasAttachments?: boolean;
   thinking?: string;

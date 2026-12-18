@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { UserQuestionAnchor } from "../../../components/Chat/useQuestionNav";
 import type { RenderTurn } from "../../../stores/chatStore";
+import { currentAccountScopeGeneration } from "../../../platform/accountScope";
 import { CMD } from "../../../platform/commands";
 import { invokeCmd } from "../../../platform/invoke";
 import { logger } from "../../../platform/log";
@@ -12,6 +13,22 @@ import {
   createUserMessageIndexCache,
   type HostUserMessage,
 } from "./userMessageIndexCache";
+
+const pending = new Map<string, Promise<HostUserMessage[]>>();
+const EMPTY: HostUserMessage[] = [];
+
+/** A→B→A 时复用同一账号同一对话的在途索引；完成后不额外保留旧数据。 */
+function readIndex(threadId: string, key: string) {
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const flight = invokeCmd(CMD.THREAD_USER_MESSAGES_LIST, { threadId })
+    .then(parseHostMessages)
+    .finally(() => {
+      if (pending.get(key) === flight) pending.delete(key);
+    });
+  pending.set(key, flight);
+  return flight;
+}
 
 function parseHostMessages(value: unknown): HostUserMessage[] {
   if (!Array.isArray(value)) return [];
@@ -28,6 +45,7 @@ function parseHostMessages(value: unknown): HostUserMessage[] {
     return [
       {
         turnId: record.turnId,
+        ...(typeof record.id === "string" && record.id ? { segmentId: record.id } : {}),
         seqNo: record.seqNo,
         content: record.content,
         origin: parseHostOrigin(record.origin),
@@ -53,22 +71,21 @@ export function useThreadUserMessageIndex(
   active: boolean,
   liveTurns: RenderTurn[],
 ): UserQuestionAnchor[] {
-  const [remote, setRemote] = useState<HostUserMessage[]>([]);
+  const generation = currentAccountScopeGeneration();
+  const key = `${generation}:${threadId}`;
+  const [loaded, setLoaded] = useState<{ key: string; rows: HostUserMessage[] }>();
+  const remote = loaded?.key === key ? loaded.rows : EMPTY;
   const loadedSources = useLoadedQuestionSources(threadId, active);
-  const [cache] = useState(createUserMessageIndexCache);
-
-  // 换对话时清空；仅切到非活动不清空——列表 DOM 在后台保留，索引随之留到切回来刷新。
-  useEffect(() => {
-    setRemote([]);
-  }, [threadId]);
+  const cache = useMemo(() => createUserMessageIndexCache(), [key]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!active || !threadId) return () => undefined;
+    if (!active || !threadId || generation < 0) return;
+    const current = () => !cancelled && generation === currentAccountScopeGeneration();
     void Promise.resolve()
-      .then(() => invokeCmd(CMD.THREAD_USER_MESSAGES_LIST, { threadId }))
-      .then((value) => {
-        if (!cancelled) setRemote(parseHostMessages(value));
+      .then(() => (current() ? readIndex(threadId, key) : null))
+      .then((rows) => {
+        if (rows && current()) setLoaded({ key, rows });
       })
       .catch((error) => {
         logger.warn("[chat] failed to load user message index", { threadId, error: String(error) });
@@ -76,7 +93,7 @@ export function useThreadUserMessageIndex(
     return () => {
       cancelled = true;
     };
-  }, [active, threadId]);
+  }, [active, generation, key, threadId]);
 
   const remoteIndex = useMemo(
     () => buildRemoteIndex(remote, loadedSources, cache),

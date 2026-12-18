@@ -111,6 +111,40 @@ describe("0020 跟随状态下内容增长", () => {
     expect(scroller.scrollTop).toBe(bottom());
   });
 
+  it("回看时被动夹到底不解锁；再次下滚到底才重新跟随", () => {
+    const { scroller, bottom, resizeTo } = setup(4100);
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: -490 }));
+      scroller.scrollTop -= 490;
+      scroller.dispatchEvent(new Event("scroll"));
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: 90 }));
+      scroller.scrollTop += 90;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    expect(resizeTo(1850)).toBe(1250);
+    expect(resizeTo(2200)).toBe(1250);
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: 500 }));
+      scroller.scrollTop = bottom();
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    expect(resizeTo(2500)).toBe(bottom());
+  });
+
+  it("夹到底后再向下滚，无需额外 scroll 事件也能恢复跟随", () => {
+    const { scroller, bottom, resizeTo } = setup(4100);
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: -490 }));
+      scroller.scrollTop -= 490;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    expect(resizeTo(1850)).toBe(1250);
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: 80 }));
+    });
+    expect(resizeTo(2500)).toBe(bottom());
+  });
+
   it("对照：中途变矮（旧行为里预览 / 等待提示收起）时 scrollTop 先回退再被顶上，即贴底时的上下跳", () => {
     const { resizeTo } = setup(1200);
     const trace = [1218, 1134, 1164, 1080, 1110].map(resizeTo);

@@ -168,6 +168,23 @@ export function diffAgainst(payload: SavePayload, baseline: SavedBaseline): Patc
   return { upserts: changed.map(serializeSegment), removedIds };
 }
 
+/** 回收前只接受严格的逐段同一对象；未知基线、改写、增删和重排都不能当作已落盘。 */
+export function matchesSavedHistory(
+  threadId: string,
+  segments: readonly ChatSegment[],
+  revision: number,
+) {
+  const token = captureAccountScopeToken();
+  const baseline = token && savedBaselineFor(scopedThreadKey(threadId, token));
+  if (!baseline || baseline.revision !== revision || baseline.byId.size !== segments.length)
+    return false;
+  let i = 0;
+  for (const saved of baseline.byId.values()) {
+    if (!saved || saved !== segments[i++]) return false;
+  }
+  return true;
+}
+
 /** 仅测试用：该对话在任一账号作用域下是否还留有基线。 */
 export function hasThreadSaveBaselineForTest(threadId: string): boolean {
   for (const baseline of _baselineByThread.values()) {

@@ -139,7 +139,7 @@ reader = PdfReader("input.pdf")
 for i, page in enumerate(reader.pages):
     writer = PdfWriter()
     writer.add_page(page)
-    with open(f"page_{i+1}.pdf", "wb") as output:
+    with open(f"page_{i + 1}.pdf", "wb") as output:
         writer.write(output)
 ```
 
@@ -169,7 +169,7 @@ with pdfplumber.open("document.pdf") as pdf:
 
         tables = page.extract_tables()
         for j, table in enumerate(tables):
-            print(f"Table {j+1} on page {i+1}:")
+            print(f"Table {j + 1} on page {i + 1}:")
             for row in table:
                 print(row)
 ```
@@ -184,16 +184,16 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 import os
 
-font_path = os.path.join(os.environ.get('WINDIR', 'C:\\Windows'), 'Fonts', 'msyh.ttc')
+font_path = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts", "msyh.ttc")
 if os.path.exists(font_path):
-    pdfmetrics.registerFont(TTFont('MSYH', font_path))
+    pdfmetrics.registerFont(TTFont("MSYH", font_path))
 
 doc = SimpleDocTemplate("report.pdf", pagesize=A4)
 styles = getSampleStyleSheet()
 story = []
-story.append(Paragraph("报告标题", styles['Title']))
+story.append(Paragraph("报告标题", styles["Title"]))
 story.append(Spacer(1, 12))
-story.append(Paragraph("正文内容。" * 20, styles['Normal']))
+story.append(Paragraph("正文内容。" * 20, styles["Normal"]))
 doc.build(story)
 ```
 
@@ -207,8 +207,8 @@ import pypdfium2 as pdfium
 doc = pdfium.PdfDocument("scanned.pdf")
 for i, page in enumerate(doc):
     pix = page.render(scale=150 / 72).to_pil()
-    pix.save(f"page_{i+1}.png")
-    print(f"已渲染: page_{i+1}.png")
+    pix.save(f"page_{i + 1}.png")
+    print(f"已渲染: page_{i + 1}.png")
 doc.close()
 ```
 

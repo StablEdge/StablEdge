@@ -134,14 +134,15 @@ describe("DockChipHost 跟随对话列宽度", () => {
 });
 
 /** 待确认 + 另外 3 个胶囊；reserved 模拟待确认答完后隐身占位到下一轮。 */
-function decisionDock(reserved: boolean) {
+function decisionDock(reserved: boolean, settled = false) {
   const chip = (kind: "decision" | "changes" | "integration" | "subagent") => (
     <DockChip
       kind={kind}
       testId={`chip-${kind}`}
       icon={<span />}
-      attention={kind === "decision"}
+      attention={kind === "decision" && !settled}
       reserved={kind === "decision" && reserved}
+      settled={kind === "decision" && settled}
       segments={[{ id: "title", content: kind }]}
       bubble={{ title: kind }}
     />
@@ -189,6 +190,20 @@ describe("DockChipHost 待确认答完后的占位", () => {
     expect(classes.filter((c) => /^(border|outline)(?!-none$)/.test(c))).toEqual([]);
     expect(chip.innerHTML).toContain("text-on-accent");
     expect(wrapperOf("chip-decision").outerHTML).not.toMatch(/warning|yellow|amber|brand-soft/);
+  });
+
+  it("已处理提示态：可见、占着原位、不可点，其余胶囊不动（P-008）", () => {
+    const view = render(decisionDock(false));
+    const height = screen.getByTestId(HOST_TEST_ID).style.height;
+    view.rerender(decisionDock(false, true));
+    const decision = wrapperOf("chip-decision");
+    expect(decision.className).not.toContain("invisible");
+    expect(decision.hasAttribute("inert")).toBe(true);
+    expect(decision.getAttribute("aria-hidden")).toBeNull();
+    // 四个一行：(720 - 3 × 6) / 4 = 175.5，和答完前一样。
+    expect(decision.style.width).toBe("175.5px");
+    expect(wrapperOf("chip-changes").style.left).toBe("181.5px");
+    expect(screen.getByTestId(HOST_TEST_ID).style.height).toBe(height);
   });
 
   it("窄宽度叠压时答完，剩下的也从左边起排", () => {

@@ -2,7 +2,7 @@
 //! （和 `latest.json` 一起挂在 GitHub 最新 Release 上）。只提示，不自动装。
 //!
 //! 读法照图形版 `src/api/staticUpdatePolicy.ts`：不带鉴权头、跟随重定向（GitHub 实测两跳 302）、
-//! 不看 Content-Type、正文上限 64 KB、15 秒超时。地址取 `updatePolicyConstants.ts` 的
+//! 不看 Content-Type、正文上限 64 KB、15 秒超时。地址取 `meUpdateUrls.ts` 的
 //! `ME_UPDATE_POLICY_URLS`，按顺序试（先 GitHub，再国内备用 stabledge.cn），第一个读到的为准；
 //! 升级测试包由 build-me 经环境变量 `VITE_STABLEDGE_ME_UPDATE_POLICY_URL` 注入，只用这一个
 //! （编译期读，只收 https）。
@@ -25,7 +25,7 @@ use serde_json::Value;
 use super::artifact::Download;
 use super::channel::{self, Channel, InstallerKind};
 use super::lookup::Fetched;
-use super::{default_download_page, source, UpdateNotice, CONSTANTS_SOURCE, HTTPS_PREFIX};
+use super::{default_download_page, source, UpdateNotice, HTTPS_PREFIX, ME_URLS_SOURCE};
 
 /// 常量源码里地址数组的开头；数组到 `];` 为止，里面每个双引号字符串是一个地址。
 const POLICY_URLS_MARKER: &str = "ME_UPDATE_POLICY_URLS: readonly string[] = [";
@@ -37,13 +37,8 @@ pub(super) const MAX_BYTES: usize = 64 * 1024;
 pub(super) const MAX_REDIRECTS: usize = 5;
 pub(super) const TIMEOUT: Duration = Duration::from_secs(15);
 /// 与 `updatePolicyConstants.ts` 的 `STATIC_POLICY_DOWNLOAD_HOSTS` 同一组（单测核对）。
-pub(super) const DOWNLOAD_HOSTS: [&str; 5] = [
-    "github.com",
-    "stabledge.com",
-    "www.stabledge.com",
-    "stabledge.cn",
-    "www.stabledge.cn",
-];
+/// 静态策略只有 Me 用，团队版域名不收（对齐稿 §4.2）。
+pub(super) const DOWNLOAD_HOSTS: [&str; 3] = ["github.com", "stabledge.cn", "www.stabledge.cn"];
 
 const TERMINAL_FIELD: &str = "terminal";
 const TARGETS_FIELD: &str = "targets";
@@ -68,7 +63,7 @@ pub(super) fn policy_urls() -> Vec<&'static str> {
     {
         return vec![url];
     }
-    constant_urls(CONSTANTS_SOURCE)
+    constant_urls(ME_URLS_SOURCE)
 }
 
 /// `ME_UPDATE_POLICY_URLS` 数组里的 https 地址，保持原顺序；找不到为空。

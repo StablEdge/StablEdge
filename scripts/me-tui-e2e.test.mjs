@@ -8,6 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { sanitizedEnv } from "./check-me-tui-e2e.mjs";
+import { checkMeUpdateHost } from "./check-me-update-host.mjs";
 import {
   BridgeClient,
   BridgeError,
@@ -25,6 +26,17 @@ import {
 import { FAKE_MODEL, FAKE_REPLY, sawChatCall, startFakeOpenAI } from "./me-tui-e2e-fake.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("Me 宿主只带发行页，拒绝夹带团队下载页或误扫其他文件", () => {
+  const me = fs.readFileSync(path.join(REPO, "src/api/meUpdateUrls.ts"));
+  const team = fs.readFileSync(path.join(REPO, "src/api/updatePolicyConstants.ts"), "utf8");
+  checkMeUpdateHost(me);
+  for (const encoding of ["utf8", "utf16le"]) {
+    const mixed = Buffer.concat([me, Buffer.from(team, encoding)]);
+    assert.throws(() => checkMeUpdateHost(mixed), /团队版下载页/);
+  }
+  assert.throws(() => checkMeUpdateHost(Buffer.alloc(0)), /未找到 Me 发行页/);
+});
 
 test("假服务：列模型、非流式和流式对话都回固定回复，并记下 Key 和模型", async () => {
   const fake = await startFakeOpenAI();

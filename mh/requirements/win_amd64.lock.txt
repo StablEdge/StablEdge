@@ -1,4 +1,4 @@
-# stabledge-mh 0.4.6: runtime dependencies for CPython 3.12 / win_amd64.
+# stabledge-mh 0.4.6.post1: runtime dependencies for CPython 3.12 / win_amd64.
 # Install: pip install --require-hashes -r requirements.lock.txt, then the wheel with --no-deps.
 # Compiled with uv pip compile, constrained by the sidecar freeze list (freeze.txt):
 # every package the sidecar already has keeps the sidecar's exact version.
@@ -544,7 +544,9 @@ jiter==0.19.0 \
     --hash=sha256:fcce75459e06cf811395581f6d256e2535d165ec4d223b809115a59b4ea6f398 \
     --hash=sha256:fdc0a6ddcc9228a0955b350509041c9321af91e928c918402d0212d5fd315355 \
     --hash=sha256:fe16c8e0caf7513c6b4e1c6466761b153aa16c4e18a84ddcf6dcf731b2bace1a
-    # via openai
+    # via
+    #   -c sidecar-freeze
+    #   openai
 openai==2.54.0 \
     --hash=sha256:89089789197ccdb87f173a03145ed1598d00795220c93e96cf712b1cbf5e5f2b \
     --hash=sha256:e3e6f8bc1ba30ddf381ace1a14340eed381cb984a1a59bd0f34b5be3b5d49cfa

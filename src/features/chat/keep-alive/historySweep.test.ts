@@ -60,7 +60,32 @@ describe("全量历史周期清扫", () => {
     await sweepThreadHistories();
     expect(store.releaseThreadHistory).not.toHaveBeenCalled();
     await sweepThreadHistories();
-    expect(store.releaseThreadHistory).toHaveBeenCalledWith("bg");
+    expect(store.releaseThreadHistory).toHaveBeenCalledWith("bg", expect.any(Function));
+  });
+
+  it("仅贴底的大窗口可降级；再次上滚时连在途回收也失效", async () => {
+    stop();
+    let atTail = true;
+    stop = startThreadHistorySweep(
+      () => true,
+      (id) => atTail && id === "long",
+    );
+    for (const id of ["long", "reading"]) {
+      seedHydrated(id);
+      store.segmentsByThread[id] = Array.from({ length: 1000 }, (_, i) => seg(String(i)));
+    }
+    store.releaseThreadHistory.mockImplementation(
+      async (_id: string, canRelease: () => boolean) => {
+        expect(canRelease()).toBe(true);
+        atTail = false;
+        expect(canRelease()).toBe(false);
+        return "skipped";
+      },
+    );
+    await sweepThreadHistories();
+    await sweepThreadHistories();
+    expect(store.releaseThreadHistory).toHaveBeenCalledTimes(1);
+    expect(store.releaseThreadHistory).toHaveBeenCalledWith("long", expect.any(Function));
   });
 
   it("间隔内段被改写过（有人在用）不释放", async () => {
@@ -102,7 +127,7 @@ describe("全量历史周期清扫", () => {
     });
     await sweepThreadHistories();
     await sweepThreadHistories();
-    expect(store.releaseThreadHistory).toHaveBeenCalledWith("fine");
+    expect(store.releaseThreadHistory).toHaveBeenCalledWith("fine", expect.any(Function));
   });
 
   it("延时释放重试到上限放弃后，由清扫接手", async () => {
@@ -118,17 +143,17 @@ describe("全量历史周期清扫", () => {
 
     await sweepThreadHistories();
     await sweepThreadHistories();
-    expect(store.releaseThreadHistory).toHaveBeenCalledWith("gave-up");
+    expect(store.releaseThreadHistory).toHaveBeenCalledWith("gave-up", expect.any(Function));
   });
 
   it("定时器按间隔触发；最后一个使用方停止后不再清扫", async () => {
     seedHydrated("timer");
     await vi.advanceTimersByTimeAsync(THREAD_HISTORY_SWEEP_INTERVAL_MS * 2);
-    expect(store.releaseThreadHistory).toHaveBeenCalledWith("timer");
+    expect(store.releaseThreadHistory).toHaveBeenCalledWith("timer", expect.any(Function));
 
     stop();
     seedHydrated("after-stop");
     await vi.advanceTimersByTimeAsync(THREAD_HISTORY_SWEEP_INTERVAL_MS * 3);
-    expect(store.releaseThreadHistory).not.toHaveBeenCalledWith("after-stop");
+    expect(store.releaseThreadHistory).not.toHaveBeenCalledWith("after-stop", expect.any(Function));
   });
 });

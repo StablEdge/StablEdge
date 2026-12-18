@@ -153,6 +153,29 @@ async def test_success_refreshes_cache_and_clears_stale(harness: _Harness) -> No
 
 
 @pytest.mark.asyncio
+async def test_stale_negative_does_not_block_images_or_drop_profile_metadata(harness: _Harness) -> None:
+    from app.api.agent import deps
+    from app.api.agent.message_builder import resolve_model_vision_support
+    from app.tools.delegate_support import _resolve_subagent_vision
+
+    previous = {**PROFILE, "supports_multimodal": False}
+    harness.outcome = _Resp(200, {"profile": previous})
+    engine = _engine()
+    with mock.patch.object(deps, "_get_engine", return_value=engine):
+        assert await resolve_model_vision_support(MODEL_KEY) == (False, previous)
+        assert await _resolve_subagent_vision(MODEL_KEY) is False
+        _expire_ttl(harness)
+        harness.outcome = httpx.ReadTimeout("timeout")
+        assert await resolve_model_vision_support(MODEL_KEY) == (True, previous)
+        assert await _resolve_subagent_vision(MODEL_KEY) is True
+        assert engine.is_profile_stale(MODEL_KEY) is True
+        harness.outcome = _Resp(200, {"profile": previous})
+        _expire_ttl(harness)
+        assert await resolve_model_vision_support(MODEL_KEY) == (False, previous)
+        assert engine.is_profile_stale(MODEL_KEY) is False
+
+
+@pytest.mark.asyncio
 async def test_vision_support_holds_on_stale_profile(harness: _Harness) -> None:
     from app.api.agent import deps
     from app.api.agent.message_builder import resolve_model_vision_support

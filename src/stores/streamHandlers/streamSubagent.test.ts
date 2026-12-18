@@ -8,6 +8,8 @@ import {
   handleSubagentDone,
   handleSubagentTodoUpdate,
 } from "./streamSubagent";
+import { singleChunk } from "../threadChunkFixture";
+import { CMD } from "../../platform/commands";
 import type { StreamContext } from "./streamSegments";
 import type { ChatState } from "../chatState";
 import { isThreadHydrated, resetThreadHydration } from "../chatHydrationGate";
@@ -74,10 +76,10 @@ describe("handleSubagentSpawned", () => {
     resetThreadHydration();
     const history = [
       {
-        id: "old-1",
+        id: "seg-inst-1-1",
         threadId: "inst-1",
         turnId: "old-turn",
-        seqNo: 0,
+        seqNo: 1,
         role: "user",
         segType: "user",
         content: "上一轮任务",
@@ -85,26 +87,34 @@ describe("handleSubagentSpawned", () => {
       },
     ];
     invokeCmdMock.mockImplementation((cmd: unknown) =>
-      Promise.resolve(cmd === "thread_messages_load" ? JSON.stringify(history) : {}),
+      Promise.resolve(cmd === CMD.THREAD_MESSAGES_LOAD_CHUNK ? singleChunk(history, 7) : {}),
     );
     const { state, ctx } = createCtx();
-    handleSubagentSpawned({ worker_id: "w1", instance_thread_id: "inst-1", task: "新任务" }, ctx);
+    const worker = { worker_id: "w1", instance_thread_id: "inst-1" };
+    handleSubagentSpawned({ ...worker, task: "新任务" }, ctx);
+    handleSubagentToken({ ...worker, content: "新输出" }, ctx);
     await vi.waitFor(() => expect(isThreadHydrated("inst-1")).toBe(true));
     const segs = state.segmentsByThread["inst-1"];
-    expect(segs.map((s) => s.content)).toEqual(["上一轮任务", "新任务"]);
-    expect(segs[1].seqNo).toBeGreaterThan(segs[0].seqNo);
+    expect(segs.map((s) => s.content)).toEqual(["上一轮任务", "新任务", "新输出"]);
+    expect(segs.map((s) => s.seqNo)).toEqual([1, 2, 3]);
+    expect(new Set(segs.map((s) => s.id)).size).toBe(3);
     invokeCmdMock.mockImplementation(() => Promise.resolve({}));
   });
 
   it("keeps the gate closed when reused history cannot be loaded", async () => {
     resetThreadHydration();
     invokeCmdMock.mockImplementation((cmd: unknown) =>
-      cmd === "thread_messages_load" ? Promise.reject(new Error("db")) : Promise.resolve({}),
+      cmd === CMD.THREAD_MESSAGES_LOAD_CHUNK
+        ? Promise.reject(new Error("db"))
+        : Promise.resolve({}),
     );
     const { ctx } = createCtx();
     handleSubagentSpawned({ worker_id: "w1", instance_thread_id: "inst-2", task: "t" }, ctx);
     await vi.waitFor(() =>
-      expect(invokeCmdMock).toHaveBeenCalledWith("thread_messages_load", { threadId: "inst-2" }),
+      expect(invokeCmdMock).toHaveBeenCalledWith(CMD.THREAD_MESSAGES_LOAD_CHUNK, {
+        threadId: "inst-2",
+        afterOrd: null,
+      }),
     );
     await Promise.resolve();
     expect(isThreadHydrated("inst-2")).toBe(false);

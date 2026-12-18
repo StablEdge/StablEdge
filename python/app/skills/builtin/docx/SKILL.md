@@ -28,29 +28,29 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 doc = Document()
 
 # 标题
-doc.add_heading('文档标题', level=0)
+doc.add_heading("文档标题", level=0)
 
 # 正文段落
-p = doc.add_paragraph('正文内容')
+p = doc.add_paragraph("正文内容")
 p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
 # 带格式的文本
 p = doc.add_paragraph()
-run = p.add_run('加粗文本')
+run = p.add_run("加粗文本")
 run.bold = True
-run = p.add_run(' 和 ')
-run = p.add_run('斜体文本')
+run = p.add_run(" 和 ")
+run = p.add_run("斜体文本")
 run.italic = True
 
 # 表格
-table = doc.add_table(rows=3, cols=3, style='Table Grid')
-table.cell(0, 0).text = '标题1'
+table = doc.add_table(rows=3, cols=3, style="Table Grid")
+table.cell(0, 0).text = "标题1"
 
 # 图片
 # doc.add_picture('image.png', width=Inches(4))
 
-doc.save('output.docx')
-print('文档已保存: output.docx')
+doc.save("output.docx")
+print("文档已保存: output.docx")
 ```
 
 ## 读取文档 {#read}
@@ -58,7 +58,7 @@ print('文档已保存: output.docx')
 ```python
 from docx import Document
 
-doc = Document('input.docx')
+doc = Document("input.docx")
 
 # 读取所有段落
 for para in doc.paragraphs:
@@ -75,15 +75,15 @@ for table in doc.tables:
 ```python
 from docx import Document
 
-doc = Document('input.docx')
+doc = Document("input.docx")
 
 # 修改段落
 for para in doc.paragraphs:
-    if '旧文本' in para.text:
+    if "旧文本" in para.text:
         for run in para.runs:
-            run.text = run.text.replace('旧文本', '新文本')
+            run.text = run.text.replace("旧文本", "新文本")
 
-doc.save('output.docx')
+doc.save("output.docx")
 ```
 
 ## 最佳实践 {#best-practices}

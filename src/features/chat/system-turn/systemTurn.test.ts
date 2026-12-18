@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RenderTurn } from "../../../entities/chat/types";
 import { buildRenderTurns, createSegment } from "../../../stores/renderTurns";
-import { isSystemTurn, SYSTEM_TURN_SOURCE, systemTurnView } from "./systemTurn";
+import { isSystemTurn, sendAnchorId, SYSTEM_TURN_SOURCE, systemTurnView } from "./systemTurn";
 import { segmentHasAttachments } from "./userSegmentProjection";
 
 const user = (over: Partial<RenderTurn>): RenderTurn => ({
@@ -27,6 +27,24 @@ describe("systemTurn", () => {
     expect(isSystemTurn(user({ userText: "正文", systemOrigin: "peer_message" }))).toBe(true);
     expect(isSystemTurn(user({ userText: "正文", systemOrigin: "future_origin" }))).toBe(true);
     expect(isSystemTurn(user({ userText: "【子代理提问】你派到后台的子代理暂停了" }))).toBe(true);
+  });
+
+  it("只有本人发送触发置顶；纯图片和本人点的示例卡不误判为插件自动发起", () => {
+    const [plugin, starter] = buildRenderTurns([
+      createSegment("t", "plugin", 1, "user", "user", "插件发起", {
+        metadata: { pluginOrigin: { pluginId: "p", runId: "r", surfaceKind: "page" } },
+      }),
+      createSegment("t", "starter", 2, "user", "user", "示例", {
+        metadata: { starterOrigin: { pluginId: "p", pluginName: "P", cardId: "c" } },
+      }),
+    ]);
+    expect(isSystemTurn(plugin)).toBe(false);
+    expect(sendAnchorId(plugin)).toBeNull();
+    expect(sendAnchorId(starter)).toBe("starter");
+    expect(sendAnchorId(user({ hasAttachments: true }))).toBe("u1");
+    expect(sendAnchorId(user({ userText: "送达", midRound: true }))).toBeNull();
+    expect(sendAnchorId(user({ userText: "【子代理提问】结论" }))).toBeNull();
+    expect(sendAnchorId(user({}))).toBeNull();
   });
 
   it("按来源投影：来信、子代理（带名称）、其它", () => {

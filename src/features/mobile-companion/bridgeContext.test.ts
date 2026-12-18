@@ -54,7 +54,7 @@ describe("contextOf", () => {
   it("uses the primary role and lists role rows like the usage panel", () => {
     chat.state.contextUsageByThread.t1 = {
       modeSignature: "agent:complex",
-      // 量到的窗口只在同一个模型下采用（contextUsageModel 的口径），所以要带上是哪个模型量的。
+      // 目录里有窗口时用目录值，帧里量到的 200K 不覆盖它（contextUsageModel 的口径，P-032）。
       currentSegment: {
         contextTokens: 1,
         contextWindow: 200_000,
@@ -65,7 +65,7 @@ describe("contextOf", () => {
     };
     expect(contextOf("t1")).toEqual({
       used: 30_000,
-      limit: 200_000,
+      limit: 128_000,
       roles: [
         { role: "agent", used: 9_000, total: 40_000 },
         { role: "executor", used: 30_000, total: 90_000 },

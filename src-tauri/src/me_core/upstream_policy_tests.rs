@@ -50,17 +50,31 @@ fn without_key_only_listed_local_origins_get_trusted_local() {
     let data = data();
     let t = tables(&[], &[LAN, PUBLIC]);
     let open = |method, origin, path| decide(method, origin, path, None, &t, Some(&data));
+    // 随包本机默认地址：GET、POST 不论路径都放行（探测、发现模型、取详情、对话）。
+    for (method, path) in [
+        ("GET", "/api/version"),
+        ("GET", "/api/tags"),
+        ("GET", "/v1/models/capabilities"),
+        ("POST", "/api/show"),
+        ("POST", "/v1/chat/completions"),
+    ] {
+        assert_eq!(
+            open(method, PROBE, path),
+            Ok(Decision::Open(Scope::TrustedLocal)),
+            "{method} {path}"
+        );
+    }
+    // 其它方法不放宽，按本机服务表判断（不在表里）。
+    for method in ["PUT", "DELETE", "PATCH"] {
+        assert_eq!(
+            open(method, PROBE, "/api/delete"),
+            Ok(Decision::Open(Scope::PublicHttpsOnly)),
+            "{method}"
+        );
+    }
+    // 同主机换个端口不算默认地址。
     assert_eq!(
-        open("GET", PROBE, "/api/version"),
-        Ok(Decision::Open(Scope::TrustedLocal))
-    );
-    // 探测只认 GET；POST 同一地址按本机服务表判断（不在表里）。
-    assert_eq!(
-        open("POST", PROBE, "/api/version"),
-        Ok(Decision::Open(Scope::PublicHttpsOnly))
-    );
-    assert_eq!(
-        open("GET", PROBE, "/v1/models"),
+        open("GET", "http://127.0.0.1:11435", "/api/version"),
         Ok(Decision::Open(Scope::PublicHttpsOnly))
     );
     assert_eq!(

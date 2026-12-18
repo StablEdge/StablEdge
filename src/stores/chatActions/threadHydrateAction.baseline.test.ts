@@ -9,6 +9,7 @@ import type { ChatSegment } from "../../entities/chat/types";
 import { CMD } from "../../platform/commands";
 import { installAccountScopeToken } from "../../platform/accountScope";
 import { useChatStore } from "../chatStore";
+import { readFixtureChunk } from "../threadChunkFixture";
 import { createSegment } from "../renderTurns";
 import { isThreadHydrated, markThreadHydrated, resetThreadHydration } from "../chatHydrationGate";
 import { flushThreadSave, resetChatPersistenceForTest, saveThreadNow } from "../chatPersistence";
@@ -111,12 +112,9 @@ function applySave({ data, expectedRevision }: SaveArgs): number {
 function mockHost(): void {
   invokeCmdMock.mockImplementation(async (command: string, args?: unknown) => {
     if (command === CMD.THREAD_MESSAGES_LOAD_PAGE) return tailPage();
-    if (command === CMD.THREAD_MESSAGES_LOAD) {
+    if (command === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
       const raw = hooks.legacyRaw ?? JSON.stringify(readBack());
-      const onLoad = hooks.onLoad;
-      hooks.onLoad = null;
-      onLoad?.();
-      return raw;
+      return readFixtureChunk(raw, db.revision, args, hooks);
     }
     if (command === CMD.THREAD_MESSAGES_PATCH) return applyPatch(args as PatchArgs);
     if (command === CMD.THREAD_MESSAGES_SAVE) return applySave(args as SaveArgs);
@@ -264,7 +262,9 @@ describe("完整水合后预置增量基线", () => {
       db.revision += 1;
     };
     const current = await hydrate();
-    expect(callsOf(CMD.THREAD_MESSAGES_LOAD)).toHaveLength(2);
+    const chunks = callsOf<{ afterOrd: number | null }>(CMD.THREAD_MESSAGES_LOAD_CHUNK);
+    expect(chunks.map((c) => c.afterOrd)).toEqual([null, 0, null]);
+    expect(callsOf(CMD.THREAD_MESSAGES_LOAD)).toHaveLength(0);
     expect(current.at(-1)?.content).toBe("external");
 
     const next = [...current, seg(8)];

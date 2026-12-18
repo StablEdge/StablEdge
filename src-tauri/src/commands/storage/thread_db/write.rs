@@ -4,12 +4,18 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBe
 use serde_json::Value;
 
 use super::super::types::{default_cache_epoch, ThreadInfo};
-use super::{get_thread, update_thread, upsert_thread, ThreadUpdatePatch};
+#[cfg(test)]
+use super::get_thread;
+use super::{update_thread, upsert_thread, ThreadUpdatePatch};
+#[path = "save_parsed.rs"]
+mod save_parsed;
 use crate::recall::conversation::conversation_index::reindex_if_incomplete;
 use crate::recall::conversation::SegmentReindex;
 use crate::storage::db::busy::{immediate_with_retry, retry_on_busy};
 use crate::storage::db::thread_content::{self, PatchRefusal};
 use crate::storage::db::thread_content_diff;
+#[cfg(feature = "gui")]
+pub(in crate::commands::storage) use save_parsed::save_parsed_retrying;
 
 /// `thread.meta_json.cache_epoch` 只增不减：取 max(已存, 新值, 默认值)。
 ///
@@ -102,7 +108,14 @@ pub(in crate::commands::storage) fn save_messages_if_revision(
         }
     }
     ensure_thread_row(&tx, thread_id, msg_count)?;
-    let revision = write_and_reindex(&tx, thread_id, data, msg_count)?;
+    let revision = match serde_json::from_str::<Vec<Value>>(data) {
+        Ok(segments) => write_and_reindex(&tx, thread_id, &segments, msg_count)?,
+        Err(_) => {
+            let rev = thread_content::write(&tx, thread_id, data)?;
+            reindex(&tx, thread_id, data, msg_count)?;
+            rev
+        }
+    };
     tx.commit()?;
     Ok(Some(revision))
 }
@@ -112,12 +125,12 @@ pub(in crate::commands::storage) fn save_messages_if_revision(
 fn write_and_reindex(
     tx: &Connection,
     thread_id: &str,
-    data: &str,
+    data: &[Value],
     msg_count: i64,
 ) -> rusqlite::Result<i64> {
-    let Some(plan) = thread_content_diff::plan(tx, thread_id, data)? else {
-        let revision = thread_content::write(tx, thread_id, data)?;
-        reindex(tx, thread_id, data, msg_count)?;
+    let Some(plan) = thread_content_diff::plan_segments(tx, thread_id, data)? else {
+        let revision = thread_content::write_segments(tx, thread_id, data)?;
+        save_parsed::index(tx, thread_id, data, msg_count)?;
         return Ok(revision);
     };
     let (upserts, removed_ids) = (plan.upserts(), plan.removed_ids());
@@ -129,15 +142,14 @@ fn write_and_reindex(
         "thread save diff write"
     );
     timed("diff_write", thread_id, msg_count, || {
-        // 索引计划要看改动前的段（可见段被改成不可见或被删时仍要删旧索引行），所以在写入之前生成。
-        // 没有任何段变化时不碰索引（映射不可信时按段删除要整表扫一遍）。
+        // 先看改动前的段（改成不可见时仍要删旧索引），没有变化时不碰索引。
         let changed = !upserts.is_empty() || !removed_ids.is_empty();
         let index_plan = changed
             .then(|| SegmentReindex::before_patch(tx, thread_id, upserts, removed_ids))
             .transpose()?;
         let revision = plan.apply(tx, thread_id)?;
-        let workspace_uuid = workspace_of(tx, thread_id)?;
-        let workspace_uuid = workspace_uuid.as_deref();
+        let workspace = workspace_of(tx, thread_id)?;
+        let workspace_uuid = workspace.as_deref();
         if let Some(index_plan) = index_plan {
             index_plan.apply(tx, thread_id, workspace_uuid, upserts, removed_ids)?;
         }
@@ -164,10 +176,18 @@ pub(in crate::commands::storage) fn patch_messages_if_revision(
     expected_revision: i64,
 ) -> rusqlite::Result<PatchOutcome> {
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
-    if get_thread(&tx, thread_id)?.is_none() {
+    // 一次增量只需这两列。不要为每批 token 解码 ThreadInfo/meta_json、再分别查询版本与项目。
+    let head = tx
+        .query_row(
+            "SELECT content_revision, workspace_uuid FROM thread WHERE id = ?1",
+            [thread_id],
+            |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?)),
+        )
+        .optional()?;
+    let Some((current_revision, workspace)) = head else {
         return Ok(PatchOutcome::Refused(PatchRefusal::LegacyFormat));
-    }
-    if thread_content::revision(&tx, thread_id)? != expected_revision {
+    };
+    if current_revision != expected_revision {
         return Ok(PatchOutcome::Conflict);
     }
     // 索引计划要看改动前的段（可见段被改成不可见或被删时仍要删旧索引行），所以在 patch 之前生成。
@@ -184,13 +204,7 @@ pub(in crate::commands::storage) fn patch_messages_if_revision(
             chrono::Utc::now().timestamp_millis()
         ],
     )?;
-    index_plan.apply(
-        &tx,
-        thread_id,
-        workspace_of(&tx, thread_id)?.as_deref(),
-        upserts,
-        removed_ids,
-    )?;
+    index_plan.apply(&tx, thread_id, workspace.as_deref(), upserts, removed_ids)?;
     tx.commit()?;
     Ok(PatchOutcome::Saved(revision))
 }
@@ -221,11 +235,11 @@ pub(in crate::commands::storage) fn rewrite_messages_in_place(
 
 fn ensure_thread_row(tx: &Connection, thread_id: &str, msg_count: i64) -> rusqlite::Result<()> {
     let now = chrono::Utc::now().timestamp_millis();
-    if get_thread(tx, thread_id)?.is_some() {
-        tx.execute(
-            "UPDATE thread SET msg_count = ?2, updated_at = ?3 WHERE id = ?1",
-            params![thread_id, msg_count, now],
-        )?;
+    if tx.execute(
+        "UPDATE thread SET msg_count = ?2, updated_at = ?3 WHERE id = ?1",
+        params![thread_id, msg_count, now],
+    )? != 0
+    {
         return Ok(());
     }
     upsert_thread(

@@ -268,7 +268,9 @@ class DingTalkAdapter(ProviderAdapter):
         ]
         return await self._send_by_openapi(request, peer_id, messages)
 
-    async def send_attachment(self, request: ChannelOutboundRequest, attachment: OutboundAttachment) -> ChannelOutboundAck:
+    async def send_attachment(
+        self, request: ChannelOutboundRequest, attachment: OutboundAttachment
+    ) -> ChannelOutboundAck:
         """Upload, then send the ``media_id`` through the robot OpenAPI (never the webhook)."""
         peer_id = request["peer"].get("id")
         if not isinstance(peer_id, str) or not peer_id:
@@ -299,7 +301,9 @@ class DingTalkAdapter(ProviderAdapter):
             return None
         return webhook
 
-    async def _send_by_webhook(self, request: ChannelOutboundRequest, webhook: str, chunks: list[str]) -> ChannelOutboundAck:
+    async def _send_by_webhook(
+        self, request: ChannelOutboundRequest, webhook: str, chunks: list[str]
+    ) -> ChannelOutboundAck:
         for chunk in chunks:
             response = await self._transport.request(
                 method="POST",
@@ -311,7 +315,9 @@ class DingTalkAdapter(ProviderAdapter):
                 },
             )
             if not (200 <= response.status < 300) or response.body.get("errcode") not in (None, 0):
-                return self._ack(request, retryable=_retryable(response.status), error="CHANNEL_PROVIDER_DINGTALK_ERROR")
+                return self._ack(
+                    request, retryable=_retryable(response.status), error="CHANNEL_PROVIDER_DINGTALK_ERROR"
+                )
         # sessionWebhook replies carry no message id in the response body.
         return self._delivered(request, None)
 
@@ -351,7 +357,9 @@ class DingTalkAdapter(ProviderAdapter):
             if response.status == 401:
                 self._access_token = ""
             if not (200 <= response.status < 300):
-                return self._ack(request, retryable=_retryable(response.status), error="CHANNEL_PROVIDER_DINGTALK_ERROR")
+                return self._ack(
+                    request, retryable=_retryable(response.status), error="CHANNEL_PROVIDER_DINGTALK_ERROR"
+                )
             # batchSend answers 200 even when the person was refused; the lists say why.
             if staff_id in _string_list(response.body.get("flowControlledStaffIdList")):
                 return self._ack(request, retryable=True, error="CHANNEL_PROVIDER_DINGTALK_RATE_LIMITED")

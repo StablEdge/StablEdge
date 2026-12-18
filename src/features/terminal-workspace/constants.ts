@@ -14,3 +14,6 @@ export const TERMINAL_COMMAND_SUBMIT = "\r";
 export const KEY_ARROW_DOWN = "ArrowDown";
 export const KEY_ARROW_UP = "ArrowUp";
 export const KEY_ENTER = "Enter";
+/** 终端里 Ctrl+Shift+C / V 复制粘贴（按物理键位 `KeyboardEvent.code` 认，不受键盘布局影响）。 */
+export const TERMINAL_COPY_CODE = "KeyC";
+export const TERMINAL_PASTE_CODE = "KeyV";

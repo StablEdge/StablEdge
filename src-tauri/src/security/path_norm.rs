@@ -30,6 +30,15 @@ pub(crate) fn strip_unc_prefix(path: &Path) -> &Path {
     path
 }
 
+/// 字符串版去 verbatim 前缀：`\\?\UNC\srv\share` 还原成 `\\srv\share`，`\\?\D:\x` 还原成 `D:\x`。
+/// 用在按文本切分的路径（如 `成员:/路径` 别名）上，不然 `\\?\D:` 会被当成别名切开。
+pub(crate) fn strip_verbatim_str(path: &str) -> std::borrow::Cow<'_, str> {
+    if let Some(rest) = path.strip_prefix(r"\\?\UNC\") {
+        return std::borrow::Cow::Owned(format!(r"\\{rest}"));
+    }
+    std::borrow::Cow::Borrowed(path.strip_prefix(r"\\?\").unwrap_or(path))
+}
+
 /// 转成 Windows extended-length（`\\?\`）绝对路径，内部读写不受 MAX_PATH（260）限制。
 ///
 /// 先用 [`std::path::absolute`] 归一（补全相对路径、统一分隔符、折叠 `.` / `..`；verbatim
@@ -156,6 +165,14 @@ mod tests {
         let base = PathBuf::from(if cfg!(windows) { "C:\\repo" } else { "/repo" });
         let child = base.join("plugin");
         assert!(path_starts_with(&child, &base));
+    }
+
+    #[test]
+    fn strip_verbatim_str_restores_disk_and_unc_paths() {
+        assert_eq!(strip_verbatim_str(r"\\?\D:\repo\a.md"), r"D:\repo\a.md");
+        assert_eq!(strip_verbatim_str(r"\\?\UNC\srv\share\a"), r"\\srv\share\a");
+        assert_eq!(strip_verbatim_str(r"D:\repo"), r"D:\repo");
+        assert_eq!(strip_verbatim_str("web:/src"), "web:/src");
     }
 
     /// 兄弟目录共享字符串前缀时不得误判为"落在根内"。

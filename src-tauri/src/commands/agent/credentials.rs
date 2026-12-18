@@ -21,6 +21,23 @@
 
 use crate::credentials::LeaseRequest;
 use crate::state::AppState;
+use tokio::sync::watch;
+
+/// 槽位已登记而上游请求还未发出，没人能替宿主发收尾帧。已取消或同时就绪都优先停止。
+pub(super) async fn preflight_or_abort<T>(
+    abort: &mut watch::Receiver<bool>,
+    preflight: impl std::future::Future<Output = T>,
+    on_abort: impl FnOnce(),
+) -> Option<T> {
+    tokio::select! {
+        biased;
+        _ = abort.wait_for(|stopped| *stopped) => {
+            on_abort();
+            None
+        }
+        result = preflight => Some(result),
+    }
+}
 
 /// 发流前要求的最小剩余 TTL（秒）。
 ///
@@ -51,4 +68,37 @@ pub(super) async fn ensure_credentials_available(state: &AppState) -> Result<(),
         .await
         .map(|_| ())
         .map_err(|error| format!("{}: {error}", error.code()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::future::{pending, ready};
+
+    #[tokio::test]
+    async fn already_stopped_does_not_start_preflight() {
+        let (_tx, mut rx) = watch::channel(true);
+        let mut frames = 0;
+        let res = preflight_or_abort(&mut rx, async { panic!("cancelled") }, || frames += 1).await;
+        assert_eq!(res, None::<()>);
+        assert_eq!(frames, 1);
+    }
+
+    #[tokio::test]
+    async fn stop_while_waiting_finishes_once() {
+        let (tx, mut rx) = watch::channel(false);
+        let mut frames = 0;
+        let wait = preflight_or_abort(&mut rx, pending::<()>(), || frames += 1);
+        let (res, _) = tokio::join!(biased; wait, async { tx.send(true).unwrap() });
+        assert_eq!(res, None);
+        assert_eq!(frames, 1);
+    }
+
+    #[tokio::test]
+    async fn preflight_errors_are_not_cancellations() {
+        let (_tx, mut rx) = watch::channel(false);
+        let result = Err::<(), _>("auth");
+        let res = preflight_or_abort(&mut rx, ready(result), || panic!("unexpected stop")).await;
+        assert_eq!(res, Some(result));
+    }
 }

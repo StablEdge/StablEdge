@@ -6,7 +6,7 @@
  *   `scrollTop` 的逐次差值反推"用户上滚"。流式 token、thinking / 工具卡片展开会
  *   不断改变内容高度并产生 scroll 事件，旧实现据此误判为"用户上滚"从而误锁定，
  *   表现为自动贴底失效。
- * - **解锁只看几何**：滚动到接近底部即解锁，恢复自动贴底。
+ * - 滚动到接近底部即解锁；内容变矮把原阅读位置挤到底部除外。
  */
 
 /** 视为"已在底部"的容差（px）：进入此范围即解锁自动贴底。 */
@@ -36,9 +36,14 @@ export const SCROLL_KEYS: ReadonlySet<string> = new Set([
   " ",
 ]);
 
+/** 浏览器会把超出此范围的 scrollTop 夹紧。 */
+export function maxScrollTop(el: ScrollMetrics): number {
+  return Math.max(0, el.scrollHeight - el.clientHeight);
+}
+
 /** 只滚聊天容器本身；`scrollIntoView` 会连带滚动外层 overflow:hidden 的祖先，整块面板跟着抖。 */
 export function pinToBottom(el: ScrollMetrics): void {
-  el.scrollTop = el.scrollHeight - el.clientHeight;
+  el.scrollTop = maxScrollTop(el);
 }
 
 /** 取一份几何度量快照（滚动容器本身就满足 ScrollMetrics，传 DOM 元素即可）。 */

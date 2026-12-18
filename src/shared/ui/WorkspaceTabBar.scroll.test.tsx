@@ -84,6 +84,25 @@ describe("WorkspaceTabBar horizontal scrollbar", () => {
     expect(scroller.scrollLeft).toBe(400);
     fireEvent.pointerCancel(track, { pointerId: 8 });
   });
+
+  it("溢出时竖向滚轮改成横向滚动，原生非 passive 监听能拦下默认滚动（0.4.7 B2）", () => {
+    const { container } = render(
+      <WorkspaceTabBar tabs={tabs} onSelect={vi.fn()} onClose={vi.fn()} closeTitle="Close" />,
+    );
+    const scroller = container.querySelector<HTMLElement>(".sd-workspaceTabScroller")!;
+    setScrollableGeometry(scroller, 1000, 200, 100);
+
+    const wheel = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    scroller.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(scroller.scrollLeft).toBe(160);
+
+    setScrollableGeometry(scroller, 200, 200, 0);
+    const idle = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    scroller.dispatchEvent(idle);
+    expect(idle.defaultPrevented).toBe(false);
+    expect(scroller.scrollLeft).toBe(0);
+  });
 });
 
 function setScrollableGeometry(

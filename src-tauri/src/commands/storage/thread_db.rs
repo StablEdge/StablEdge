@@ -12,12 +12,12 @@ use super::types::{default_cache_epoch, ThreadForkOrigin, ThreadInfo};
 
 #[path = "thread_db/write.rs"]
 mod write;
+#[cfg(feature = "gui")]
+pub(super) use write::save_parsed_retrying;
 pub(super) use write::{
     modify_thread_meta, patch_error, patch_messages_retrying, rewrite_messages_in_place,
     save_messages, save_messages_retrying, update_thread_retrying, PatchOutcome,
 };
-/// 仅测试使用：`thread_db/tests.rs`（经 `super::*`）与 `thread_db_locked_tests.rs`
-/// （经 `thread_db::save_messages_if_revision`）。
 #[cfg(test)]
 pub(super) use write::{patch_messages_if_revision, save_messages_if_revision};
 #[path = "thread_db/delete.rs"]
@@ -331,15 +331,15 @@ fn legacy_messages(conversations_dir: &Path, thread_id: &str) -> Option<String> 
     None
 }
 
-pub(super) fn forked_from_meta_json(raw: &str) -> Option<ThreadForkOrigin> {
+#[cfg(test)]
+fn forked_from_meta_json(raw: &str) -> Option<ThreadForkOrigin> {
     let mut meta = serde_json::from_str::<JsonMap>(raw).ok()?;
     serde_json::from_value(meta.remove(FORKED_FROM_META_KEY)?).ok()
 }
 
 pub(super) fn thread_metadata_from_meta_json(
-    raw: &str,
+    meta: &JsonMap,
 ) -> (u64, String, String, String, String, Option<String>) {
-    let meta = serde_json::from_str::<JsonMap>(raw).unwrap_or_default();
     let string_value = |key| {
         meta.get(key)
             .and_then(serde_json::Value::as_str)

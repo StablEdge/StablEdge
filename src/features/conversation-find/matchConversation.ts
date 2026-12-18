@@ -28,7 +28,10 @@ export function createMatchCache(): ConversationMatchCache {
   return new Map();
 }
 
-function segmentMatches(segment: ChatSegment, needle: string): ConversationFindMatch[] {
+export function segmentMatches(
+  segment: Pick<ChatSegment, "id" | "content" | "segType">,
+  needle: string,
+): ConversationFindMatch[] {
   const content = segment.content ?? "";
   const visible =
     segment.segType === USER_SEG_TYPE
@@ -60,12 +63,12 @@ export function collectConversationMatches(
     seen.add(segment.id);
     const cached = cache?.get(segment.id);
     if (cached && cached.content === segment.content && cached.needle === needle) {
-      out.push(...cached.matches);
+      for (const match of cached.matches) out.push(match);
       continue;
     }
     const matches = segmentMatches(segment, needle);
     cache?.set(segment.id, { content: segment.content, needle, matches });
-    out.push(...matches);
+    for (const match of matches) out.push(match);
   }
   if (cache) {
     for (const id of cache.keys()) if (!seen.has(id)) cache.delete(id);

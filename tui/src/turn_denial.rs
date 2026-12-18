@@ -10,8 +10,10 @@ use serde_json::Value;
 use crate::app::{App, Screen};
 use crate::i18n::t;
 
-/// DAB 拒绝对话的码（只列终端要换说法的）。
+/// 对话流拒绝码（只列终端要换说法的）。
 pub mod codes {
+    /// 带图的请求被核心或上游拒绝，不能从普通 400 推断。
+    pub const IMAGE_REQUEST_REJECTED: &str = "IMAGE_REQUEST_REJECTED";
     /// 403：后台还没放开个人账号对话（`DAB_CHAT_PERSONAL_ENABLED` 关着）。
     pub const PERSONAL_CHAT_NOT_ENABLED: &str = "PERSONAL_CHAT_NOT_ENABLED";
     /// 402：个人余额不足；帧里可能带 `personal_balance`。
@@ -61,6 +63,7 @@ fn code(frame: &Value) -> &str {
 /// 不带金额的固定说法；不认识的码给 `None`。
 fn fixed_key(code: &str) -> Option<&'static str> {
     Some(match code {
+        codes::IMAGE_REQUEST_REJECTED => "chat:errors.codes.imageRequestRejected",
         codes::PERSONAL_CHAT_NOT_ENABLED => "tui:chat.denied.personalChatNotEnabled",
         codes::PERSONAL_BALANCE_INSUFFICIENT => BALANCE_PLAIN,
         codes::REAL_NAME_REQUIRED => "tui:chat.denied.realNameRequired",
@@ -71,6 +74,13 @@ fn fixed_key(code: &str) -> Option<&'static str> {
         }
         _ => return None,
     })
+}
+
+/// exec / ACP 的 turn_end 可能再次带来原文，只对带图拒绝替换它，其他错误保持原样。
+pub fn image_hint(code: Option<&str>) -> Option<String> {
+    code.filter(|value| *value == codes::IMAGE_REQUEST_REJECTED)
+        .and_then(fixed_key)
+        .map(t)
 }
 
 /// 金额按显示的小数位数四舍五入。不足半分的欠款（DAB 的 `"-0.00032400"`）收成 0：

@@ -5,6 +5,9 @@
  */
 
 import { IS_ME_BUILD } from "../platform/buildFlavor";
+import { ME_DOWNLOAD_PAGE_URL, ME_UPDATE_POLICY_URLS } from "./meUpdateUrls";
+
+export { ME_DOWNLOAD_PAGE_URL, ME_UPDATE_POLICY_URLS };
 
 /** 放量比例下限：一台设备都不放。 */
 export const ROLLOUT_PERCENT_NONE = 0;
@@ -104,21 +107,7 @@ export const OS_VERSION_BUILD_INDEX = 2;
  */
 export const TEAM_DOWNLOAD_PAGE_URL = "https://stabledge.com/download";
 
-/** Me 没有官网下载页，指向开源仓库的最新发行页（Q-531，用户 12-14 定）。 */
-export const ME_DOWNLOAD_PAGE_URL = "https://github.com/stabledge/stabledge/releases/latest";
-
-/**
- * Me 的更新策略：和 latest.json 一起发布的静态文件（维护者 12-16 代定）。按顺序试，第一个读到的为准：
- * 先是 GitHub 最新 Release 的附件，连不上、404 或坏文件就静默试国内备用地址 stabledge.cn（预填，
- * 用户 12-17 Q-611 定 GitHub 优先）。顺序和 tauri.me.conf.json 的 updater.endpoints 一致。
- * 升级测试包由 build-me 按 --extra-config 里的清单地址注入同目录的 update-policy.json（只用这一个）；
- * 正式包 build-me 会清掉这个变量，只用这里的地址。
- */
-export const ME_UPDATE_POLICY_URLS: readonly string[] = [
-  "https://github.com/stabledge/stabledge/releases/latest/download/update-policy.json",
-  "https://stabledge.cn/me/update-policy.json",
-];
-
+/** 测试包由 build-me 按 --extra-config 注入策略地址；正式包会清掉这个变量。 */
 const ME_POLICY_URL_OVERRIDE = import.meta.env.VITE_STABLEDGE_ME_UPDATE_POLICY_URL?.trim();
 
 /** 读静态策略的地址（按顺序试）；团队版走 DAB 接口，为 null。 */
@@ -128,11 +117,9 @@ export const STATIC_UPDATE_POLICY_URLS: readonly string[] | null = IS_ME_BUILD
     : ME_UPDATE_POLICY_URLS
   : null;
 
-/** 静态策略里 `download_site_url` 只认这几个主机（只收 https）；其余按没给处理。 */
+/** 静态策略里 `download_site_url` 只认这几个主机（只收 https）；其余按没给处理。静态策略只有 Me 用，团队版域名不收（对齐稿 §4.2）。 */
 export const STATIC_POLICY_DOWNLOAD_HOSTS: readonly string[] = [
   "github.com",
-  "stabledge.com",
-  "www.stabledge.com",
   "stabledge.cn",
   "www.stabledge.cn",
 ];

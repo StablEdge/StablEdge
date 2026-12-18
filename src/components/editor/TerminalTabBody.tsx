@@ -20,6 +20,7 @@ import {
 import { base64ToBytes, stripCursorPositionReports } from "./terminalBytes";
 import { registerTerminalShellIntegration } from "../../features/terminal-workspace/terminalShellIntegration";
 import { useTerminalContextMenu } from "../../features/terminal-workspace/useTerminalContextMenu";
+import { installTerminalClipboardKeys } from "../../features/terminal-workspace/terminalClipboardKeys";
 import { TerminalSelectionBar } from "../../features/terminal-workspace/selection/TerminalSelectionBar";
 import {
   TERMINAL_FOCUS_EVENT,
@@ -112,6 +113,7 @@ export function TerminalTabBody({
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
+    installTerminalClipboardKeys(term);
     termRef.current = term;
     fitRef.current = fit;
     setTermInstance(term);

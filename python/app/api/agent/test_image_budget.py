@@ -121,6 +121,7 @@ def test_history_over_budget_keeps_placeholder_but_no_summary(three: list[ImageA
         msgs = _build_messages(
             [HistoryItem(role="human", content="旧", image_attachments=three), HistoryItem(role="ai", content="答")],
             "继续",
+            supports_vision=True,
         )
     blocks = msgs[0].content
     assert [b["type"] for b in blocks] == ["text", "image", "text", "text"]
@@ -132,7 +133,7 @@ def test_history_over_budget_keeps_placeholder_but_no_summary(three: list[ImageA
 
 def test_request_budget_for_two_turns_drops_the_oldest_history_turn(three: list[ImageAttachment]) -> None:
     with _request_budget(_size(three[1]) + _size(three[2])):
-        msgs = _build_messages(_turns(three), "继续")
+        msgs = _build_messages(_turns(three), "继续", supports_vision=True)
     humans = [m for m in msgs if m.type == "human"]
     assert [_types(m) for m in humans[:3]] == [["text", "text"], ["text", "image"], ["text", "image"]]
     assert humans[0].content[1] == image_budget.image_not_sent_block(three[0], IMAGE_OVER_REQUEST_LIMIT_REASON)
@@ -143,7 +144,7 @@ def test_request_budget_for_two_turns_drops_the_oldest_history_turn(three: list[
 def test_current_turn_is_served_before_history(three: list[ImageAttachment], tmp_path: Path) -> None:
     current = _png(tmp_path / "now.png", side=20)
     with _request_budget(_size(current) + _size(three[2])):
-        msgs = _build_messages(_turns(three), "看新图", [current])
+        msgs = _build_messages(_turns(three), "看新图", [current], supports_vision=True)
     humans = [m for m in msgs if m.type == "human"]
     assert _types(humans[-1]) == ["text", "image"]
     assert [_types(m) for m in humans[:3]] == [["text", "text"], ["text", "text"], ["text", "image"]]
@@ -151,7 +152,7 @@ def test_current_turn_is_served_before_history(three: list[ImageAttachment], tmp
 
 def test_current_turn_alone_over_request_budget_follows_message_rule(three: list[ImageAttachment]) -> None:
     with _request_budget(_size(three[0])):
-        msgs = _build_messages(_turns(three[:1]), "三张", three)
+        msgs = _build_messages(_turns(three[:1]), "三张", three, supports_vision=True)
     current = msgs[-1].content
     assert [b["type"] for b in current] == ["text", "image", "text", "text", "text"]
     assert current[-1]["text"] == _summary(2)
@@ -165,7 +166,7 @@ def test_dropped_history_images_are_never_resolved(three: list[ImageAttachment])
         _request_budget(_size(three[1]) + _size(three[2])),
         mock.patch.object(image_budget, "resolve_attachment_block", wraps=resolve_attachment_block) as spy,
     ):
-        msgs = _build_messages(_turns(atts), "继续")
+        msgs = _build_messages(_turns(atts), "继续", supports_vision=True)
     resolved = [call.args[0] for call in spy.call_args_list]
     assert gone not in resolved
     assert resolved == [three[2], three[1]]
@@ -177,6 +178,6 @@ def test_exhausted_request_budget_skips_resolve_for_all_older_turns(three: list[
         _request_budget(0),
         mock.patch.object(image_budget, "resolve_attachment_block", wraps=resolve_attachment_block) as spy,
     ):
-        msgs = _build_messages(_turns(three), "继续")
+        msgs = _build_messages(_turns(three), "继续", supports_vision=True)
     assert spy.call_count == 0
     assert all(_types(m) == ["text", "text"] for m in msgs if m.type == "human" and isinstance(m.content, list))

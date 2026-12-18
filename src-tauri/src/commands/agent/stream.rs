@@ -114,26 +114,26 @@ pub async fn agent_send_message_inner(
     request.interrupt = interrupt;
     let mut end_log = StreamEndLog::default();
 
+    // 注册后到发出请求前，sidecar 尚不知道这条流，必须由宿主发中止帧。
     macro_rules! check_abort {
-        ($abort_rx:expr) => {
-            if *$abort_rx.borrow() {
+        ($rx:expr) => {
+            if *$rx.borrow() {
+                emit_abort_done(&request.stream_id, &request.thread_id);
                 return Ok(());
             }
         };
     }
     let result: CommandResult<()> = async {
+        let preflight = super::credentials::preflight_or_abort(
+            &mut abort_rx,
+            ensure_credentials_available(state),
+            || emit_abort_done(&request.stream_id, &request.thread_id),
+        )
+        .await;
+        // None 已发出中止帧；其余结果在发流前再检查一次，以覆盖凭据返回瞬间的取消。
+        let Some(ready) = preflight else { return Ok(()) };
         check_abort!(abort_rx);
-
-        tokio::select! {
-            res = ensure_credentials_available(state) => {
-                res.map_err(|e| agent_step_err(OP, "ensure_credentials", e))?;
-            }
-            _ = abort_rx.changed() => {
-                return Ok(());
-            }
-        }
-
-        check_abort!(abort_rx);
+        ready.map_err(|e| agent_step_err(OP, "ensure_credentials", e))?;
 
         log_stream_start(generation, &request.thread_id, &request.stream_id);
 

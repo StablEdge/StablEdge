@@ -65,12 +65,12 @@
 | `src-tauri/src/plugin_worker/control/tests.rs` | 481 |
 | `src-tauri/src/commands/window_form/mod.rs` | 480 |
 | `src/components/Skills/SkillDetailModal.tsx` | 477 |
-| `src/features/mobile-companion/mobileBridge.ts` | 477 |
 | `src/features/focus/focusStore.ts` | 475 |
 | `src-tauri/src/commands/skills/thirdparty.rs` | 474 |
 | `src-tauri/src/terminal/manager.rs` | 474 |
 | `src-tauri/src/plugin_worker/broker.rs` | 473 |
 | `src-tauri/src/storage/db/user_schema_contract.rs` | 473 |
+| `src/features/mobile-companion/mobileBridge.ts` | 473 |
 | `src-tauri/src/commands/file_manager/fs_local_ops.rs` | 472 |
 | `python/app/kb/test_store.py` | 471 |
 | `src-tauri/src/remote/connection.rs` | 468 |
@@ -169,11 +169,11 @@
 | `src/components/Auth/LoginPage.test.tsx` | 400 |
 | `src/features/remote-control/RemoteControlPage.detail.test.tsx` | 400 |
 | `src-tauri/src/storage/db/thread_content_tests.rs` | 399 |
-| `src-tauri/src/recall/conversation.rs` | 398 |
 | `python/app/skills/builtin/skill-creator/scripts/init_skill.py` | 397 |
 | `src-tauri/src/security/text_encoding_stream_tests.rs` | 397 |
 | `src/features/chat/ChatThreadView.tsx` | 397 |
 | `src-tauri/src/git_worktree/sandbox/branches.rs` | 396 |
+| `src-tauri/src/recall/conversation.rs` | 396 |
 | `src/components/Chat/ModelCascader.tsx` | 396 |
 | `src/components/Chat/useChatScroll.test.tsx` | 396 |
 | `src/features/agent-team/officeFeed.test.ts` | 396 |
@@ -338,11 +338,11 @@
 | `src-tauri/src/commands/file_manager/fs_local.rs` | 347 |
 | `src-tauri/src/security/memory.rs` | 347 |
 | `src/features/knowledge-base/text-kb/TextKbView.test.tsx` | 347 |
-| `src-tauri/src/commands/storage/thread_search_core_tests.rs` | 346 |
 | `src-tauri/src/issues/tests/colleague_act_tests.rs` | 346 |
 | `src/stores/chatModeByThread.test.ts` | 346 |
 | `python/app/agent/orchestrator.py` | 345 |
 | `src-tauri/src/agent_browser/service/sharing.rs` | 345 |
+| `src-tauri/src/commands/storage/thread_search_core_tests.rs` | 345 |
 | `src-tauri/src/forge/tests.rs` | 345 |
 | `src-tauri/src/mcp/types.rs` | 345 |
 | `src/shared/ui/overlay/FloatingWindowShell.test.tsx` | 345 |
@@ -533,7 +533,6 @@
 | `src/components/Auth/LoginPage.tsx` | 320 |
 | `src/features/settings/navigation.ts` | 320 |
 | `src/features/updates/updateStore.notify.test.ts` | 320 |
-| `src/stores/streamHandlers/streamTool.ts` | 320 |
 | `src-tauri/src/issues/gate.rs` | 319 |
 | `src-tauri/src/issues/platform/ext_decide.rs` | 319 |
 | `src-tauri/src/mcp/service_admin.rs` | 319 |

@@ -24,7 +24,9 @@ def _constant_actions() -> set[str]:
 def test_schema_actions_match_constants() -> None:
     schema = set(get_args(_SubagentInput.model_fields["action"].annotation))
     constants = _constant_actions()
-    assert schema == constants, f"只在 schema 里：{sorted(schema - constants)}；只在常量里：{sorted(constants - schema)}"
+    assert schema == constants, (
+        f"只在 schema 里：{sorted(schema - constants)}；只在常量里：{sorted(constants - schema)}"
+    )
 
 
 def test_save_report_is_exposed_to_model() -> None:

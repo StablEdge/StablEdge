@@ -58,24 +58,28 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib import colors
 
 data = [
-    ['产品', 'Q1', 'Q2', 'Q3', 'Q4'],
-    ['Widget', '120', '135', '142', '158'],
-    ['Gadget', '85', '92', '98', '105'],
+    ["产品", "Q1", "Q2", "Q3", "Q4"],
+    ["Widget", "120", "135", "142", "158"],
+    ["Gadget", "85", "92", "98", "105"],
 ]
 
 doc = SimpleDocTemplate("report.pdf")
 styles = getSampleStyleSheet()
-elements = [Paragraph("季度销售报告", styles['Title'])]
+elements = [Paragraph("季度销售报告", styles["Title"])]
 
 table = Table(data)
-table.setStyle(TableStyle([
-    ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-    ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-    ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-    ('GRID', (0, 0), (-1, -1), 1, colors.black),
-    ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
-]))
+table.setStyle(
+    TableStyle(
+        [
+            ("BACKGROUND", (0, 0), (-1, 0), colors.grey),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("GRID", (0, 0), (-1, -1), 1, colors.black),
+            ("BACKGROUND", (0, 1), (-1, -1), colors.beige),
+        ]
+    )
+)
 elements.append(table)
 doc.build(elements)
 ```
@@ -86,6 +90,7 @@ doc.build(elements)
 
 ```python
 from pypdf import PdfReader, PdfWriter
+
 
 def process_large_pdf(pdf_path, chunk_size=10):
     reader = PdfReader(pdf_path)
@@ -154,6 +159,7 @@ import os, glob, logging
 from pypdf import PdfReader, PdfWriter
 
 logger = logging.getLogger(__name__)
+
 
 def batch_extract_text(input_dir):
     for pdf_file in glob.glob(os.path.join(input_dir, "*.pdf")):

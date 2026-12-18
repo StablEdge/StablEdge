@@ -1,18 +1,12 @@
 /**
- * P7-2 抽出：聊天主面板的滚动控制 hook。
- *
- * 责任：
- * - 维护 `scrollContainer` / `contentWrap` / `messagesEnd` 三个 ref；
- * - **锁定只由真实用户输入触发**（滚轮上滚 / 触摸下拉 / 上翻键），避免流式 token、
- *   thinking / 工具卡片展开等内容高度变化被误判为"用户上滚"而锁死自动贴底；
- * - 未锁定时新内容到达自动贴底（流式期用 `behavior:"auto"` 持续贴底，避免平滑
- *   动画抖动）；接近底部自动解锁；
- * - 暴露"显示回到底部按钮"的派生 + `scrollToBottom` / `resumeAutoScroll` 命令。
+ * 聊天主面板的滚动控制：只在用户输入或主动定位时锁定，流式出字与布局变化不算用户滚动。
+ * 正常跟随时同步贴底；回看期间进入底部容差才恢复，不能把页面变矮引起的夹紧当成主动回底。
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   distanceFromBottom,
   isNearBottom,
+  maxScrollTop,
   pinToBottom,
   SCROLL_KEYS,
   shouldShowScrollButton,
@@ -23,6 +17,7 @@ import {
 import { chatTrace, scrollSnapshot } from "../../features/chat/render-window/trace";
 import { createNavigationHold, NO_HOLD } from "../../features/chat/render-window/navigationHold";
 import { isPositionHeld } from "../../features/chat/render-window/elementPositionHold";
+import { bindReadingLock, notifyFollow } from "../../features/chat/render-window/readingPosition";
 import {
   readViewportAnchor,
   restoreViewportAnchor,
@@ -45,7 +40,7 @@ interface UseChatScrollOptions {
   contentVersion: ReadonlyArray<unknown>;
   /** 流式状态变化时也尝试贴底。 */
   isStreaming: boolean;
-  /** 新发送的用户轮次；变化时将用户气泡置顶并停止强制贴底。 */
+  /** 本人发送时置顶；null 表示无本人发送（包括后台送达），未传则不区分开流来源。 */
   latestUserTurnId?: string | null;
   /** 视图在后台被卸载时按此 key 记下视口，重新挂载后还原；不传则不记。 */
   viewportKey?: string | null;
@@ -62,9 +57,7 @@ export interface ChatScrollHandle {
    * `smooth` 用平滑动画（默认 `auto` 即时，适合流式持续贴底）。
    */
   scrollToBottom: (opts?: { immediate?: boolean; smooth?: boolean }) => void;
-  /**
-   * 在用户点击"回到底部"按钮时调用，先解锁再触发滚动。
-   */
+  /** 回到底部：先解锁再滚动。 */
   resumeAutoScroll: () => void;
   /**
    * 程序化离开底部（导航跳转 / 搜索定位）前调用，先锁定自动贴底。给了 `onCancel` 还会持有（见
@@ -81,7 +74,7 @@ export function useChatScroll({
   enabled = true,
   contentVersion,
   isStreaming,
-  latestUserTurnId = null,
+  latestUserTurnId,
   viewportKey = null,
 }: UseChatScrollOptions): ChatScrollHandle {
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -92,7 +85,6 @@ export function useChatScroll({
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [navHold] = useState(createNavigationHold);
 
-  // 更早历史的加载与 prepend 补偿归 render-window；这里只管贴底锁与气泡置顶，免得双倍跳动。
   const savedScrollTopRef = useRef<number | null>(null);
   const savedFollowingRef = useRef(true);
   const restoredThisCommitRef = useRef(false);
@@ -140,12 +132,19 @@ export function useChatScroll({
     [],
   );
 
-  const resumeAutoScroll = useCallback(() => {
-    navHold.cancel("resume-button");
+  const resumeFollowing = useCallback(() => {
+    setShowScrollBtn(false);
     autoScrollLockedRef.current = false;
     topAnchorActiveRef.current = false;
+    // 被夹到底时再次主动回底没有 scroll 事件，也要让延后的折叠恢复。
+    notifyFollow(scrollContainerRef.current);
+  }, []);
+
+  const resumeAutoScroll = useCallback(() => {
+    navHold.cancel("resume-button");
+    resumeFollowing();
     scrollToBottom({ smooth: true, reason: "resume-button" });
-  }, [navHold, scrollToBottom]);
+  }, [navHold, resumeFollowing, scrollToBottom]);
 
   const lockAutoScroll = useCallback(
     (onCancel?: () => void) => {
@@ -162,6 +161,7 @@ export function useChatScroll({
     const el = scrollContainerRef.current;
     if (!el) return;
 
+    const unbind = bindReadingLock(el, autoScrollLockedRef);
     const metrics = () => scrollMetricsOf(el);
     // 切走时 cleanup 在 display:none 之后才跑（scrollTop 读成 0），用最后一次 scroll 事件的位置。
     let lastScrollTop = el.scrollTop;
@@ -177,21 +177,20 @@ export function useChatScroll({
     const userIsScrolling = () =>
       pointerDown || performance.now() - lastUserInputAt < USER_SCROLL_INTENT_WINDOW_MS;
 
-    // 回到底部附近一律解锁；离开底部只在用户确实在滚时才锁。容器尺寸变化引起的
-    // scrollTop 收缩、浏览器滚动锚定、窗口失焦 / 最小化期间的重排都会派发 scroll
-    // 事件，它们不是"用户上翻"，不能锁死自动贴底。程序化跳转由调用方 lockAutoScroll。
     let anchorTimer = 0;
     const onScroll = () => {
       const m = metrics();
+      // 原阅读位置超出新上限是布局夹紧，不是主动回底。scrollTop 可有小数，高度是整数。
+      const clamped = autoScrollLockedRef.current && Math.floor(lastScrollTop) > maxScrollTop(m);
       lastScrollTop = m.scrollTop;
       window.clearTimeout(anchorTimer);
       anchorTimer = window.setTimeout(() => {
         viewportAnchorRef.current = readViewportAnchor(el);
       }, VIEWPORT_ANCHOR_IDLE_MS);
-      setShowScrollBtn(shouldShowScrollButton(m));
+      setShowScrollBtn(clamped || shouldShowScrollButton(m));
       if (isNearBottom(m)) {
         // 持有期间的 scroll 是定位自己引起的（用户输入会先撤销持有），落在底部容差内也不解锁。
-        if (navHold.active()) return;
+        if (navHold.active() || clamped) return;
         if (autoScrollLockedRef.current)
           chatTrace("scroll.unlock", { reason: "scroll-event", ...m });
         autoScrollLockedRef.current = false;
@@ -206,9 +205,9 @@ export function useChatScroll({
 
     const onWheel = (e: WheelEvent) => {
       markUserInput();
-      if (shouldLockForWheel(e.deltaY, isNearBottom(metrics()))) {
-        autoScrollLockedRef.current = true;
-      }
+      const atBottom = isNearBottom(metrics());
+      if (e.deltaY > 0 && atBottom && autoScrollLockedRef.current) resumeFollowing();
+      else if (shouldLockForWheel(e.deltaY, atBottom)) autoScrollLockedRef.current = true;
     };
     const onTouchStart = (e: TouchEvent) => {
       markUserInput();
@@ -241,7 +240,7 @@ export function useChatScroll({
     };
 
     // 切走应用 / 最小化时贴底的 rAF 与 ResizeObserver 可能没跑上；回来仍在跟随就补一次。
-    const resumeFollowing = () => {
+    const onWindowReturn = () => {
       if (document.visibilityState === "hidden") return;
       if (autoScrollLockedRef.current || topAnchorActiveRef.current) return;
       chatTrace("scroll.toBottom", { reason: "window-return", ...metrics() });
@@ -259,8 +258,8 @@ export function useChatScroll({
     el.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
-    window.addEventListener("focus", resumeFollowing);
-    document.addEventListener("visibilitychange", resumeFollowing);
+    window.addEventListener("focus", onWindowReturn);
+    document.addEventListener("visibilitychange", onWindowReturn);
 
     // 贴底时尺寸变化（流式长高、晚排版、输入框变高、切回时容器才有高度）不触发 scroll 事件。
     // 回调在布局后、绘制前执行，同步贴到底不留容差，否则流式内容会先欠几十像素再一次跳过去。
@@ -277,6 +276,7 @@ export function useChatScroll({
     if (contentWrapRef.current) resizeObserver?.observe(contentWrapRef.current);
 
     return () => {
+      unbind();
       savedScrollTopRef.current = lastScrollTop;
       savedFollowingRef.current = !autoScrollLockedRef.current;
       window.clearTimeout(anchorTimer);
@@ -289,17 +289,17 @@ export function useChatScroll({
       el.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
-      window.removeEventListener("focus", resumeFollowing);
-      document.removeEventListener("visibilitychange", resumeFollowing);
+      window.removeEventListener("focus", onWindowReturn);
+      document.removeEventListener("visibilitychange", onWindowReturn);
     };
-  }, [enabled, navHold]);
+  }, [enabled, navHold, resumeFollowing]);
 
   useLayoutEffect(() => {
     const wasEnabled = anchorSeenEnabledRef.current;
     anchorSeenEnabledRef.current = enabled;
+    if (latestUserTurnId === null) topAnchorActiveRef.current = false;
     if (!enabled || !latestUserTurnId || anchoredUserTurnIdRef.current === latestUserTurnId) return;
-    // 只有活动中刚发送（用户段与流式同一次写入）才置顶；历史加载、切回时已在后台开始的轮次
-    // （对话间消息、定时任务）只记下来照常贴底，否则会停在该问题处并挡住后续贴底。
+    // 只有活动中刚发送才置顶；加载历史、切回时已开始的轮次都不打断原来的跟随状态。
     if (!isStreamingRef.current || wasEnabled === false) {
       anchoredUserTurnIdRef.current = latestUserTurnId;
       return;
@@ -391,7 +391,7 @@ export function useChatScroll({
     }
 
     chatTrace("scroll.tabRestore", { savedTop, ...scrollSnapshot(el) });
-    el.scrollTop = Math.min(savedTop, Math.max(0, el.scrollHeight - el.clientHeight));
+    el.scrollTop = Math.min(savedTop, maxScrollTop(el));
     autoScrollLockedRef.current = !isNearBottom(scrollMetricsOf(el));
     restoredThisCommitRef.current = true;
   }, [enabled]);
@@ -415,13 +415,13 @@ export function useChatScroll({
     }
   }, [enabled, isStreaming, scrollToBottom]);
 
-  // 开始新的流式输出：导航定位作废；视口仍在底部附近就恢复跟随（持有期间那里的 scroll 没解锁）。
+  // 后台开流不打断导航；普通开流仍在底部附近时恢复跟随。
   useEffect(() => {
-    if (!isStreaming || !navHold.active()) return;
+    if (!isStreaming || latestUserTurnId === null || !navHold.active()) return;
     navHold.cancel("stream-start");
     const el = scrollContainerRef.current;
     if (el && isNearBottom(scrollMetricsOf(el))) autoScrollLockedRef.current = false;
-  }, [isStreaming, navHold]);
+  }, [isStreaming, latestUserTurnId, navHold]);
 
   return {
     scrollContainerRef,

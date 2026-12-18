@@ -12,7 +12,12 @@ import { THREAD_SAVE_ERROR_CODE } from "../../features/chat/render-window/pageCo
 import { useChatStore } from "../chatStore";
 import { createSegment } from "../renderTurns";
 import { isThreadHydrated, resetThreadHydration } from "../chatHydrationGate";
-import { resetChatPersistenceForTest, saveThreadNow } from "../chatPersistence";
+import {
+  hasPendingThreadSave,
+  resetChatPersistenceForTest,
+  saveThreadNow,
+  scheduleSave,
+} from "../chatPersistence";
 import { flushStreamText } from "../streamHandlers/streamTextBuffer";
 import { recoverHostActiveStreams, resetStreamBindings } from "./streamRecovery";
 import { resetThreadHydrationFlights } from "./threadHydrateAction";
@@ -86,7 +91,14 @@ function mockHost(loadFull: () => Promise<string>): void {
     }
     // 尾页之前还有历史：只读尾页的页加载不会顺带水合。
     if (command === CMD.THREAD_MESSAGES_LOAD_PAGE) return Promise.resolve(pageOf(tail, true));
-    if (command === CMD.THREAD_MESSAGES_LOAD) return loadFull();
+    if (command === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
+      return loadFull().then((segmentsJson) => ({
+        segmentsJson,
+        revision: DB_REVISION,
+        totalCount: history.length,
+        nextOrd: null,
+      }));
+    }
     if (command === CMD.THREAD_MESSAGES_SAVE || command === CMD.THREAD_MESSAGES_PATCH) {
       return Promise.resolve(SAVED_REVISION);
     }
@@ -172,7 +184,7 @@ describe("重载后接回在途流：补水合与未落盘提示", () => {
     // 接管照旧：streaming 已登记、监听已接上，全量读库进行中。
     expect(useChatStore.getState().streamingByThread[TID]?.streamId).toBe(STREAM_ID);
     expect(hostListeners).toHaveLength(1);
-    await vi.waitFor(() => expect(callsOf(CMD.THREAD_MESSAGES_LOAD)).toHaveLength(1));
+    await vi.waitFor(() => expect(callsOf(CMD.THREAD_MESSAGES_LOAD_CHUNK)).toHaveLength(1));
 
     emitLiveToken();
     saveThreadNow(TID, useChatStore.getState().segmentsByThread[TID] ?? []);
@@ -186,8 +198,26 @@ describe("重载后接回在途流：补水合与未落盘提示", () => {
       timeout: SAVE_WAIT_MS,
     });
     const state = useChatStore.getState();
+    const merged = state.segmentsByThread[TID];
+    expect(merged.slice(0, history.length)).toEqual(history);
+    expect(merged.at(-1)?.content).toBe(LIVE_TEXT);
+    expect(merged.at(-1)?.seqNo).toBe(history.length + 1);
+    expect(new Set(merged.map((s) => s.id)).size).toBe(history.length + 1);
     expect(state.errorNoticeByThread[TID]).toBeUndefined();
     expect(state.streamingByThread[TID]?.streamId).toBe(STREAM_ID);
+  });
+
+  it("回放尾巴已入库时，放行前撤销局部快照的尾随保存", async () => {
+    mockHost(async () => {
+      useChatStore.setState({ segmentsByThread: { [TID]: tail } });
+      scheduleSave(TID, tail);
+      return JSON.stringify(history);
+    });
+    await useChatStore.getState().ensureThreadHydrated(TID);
+    expect(isThreadHydrated(TID)).toBe(true);
+    expect(useChatStore.getState().segmentsByThread[TID]).toEqual(history);
+    expect(hasPendingThreadSave(TID)).toBe(false);
+    expect(savedPayloadText()).toBe("");
   });
 
   it("水合之后继续流出的新段直接落盘", async () => {

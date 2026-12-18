@@ -10,7 +10,7 @@ import { invokeCmd } from "../../platform/invoke";
 import { logger } from "../../platform/log";
 import type { ChatState } from "../chatState";
 import { hasPendingThreadSave } from "../chatPersistence";
-import { dropThreadSaveBaseline } from "../chatSaveBaseline";
+import { dropThreadSaveBaseline, matchesSavedHistory } from "../chatSaveBaseline";
 import {
   getThreadHydratedRevision,
   isThreadHydrated,
@@ -42,8 +42,10 @@ export function resetThreadLoadFlights(): void {
 /** 按 id 合并，后面的组覆盖前面的组，结果按 seqNo 排序。 */
 export function mergeSegments(...groups: ChatSegment[][]): ChatSegment[] {
   const byId = new Map<string, ChatSegment>();
-  for (const segment of groups.flat()) byId.set(segment.id, segment);
-  return [...byId.values()].sort((left, right) => left.seqNo - right.seqNo);
+  for (const group of groups) for (const segment of group) byId.set(segment.id, segment);
+  return [...byId.values()].sort(
+    (left, right) => left.seqNo - right.seqNo || left.createdAt - right.createdAt,
+  );
 }
 
 /** 已水合线程自己落盘会推进库内 revision；页的 revision 等于门禁记录的那次即不是外部改动。 */
@@ -82,16 +84,21 @@ export async function loadPage(threadId: string, beforeSeqNo?: number, scale = 1
 
 export function createLoadMessages(set: ChatSet, get: ChatGet): ChatState["loadMessages"] {
   const load = async (threadId: string, generation: number): Promise<void> => {
-    // 子代理流挂在父线程上，子线程本身不在 streamingByThread；它的内存实况是权威
-    // 来源（由 streamSubagent 放行持久化），不能被一次页加载清掉或撤销放行。
-    // 在途流与待落盘的写入只在内存里：撤销放行会让它们再也存不进库。
+    // 子代理流挂在父线程，不能只查 streamingByThread 判断子线程是否仍在写入。
+    // 实况和未落盘的修改只在内存里，加载尾页时要同时保留正文与持久化授权。
+    const previous = get().renderPagesByThread[threadId];
+    const live = get().segmentsByThread[threadId];
+    const revision = getThreadHydratedRevision(threadId);
     const keepMemory =
+      (live &&
+        (live.length || isThreadHydrated(threadId)) &&
+        (typeof revision !== "number" || !matchesSavedHistory(threadId, live, revision))) ||
       Boolean(get().subagentTabs?.[threadId]) ||
       Boolean(get().streamingByThread[threadId]) ||
       hasPendingThreadSave(threadId);
     if (!keepMemory) {
       revokeThreadHydration(threadId, generation);
-      // 全量段要被丢掉：基线持有整条对话的 JSON，一并清掉，否则一直常驻。
+      // 基线也持有全量段引用，和写入授权一并撤掉。
       dropThreadSaveBaseline(threadId);
     }
     set((state) => {
@@ -102,31 +109,26 @@ export function createLoadMessages(set: ChatSet, get: ChatGet): ChatState["loadM
       return {
         hydratedRevisionByThread,
         segmentsByThread,
-        messageLoadStatusByThread: {
-          ...state.messageLoadStatusByThread,
-          [threadId]: "loading",
-        },
+        messageLoadStatusByThread: { ...state.messageLoadStatusByThread, [threadId]: "loading" },
       };
     });
     try {
       const page = await loadPage(threadId);
       if (!isCurrentAccountScopeGeneration(generation)) return;
       set((state) => {
+        if (state.messageLoadStatusByThread[threadId] !== "loading") return state;
+        const latest = state.renderPagesByThread[threadId];
+        const loaded = { ...state.messageLoadStatusByThread, [threadId]: "loaded" as const };
+        // 冷启动尾页晚于用户导航返回时，绝不把已补齐的窗口缩回尾页。
+        if (latest !== previous && latest && latest.revision >= page.revision) {
+          return { messageLoadStatusByThread: loaded };
+        }
         if (state.streamingByThread[threadId]) {
-          const live = state.renderPagesByThread[threadId];
+          if (!latest) return { messageLoadStatusByThread: loaded };
+          const current = { ...latest, revision: page.revision, loadingEarlier: false };
           return {
-            ...(live
-              ? {
-                  renderPagesByThread: {
-                    ...state.renderPagesByThread,
-                    [threadId]: { ...live, revision: page.revision },
-                  },
-                }
-              : {}),
-            messageLoadStatusByThread: {
-              ...state.messageLoadStatusByThread,
-              [threadId]: "loaded",
-            },
+            renderPagesByThread: { ...state.renderPagesByThread, [threadId]: current },
+            messageLoadStatusByThread: loaded,
           };
         }
         return {
@@ -142,21 +144,16 @@ export function createLoadMessages(set: ChatSet, get: ChatGet): ChatState["loadM
               loadingEarlier: false,
             },
           },
-          messageLoadStatusByThread: {
-            ...state.messageLoadStatusByThread,
-            [threadId]: "loaded",
-          },
+          messageLoadStatusByThread: loaded,
         };
       });
       await hydrateAuxiliaryState(set, get, threadId, generation);
     } catch (error) {
       logger.warn("loadMessages failed:", error);
       if (!isCurrentAccountScopeGeneration(generation)) return;
+      if (get().messageLoadStatusByThread[threadId] !== "loading") return;
       set((state) => ({
-        messageLoadStatusByThread: {
-          ...state.messageLoadStatusByThread,
-          [threadId]: "failed",
-        },
+        messageLoadStatusByThread: { ...state.messageLoadStatusByThread, [threadId]: "failed" },
       }));
     }
   };
@@ -185,15 +182,14 @@ export function createLoadEarlierMessages(
     const pending = (async () => {
       const current = get().renderPagesByThread[threadId];
       if (!current?.hasMoreBefore || current.loadingEarlier || current.minSeqNo === null) return;
+      const loading = { ...current, loadingEarlier: true };
       set((state) => ({
-        renderPagesByThread: {
-          ...state.renderPagesByThread,
-          [threadId]: { ...current, loadingEarlier: true },
-        },
+        renderPagesByThread: { ...state.renderPagesByThread, [threadId]: loading },
       }));
       try {
         const page = await loadPage(threadId, current.minSeqNo);
         if (!isCurrentAccountScopeGeneration(generation)) return;
+        if (get().renderPagesByThread[threadId] !== loading) return;
         chatTrace("page.earlier", {
           threadId,
           cursor: current.minSeqNo,
@@ -202,12 +198,17 @@ export function createLoadEarlierMessages(
           hasMore: page.hasMore,
         });
         if (page.revision !== current.revision && !isOwnRevision(threadId, page.revision)) {
-          logger.warn("[chat] render page revision changed during earlier load; reloading tail", {
-            threadId,
-            expected: current.revision,
-            actual: page.revision,
-          });
+          logger.warn("[chat] render page revision changed; reloading tail", { threadId });
           await get().loadMessages(threadId);
+          // 重载失败或被在途首屏合并时，只恢复自己设置的翻页标记。
+          if (
+            isCurrentAccountScopeGeneration(generation) &&
+            get().renderPagesByThread[threadId] === loading
+          ) {
+            set((s) => ({
+              renderPagesByThread: { ...s.renderPagesByThread, [threadId]: current },
+            }));
+          }
           return;
         }
         set((state) => {
@@ -228,17 +229,14 @@ export function createLoadEarlierMessages(
           };
         });
       } catch (error) {
+        if (!isCurrentAccountScopeGeneration(generation)) return;
+        if (get().renderPagesByThread[threadId] !== loading) return;
         logger.warn("loadEarlierMessages failed:", error);
         set((state) => {
           const latest = state.renderPagesByThread[threadId];
-          return latest
-            ? {
-                renderPagesByThread: {
-                  ...state.renderPagesByThread,
-                  [threadId]: { ...latest, loadingEarlier: false },
-                },
-              }
-            : {};
+          if (!latest) return {};
+          const restored = { ...latest, loadingEarlier: false };
+          return { renderPagesByThread: { ...state.renderPagesByThread, [threadId]: restored } };
         });
         throw error;
       }
@@ -267,6 +265,8 @@ export function createLoadMessagesAround(
       const cursor = current?.minSeqNo ?? undefined;
       const page = await loadPage(threadId, cursor, GAP_FILL_PAGE_SCALE);
       if (!isCurrentAccountScopeGeneration(generation)) return;
+      // 上滚或重载先完成时，以新游标重算；不合并跨版本、跨间隙的页。
+      if (get().renderPagesByThread[threadId] !== current) continue;
       chatTrace("page.around", {
         threadId,
         targetSeqNo,
@@ -301,7 +301,7 @@ export function createLoadMessagesAround(
               maxSeqNo: maxDefined(page.maxSeqNo, latest?.maxSeqNo),
               totalCount: page.totalCount,
               revision: page.revision,
-              loadingEarlier: latest?.loadingEarlier ?? false,
+              loadingEarlier: false,
             },
           },
         };

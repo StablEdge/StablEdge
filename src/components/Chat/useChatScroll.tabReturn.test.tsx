@@ -5,6 +5,8 @@
  */
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RenderTurn } from "../../entities/chat/renderTypes";
+import { lastUserTurnId } from "../../features/chat/render-window/useQuestionJump";
 import { useChatScroll } from "./useChatScroll";
 
 let rafCallbacks: FrameRequestCallback[] = [];
@@ -25,6 +27,12 @@ interface Props {
 }
 
 function mount() {
+  const initialProps: Props = {
+    enabled: false,
+    latestUserTurnId: "u1",
+    isStreaming: false,
+    version: 1,
+  };
   return renderHook(
     ({ enabled, latestUserTurnId, isStreaming, version }: Props) =>
       useChatScroll({
@@ -33,9 +41,7 @@ function mount() {
         isStreaming,
         latestUserTurnId,
       }),
-    {
-      initialProps: { enabled: false, latestUserTurnId: "u1", isStreaming: false, version: 1 },
-    },
+    { initialProps },
   );
 }
 
@@ -73,6 +79,66 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+});
+
+const question: RenderTurn = {
+  turnId: "u1",
+  role: "user",
+  userText: "本人消息",
+  createdAt: 1,
+  endedAt: 1,
+  parts: [],
+  toolCalls: [],
+};
+
+describe("useChatScroll 活动标签的后台送达", () => {
+  it.each(["peer_message", "subagent_results"])("%s 开流及轮中送达不抢导航", (systemOrigin) => {
+    const view = mount();
+    const { scroller, metrics, bottom } = attach(view.result);
+    view.rerender({ enabled: true, latestUserTurnId: "u1", isStreaming: false, version: 1 });
+    flushRaf();
+    const cancel = vi.fn();
+    act(() => void view.result.current.lockAutoScroll(cancel));
+    scroller.scrollTop = bottom() - 10;
+    const turns = [question];
+    for (const midRound of [false, true]) {
+      const turnId = midRound ? "a2-steer-1" : "u2";
+      turns.push({ ...question, turnId, systemOrigin, midRound });
+      turns.push({ ...question, turnId: `reply-${turnId}`, role: "assistant" });
+      const latestUserTurnId = lastUserTurnId(turns);
+      expect(latestUserTurnId).toBeNull();
+      view.rerender({ enabled: true, latestUserTurnId, isStreaming: true, version: turns.length });
+      expect(cancel).not.toHaveBeenCalled();
+      scroller.scrollTop = 1200;
+      metrics.scrollHeight += 600;
+      flushRaf();
+      expect(scroller.scrollTop).toBe(1200);
+    }
+    view.rerender({ enabled: true, latestUserTurnId: "u2", isStreaming: true, version: 6 });
+    flushRaf();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(scroller.scrollTop).toBe(1350);
+  });
+
+  it("后台开流不打断底部跟随，上翻后连续送达不贴底", () => {
+    const view = mount();
+    const { scroller, metrics, bottom } = attach(view.result);
+    view.rerender({ enabled: true, latestUserTurnId: "u1", isStreaming: false, version: 1 });
+    flushRaf();
+    metrics.scrollHeight += 600;
+    view.rerender({ enabled: true, latestUserTurnId: null, isStreaming: true, version: 2 });
+    flushRaf();
+    expect(scroller.scrollTop).toBe(bottom());
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: -120 }));
+      scroller.scrollTop = 1200;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    metrics.scrollHeight += 600;
+    view.rerender({ enabled: true, latestUserTurnId: null, isStreaming: true, version: 3 });
+    flushRaf();
+    expect(scroller.scrollTop).toBe(1200);
+  });
 });
 
 describe("useChatScroll 切回标签时后台开始的流式轮次", () => {

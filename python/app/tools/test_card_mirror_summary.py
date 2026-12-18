@@ -51,7 +51,12 @@ from app.tools.test_card_mirror import TOOL_INPUT
             {"kind": "file_edit"},
             "plan.md",
         ),
-        ("schedule_create", {"title": "周报提醒", "action_name": "登记定时任务：周报提醒", "prompt": "SECRET"}, None, "周报提醒"),
+        (
+            "schedule_create",
+            {"title": "周报提醒", "action_name": "登记定时任务：周报提醒", "prompt": "SECRET"},
+            None,
+            "周报提醒",
+        ),
         ("memory", {"action_name": "修改记忆：项目约定", "text": "SECRET"}, {"kind": "memory"}, "修改记忆：项目约定"),
         ("memory", {"text": "SECRET"}, {"kind": "memory"}, ""),
         ("knowledge", {"content": "SECRET"}, None, ""),

@@ -36,9 +36,7 @@ class GeneralLimitsTests(unittest.IsolatedAsyncioTestCase):
     async def test_limits_wire_shape(self) -> None:
         dumped = (await get_general()).data.model_dump(mode="json")
         limits = dumped["limits"]
-        self.assertEqual(
-            limits["max_iterations"], {LIMIT_MIN: MAX_ITERATIONS_MIN, LIMIT_MAX: MAX_ITERATIONS_MAX}
-        )
+        self.assertEqual(limits["max_iterations"], {LIMIT_MIN: MAX_ITERATIONS_MIN, LIMIT_MAX: MAX_ITERATIONS_MAX})
         self.assertEqual(
             limits["approval_timeout_seconds"],
             {LIMIT_MIN: APPROVAL_TIMEOUT_SECONDS_MIN, LIMIT_MAX: APPROVAL_TIMEOUT_SECONDS_MAX},

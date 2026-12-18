@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatSegment } from "../../entities/chat/types";
 import { CMD } from "../../platform/commands";
+import { singleChunk } from "../threadChunkFixture";
 import { installAccountScopeToken } from "../../platform/accountScope";
 import type { ChatState } from "../chatState";
 import { useCardTimeoutStore } from "../cardTimeoutStore";
@@ -42,7 +43,7 @@ function stored(): ChatSegment[] {
 
 function mockHost(segments: ChatSegment[]): void {
   mocks.invokeCmd.mockImplementation(async (command: string) => {
-    if (command === CMD.THREAD_MESSAGES_LOAD) return JSON.stringify(segments);
+    if (command === CMD.THREAD_MESSAGES_LOAD_CHUNK) return singleChunk(segments, REVISION);
     if (command === CMD.THREAD_MESSAGES_LOAD_PAGE) {
       return {
         segmentsJson: "[]",

@@ -61,6 +61,28 @@ pub fn reindex_thread(
     })
 }
 
+/// 对已解析的段逐条建索引，不在内存中再放一份可见段全集。
+pub(crate) fn reindex_segments(
+    conn: &Connection,
+    thread_id: &str,
+    workspace_uuid: Option<&str>,
+    segments: &[Value],
+) -> rusqlite::Result<()> {
+    if !thread_is_visible(conn, thread_id) {
+        return Ok(());
+    }
+    in_write_tx(conn, |conn| {
+        let mode = fts_key::mode(conn);
+        fts_key::delete_thread(conn, mode, thread_id)?;
+        for (index, value) in segments.iter().enumerate() {
+            if let Some(segment) = visible_segment(index, value) {
+                fts_key::insert(conn, mode, thread_id, workspace_uuid, &segment)?;
+            }
+        }
+        Ok(())
+    })
+}
+
 /// 按段更新索引后的自检：该线程的索引行数与正文里的可见段数对不上时（从未建过索引的旧导入线程、
 /// 旧版本留下的多余行），整份重建，结果与整段重写一致。返回是否重建了。
 ///
@@ -69,7 +91,7 @@ pub fn reindex_if_incomplete(
     conn: &Connection,
     thread_id: &str,
     workspace_uuid: Option<&str>,
-    content_json: &str,
+    segments: &[Value],
 ) -> rusqlite::Result<bool> {
     if !thread_is_visible(conn, thread_id) {
         return Ok(false);
@@ -80,7 +102,11 @@ pub fn reindex_if_incomplete(
         SQL_FTS_COUNT_THREAD
     };
     let indexed: i64 = conn.query_row(count_sql, [thread_id], |row| row.get(0))?;
-    let expected = i64::try_from(visible_segments(content_json).len()).unwrap_or(i64::MAX);
+    let visible = segments
+        .iter()
+        .filter(|s| super::visible_text(s).is_some())
+        .count();
+    let expected = i64::try_from(visible).unwrap_or(i64::MAX);
     if indexed == expected {
         return Ok(false);
     }
@@ -90,7 +116,7 @@ pub fn reindex_if_incomplete(
         expected,
         "conversation index incomplete; rebuilding thread"
     );
-    reindex_thread(conn, thread_id, workspace_uuid, content_json)?;
+    reindex_segments(conn, thread_id, workspace_uuid, segments)?;
     Ok(true)
 }
 

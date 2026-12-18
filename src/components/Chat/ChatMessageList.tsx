@@ -1,13 +1,7 @@
 /**
- * P7-2 抽出：聊天主面板的消息列表 + 用户问题导航 + 回到底部按钮。
- *
- * 责任：
- * - 渲染 `turns`（含 `MessageBubble` 与每条 turn 的输出文件分组）；
- * - 渲染右侧用户问题提纲（内容溢出时）；
- * - 渲染"回到底部"按钮（受 `useChatScroll` 暴露的 `showScrollBtn` 控制）。
- *
- * 只读分叉来源、补页中标记与搜索定位目标这几项 store 状态（渲染窗口要用），其余全部通过
- * props 注入（父组件保持引用稳定）；`ChatView` 顶层只组装。memo 后输入框按键不重渲染列表。
+ * 消息列表按轮分组文件，内容溢出时才显示右侧问题导航。
+ * 回到底部按钮由 useChatScroll 控制。
+ * 只读分叉来源、补页中标记与定位目标，其余通过 props 注入，memo 后输入框按键不重渲染列表。
  */
 import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +16,10 @@ import { ModelSwitchDivider } from "./ModelSwitchDivider";
 import { findModelSwitches, precedingModelByQuestion, precedingModelByRound } from "./modelSwitch";
 import { roundIdForSegment, splitLatestRound, type RenderRound } from "../../stores/historyWindow";
 import { useChatStore } from "../../stores/chatStore";
-import * as navigationReveal from "../../features/conversation-find/useNavigationReveal";
+import {
+  useNavigationRevealRelease,
+  usePendingRevealSegmentId,
+} from "../../features/conversation-find/useNavigationReveal";
 import { useQuestionNav, type UserQuestionAnchor } from "./useQuestionNav";
 import {
   findActivePlanPart,
@@ -40,6 +37,7 @@ import { PrependScrollAnchor } from "../../features/chat/render-window/PrependSc
 import { useRoundVisibility } from "../../features/chat/render-window/useRoundVisibility";
 import { useRoundWindow } from "../../features/chat/render-window/useRoundWindow";
 import { useStableRounds } from "../../features/chat/render-window/useStableRounds";
+import { useAnchorFocus, type AnchorFocus } from "../../features/chat/render-window/useAnchorFocus";
 import { COMPOSER_INSET_VAR } from "../../features/chat/useFloatingComposer";
 import {
   isRoundLeadPinned,
@@ -50,6 +48,7 @@ import {
 } from "../../features/chat/render-window/roundPin";
 import { RoundStartPlaceholder } from "../../features/chat/render-window/RoundStartPlaceholder";
 import { TurnBlock, type PlanHandler } from "../../features/chat/render-window/TurnBlock";
+import { sendAnchorId } from "../../features/chat/system-turn/systemTurn";
 import { SystemTurnPin } from "../../features/chat/system-turn/SystemTurnPin";
 import {
   CHAT_SCROLL_ROOT_ATTR,
@@ -67,6 +66,7 @@ interface ChatMessageListProps {
 
   turns: RenderTurn[];
   navigationQuestions?: UserQuestionAnchor[];
+  anchorFocus?: AnchorFocus;
   isStreaming: boolean;
   currentStreamingTurnId: string | null;
   threadId: string | null;
@@ -75,7 +75,6 @@ interface ChatMessageListProps {
 
   /** 是否仍有更早历史可加载（显示顶部加载提示 + 手动按钮兜底）。 */
   hasMoreHistory: boolean;
-  /** 手动加载更早历史。 */
   onLoadMoreHistory: () => void;
   /** 空白对话且输入框居中时，问候语贴列表底部（紧挨输入框）而不是在列表中间。 */
   emptyAlignBottom?: boolean;
@@ -195,6 +194,7 @@ export const ChatMessageList = memo(function ChatMessageList({
   compact,
   turns,
   navigationQuestions,
+  anchorFocus,
   isStreaming,
   currentStreamingTurnId,
   threadId,
@@ -225,7 +225,7 @@ export const ChatMessageList = memo(function ChatMessageList({
   const loadingEarlier = useChatStore((s) =>
     threadId ? Boolean(s.renderPagesByThread?.[threadId]?.loadingEarlier) : false,
   );
-  const revealSegmentId = navigationReveal.usePendingRevealSegmentId(threadId);
+  const revealSegmentId = usePendingRevealSegmentId(threadId);
 
   const rounds = useStableRounds(turns);
   // 按全部已加载轮次算，渲染窗口裁掉的轮次也不影响窗口首轮的判断。
@@ -237,9 +237,9 @@ export const ChatMessageList = memo(function ChatMessageList({
     () => precedingModelByRound(rounds, questionPrecedingModels),
     [questionPrecedingModels, rounds],
   );
-  // 最新轮的 id 恒等于该轮首个 turn（最后一个 user turn）的 turnId。
   const latestRoundId = userTurn?.turnId ?? null;
-  const releaseReveal = navigationReveal.useNavigationRevealRelease(threadId, latestRoundId);
+  const sentByUser = sendAnchorId(userTurn) !== null;
+  const releaseReveal = useNavigationRevealRelease(threadId, latestRoundId, sentByUser);
   const revealRoundId = useMemo(
     () => (revealSegmentId ? roundIdForSegment(rounds, revealSegmentId) : null),
     [revealSegmentId, rounds],
@@ -249,10 +249,12 @@ export const ChatMessageList = memo(function ChatMessageList({
     scrollContainerRef,
     contentWrapRef,
     latestRoundId,
+    sentByUser,
     busy: loadingEarlier || Boolean(revealSegmentId),
     revealRoundId,
   });
   const { visibleRounds, hasMoreAbove, hasMoreBelow, reveal, resetToTail } = roundWindow;
+  useAnchorFocus(anchorFocus, scrollContainerRef, rounds, reveal);
   const windowedTurns = useMemo(
     () => (visibleRounds === rounds ? turns : visibleRounds.flatMap((round) => round.turns)),
     [rounds, turns, visibleRounds],
@@ -338,10 +340,8 @@ export const ChatMessageList = memo(function ChatMessageList({
   };
 
   return (
-    // 滚动条隐藏由 .sd-anchorWrap 无条件承担（见 index.css）；不要按
-    // 问题导航显隐切 class，否则布局振荡会喂回 ResizeObserver。
-    // 空白新对话时列表按内容撑高（不再 absolute），与 composer 下方的占位抢剩余高度时
-    // 不会被压到内容以下；矮窗口下先压缩占位，问候语不被截断。
+    // 滚动条隐藏由 .sd-anchorWrap 无条件承担，不能按导航显隐切 class 导致布局振荡。
+    // 空白新对话时按内容撑高，避免矮窗口下问候语被截断。
     <div
       className={`relative isolate flex-1 sd-anchorWrap ${CHAT_COLUMN_CONTAINER_CLASS} ${
         emptyAlignBottom ? "flex flex-col justify-end" : "min-h-0"

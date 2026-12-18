@@ -308,9 +308,9 @@ impl TurnResult {
             || changes.as_bool() == Some(true);
         let error = optional(end, fields::ERROR);
         self.code = optional(end, fields::CODE).or(self.code.take());
-        if error.is_some() {
-            self.message = error.clone();
-        }
+        self.message = crate::turn_denial::image_hint(self.code.as_deref())
+            .or_else(|| error.clone())
+            .or(self.message.take());
         // 宿主给了就用（不认识的值按失败，同桥 1.9.0 §4.13）；老宿主没有这个字段才自己推。
         let given = text(end, fields::OUTCOME);
         let outcome = if !given.is_empty() {

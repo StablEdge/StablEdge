@@ -84,6 +84,8 @@ export interface UseRoundWindowOptions {
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   contentWrapRef: React.RefObject<HTMLDivElement | null>;
   latestRoundId: string | null;
+  /** 后台送达也有真实轮次，但不能为它卸载正在阅读的旧轮次。 */
+  sentByUser?: boolean;
   /** 有进行中的定位 / 补页时不裁剪。 */
   busy: boolean;
   /** 需要挂载的目标轮次（搜索定位）；不在窗口内时把窗口移过去。 */
@@ -95,6 +97,7 @@ export function useRoundWindow({
   scrollContainerRef,
   contentWrapRef,
   latestRoundId,
+  sentByUser = true,
   busy,
   revealRoundId = null,
 }: UseRoundWindowOptions) {
@@ -161,8 +164,9 @@ export function useRoundWindow({
   useLayoutEffect(() => {
     if (latestRef.current === latestRoundId) return;
     latestRef.current = latestRoundId;
+    if (!latestRoundId || !sentByUser) return;
     if (stateRef.current.endIndex < stateRef.current.rounds.length - 1) resetToTail();
-  }, [latestRoundId, resetToTail]);
+  }, [latestRoundId, resetToTail, sentByUser]);
 
   useLayoutEffect(() => {
     if (revealRoundId) reveal(revealRoundId);

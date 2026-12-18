@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stabledge-mh"
-version = "0.4.6"
+version = "0.4.6.post1"
 description = "StablEdge Me model core (in-process component)"
 readme = "README.md"
 requires-python = ">=3.12"

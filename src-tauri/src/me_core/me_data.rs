@@ -3,7 +3,7 @@
 //! - `mh-auth-styles.json`：`auth_style` → Key 填进哪个头、加什么前缀。出口代填（`net.upstream`
 //!   的 `UpstreamAuthority` 实现）按它写头；协议头、带换行的前缀一律不认。
 //! - `mh-preset-origins.json`：预设服务商的默认 origin（保存 Key 时可直接登记进信任表），
-//!   以及不带 Key 的本机探测地址（`{origin, path}`）。
+//!   以及不带 Key 的本机探测地址（`{origin, path}`；出口只按其中的 origin 认随包本机默认地址）。
 //!
 //! 安装包里在 `resource_dir/me-data/`；debug 构建找不到时退回源码树里拷入的组件目录。
 //! 读不出来或校验不过时整份当作不可用：带 Key 的出站一律拒绝，不猜。
@@ -68,11 +68,11 @@ impl MeData {
         self.auth_styles.get(name)
     }
 
-    /// 不带 Key 的这次请求是不是某个探测地址（origin 与 path 都对上）。
-    pub(crate) fn is_probe(&self, origin: &str, path: &str) -> bool {
-        self.local_probes
-            .iter()
-            .any(|probe| probe.origin == origin && probe.path == path)
+    /// 这个 origin 是不是随包本机预设的默认地址（某条探测的 origin）。只比 origin、不比 path：
+    /// MH 探测、发现模型、取模型详情走的路径各家不同（`/api/tags`、`/v1/models/capabilities`……），
+    /// 逐条对 path 会把默认地址上的正常请求拒掉（0.4.6 热修）。方法由调用方把关。
+    pub(crate) fn is_local_default(&self, origin: &str) -> bool {
+        self.local_probes.iter().any(|probe| probe.origin == origin)
     }
 }
 

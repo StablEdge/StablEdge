@@ -18,6 +18,8 @@ export interface UserQuestionAnchor extends QuestionSourceInfo {
   turnId: string;
   content: string;
   seqNo?: number;
+  /** 逐段索引返回的精确位置；同 seqNo 的用户轮不能只靠序号定位。 */
+  segmentId?: string;
   /** 这条问题得到的回复所用的模型；用于在导航里标出模型切换。 */
   modelKey?: string;
 }
@@ -69,6 +71,7 @@ export function sameQuestions(a: UserQuestionAnchor[], b: UserQuestionAnchor[]):
       a[i].turnId !== b[i].turnId ||
       a[i].content !== b[i].content ||
       a[i].seqNo !== b[i].seqNo ||
+      a[i].segmentId !== b[i].segmentId ||
       a[i].modelKey !== b[i].modelKey ||
       !sameSource(a[i], b[i])
     ) {

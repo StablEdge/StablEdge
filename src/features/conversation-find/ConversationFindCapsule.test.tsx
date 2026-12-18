@@ -15,6 +15,7 @@ const THREAD = "t1";
 
 const chatState = {
   segmentsByThread: {} as Record<string, ChatSegment[]>,
+  hydratedRevisionByThread: { [THREAD]: 1 },
   ensureThreadHydrated: vi.fn(async () => {}),
 };
 

@@ -39,7 +39,9 @@ class MemoryMixin:
 
     async def memory_read(self, scope: str, thread_id: str) -> dict[str, Any]:
         """返回 ``{deep, experience_catalog, experience_total}``。"""
-        data = await self._memory_post(MEMORY_ROUTE_READ, {"scope": scope, "thread_id": thread_id}, MEMORY_READ_TIMEOUT_S)
+        data = await self._memory_post(
+            MEMORY_ROUTE_READ, {"scope": scope, "thread_id": thread_id}, MEMORY_READ_TIMEOUT_S
+        )
         return dict(data) if isinstance(data, dict) else {}
 
     async def memory_duplicate(

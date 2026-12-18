@@ -244,11 +244,11 @@ export interface ChatState {
   /** 连续向前补页直到渲染页覆盖 `targetSeqNo`（导航跨页跳转用）。 */
   loadMessagesAround: (threadId: string, targetSeqNo: number) => Promise<void>;
   ensureThreadHydrated: (threadId: string) => Promise<void>;
-  /**
-   * 释放已水合对话的全量历史，只留尾页；内存与库不一致或段仍会被继续写时不释放。
-   * "busy" 表示暂时不能释放、稍后可重试。
-   */
-  releaseThreadHistory: (threadId: string) => Promise<"released" | "busy" | "skipped">;
+  /** 释放全量历史只留尾页；内存与库不一致或仍会被写时不释放，"busy" 稍后可重试。 */
+  releaseThreadHistory: (
+    threadId: string,
+    canRelease?: () => boolean,
+  ) => Promise<"released" | "busy" | "skipped">;
   sendMessage: (options: SendMessageOptions) => void;
   /**
    * 停止指定 thread 的流式（缺省为当前激活 thread）；精确取消该 thread 对应

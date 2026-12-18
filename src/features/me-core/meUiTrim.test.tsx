@@ -113,6 +113,21 @@ describe("StablEdge Me 的界面裁剪", () => {
     RENDER_TIMEOUT_MS,
   );
 
+  it("带图请求的 400 给换模型入口，普通 400 不误提示", async () => {
+    const { parseDabSseError, decideDabError } = await import("../../entities/errors");
+    const { errorNoticeText } = await import("./meErrorText");
+    const decide = (code: string) => {
+      const detail = parseDabSseError({ type: "error", code, status: 400, retryable: false });
+      if (!detail) throw new Error("Missing error details");
+      return decideDabError(detail);
+    };
+    const image = decide("IMAGE_REQUEST_REJECTED");
+    expect(image).toMatchObject({ known: true, canRetry: false, pausesQueue: true });
+    expect(image.actions).toContain("pick_model");
+    expect(errorNoticeText(image).textKey).toBe("errors.codes.imageRequestRejected");
+    expect(errorNoticeText(decide("PROVIDER_BAD_REQUEST")).textKey).toBe("errors.me.unknown");
+  });
+
   it("供应商相关错误换成 Me 文案并给模型设置入口，认不出的码不提管理员", async () => {
     const { errorNoticeText } = await import("./meErrorText");
     expect(

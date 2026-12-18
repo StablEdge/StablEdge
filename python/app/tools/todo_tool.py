@@ -62,33 +62,37 @@ async def todo_write(todos: list[dict], config: RunnableConfig) -> str:
       - id (str, optional): stable identifier like "todo-1"
 
     Rules:
-      - Every call replaces the entire checklist. Always include all pending,
-        in-progress, and completed items, preserving stable IDs.
-      - Exactly ONE item should be in_progress at a time.
-      - Mark tasks completed immediately after finishing.
+      - Replace the entire checklist, preserving IDs and completed items.
+        Remove canceled or inapplicable steps. Outside Planner stages, use []
+        to clear the list if every step was canceled.
+      - Keep exactly ONE item in_progress while working, none when finished.
+      - Mark each item completed as soon as it is done. Update the list before
+        the final reply. Never mark blocked work completed or redo work just for the list.
       - Use it proactively for complex multi-step work; skip simple questions
         and single-step tasks.
     """
+    metadata = config.get("metadata", {}) or {}
     validated = normalize_todos(todos)
-    if not validated:
+    if not validated and (todos or metadata.get("harness")):
         return "No valid todo items provided."
 
     in_progress_count = sum(1 for t in validated if t["status"] == "in_progress")
     if in_progress_count > 1:
         logger.warning("todo_write: %d items marked in_progress (expected 1)", in_progress_count)
 
-    metadata = config.get("metadata", {}) or {}
-    # conversation status 的清单快路径：子代理（current_thread_id 是父对话）与 harness 不记，见 thread_todo_cache。
-    remember_todos(metadata, validated)
     # Complex 由 Tool Node 在原子写入 L2 权威状态后发专属层级事件，避免
     # 同一清单同时落成 Lite todo_list 与 Planner 子清单两个 UI 真相源。
     if not metadata.get("harness"):
         await dispatch(CUSTOM_EVENT_TODO_UPDATE, {"todos": validated}, strict=True)
+    # 快路径不能早于严格派发：失败的写入不能成为下一次查询看到的进度。
+    remember_todos(metadata, validated)
+    if not validated:
+        return "Todo list cleared."
     logger.info(
         "todo_write: %d items (%d done)", len(validated), sum(1 for t in validated if t["status"] == "completed")
     )
 
-    # 与 head 的 todos 同一标记：长轮里只有工具循环、没有新的 head 时，模型靠它记住当前项。
+    # 回执只报告最新进度；未完成时的收尾提醒由轮初或压缩后的 head 统一发送。
     marker = todos_pairs_marker([(t["content"], t["status"]) for t in validated])
     return f"Todo list updated ({len(validated)} items). {marker}"
 

@@ -62,9 +62,10 @@ function settledMetadata(
 /** 按 seqNo 排好序的段 → 收尾后的段；没有需要改的段时原样返回同一数组。 */
 export function settleStaleLoadedTurns(segments: ChatSegment[]): ChatSegment[] {
   const liveRoot = lastAssistantRoot(segments);
-  const answered = new Set(
-    segments.filter((s) => s.segType === "tool_result").map((s) => s.toolCallId),
-  );
+  const answered = new Set<string | undefined>();
+  for (const segment of segments) {
+    if (segment.segType === "tool_result") answered.add(segment.toolCallId);
+  }
   let changed = false;
   const now = Date.now();
   const settled = segments.map((segment) => {
@@ -106,10 +107,18 @@ export interface SettledHistory {
 
 /** 完整水合读库用：同 `normalizeSettledSegments`，另外能分辨哪些段原样来自库（供预置增量基线）。 */
 export function readSettledHistory(threadId: string, raw: string): SettledHistory {
-  const parsed: unknown = JSON.parse(raw || "[]");
-  const stored = new Set<unknown>(Array.isArray(parsed) ? parsed : []);
-  return {
-    ...settleNormalized(normalizeParsedSegments(threadId, parsed)),
-    isVerbatim: (segment) => stored.has(segment),
-  };
+  return settleParsedHistory(threadId, JSON.parse(raw || "[]"));
+}
+
+/** 必须收齐所有块再补收尾：工具调用与结果可能不在同一块。只记录改写过的对象。 */
+export function settleParsedHistory(threadId: string, rows: unknown[]): SettledHistory {
+  const changed = new WeakSet<ChatSegment>();
+  const normalized = normalizeParsedSegments(threadId, rows, (segment) => changed.add(segment));
+  const history = settleNormalized(normalized);
+  if (history.segments !== normalized.segments) {
+    history.segments.forEach((segment, index) => {
+      if (segment !== normalized.segments[index]) changed.add(segment);
+    });
+  }
+  return { ...history, isVerbatim: (segment) => !history.migrated && !changed.has(segment) };
 }

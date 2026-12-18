@@ -62,6 +62,12 @@ pub(crate) async fn config_request(
     state: &AppState,
     request: &MeCoreConfigRequest,
 ) -> CommandResult<MeCoreConfigResponse> {
+    origins::before_config_request(
+        &origins_store(state),
+        &request.method,
+        &request.path,
+        request.body.as_ref(),
+    );
     let response = config_proxy::forward(request, config_proxy::ui_locale())
         .await
         .map_err(channel_error)?;

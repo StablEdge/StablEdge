@@ -25,8 +25,9 @@ the second anniversary of its release. Third-party packages: see `NOTICE`.
 
     pip wheel --no-deps .
 
-The build backend is pinned and runs in reproducible mode: the wheel is byte
-for byte the one attached to the StablEdge release of the same version.
+The public release ships source, not a separate wheel. The pinned build
+backend runs in reproducible mode. See `EXPORT-MANIFEST.json` for the
+reference wheel name and SHA-256.
 
 ## Contact
 

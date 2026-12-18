@@ -86,6 +86,26 @@ fn absolute_local_path_selects_containing_member() {
     assert_eq!(relative, "src/lib.rs");
 }
 
+/// `\\?\D:\...` 不能被当成别名 `//?/D` 切开报 MEMBER_UNKNOWN（0.4.7 日志 B4b）。
+#[cfg(target_os = "windows")]
+#[test]
+fn verbatim_prefixed_paths_resolve_like_plain_absolute_paths() {
+    let root = tempdir().unwrap();
+    let member = local_member("workspace-a", "a", root.path().to_path_buf());
+    let inside = format!(r"\\?\{}", root.path().join("src").join("lib.rs").display());
+    let (resolved, relative, _) =
+        resolve_tool_target(std::slice::from_ref(&member), None, &inside, false).unwrap();
+    assert_eq!(resolved.member_id(), "workspace-a");
+    assert_eq!(relative, "src/lib.rs");
+
+    let outside = tempdir().unwrap();
+    let attachment = format!(r"\\?\{}", outside.path().join("a.pdf").display());
+    let (resolved, target, _) =
+        resolve_tool_target(std::slice::from_ref(&member), None, &attachment, true).unwrap();
+    assert_eq!(resolved.member_id(), "workspace-a");
+    assert!(target.is_empty());
+}
+
 #[test]
 fn absolute_remote_path_uses_longest_member_root() {
     let members = vec![

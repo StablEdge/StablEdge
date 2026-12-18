@@ -6,7 +6,7 @@
 //! 在适配层做，**先判信任再取 Key**：判断不过时明文根本不会被取出来。
 //!
 //! 放行范围：通用层默认只许公网 https。只有本机、私网或 http 的地址，并且命中了宿主的表
-//! （Key 的信任表、本机服务表，或 GET 的探测地址）才返回 [`Scope::TrustedLocal`]。
+//! （Key 的信任表、本机服务表，或 GET / POST 发往随包本机预设默认地址）才返回 [`Scope::TrustedLocal`]。
 //! 信任表里的 https 域名一律 [`Scope::PublicHttpsOnly`]：局域网里解析到私网的会被通用层拒绝
 //! （`UPSTREAM_PRIVATE_ADDRESS`），第一阶段已知限制。
 //! 两个范围在通用层（`sidecar::upstream::scope`）按解析后钉住的 IP 互斥把关：TrustedLocal 只许回环和私网，
@@ -76,6 +76,9 @@ fn listed_scope(origin: &str) -> Scope {
     }
 }
 
+/// 随包本机默认地址只放行这两种方法（探测、发现模型、取详情、对话都在内）。
+const LOCAL_DEFAULT_METHODS: [&str; 2] = ["GET", "POST"];
+
 /// 放行判断。`origin` 必须是通用层规范化过的；`data` 为 `None` 表示 me-data 不可用。
 pub(crate) fn decide(
     method: &str,
@@ -85,9 +88,30 @@ pub(crate) fn decide(
     tables: &Store,
     data: Option<&MeData>,
 ) -> Result<Decision, Denial> {
+    let decision = decide_inner(method, origin, auth, tables, data);
+    // 只记地址和路径（不带 query、不带 Key），被拒或落到公网范围时排查用。
+    tracing::debug!(
+        method,
+        origin,
+        path,
+        keyed = auth.is_some(),
+        ?decision,
+        "[me-core] upstream decision"
+    );
+    decision
+}
+
+fn decide_inner(
+    method: &str,
+    origin: &str,
+    auth: Option<AuthRef<'_>>,
+    tables: &Store,
+    data: Option<&MeData>,
+) -> Result<Decision, Denial> {
     let Some(auth) = auth else {
-        let probe = method == "GET" && data.is_some_and(|data| data.is_probe(origin, path));
-        let listed = probe || tables.local.contains(origin);
+        let local_default = LOCAL_DEFAULT_METHODS.contains(&method)
+            && data.is_some_and(|data| data.is_local_default(origin));
+        let listed = local_default || tables.local.contains(origin);
         return Ok(Decision::Open(if listed {
             listed_scope(origin)
         } else {

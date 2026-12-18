@@ -15,6 +15,7 @@ import { fitProcess, processTurns } from "./processItems";
 import { isSystemNotice, noticeOf, type MobileNotice } from "./bridgeNotices";
 import { questionHistoryOf, type MobileQuestionHistory } from "./bridgeQuestionHistory";
 import { phoneStatusText } from "./bridgeStatusText";
+import { cardSegments } from "./cardSegments";
 
 /** 快照里最多带多少条对话（按最近更新）。 */
 export const SNAPSHOT_CONVERSATION_LIMIT = 50;
@@ -326,7 +327,7 @@ export function needsOf(
   segments: readonly ChatSegment[] | undefined,
 ): MobileNeed[] {
   const needs: MobileNeed[] = [];
-  for (const segment of segments ?? []) {
+  for (const segment of cardSegments(segments)) {
     const need = needOf(segment, thread);
     if (need) needs.push(need);
   }
@@ -343,8 +344,7 @@ export type ConversationInputs = {
 };
 
 export function summarizeConversation(input: ConversationInputs): MobileConversation {
-  const { thread, segments = [], streaming, statusText, failed } = input;
-  const setting = input.setting ?? DEFAULT_SETTING;
+  const { thread, segments = [], streaming, statusText, failed, setting = DEFAULT_SETTING } = input;
   let ask: string | null = null;
   let last = "";
   let now = "";
@@ -369,7 +369,7 @@ export function summarizeConversation(input: ConversationInputs): MobileConversa
     now,
     ask,
     last,
-    waiting: segments.some((s) => needOf(s, thread) !== null && !isPendingApprovalOverdue(s)),
+    waiting: cardSegments(segments).some((s) => needOf(s, thread) && !isPendingApprovalOverdue(s)),
     model_key: setting.model_key,
     effort: setting.effort,
     mode: setting.mode,

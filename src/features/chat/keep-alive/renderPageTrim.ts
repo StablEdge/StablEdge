@@ -92,7 +92,7 @@ export function reclaimRenderPages(
 
 /** 回收一遍渲染页；只在有变化时写 store。 */
 export function reclaimIdleRenderPages(isManaged: (threadId: string) => boolean): void {
-  useChatStore.setState((state) => reclaimRenderPages(state, isManaged) ?? {});
+  useChatStore.setState((state) => reclaimRenderPages(state, isManaged) ?? state);
 }
 
 /**

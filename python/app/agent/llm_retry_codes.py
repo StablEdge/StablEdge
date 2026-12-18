@@ -58,4 +58,3 @@ DAB_CODE_RETRY_CAPS: Final[dict[str, int]] = {CODE_UPSTREAM_TOOL_CALL_INVALID: 1
 
 #: 失败即作废这次尝试的码：失败那次已流式外发的正文 / 思考 / 工具调用段由前端整段撤回、不落库。
 RETRACT_ATTEMPT_DAB_CODES: Final = frozenset({CODE_UPSTREAM_TOOL_CALL_INVALID})
-

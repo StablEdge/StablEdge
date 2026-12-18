@@ -79,9 +79,9 @@ Python 必须是 3.12：模型组件的依赖锁（`mh/requirements/win_amd64.lo
 
 ### Model component (`mh/`) / 模型组件（`mh/`）
 
-`mh/` holds the source of the model component (StablEdge MH 0.4.6, source commit `0dda5d65`). It is licensed under FSL-1.1-ALv2 like the rest of the repository; see `mh/LICENSE` and `mh/NOTICE`. You do not build it by hand: `build-me` runs `pip wheel` on `mh/` and checks the result against `scripts/me-mh-pin.json`. The wheel is not attached to the GitHub Release.
+`mh/` holds the source of the model component (StablEdge MH 0.4.6.post1, source commit `98084867`). It is licensed under FSL-1.1-ALv2 like the rest of the repository; see `mh/LICENSE` and `mh/NOTICE`. You do not build it by hand: `build-me` runs `pip wheel` on `mh/` and checks the result against `scripts/me-mh-pin.json`. The wheel is not attached to the GitHub Release.
 
-`mh/` 是模型组件的源码（StablEdge MH 0.4.6，源码提交 `0dda5d65`），和仓库其余部分一样按 FSL-1.1-ALv2 授权，见 `mh/LICENSE`、`mh/NOTICE`。不用手工编它：`build-me` 会对 `mh/` 跑 `pip wheel`，并按 `scripts/me-mh-pin.json` 核对结果。这个 wheel 不挂在 GitHub Release 上。
+`mh/` 是模型组件的源码（StablEdge MH 0.4.6.post1，源码提交 `98084867`），和仓库其余部分一样按 FSL-1.1-ALv2 授权，见 `mh/LICENSE`、`mh/NOTICE`。不用手工编它：`build-me` 会对 `mh/` 跑 `pip wheel`，并按 `scripts/me-mh-pin.json` 核对结果。这个 wheel 不挂在 GitHub Release 上。
 
 ### 2. Bundled portable runtimes / 随包的便携运行时
 

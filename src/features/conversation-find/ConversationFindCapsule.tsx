@@ -67,7 +67,11 @@ export function ConversationFindCapsule({ threadId }: { threadId: string | null 
   const focusNonce = useConversationFindStore((s) => s.byThread[id]?.focusNonce ?? 0);
   const setQuery = useConversationFindStore((s) => s.setQuery);
   const close = useConversationFindStore((s) => s.close);
-  const { matches, activeIndex, next, prev } = useConversationFindMatches(threadId, open, query);
+  const { matches, activeIndex, next, prev, status } = useConversationFindMatches(
+    threadId,
+    open,
+    query,
+  );
   const motion = useFindCapsuleMotion(open);
   const layout = useFindCapsuleLayout(anchorRef, motion.rendered);
 
@@ -81,19 +85,26 @@ export function ConversationFindCapsule({ threadId }: { threadId: string | null 
   if (!motion.rendered || !threadId) return null;
 
   const hasQuery = query.trim().length > 0;
-  const empty = hasQuery && matches.length === 0;
+  const feedback = status === "error" ? t("search.error") : status ? t("search.loading") : "";
+  const empty = hasQuery && !feedback && matches.length === 0;
   const total = matches.length;
   const current = activeIndex + 1;
-  const countText = empty
-    ? t("find.noMatches")
-    : hasQuery
-      ? t("find.matchCount", { current, total })
-      : "";
-  const liveText = empty
-    ? t("find.noMatchesLive")
-    : hasQuery
-      ? t("find.matchCountLive", { current, total })
-      : "";
+  const countText =
+    feedback && !total
+      ? feedback
+      : empty
+        ? t("find.noMatches")
+        : hasQuery
+          ? t("find.matchCount", { current, total })
+          : "";
+  const liveText =
+    feedback && !total
+      ? feedback
+      : empty
+        ? t("find.noMatchesLive")
+        : hasQuery
+          ? t("find.matchCountLive", { current, total })
+          : "";
   const doClose = () => close(threadId);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {

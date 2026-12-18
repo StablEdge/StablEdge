@@ -122,6 +122,21 @@ fn outcome_prefers_turn_end_fields() {
 }
 
 #[test]
+fn image_rejection_hint_survives_turn_end() {
+    let mut result = TurnResult::default();
+    let code = "IMAGE_REQUEST_REJECTED";
+    result.apply(&json!({"type": "error", "message": "rejected", "code": code}));
+    result.finish(&json!({"error": "backend error", "outcome": "failed", "code": code}));
+    assert_eq!(result.outcome, Some(Outcome::Failed));
+    assert_eq!(result.code.as_deref(), Some(code));
+    assert_eq!(
+        result.message,
+        Some(crate::i18n::t("chat:errors.codes.imageRequestRejected"))
+    );
+    assert!(result.message.unwrap().contains("400"));
+}
+
+#[test]
 fn old_host_outcome_is_inferred() {
     let mut aborted = TurnResult::default();
     aborted.apply(&json!({"type": "done", "reason": "aborted"}));

@@ -302,7 +302,7 @@ export function createSendActions(set: ChatSet, get: ChatGet): SendActionsSlice 
       const autoName = shouldAutoNameThread(resumeLike, existingSegments, get().threads, tid);
       const newTitle = autoName ? fallbackThreadTitle(content) : undefined;
 
-      dismissTurnNotices(tid);
+      dismissTurnNotices(tid, options);
       set((s) => ({
         errorNoticeByThread: Object.fromEntries(
           Object.entries(s.errorNoticeByThread ?? {}).filter(([threadId]) => threadId !== tid),

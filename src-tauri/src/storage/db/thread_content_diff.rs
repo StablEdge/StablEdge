@@ -15,7 +15,7 @@
 //!
 //! # 退回整段重写
 //!
-//! [`plan`] 返回 `None` 时调用方照旧整段重写：正文不是 JSON 数组、该对话还有旧格式行、库里
+//! [`plan_segments`] 返回 `None` 时调用方照旧整段重写：该对话还有旧格式行、库里
 //! 还没有逐段行，或者新数组 / 库里有缺 id、重复 id 的段（按 id 对不上行）。
 
 use rusqlite::{params, Connection};
@@ -32,7 +32,9 @@ const DELETE_BY_ORD: &str = "DELETE FROM segment_row WHERE thread_id = ?1 AND or
 
 struct ExistingRow {
     ord: i64,
-    content: String,
+    changed: bool,
+    // 仅保留有变化的新正文。旧正文从 SQLite 借用，比较完一行即丢。
+    replacement: Option<String>,
 }
 
 /// 一行待插入的段：分到的 `ord` 与序列化好的正文。
@@ -41,7 +43,7 @@ struct PlannedRow {
     content: String,
 }
 
-/// 差量写计划。先 [`plan`]（只读），调用方据 [`Self::upserts`] / [`Self::removed_ids`] 生成索引
+/// 差量写计划。先 [`plan_segments`]（只读），调用方据 [`Self::upserts`] / [`Self::removed_ids`] 生成索引
 /// 计划后，在同一事务里 [`Self::apply`]。
 pub struct SegmentWritePlan {
     delete_ords: Vec<i64>,
@@ -86,6 +88,7 @@ impl SegmentWritePlan {
 fn existing_rows(
     conn: &Connection,
     thread_id: &str,
+    incoming: &HashMap<&str, &Value>,
 ) -> rusqlite::Result<Option<HashMap<String, ExistingRow>>> {
     let mut statement = match conn.prepare_cached(SELECT_EXISTING) {
         Ok(statement) => statement,
@@ -94,11 +97,28 @@ fn existing_rows(
     };
     let mut rows = statement.query([thread_id])?;
     let mut by_id = HashMap::new();
+    // 普通保存绝大多数行没有变化，复用比较缓冲，不为每一行都分配一个新字符串。
+    let mut encoded = Vec::new();
     while let Some(row) = rows.next()? {
         let id: String = row.get(1)?;
+        let old = row
+            .get_ref(2)?
+            .as_str()
+            .map_err(|_| rusqlite::Error::InvalidQuery)?;
+        let mut replacement = None;
+        if let Some(segment) = incoming.get(id.as_str()) {
+            encoded.clear();
+            serde_json::to_writer(&mut encoded, segment).map_err(json_error)?;
+            if encoded.as_slice() != old.as_bytes() {
+                let bytes = std::mem::take(&mut encoded);
+                replacement =
+                    Some(String::from_utf8(bytes).map_err(|_| rusqlite::Error::InvalidQuery)?);
+            }
+        }
         let existing = ExistingRow {
             ord: row.get(0)?,
-            content: row.get(2)?,
+            changed: replacement.is_some(),
+            replacement,
         };
         if id.is_empty() || by_id.insert(id, existing).is_some() {
             return Ok(None);
@@ -146,7 +166,7 @@ impl Planner {
     fn finish(
         mut self,
         existing: &HashMap<String, ExistingRow>,
-        new_ids: &HashSet<String>,
+        incoming: &HashMap<&str, &Value>,
     ) -> SegmentWritePlan {
         self.flush_pending(self.last_kept.map_or(0, |last| last + 1));
         let mut delete_ords: Vec<i64> = existing
@@ -157,7 +177,7 @@ impl Planner {
         delete_ords.sort_unstable();
         let mut removed_ids: Vec<String> = existing
             .keys()
-            .filter(|id| !new_ids.contains(id.as_str()))
+            .filter(|id| !incoming.contains_key(id.as_str()))
             .cloned()
             .collect();
         removed_ids.sort_unstable();
@@ -171,6 +191,7 @@ impl Planner {
 }
 
 /// 生成差量写计划；不能按 id 精确差量时返回 `None`，调用方整段重写。
+#[cfg(test)]
 pub fn plan(
     conn: &Connection,
     thread_id: &str,
@@ -179,32 +200,42 @@ pub fn plan(
     let Ok(segments) = serde_json::from_str::<Vec<Value>>(data) else {
         return Ok(None);
     };
-    let mut new_ids = HashSet::with_capacity(segments.len());
-    for segment in &segments {
+    plan_segments(conn, thread_id, &segments)
+}
+
+/// GUI 已校验数组时直接借用；不为计数、差量与索引自检分别解析相同的整包。
+pub fn plan_segments(
+    conn: &Connection,
+    thread_id: &str,
+    segments: &[Value],
+) -> rusqlite::Result<Option<SegmentWritePlan>> {
+    let mut incoming = HashMap::with_capacity(segments.len());
+    for segment in segments {
         let id = seg_id(segment);
-        if id.is_empty() || !new_ids.insert(id.to_owned()) {
+        if id.is_empty() || incoming.insert(id, segment).is_some() {
             return Ok(None);
         }
     }
     if has_legacy(conn, thread_id)? {
         return Ok(None);
     }
-    let Some(existing) = existing_rows(conn, thread_id)? else {
+    let Some(mut existing) = existing_rows(conn, thread_id, &incoming)? else {
         return Ok(None);
     };
     let mut planner = Planner::default();
     for segment in segments {
-        let content = serde_json::to_string(&segment).map_err(json_error)?;
-        let kept_ord = existing
-            .get(seg_id(&segment))
-            .filter(|row| row.content == content && planner.fits(row.ord))
-            .map(|row| row.ord);
-        match kept_ord {
-            Some(ord) => planner.keep(ord),
-            None => planner.pending.push((segment, content)),
+        let row = existing.get_mut(seg_id(segment));
+        if let Some(old) = row.as_deref().filter(|r| !r.changed && planner.fits(r.ord)) {
+            planner.keep(old.ord);
+            continue;
         }
+        let content = match row.and_then(|r| r.replacement.take()) {
+            Some(content) => content,
+            None => serde_json::to_string(segment).map_err(json_error)?,
+        };
+        planner.pending.push((segment.clone(), content));
     }
-    Ok(Some(planner.finish(&existing, &new_ids)))
+    Ok(Some(planner.finish(&existing, &incoming)))
 }
 
 #[cfg(test)]

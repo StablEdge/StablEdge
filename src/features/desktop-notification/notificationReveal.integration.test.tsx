@@ -147,7 +147,8 @@ function append(extra: ChatSegment[]) {
 async function frames() {
   for (let index = 0; index < FIND_REVEAL_MAX_FRAMES; index += 1) {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // setup.ts 用零延时定时器模拟动画帧，逐帧推进，避免并发下等待墙钟超时。
+      vi.advanceTimersByTime(1);
     });
   }
 }
@@ -177,6 +178,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   lockSpy.mockReset();
   scrollIntoView.mockReset();
   HTMLElement.prototype.scrollIntoView = scrollIntoView as unknown as HTMLElement["scrollIntoView"];
@@ -200,6 +202,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.replaceChildren();
 });
 
@@ -237,6 +240,25 @@ describe("notification reveal on a paged history thread", () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(lockSpy).toHaveBeenCalledTimes(1);
     expect(container().scrollTop).toBe(CONTENT_PX - VIEWPORT_PX);
+  });
+
+  it("连续后台送达保留早期定位段，不重复定位；本人再发才释放", async () => {
+    render(<Harness active />);
+    openFromNotification(EARLY_ANCHOR_SEQ);
+    await frames();
+    const origins = ["peer_message", "subagent_results"] as const;
+    for (const [index, systemOrigin] of origins.entries()) {
+      const seq = HISTORY + index * 2;
+      dismissTurnNotices(THREAD, { systemOrigin });
+      append([{ ...segment(seq), metadata: { systemOrigin } }, segment(seq + 1)]);
+      await frames();
+      expect(useConversationFindStore.getState().revealByThread[THREAD]?.consumed).toBe(true);
+      expect(mounted(EARLY_ANCHOR_SEQ)).toBe(true);
+      expect(lockSpy).toHaveBeenCalledTimes(1);
+    }
+    append(range(HISTORY + 4, HISTORY + 6));
+    await frames();
+    expect(useConversationFindStore.getState().revealByThread[THREAD]).toBeUndefined();
   });
 
   it("releases the consumed anchor when a new user round appears", async () => {

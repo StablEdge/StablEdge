@@ -18,13 +18,17 @@ import { isSubagentThreadId } from "../../entities/chat/types";
 import type { SubagentTabMeta } from "../../entities/chat/workerTypes";
 import { workersOf } from "../../entities/chat/workerGroupGuard";
 import {
+  captureAccountScopeToken,
   currentAccountScopeGeneration,
   isCurrentAccountScopeGeneration,
 } from "../../platform/accountScope";
 import { logger } from "../../platform/log";
 import type { ChatState } from "../chatState";
 import { hasPendingThreadSave } from "../chatPersistence";
-import { dropThreadSaveBaseline } from "../chatSaveBaseline";
+import { dropThreadSaveBaseline, matchesSavedHistory, scopedThreadKey } from "../chatSaveBaseline";
+import { cancelPendingSaveTimers } from "../chatSaveQueue";
+import { isTurnWithdrawalPending } from "../turnWithdrawalStore";
+import { historyUseVersion, isThreadHydrating } from "./threadHydrateAction";
 import {
   getThreadHydratedRevision,
   isThreadHydrated,
@@ -65,6 +69,10 @@ function releaseBlocker(state: ChatState, threadId: string): ThreadReleaseResult
   if (typeof getThreadHydratedRevision(threadId) !== "number") return "busy";
   if (
     state.streamingByThread[threadId] ||
+    isThreadHydrating(threadId) ||
+    isTurnWithdrawalPending(threadId) ||
+    state.messageLoadStatusByThread[threadId] === "loading" ||
+    state.renderPagesByThread[threadId]?.loadingEarlier ||
     state.stagedModeByThread?.[threadId] ||
     state.pendingModeBoundaryByThread?.[threadId] ||
     state.modeTransitioningByThread?.[threadId] ||
@@ -81,11 +89,23 @@ export function createReleaseThreadHistory(
   set: ChatSet,
   get: ChatGet,
 ): ChatState["releaseThreadHistory"] {
-  return async (threadId) => {
+  return async (threadId, canRelease) => {
     const generation = currentAccountScopeGeneration();
+    const token = captureAccountScopeToken();
+    if (!token || (canRelease && !canRelease())) return "skipped";
     const blocked = releaseBlocker(get(), threadId);
     if (blocked) return blocked;
     const savedRevision = getThreadHydratedRevision(threadId);
+    const original = get().segmentsByThread[threadId];
+    const before = get().renderPagesByThread[threadId];
+    const version = historyUseVersion(original);
+    // 老子线程的水合状态由 worker 管理，只有主对话要求精确的按段写盘基线。
+    if (
+      !get().subagentTabs?.[threadId] &&
+      (typeof savedRevision !== "number" || !matchesSavedHistory(threadId, original, savedRevision))
+    ) {
+      return "busy";
+    }
     let page: Awaited<ReturnType<typeof loadPage>>;
     try {
       page = await loadPage(threadId);
@@ -94,15 +114,28 @@ export function createReleaseThreadHistory(
       return "busy";
     }
     if (!isCurrentAccountScopeGeneration(generation)) return "skipped";
+    if (canRelease && !canRelease()) return "skipped";
+    if (
+      get().segmentsByThread[threadId] !== original ||
+      get().renderPagesByThread[threadId] !== before ||
+      historyUseVersion(original) !== version
+    )
+      return "busy";
     // 取页期间可能又发了消息、又落了盘：以取页后的状态重新判断。
     const again = releaseBlocker(get(), threadId);
     if (again) return again;
-    if (getThreadHydratedRevision(threadId) !== savedRevision || page.revision !== savedRevision) {
+    if (
+      typeof savedRevision !== "number" ||
+      getThreadHydratedRevision(threadId) !== savedRevision ||
+      page.revision !== savedRevision ||
+      (!get().subagentTabs?.[threadId] && !matchesSavedHistory(threadId, original, savedRevision))
+    ) {
       return "busy";
     }
+    cancelPendingSaveTimers(scopedThreadKey(threadId, token));
     revokeThreadHydration(threadId, generation);
     if (get().subagentTabs?.[threadId]) markThreadReleased(threadId, generation);
-    // 增量基线持有整条对话的逐段 JSON：不清的话全量段释放了它也一直常驻。
+    // 增量基线持有整条对话的段引用，和写权限一起清掉。
     dropThreadSaveBaseline(threadId);
     set((state) => {
       const segmentsByThread = { ...state.segmentsByThread };

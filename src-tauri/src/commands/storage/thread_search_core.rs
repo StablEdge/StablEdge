@@ -1,7 +1,7 @@
 //! 对话全文搜索核心（不挂 gui）：GUI 命令 [`super::thread_search`] 与终端桥 `threads.search` 共用，
 //! 两边结果逐条一致（同一条 SQL、同一套命中顺序：标题 → 摘要 → 正文）。
 //!
-//! 唯一的优化：标题或摘要已命中的对话不再读正文。命中结果不变；只在出错路径上有差别——
+//! 标题或摘要已命中就不读正文，逐段正文按读序找到第一处即停，无需先拼接整条对话。
 //! 某条标题命中的对话正文损坏时，旧实现整次搜索报错，现在照常返回（见 `thread_search_core_tests`）。
 
 use crate::commands::error::CommandResult;
@@ -15,7 +15,12 @@ use super::types::{thread_err, ThreadInfo};
 
 /// 一次搜索最多返回的条数（GUI 固定用这个值，终端可以要得更少）。
 pub(crate) const THREAD_SEARCH_RESULT_LIMIT: usize = 200;
-const SEARCHABLE_SEG_TYPES: &[&str] = &["user", "assistant_final"];
+pub(super) static SEARCHABLE_SEG_TYPES: std::sync::LazyLock<Vec<&'static str>> =
+    std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("searchable_segments.json"))
+            .expect("invalid searchable segment contract")
+    });
+type BodyMatch = Option<(String, Option<String>)>;
 const SNIPPET_MAX_CHARS: usize = 120;
 const MATCHED_FIELD_TITLE: &str = "title";
 const MATCHED_FIELD_SUMMARY: &str = "summary";
@@ -86,12 +91,19 @@ pub(crate) async fn search(
     let query_lower = normalized.to_lowercase();
     let limit = limit.clamp(1, THREAD_SEARCH_RESULT_LIMIT);
     with_thread_db(state, "thread_search.join", move |conn| {
-        search_threads_with(
-            conn,
-            &query_lower,
-            limit,
-            crate::storage::db::thread_content::read,
-        )
+        let started = std::time::Instant::now();
+        let mut body_reads = 0usize;
+        let hits = search_threads_with(conn, &query_lower, limit, |conn, id| {
+            body_reads += 1;
+            first_body_match(conn, id, &query_lower)
+        })?;
+        tracing::debug!(
+            body_reads,
+            hits = hits.len(),
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "thread search projection"
+        );
+        Ok(hits)
     })
     .await
 }
@@ -104,7 +116,7 @@ fn search_threads_with<R>(
     mut read_content: R,
 ) -> CommandResult<Vec<ThreadSearchHit>>
 where
-    R: FnMut(&Connection, &str) -> rusqlite::Result<Option<String>>,
+    R: FnMut(&Connection, &str) -> rusqlite::Result<BodyMatch>,
 {
     let mut stmt = conn
         .prepare(SEARCH_SQL)
@@ -133,51 +145,77 @@ fn match_thread<R>(
     read_content: &mut R,
 ) -> CommandResult<Option<ThreadSearchHit>>
 where
-    R: FnMut(&Connection, &str) -> rusqlite::Result<Option<String>>,
+    R: FnMut(&Connection, &str) -> rusqlite::Result<BodyMatch>,
 {
-    if info.title.to_lowercase().contains(query_lower) {
-        let snippet = build_snippet(&info.title, query_lower);
+    if let Some(snippet) = build_snippet(&info.title, query_lower) {
         return Ok(Some(ThreadSearchHit::from_info(
             info,
             MATCHED_FIELD_TITLE,
-            snippet,
+            Some(snippet),
             None,
         )));
     }
     if let Some(summary) = info.summary.as_ref() {
-        if summary.to_lowercase().contains(query_lower) {
-            let snippet = build_snippet(summary, query_lower);
+        if let Some(snippet) = build_snippet(summary, query_lower) {
             return Ok(Some(ThreadSearchHit::from_info(
                 info,
                 MATCHED_FIELD_SUMMARY,
-                snippet,
+                Some(snippet),
                 None,
             )));
         }
     }
     let content =
         read_content(conn, &info.id).map_err(|e| thread_err("thread_search.content", e))?;
-    Ok(content
+    Ok(content.map(|(snippet, segment_id)| {
+        ThreadSearchHit::from_info(info, MATCHED_FIELD_CONTENT, Some(snippet), segment_id)
+    }))
+}
+
+fn first_body_match(conn: &Connection, id: &str, needle: &str) -> rusqlite::Result<BodyMatch> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT content_json FROM segment_row WHERE thread_id = ?1 ORDER BY seq_no, created_at_ms, ord",
+    )?;
+    let mut rows = stmt.query([id])?;
+    let mut any = false;
+    while let Some(row) = rows.next()? {
+        any = true;
+        let raw = row
+            .get_ref(0)?
+            .as_str()
+            .map_err(|_| rusqlite::Error::InvalidQuery)?;
+        let Ok(segment) = serde_json::from_str::<Value>(raw) else {
+            return Ok(None);
+        };
+        if let Some(hit) = match_segment(&segment, needle) {
+            return Ok(Some(hit));
+        }
+    }
+    if any {
+        return Ok(None);
+    }
+    let legacy = crate::storage::db::thread_content::read(conn, id)?;
+    Ok(legacy
         .as_deref()
-        .and_then(|json| find_content_match(json, query_lower))
-        .map(|(snippet, segment_id)| {
-            ThreadSearchHit::from_info(info, MATCHED_FIELD_CONTENT, Some(snippet), segment_id)
-        }))
+        .and_then(|raw| find_content_match(raw, needle)))
 }
 
 fn build_snippet(source: &str, query_lower: &str) -> Option<String> {
     let source_lower = source.to_lowercase();
     let hit_byte_index = source_lower.find(query_lower)?;
-    let source_chars: Vec<char> = source.chars().collect();
+    let mut source_chars = source.chars();
     let prefix_chars = SNIPPET_MAX_CHARS / 2;
     let start_char = source_lower[..hit_byte_index].chars().count();
     let from = start_char.saturating_sub(prefix_chars);
-    let to = usize::min(from + SNIPPET_MAX_CHARS, source_chars.len());
-    let mut snippet: String = source_chars[from..to].iter().collect();
+    let mut snippet: String = source_chars
+        .by_ref()
+        .skip(from)
+        .take(SNIPPET_MAX_CHARS)
+        .collect();
     if from > 0 {
         snippet = format!("...{}", snippet);
     }
-    if to < source_chars.len() {
+    if source_chars.next().is_some() {
         snippet = format!("{}...", snippet);
     }
     Some(snippet)
@@ -185,34 +223,32 @@ fn build_snippet(source: &str, query_lower: &str) -> Option<String> {
 
 fn find_content_match(content_json: &str, query_lower: &str) -> Option<(String, Option<String>)> {
     let parsed: Value = serde_json::from_str(content_json).ok()?;
-    let segments = parsed.as_array()?;
-    for segment in segments {
-        let seg_type = segment
-            .get(SEG_TYPE_KEY)
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let role = segment
-            .get(LEGACY_ROLE_KEY)
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let visible_segment = SEARCHABLE_SEG_TYPES.contains(&seg_type)
-            || (seg_type.is_empty() && LEGACY_VISIBLE_ROLES.contains(&role));
-        if !visible_segment {
-            continue;
-        }
-        let content = segment
-            .get(SEG_CONTENT_KEY)
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        if let Some(snippet) = build_snippet(content, query_lower) {
-            let segment_id = segment
-                .get(SEG_ID_KEY)
-                .and_then(Value::as_str)
-                .map(str::to_string);
-            return Some((snippet, segment_id));
-        }
+    parsed
+        .as_array()?
+        .iter()
+        .find_map(|row| match_segment(row, query_lower))
+}
+
+fn match_segment(segment: &Value, needle: &str) -> BodyMatch {
+    let kind = segment
+        .get(SEG_TYPE_KEY)
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let role = segment
+        .get(LEGACY_ROLE_KEY)
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if !(SEARCHABLE_SEG_TYPES.contains(&kind)
+        || (kind.is_empty() && LEGACY_VISIBLE_ROLES.contains(&role)))
+    {
+        return None;
     }
-    None
+    let snippet = build_snippet(segment.get(SEG_CONTENT_KEY)?.as_str()?, needle)?;
+    let id = segment
+        .get(SEG_ID_KEY)
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    Some((snippet, id))
 }
 
 #[cfg(test)]

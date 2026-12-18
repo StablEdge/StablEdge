@@ -15,7 +15,7 @@ use crate::state::AppState;
 use super::conversations_support::with_thread_db;
 use super::thread_user_source::{is_user_segment, ThreadUserMessageOrigin};
 use super::types::thread_err;
-use super::{thread_db, thread_paging, tui_threads};
+use super::{thread_db, thread_projection, tui_threads};
 
 /// 第 0 轮的来源（与 `source` 的 user / peer / subagent 并列）。
 pub(crate) const SOURCE_SYSTEM: &str = "system";
@@ -92,9 +92,7 @@ fn first_segment(conn: &Connection, thread_id: &str) -> rusqlite::Result<Option<
 
 /// 全部轮次的起点，按序号升序。
 pub(super) fn starts_on(conn: &Connection, thread_id: &str) -> rusqlite::Result<Vec<TurnStart>> {
-    let raw = thread_paging::user_message_source(conn, thread_id)?;
-    let summaries = thread_paging::user_message_summaries(&raw)
-        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    let summaries = thread_projection::user_index(conn, thread_id)?;
     let mut starts: Vec<TurnStart> = summaries
         .into_iter()
         .map(|message| TurnStart {

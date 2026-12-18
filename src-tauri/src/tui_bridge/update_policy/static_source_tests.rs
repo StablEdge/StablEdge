@@ -80,10 +80,13 @@ fn download_page_needs_https_on_an_allowed_host() {
     let allowed = "https://github.com/stabledge/stabledge/releases/tag/v0.5.0";
     assert_eq!(with(allowed), allowed);
     assert_eq!(
-        with("https://WWW.stabledge.com/me"),
-        "https://WWW.stabledge.com/me"
+        with("https://WWW.stabledge.cn/me"),
+        "https://WWW.stabledge.cn/me"
     );
     for rejected in [
+        // 团队版域名不在 Me 的下载白名单里（对齐稿 §4.2）。
+        "https://stabledge.com/me",
+        "https://www.stabledge.com/me",
         "http://github.com/x",
         "https://evil.example/x",
         "https://github.com:8443/x",

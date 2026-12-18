@@ -178,17 +178,34 @@ async function resolveOutcomes(gone: readonly ThreadQuestion[]): Promise<void> {
  * 桥启动时读一次待答汇总（不依赖待办页是否打开过），之后 store 变了就重算待处理项。
  * 宿主事件 → store 刷新由外壳上全局挂载的 `useIssueHostEvents` 负责（主窗口也挂），这里不重复监听。
  */
-export function watchDecisions(onChange: () => void): UnlistenFn {
+export interface DecisionDelta {
+  loaded: boolean;
+  added: ThreadQuestionPendingItem[];
+  removed: string[];
+}
+
+export function watchDecisions(
+  onChange: () => void,
+  onDelta?: (delta: DecisionDelta) => void,
+): UnlistenFn {
   void usePendingQuestionsStore.getState().refresh();
   let previous = usePendingQuestionsStore.getState().items;
-  const unsubscribe = usePendingQuestionsStore.subscribe((state) => {
-    if (state.items === previous) return;
+  let ids = new Set(previous.map((item) => item.question.id));
+  const unsubscribe = usePendingQuestionsStore.subscribe((state, before) => {
+    if (state.items === previous && state.loaded === before?.loaded) return;
     const live = new Set(state.items.map((item) => item.question.id));
     // 只读镜像没发过 `d:`，离开待答时不用查结局。
     const gone = previous
       .map((item) => item.question)
       .filter((q) => !live.has(q.id) && !isMirrorQuestion(q));
+    // 与在线同步共用这次集合差，不等查询已关闭问题的结局，避免旧回调覆盖换号后的基线。
+    onDelta?.({
+      loaded: state.loaded,
+      added: state.items.filter((item) => !ids.has(item.question.id)),
+      removed: [...ids].filter((id) => !live.has(id)),
+    });
     previous = state.items;
+    ids = live;
     if (gone.length === 0) {
       onChange();
       return;

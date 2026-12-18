@@ -27,6 +27,8 @@ export const LOCAL_ERROR_CODE = {
    * 调用同一工具都没给出完整参数（空参数或缺必需字段），本轮已停止以免空转。
    */
   TOOL_ARGUMENTS_EMPTY_LOOP: "TOOL_ARGUMENTS_EMPTY_LOOP",
+  /** 仅实际带图的推理请求被拒绝时由 sidecar 发出；不按模型名猜测。 */
+  IMAGE_REQUEST_REJECTED: "IMAGE_REQUEST_REJECTED",
   /**
    * DAB 的 FastAPI 参数校验失败（422，`detail` 是校验错误数组而不是 `{code,message}`）。
    * 数组内容不展示，统一落到「请求参数无效」（0044：record_uuid 格式不对等）。

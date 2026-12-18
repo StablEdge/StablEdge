@@ -94,25 +94,28 @@ def _dropped_images_notice(count: int, model_key: str) -> str:
 
 
 async def resolve_model_vision_support(model_key: str) -> tuple[bool, dict]:
-    """查询 agent 槽模型是否原生支持图片输入。
-
-    返回 `(supports_multimodal, profile)`。这是多模态 loop 的**唯一**能力闸门：
-    用户附件是否送达、工具面绑 `view_image` 还是 `analyze_image(s)`、
-    file/browser 规则分支、tool_node 是否自动注入截图，全部以这一判定为准，
-    避免不同管线各查一次导致行为漂移。profile 为空（拉取失败）视为不支持（保守）。
+    """返回本轮图片发送判定和原始档案，过期档案的否定值不再拦截。
+    用户附件、工具选择、file/browser 规则和截图自动注入共用本轮判定，避免重复查询。
+    仅显式布尔 false 禁图，缺档、畸形或查询失败均尝试发送。
     """
     from .deps import _get_engine
 
-    engine = _get_engine()
-    profile = (await engine.get_model_profile(model_key)) or {}
-    return bool(profile.get("supports_multimodal", False)), profile
+    try:
+        engine = _get_engine()
+        profile = await engine.get_model_profile(model_key)
+        stale = hasattr(engine, "is_profile_stale") and engine.is_profile_stale(model_key) is True
+    except Exception:
+        logger.warning("Vision capability lookup failed; allowing images for %s", model_key)
+        return True, {}
+    profile = profile if isinstance(profile, dict) else {}
+    return stale or profile.get("supports_multimodal") is not False, profile
 
 
 async def _resolve_image_support(
     req: MessageRequest,
     model_key: str,
     *,
-    supports_multimodal: bool | None = None,
+    vision: tuple[bool, dict] | None = None,
 ) -> tuple[list[ImageAttachment] | None, str]:
     """判定当前模型能否收图。
 
@@ -120,22 +123,17 @@ async def _resolve_image_support(
     用户输入前（见 `_dropped_images_notice`）。**丢图不再静默**——此前只写 warning
     日志，用户侧完全无感，会把模型的纯文本臆测当成"看图后的回答"。
 
-    `supports_multimodal` 由调用方传入已解析的能力判定时不再重复拉 profile。
+    `vision` 复用本轮的判定和档案，不二次查询。
     """
     if not req.image_attachments:
         return req.image_attachments, ""
-    profile: dict = {}
-    if supports_multimodal is None:
-        supports_multimodal, profile = await resolve_model_vision_support(model_key)
+    supports_multimodal, _ = vision if vision is not None else await resolve_model_vision_support(model_key)
     if supports_multimodal:
         return req.image_attachments, ""
-    # 全量丢图必须可观测:profile 为空(后端 model-profile 拉取失败)与
-    # 模型确实不支持多模态是两种完全不同的故障,日志里区分开。
     logger.warning(
-        "Dropping %d image attachment(s): model '%s' multimodal unsupported (profile %s)",
+        "Dropping %d image attachment(s): model '%s' supports_multimodal=false",
         len(req.image_attachments),
         model_key,
-        "empty/fetch-failed" if not profile else "supports_multimodal=false",
     )
     return None, _dropped_images_notice(len(req.image_attachments), model_key)
 
@@ -231,8 +229,10 @@ def _assemble_messages(
             item_type = item.type or item.role
             before = len(msgs)
             if item_type in _HUMAN_TYPES:
-                build = partial(_build_human_message, item.content, item.image_attachments, historical=True, **ctx)
-                msgs.append(deferred.defer_human(build, item.image_attachments, ctx))
+                # 换到纯文本模型后只回放正文；不要读取旧图，也不要改动切回视觉模型时要用的历史。
+                attachments = item.image_attachments if supports_vision else None
+                build = partial(_build_human_message, item.content, attachments, historical=True, **ctx)
+                msgs.append(deferred.defer_human(build, attachments, ctx))
             elif item_type in ("assistant", "ai"):
                 msg = AIMessage(content=item.content, additional_kwargs=_ai_history_kwargs(item))
                 if item.tool_calls:

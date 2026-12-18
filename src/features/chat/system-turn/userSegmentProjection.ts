@@ -7,6 +7,7 @@
  * 标签写在正文里，正文因此非空，本就不会被判成系统轮。
  */
 import { midRoundDeliveryOf } from "../../../entities/chat/midRoundDelivery";
+import { META_PLUGIN_ORIGIN } from "../../../entities/chat/pluginOrigin";
 import type { ChatSegment, RenderTurn } from "../../../entities/chat/types";
 
 export const IMAGE_ATTACHMENTS_META_KEY = "imageAttachments";
@@ -28,5 +29,6 @@ export function mergeUserSegment(turn: RenderTurn, segment: ChatSegment): void {
   const origin: unknown = segment.metadata?.[SYSTEM_ORIGIN_META_KEY];
   if (typeof origin === "string" && origin) turn.systemOrigin = origin;
   if (midRoundDeliveryOf(segment)) turn.midRound = true;
+  if (segment.metadata?.[META_PLUGIN_ORIGIN]) turn.pluginInitiated = true;
   if (segmentHasAttachments(segment)) turn.hasAttachments = true;
 }

@@ -169,23 +169,20 @@ export const DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000;
 /**
  * 计算用量环分母（候选模型的 max context tokens）：
  * - 选中具体模型且带窗口 → 用该模型窗口。
- * - 未选择或选择已失效 → 取所有真实模型窗口的最小值，避免低估上下文压力。
- * - 都拿不到 → 兜底默认值。
+ * - 选了模型但目录里对不上或没有窗口 → 默认值（P-032：不能拿全目录最小值，1M 的模型会显示成最小那档；
+ *   usage 帧里的窗口由调用方 `resolveUsageModel` 先用）。
+ * - 完全没选模型 → 取所有真实模型窗口的最小值，避免低估上下文压力；目录也没有窗口时用默认值。
  */
 export function getRingContextWindow(models: ChatModel[], selectedModelKey: string): number {
+  if (selectedModelKey) {
+    const selected = models.find((m) => m.key === selectedModelKey);
+    const window = selected?.contextWindowTokens;
+    return window && window > 0 ? window : DEFAULT_CONTEXT_WINDOW_TOKENS;
+  }
   const windows = models
     .map((m) => m.contextWindowTokens)
     .filter((w): w is number => typeof w === "number" && w > 0);
-
-  if (selectedModelKey) {
-    const selected = models.find((m) => m.key === selectedModelKey);
-    if (selected?.contextWindowTokens && selected.contextWindowTokens > 0) {
-      return selected.contextWindowTokens;
-    }
-  }
-
-  if (windows.length > 0) return Math.min(...windows);
-  return DEFAULT_CONTEXT_WINDOW_TOKENS;
+  return windows.length > 0 ? Math.min(...windows) : DEFAULT_CONTEXT_WINDOW_TOKENS;
 }
 
 /** 「默认」档位 id：交给模型自己决定强度，不是一档具体强度，跨模型就近降级时不参与比较。 */

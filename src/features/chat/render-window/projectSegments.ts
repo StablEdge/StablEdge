@@ -1,4 +1,5 @@
 import type { ChatSegment } from "../../../entities/chat/types";
+import { orderedBySequence as isSortedBySeqNo } from "../../../stores/segmentFacts";
 import type { ThreadRenderPageState } from "../../../stores/chatState";
 import { CHAT_RENDER_PAGE_SEGMENT_LIMIT } from "./constants";
 import { segmentMatchesAnchor } from "../../../entities/chat/planAnchor";
@@ -14,17 +15,19 @@ export function projectRenderSegments(
   keepAllCanonical = false,
 ): ChatSegment[] {
   if (keepAllCanonical) return mergeWithPage(canonicalSegments, renderPage);
-  if (!renderPage) return canonicalSegments.slice(-CHAT_RENDER_PAGE_SEGMENT_LIMIT);
+  // 独立定位可能先于首屏返回；此时也要保住目标和最新实况。
+  if (!renderPage && !revealSegmentId)
+    return canonicalSegments.slice(-CHAT_RENDER_PAGE_SEGMENT_LIMIT);
   // 本次会话新建的对话：页没有下界也没有更早历史，内存就是全部。截尾的话被截掉的
   // 首轮开头既不在页里、也没有"加载更早"能取回，表现为第一轮完成后翻不到开头。
-  if (renderPage.minSeqNo === null && !renderPage.hasMoreBefore) {
+  if (renderPage?.minSeqNo === null && !renderPage.hasMoreBefore) {
     return mergeWithPage(canonicalSegments, renderPage);
   }
-  if (canonicalSegments.length === 0) return renderPage.segments;
+  if (canonicalSegments.length === 0) return renderPage?.segments ?? canonicalSegments;
   const revealIndex = revealSegmentId
     ? canonicalSegments.findIndex((segment) => segmentMatchesAnchor(segment, revealSegmentId))
     : -1;
-  const pageFloor = renderPage.minSeqNo;
+  const pageFloor = renderPage?.minSeqNo ?? null;
   const tail =
     pageFloor === null
       ? canonicalSegments.slice(-CHAT_RENDER_PAGE_SEGMENT_LIMIT)
@@ -52,17 +55,10 @@ function unionWithTail(neighborhood: ChatSegment[], tail: ChatSegment[]): ChatSe
   const head = neighborhood.filter((segment) => !tailIds.has(segment.id));
   if (head.length === 0) return tail;
   const union = [...head, ...tail];
-  return isSortedBySeqNo(union) ? union : union.sort((left, right) => left.seqNo - right.seqNo);
+  return isSortedBySeqNo(union) ? union : union.slice().sort((a, b) => a.seqNo - b.seqNo);
 }
 
-function isSortedBySeqNo(segments: ChatSegment[]): boolean {
-  for (let i = 1; i < segments.length; i += 1) {
-    if (segments[i - 1].seqNo > segments[i].seqNo) return false;
-  }
-  return true;
-}
-
-/** `seqNo >= floor` 的段；有序时二分定位，避免每帧遍历整段历史。 */
+/** `seqNo >= floor` 的段；纯文本帧沿用已验证的顺序，只二分定位尾部。 */
 function sliceFromSeqNo(segments: ChatSegment[], floor: number): ChatSegment[] {
   if (!isSortedBySeqNo(segments)) return segments.filter((segment) => segment.seqNo >= floor);
   let low = 0;
@@ -85,5 +81,7 @@ function mergeWithPage(
   if (pageSegments.length === 0 && isSortedBySeqNo(canonical)) return canonical;
   const merged = new Map(pageSegments.map((segment) => [segment.id, segment]));
   for (const segment of canonical) merged.set(segment.id, segment);
-  return [...merged.values()].sort((left, right) => left.seqNo - right.seqNo);
+  return [...merged.values()].sort(
+    (left, right) => left.seqNo - right.seqNo || left.createdAt - right.createdAt,
+  );
 }

@@ -5,6 +5,8 @@ import {
   type StreamContext,
 } from "./streamSegments";
 import type { ChatState } from "../chatState";
+import { cardVersion, orderedBySequence, orderedForStorage } from "../segmentFacts";
+import { appendToolOutput, updateToolArguments } from "./streamToolSegments";
 import type { ChatSegment } from "../../entities/chat/types";
 
 function createCtx(initial: ChatSegment[] = []) {
@@ -53,6 +55,63 @@ describe("createStreamLocalState", () => {
 describe("appendAssistantSegment", () => {
   beforeEach(() => {
     vi.useRealTimers();
+  });
+
+  it("纯文本复用卡片标记与排序信息，不改旧快照", () => {
+    const first = [baseSeg({ id: "approval", segType: "tool_permission" }), baseSeg({ seqNo: 2 })];
+    const { state, ctx } = createCtx(first);
+    const version = cardVersion(first);
+    expect(orderedForStorage(first)).toBe(true);
+    appendAssistantSegment(ctx, "thinking", "思考");
+    appendAssistantSegment(ctx, "assistant_final", "答");
+    appendAssistantSegment(ctx, "assistant_final", "案");
+    const next = state.segmentsByThread[ctx.threadId];
+    expect(cardVersion(next)).toBe(version);
+    expect(orderedForStorage(next)).toBe(true);
+    expect(next.map((s) => s.content)).toEqual(["", "思考", "答案"]);
+    expect(first[1].content).toBe("");
+  });
+
+  it("审批原位替换空占位时即使段数不变也必须更新卡片标记", () => {
+    const first = [baseSeg({})];
+    const { state, ctx } = createCtx(first);
+    const version = cardVersion(first);
+    appendAssistantSegment(ctx, "tool_permission", "");
+    const next = state.segmentsByThread[ctx.threadId];
+    expect(next).toHaveLength(1);
+    expect(next[0].segType).toBe("tool_permission");
+    expect(cardVersion(next)).not.toBe(version);
+  });
+
+  it("工具位置提示移位时按 id 更新，不改相邻段或旧快照", () => {
+    const first = [baseSeg({ id: "q", segType: "ask_question" })];
+    const version = cardVersion(first);
+    const call = baseSeg({ id: "call", seqNo: 2, segType: "tool_call" });
+    const appended = appendToolOutput(first, call);
+    const hint = { segmentId: call.id, indexHint: 1 };
+    const update = (segment: ChatSegment) => ({ ...segment, content: "args" });
+    expect(cardVersion(appended)).toBe(version);
+    const updated = updateToolArguments(appended, hint, update);
+    if (!updated) throw new Error("missing tool segment");
+    expect(cardVersion(updated)).toBe(version);
+    expect(updated[1].content).toBe("args");
+    const moved = [baseSeg({ id: "earlier", seqNo: 0 }), ...appended];
+    const fallback = updateToolArguments(moved, hint, update);
+    expect(fallback?.[1]).toBe(first[0]);
+    expect(fallback?.[2].content).toBe("args");
+    expect(call.content).toBe("");
+    expect(updateToolArguments(first, hint, update)).toBeNull();
+  });
+
+  it("同序号时间倒置时仍允许按序号二分，追加工具时恢复完整顺序", () => {
+    const later = baseSeg({ id: "later", createdAt: 20 });
+    const earlier = baseSeg({ id: "earlier", createdAt: 10 });
+    const result = baseSeg({ id: "result", seqNo: 2, segType: "tool_result" });
+    const input = [later, earlier];
+    expect(orderedBySequence(input)).toBe(true);
+    expect(orderedForStorage(input)).toBe(false);
+    expect(appendToolOutput(input, result)).toEqual([earlier, later, result]);
+    expect(orderedBySequence([result, earlier])).toBe(false);
   });
 
   it("fills an empty placeholder rather than creating a new segment", () => {

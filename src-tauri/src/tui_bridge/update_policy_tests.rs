@@ -10,7 +10,21 @@ const PAGE: &str = "https://downloads.example.test/page";
 fn download_page_comes_from_gui_constants() {
     let page = default_download_page();
     assert!(page.starts_with(HTTPS_PREFIX), "{page}");
-    assert!(CONSTANTS_SOURCE.contains(&format!("{DOWNLOAD_PAGE_MARKER} \"{page}\"")));
+    let (source, marker) = DOWNLOAD_PAGE;
+    assert!(source.contains(&format!("{marker} \"{page}\"")));
+}
+
+#[cfg(feature = "me")]
+#[test]
+fn me_embedded_urls_exclude_team_download_page() {
+    let team_marker = "TEAM_DOWNLOAD_PAGE_URL =";
+    let team_page = constant_url(CONSTANTS_SOURCE, team_marker);
+    assert!(team_page.starts_with(HTTPS_PREFIX));
+    let (source, marker) = DOWNLOAD_PAGE;
+    assert_eq!(marker, "ME_DOWNLOAD_PAGE_URL =");
+    assert_eq!(source, ME_URLS_SOURCE);
+    assert!(!source.contains(team_marker));
+    assert!(!source.contains(team_page));
 }
 
 #[test]

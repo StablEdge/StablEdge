@@ -47,7 +47,9 @@ describe("loadMessages 用量环重建（hydrateThreadUsage）", () => {
           revision: 1,
         });
       }
-      if (cmd === CMD.THREAD_MESSAGES_LOAD) return Promise.resolve("[]");
+      if (cmd === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
+        return Promise.resolve({ segmentsJson: "[]", totalCount: 0, nextOrd: null, revision: 1 });
+      }
       return Promise.resolve(undefined);
     });
 

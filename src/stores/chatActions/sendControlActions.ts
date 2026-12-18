@@ -1,5 +1,6 @@
 import type { ChatState } from "../chatState";
 import { logger } from "../../platform/log";
+import { captureAccountScopeToken, isCurrentAccountScopeToken } from "../../platform/accountScope";
 import { sidecarFetch, SidecarHttpError } from "../../platform/sidecar";
 import { scheduleSave } from "../chatPersistence";
 import { useQueuedMessageStore } from "../queuedMessageStore";
@@ -28,6 +29,9 @@ async function postHarnessAbandon(
 
 type ControlActions = Pick<ChatState, "stopStreaming" | "abandonHarness">;
 
+// 取消回执和终止帧经不同通道送达。给携带完整送达清单的真帧留一个短窗口，丢帧时再查宿主。
+const ABORT_FRAME_GRACE_MS = 500;
+
 export function createSendControlActions(set: ChatSet, get: ChatGet): ControlActions {
   return {
     stopStreaming: (threadId, reason) => {
@@ -37,11 +41,19 @@ export function createSendControlActions(set: ChatSet, get: ChatGet): ControlAct
       const runtime = get().streamingByThread[tid];
       if (runtime) {
         const { streamId } = runtime;
+        const scope = captureAccountScopeToken();
         void requestAbortStream(streamId, tid, reason)
-          .then((result) => {
-            // 未命中：宿主没有这条流，不会再有终止帧，立即对账而不是等 90s 看门狗。
-            if (abortMissedStream(result)) return reconcileMissedAbort(streamId, tid, set, get);
-            return false;
+          .then(async (result) => {
+            if (!result?.accepted || !scope || !isCurrentAccountScopeToken(scope)) return;
+            if (!abortMissedStream(result)) {
+              if (result.final_state !== "cancelled") return;
+              if (get().streamingByThread[tid]?.streamId !== streamId) return;
+              await new Promise<void>((resolve) => setTimeout(resolve, ABORT_FRAME_GRACE_MS));
+            }
+            // 已受理不等于已停；只有宿主确认流槽消失、且本地仍在等这条流，才按停止收尾。
+            if (!isCurrentAccountScopeToken(scope)) return;
+            if (get().streamingByThread[tid]?.streamId !== streamId) return;
+            await reconcileMissedAbort(streamId, tid, set, get);
           })
           .catch((err) =>
             logger.warn(`[stop] 取消或对账失败 thread=${tid} stream=${streamId}: ${String(err)}`),

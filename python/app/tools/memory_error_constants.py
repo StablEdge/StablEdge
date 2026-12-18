@@ -37,8 +37,7 @@ MEMORY_APPROVAL_TIMEOUT_MESSAGE = (
 
 # 成功回执（不是错误）：完全相同不写、相近照写附提示、update 内容未变。
 MEMORY_DUPLICATE_MESSAGE = (
-    "已有完全相同的记忆 {id}（r{revision}），未重复写入（也可能是同组审批已写入）；"
-    "要改内容就 update 它。"
+    "已有完全相同的记忆 {id}（r{revision}），未重复写入（也可能是同组审批已写入）；要改内容就 update 它。"
 )
 MEMORY_SIMILAR_HINT = "与 {id} 相近，若是同一件事请 update 那条并 forget 新条。"
 MEMORY_UNCHANGED_MESSAGE = "新内容与现状相同，未修改；修订号仍是 {revision}。"

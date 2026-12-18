@@ -28,8 +28,10 @@ fn in_manifest_path(conversations_dir: &Path, thread_id: &str) -> PathBuf {
     thread_in_dir(conversations_dir, thread_id).join("manifest.json")
 }
 
+/// 绝对路径，但不带 `\\?\` 前缀：它会进附件标记、被 agent 当工具路径回传（0.4.7 日志 B4b）。
 fn attachment_wire_path(path: &Path) -> std::io::Result<String> {
-    Ok(std::fs::canonicalize(path)?.to_string_lossy().to_string())
+    let canonical = crate::runtime_bin::strip_verbatim_prefix(std::fs::canonicalize(path)?);
+    Ok(canonical.to_string_lossy().to_string())
 }
 
 /// 读取 `{thread_id}/in/manifest.json`。
@@ -258,6 +260,7 @@ mod tests {
         let wire = attachment_wire_path(&file).expect("canonical attachment path");
 
         assert!(std::path::Path::new(&wire).is_absolute());
+        assert!(!wire.starts_with(r"\\?\"), "{wire}");
         assert_eq!(
             std::fs::read(&wire).expect("read through wire path"),
             b"png"

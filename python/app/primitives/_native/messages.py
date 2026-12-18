@@ -260,8 +260,7 @@ class AIMessageChunk(AIMessage, BaseMessageChunk):
                 for c in self.tool_calls
             ]
             chunks += [
-                tool_call_chunk(name=c["name"], args=c["args"], id=c["id"], index=None)
-                for c in self.invalid_tool_calls
+                tool_call_chunk(name=c["name"], args=c["args"], id=c["id"], index=None) for c in self.invalid_tool_calls
             ]
             if chunks:
                 self.tool_call_chunks = chunks

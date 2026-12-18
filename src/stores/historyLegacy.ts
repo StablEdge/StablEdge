@@ -85,6 +85,7 @@ export function normalizeLoadedSegments(
 export function normalizeParsedSegments(
   threadId: string,
   parsed: unknown,
+  onRewrite?: (segment: ChatSegment) => void,
 ): { segments: ChatSegment[]; migrated: boolean } {
   if (!Array.isArray(parsed) || parsed.length === 0) {
     return { segments: [], migrated: false };
@@ -106,13 +107,12 @@ export function normalizeParsedSegments(
       if (segment.role !== "user" || segment.segType !== "user") return segment;
       const imageAttachments = getSegmentImageAttachments(segment);
       if (imageAttachments.length === 0) return segment;
-      return {
+      const rewritten = {
         ...segment,
-        metadata: {
-          ...(segment.metadata || {}),
-          imageAttachments,
-        },
+        metadata: { ...(segment.metadata || {}), imageAttachments },
       };
+      onRewrite?.(rewritten);
+      return rewritten;
     });
     // 老子线程里可能存了两份同一工具段（见 dedupeToolSegments），读出时去重，不迁移库。
     return { segments: dedupeToolSegments(sortSegments(segments)), migrated: false };

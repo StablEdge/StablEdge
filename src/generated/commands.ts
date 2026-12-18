@@ -960,6 +960,12 @@ export interface CommandSignatures {
  */
   threadMessagesLoadPage(request: ThreadMessagesLoadPageRequest): Promise<Result<ThreadMessagesLoadPageResponse, SerializableError>>;
 /**
+ * 只读同一快照的正文和版本；续读时窗口必须比对首块版本，不能跨版本拼接。
+ */
+  threadMessagesLoadChunk(threadId: string, afterOrd: number | null): Promise<Result<ThreadMessagesLoadChunkResponse, SerializableError>>;
+  threadFindPage(threadId: string, afterOrd: number | null): Promise<Result<ThreadFindPage, SerializableError>>;
+  threadAnchorWindow(threadId: string, segmentId: string): Promise<Result<ThreadAnchorWindow, SerializableError>>;
+/**
  * 返回当前 thread 的全部用户消息轻量索引，不向 WebView 传输 assistant/tool 正文。
  */
   threadUserMessagesList(threadId: string): Promise<Result<ThreadUserMessageSummary[], SerializableError>>;
@@ -3939,6 +3945,7 @@ export type AiRuntimeTorchBackend = {
  * 常用 `auto`：交给 uv 按实际驱动版本挑 CUDA 轮子，比写死 `cu128` 稳。
  */
 gpu: string; cpu: string }
+export type AnchorKey = { seqNo: number; createdAt: number; ord: number }
 /**
  * 当前运行形态。
  */
@@ -12518,6 +12525,7 @@ export type ThreadAccessScopeStateView = { scope: ThreadAccessScopeValue; source
  * 访问范围取值，与 `user_config.access_scope` 同一套词。
  */
 export type ThreadAccessScopeValue = "restricted" | "full"
+export type ThreadAnchorWindow = { segmentsJson: string; revision: number; legacy: boolean; found: boolean; first: AnchorKey | null; last: AnchorKey | null; hasBefore: boolean; hasAfter: boolean; beforeId: string | null; afterId: string | null }
 /**
  * `thread_archive_changed` 的变化种类。
  */
@@ -12547,6 +12555,7 @@ export type ThreadCacheMetadataPatch = { model_config_fingerprint?: string | nul
  * `thread_error_notice_changed` 事件：这条对话的错误条被写入或清掉。
  */
 export type ThreadErrorNoticeChangedPayload = { thread_id: string }
+export type ThreadFindPage = { rowsJson: string; nextOrd: number | null; revision: number; legacy: boolean; searchableTypes: string[] }
 /**
  * 分叉来源：父对话与分叉点（父对话中最后一个被复制的 assistant 回合）。
  * `cache_epoch` 是分叉时父对话的缓存阶段：子对话仍处于 epoch 1 时，
@@ -12659,6 +12668,7 @@ export type ThreadLinkSlave = { thread_id: string; workspace_uuid: string | null
  */
 export type ThreadMemoryChangedPayload = { thread_id: string }
 export type ThreadMemoryEntry = { id: string; scope: string; text: string; revision: number; created_at: number; updated_at: number }
+export type ThreadMessagesLoadChunkResponse = { segmentsJson: string; nextOrd: number | null; revision: number; totalCount: number | null }
 export type ThreadMessagesLoadPageRequest = { threadId: string; beforeSeqNo: number | null; limit: number | null; maxBytes: number | null }
 export type ThreadMessagesLoadPageResponse = { segmentsJson: string; hasMore: boolean; minSeqNo: number | null; maxSeqNo: number | null; totalCount: number; revision: number }
 /**

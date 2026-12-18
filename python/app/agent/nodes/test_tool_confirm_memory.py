@@ -118,7 +118,11 @@ async def test_exact_duplicate_append_is_answered_without_a_card() -> None:
 
     proxy = MagicMock()
     proxy.memory_duplicate = AsyncMock(
-        return_value={"norm_hash": "h", "workspace_uuid": "ws", "duplicate": {"id": "mem-5", "revision": 2, "match": "exact"}}
+        return_value={
+            "norm_hash": "h",
+            "workspace_uuid": "ws",
+            "duplicate": {"id": "mem-5", "revision": 2, "match": "exact"},
+        }
     )
     with (
         patch.object(permission_manager, "request_approval_outcome", unexpected),

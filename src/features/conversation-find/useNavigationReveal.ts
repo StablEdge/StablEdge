@@ -23,15 +23,17 @@ export function usePendingRevealSegmentId(threadId: string | null): string | und
 export function useNavigationRevealRelease(
   threadId: string | null,
   latestRoundId: string | null,
+  sentByUser: boolean,
 ): () => void {
   const previousRef = useRef(latestRoundId);
   useEffect(() => {
     const previous = previousRef.current;
     previousRef.current = latestRoundId;
-    if (!threadId || previous === null || previous === latestRoundId) return;
+    // 系统轮只更新参照 id，下一次本人发送仍能释放之前的定位。
+    if (!threadId || !sentByUser || previous === null || previous === latestRoundId) return;
     const store = useConversationFindStore.getState();
     if (store.revealByThread[threadId]?.consumed) store.clearNavigationReveal(threadId);
-  }, [latestRoundId, threadId]);
+  }, [latestRoundId, sentByUser, threadId]);
 
   return useCallback(() => {
     if (threadId) useConversationFindStore.getState().clearNavigationReveal(threadId);

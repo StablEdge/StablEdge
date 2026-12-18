@@ -17,7 +17,7 @@ OPENNOW_MAX = 5
 RECENT_EDITS_MAX = 3
 #: todos 标记里当前项名字的长度上限（含截断时补的省略号）；Lite 与 Complex 共用。
 TODOS_MARKER_NAME_MAX = 80
-#: 清单全部完成时标记里的名字；只写一轮，之后靠 definitionState 判断已显示过。
+#: 工具回执和 Planner 的完成标记；普通清单完成后不再写进 head。
 TODOS_ALL_DONE = "All done"
 FOCUSED_MARK = " (focused)"
 _TODO_STATUS_COMPLETED = "completed"
@@ -110,7 +110,7 @@ def todos_done_marker(total: int) -> str:
 
 
 def is_todos_done(value: str) -> bool:
-    """*value* 是全部完成的标记：它只写一轮，不随每轮重复（`definition.decide_head`）。"""
+    """识别 Planner 和旧版 head 里的完成标记；普通清单是否结束按条目状态判断。"""
     return bool(_DONE_MARKER_RE.fullmatch(value))
 
 
@@ -129,6 +129,23 @@ def todos_pairs_marker(items: Sequence[tuple[str, str]]) -> str:
         return todos_done_marker(len(named))
     step, name = (active or pending)[0]
     return todos_marker(step, len(named), name)
+
+
+LITE_TODO_REMINDER = (
+    "Right after finishing each item, mark it completed with todo_write. When the task ends, update the list "
+    "before replying: mark finished items completed and remove canceled or no-longer-applicable ones. "
+    "Don't extend or redo work just for the list, and never mark blocked work as completed."
+)
+
+
+def lite_todos_head(items: Sequence[tuple[str, str]]) -> str | None:
+    """普通清单：完成后不发键；显式清空仍沿用清空协议。不能凭用户写的名字判完成。"""
+    marker = todos_pairs_marker(items)
+    if not marker:
+        return ""
+    if all(status == _TODO_STATUS_COMPLETED for name, status in items if name.strip()):
+        return None
+    return f"{marker} {LITE_TODO_REMINDER}"
 
 
 def todos_value(todos: Sequence[Any]) -> str:

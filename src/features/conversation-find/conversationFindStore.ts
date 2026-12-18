@@ -7,6 +7,8 @@ export interface ConversationFindMatch {
   /** 在 segment 可见文字里的偏移（调试与排序用，DOM 定位不依赖它）。 */
   start: number;
   end: number;
+  /** 仅数据库命中携带；版本不同时不得用旧偏移定位。 */
+  revision?: number;
 }
 
 interface ThreadFindState {
@@ -16,6 +18,7 @@ interface ThreadFindState {
   activeIndex: number;
   /** 每次 `open` 自增：查找条已打开时再次触发也能重新聚焦并全选输入框。 */
   focusNonce: number;
+  staleNonce?: number;
 }
 
 export interface ConversationRevealRequest {
@@ -28,6 +31,7 @@ export interface ConversationRevealRequest {
    * 直到兜底清除（新用户轮、回到底部、发送）。再次 requestReveal 会重置为待定位。
    */
   consumed?: boolean;
+  revision?: number;
 }
 
 interface ConversationFindStore {
@@ -36,11 +40,12 @@ interface ConversationFindStore {
   open: (threadId: string) => void;
   close: (threadId: string) => void;
   setQuery: (threadId: string, query: string) => void;
+  invalidate: (threadId: string) => void;
   setMatches: (threadId: string, matches: ConversationFindMatch[]) => void;
   setActiveIndex: (threadId: string, index: number) => void;
   next: (threadId: string) => void;
   prev: (threadId: string) => void;
-  requestReveal: (threadId: string, segmentId: string, ordinal?: number) => void;
+  requestReveal: (threadId: string, segmentId: string, ordinal?: number, revision?: number) => void;
   clearReveal: (threadId: string) => void;
   /** 一次性跳转定位完成：按 nonce 标记已消费（期间又来了新请求则不动）。 */
   consumeReveal: (threadId: string, nonce: number) => void;
@@ -86,7 +91,13 @@ export function carryActiveIndex(
 
 function sameMatches(a: ConversationFindMatch[], b: ConversationFindMatch[]): boolean {
   if (a.length !== b.length) return false;
-  return a.every((match, index) => sameMatch(b[index], match));
+  return a.every(
+    (match, i) =>
+      sameMatch(b[i], match) &&
+      match.revision === b[i].revision &&
+      match.start === b[i].start &&
+      match.end === b[i].end,
+  );
 }
 
 export const useConversationFindStore = create<ConversationFindStore>((set, get) => {
@@ -120,7 +131,12 @@ export const useConversationFindStore = create<ConversationFindStore>((set, get)
         };
       }),
 
-    setQuery: (threadId, query) => patch(threadId, { query, activeIndex: -1 }),
+    setQuery: (threadId, query) => patch(threadId, { query, activeIndex: -1, matches: [] }),
+    invalidate: (threadId) => {
+      const prev = ensure(get().byThread, threadId);
+      get().clearReveal(threadId);
+      patch(threadId, { staleNonce: (prev.staleNonce ?? 0) + 1, activeIndex: -1, matches: [] });
+    },
 
     setMatches: (threadId, matches) => {
       const prev = ensure(get().byThread, threadId);
@@ -145,13 +161,14 @@ export const useConversationFindStore = create<ConversationFindStore>((set, get)
       get().setActiveIndex(threadId, (state.activeIndex - 1 + count) % count);
     },
 
-    requestReveal: (threadId, segmentId, ordinal) =>
+    requestReveal: (threadId, segmentId, ordinal, revision) =>
       set((s) => ({
         revealByThread: {
           ...s.revealByThread,
           [threadId]: {
             segmentId,
             ordinal,
+            ...(revision === undefined ? {} : { revision }),
             consumed: false,
             nonce: (s.revealByThread[threadId]?.nonce ?? 0) + 1,
           },

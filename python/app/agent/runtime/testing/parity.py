@@ -208,9 +208,7 @@ async def _run_bounded(body: Coroutine[Any, Any, list[str]], scenario: Scenario,
     task.cancel()
     await asyncio.wait({task}, timeout=CANCEL_GRACE_SECONDS)
     stuck = "" if task.done() else f"；取消后 {CANCEL_GRACE_SECONDS}s 清理仍未退出"
-    raise AssertionError(
-        f"{label} {limit}s 内没跑完{stuck}；DAB：{ctx.dab.progress()}；全部 task 的 await 链：{dump}"
-    )
+    raise AssertionError(f"{label} {limit}s 内没跑完{stuck}；DAB：{ctx.dab.progress()}；全部 task 的 await 链：{dump}")
 
 
 async def _consume(stream: Any, scenario: Scenario, ctx: RunContext) -> list[str]:

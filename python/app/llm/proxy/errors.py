@@ -210,7 +210,7 @@ class BackendProxyHttpError(RuntimeError):
 
     def __init__(self, info: UpstreamErrorInfo) -> None:
         super().__init__(f"Backend LLM HTTP {info.status}: {info.detail}")  # 改判只换 code，文案不变
-        self.info = info = normalize_context_overflow(info)
+        self.info = self.display_info = info = normalize_context_overflow(info)
         self.status = info.status
         self.category = info.category
 
@@ -370,7 +370,7 @@ def error_from_event(event: dict[str, Any]) -> BackendProxyHttpError | RuntimeEr
 def structured_error_payload(exc: BaseException) -> dict[str, Any]:
     """生成 sidecar SSE 可安全透传的错误字段。"""
     if isinstance(exc, BackendProxyHttpError):
-        return {"message": str(exc), **exc.info.as_payload()}
+        return {"message": str(exc), **exc.display_info.as_payload()}
     detail = _safe_text(str(exc), fallback=type(exc).__name__)
     status = int(getattr(exc, "status_code", 0) or 0)
     code = _safe_text(getattr(exc, "code", ""), limit=100)

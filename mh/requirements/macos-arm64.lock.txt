@@ -1,6 +1,6 @@
 # stabledge-mh runtime dependencies for CPython 3.12 / macos-arm64 (macOS >= 11.0).
 # Install: pip install --require-hashes -r <this file>, then the wheel with --no-deps.
-# Same versions as the win_amd64 lock (sha256 668e0788e670315b0a5be5a754cab3ee35e28430e59011d3d7ad67e1698acf7b); MH 0dda5d658c32.
+# Same versions as the win_amd64 lock (sha256 5206e4817edd0c057dfbbc329e8a71730bdf0a15764956791ac573f87b26e7d6); MH 980848677cc8.
 # Compiled with uv pip compile --python-platform aarch64-apple-darwin.
 # platform-only (not in the Windows lock): none
 # Windows-only (left out here): colorama

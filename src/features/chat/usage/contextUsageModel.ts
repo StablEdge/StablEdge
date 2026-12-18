@@ -4,8 +4,9 @@
  * 跟随**对话当前选择的模型**（`resolveThreadModelKey`，手动切换、采纳兜底模型、切对话、
  * 新建对话都写在 `modelStore` 里），而不是上一次 usage 事件里的模型：占用（分子）是这条
  * 对话现有上下文的大小，下一轮会原样带给当前选择的模型，所以分母应是它的窗口。
- * 上一次 usage 的窗口只在它就是当前模型时采用（provider 实测口径）；对话还没选模型
- * （目录未就绪）时退回 usage 自己的模型。
+ * 分母先用目录里的窗口（P-032：用户改了窗口立刻生效，不用等下一帧），目录没有再用上一次
+ * usage 帧里的窗口，都没有才走 `getRingContextWindow`；对话还没选模型（目录未就绪）时退回 usage
+ * 自己的模型。
  */
 import type { ThreadContextUsage, UsageScope } from "../../../stores/chatState";
 import { getRingContextWindow, type ChatModel } from "../../../stores/modelStore";
@@ -40,9 +41,6 @@ export function resolveUsageModel(
   const usageWindow = current && current.contextWindow > 0 ? current.contextWindow : 0;
   const catalogWindow =
     model?.contextWindowTokens && model.contextWindowTokens > 0 ? model.contextWindowTokens : 0;
-  const measuredForModel = usageWindow > 0 && (!threadModelKey || current?.modelKey === modelKey);
-  const contextWindow = measuredForModel
-    ? usageWindow
-    : catalogWindow || usageWindow || getRingContextWindow(models, modelKey);
+  const contextWindow = catalogWindow || usageWindow || getRingContextWindow(models, modelKey);
   return { modelKey, modelName: model?.displayName || modelKey, contextWindow };
 }

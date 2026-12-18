@@ -24,8 +24,9 @@ OFFICE_VERSION_GUIDE = (
     "- Before and after changing a Word, Excel or PowerPoint file, keep a restorable version with office checkpoint."
 )
 LITE_TODO_BASE_GUIDE = (
-    "- For multi-step work, keep a todo_write checklist with exactly one item in progress; skip it for simple "
-    "questions and one-step tasks."
+    "- For multi-step work, keep a todo_write checklist. Keep exactly one item in progress while working. "
+    "Before the final reply, mark finished items completed and remove canceled ones. Never mark blocked work "
+    "completed. Skip the checklist for simple questions and one-step tasks."
 )
 
 TODO_TOOL_GUIDE = """\
@@ -37,7 +38,8 @@ For complex multi-step tasks, create a fine-grained checklist before starting:
 verification and delivery, plus research, migration, docs or cleanup when relevant.
 - Each item needs content (e.g. "Fix login state check") and activeForm (e.g. "Fixing login state check").
 - Every update resends the full list with stable ids, including pending and completed items.
-- Exactly one item in_progress; mark an item completed as soon as it is done.
+- Keep exactly one item in_progress while working; mark each item completed immediately when done.
+- When all work is finished, all remaining items must be completed. Do not continue work just for the list.
 </granular_todo_guide>"""
 
 COMPLEXITY_ROUTING_GUIDE = """\

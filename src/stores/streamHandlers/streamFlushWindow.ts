@@ -4,7 +4,7 @@
  * 每次写 store 都会让所有挂载组件（含隐藏的对话视图）重跑选择器。多路流并行时，看不见的对话
  * 也按 50 ms 一次写入，store 每秒被写几十次（压测 5 路流约 57 次/秒），主线程大半时间花在
  * 没人看的更新上。看不见的对话放宽到 1 s 一次（Q-286 1c，与暂缓通知同频），正在看的对话
- * （任一分栏当前标签、单独开着的子代理实况等）保持原窗口；整个窗口被最小化 / 切到后台时一律
+ * （任一分栏当前标签、单独开着的子代理实况等）仅超长历史放宽；窗口被最小化 / 切到后台时一律
  * 按看不见处理。看不见的对话写 store 时还会暂缓通知订阅者（见 `chatNotifyHold`）。
  *
  * 只推迟写 store，不丢内容：非文本事件、done 与换轮前仍会先冲刷缓冲（见各缓冲文件的顺序保证），
@@ -16,6 +16,9 @@ import type { StreamContext } from "./streamSegments";
 
 /** 看不见的对话的合帧窗口（ms）。 */
 export const STREAM_BACKGROUND_FLUSH_MS = 1000;
+/** 超长历史每次发布都须创建不可变快照，限制前台连续刷新的拷贝频率。 */
+export const LONG_THREAD_SEGMENTS = 32_768;
+export const LONG_THREAD_FLUSH_MS = 150;
 
 /**
  * 不在分栏里、却被单独看着的线程（编辑区的子代理实况标签、团队成员的过程面板）。按引用计数：
@@ -55,7 +58,15 @@ export function streamFlushDelay(
   foregroundMs: number,
   alsoThreadId?: string,
 ): number {
-  return streamTargetOnScreen(ctx, alsoThreadId) ? foregroundMs : STREAM_BACKGROUND_FLUSH_MS;
+  if (!streamTargetOnScreen(ctx, alsoThreadId)) return STREAM_BACKGROUND_FLUSH_MS;
+  const segments = ctx.get().segmentsByThread;
+  const length = Math.max(
+    segments?.[ctx.threadId]?.length ?? 0,
+    (alsoThreadId && segments?.[alsoThreadId]?.length) || 0,
+  );
+  return length >= LONG_THREAD_SEGMENTS
+    ? Math.max(foregroundMs, LONG_THREAD_FLUSH_MS)
+    : foregroundMs;
 }
 
 /** 流的对话（或它的子线程 `alsoThreadId`）有没有一个在屏幕上。 */

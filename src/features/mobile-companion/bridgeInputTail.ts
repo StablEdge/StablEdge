@@ -9,13 +9,22 @@
  */
 import type { ChatSegment, Thread } from "../../entities/chat/types";
 import { needOf } from "./snapshot";
+import { cardPositions } from "./cardSegments";
 
 /** 每条对话最多带的末尾段数：够算快照、整窗消息（40 条）与增量。 */
 export const HOST_INPUT_TAIL_SEGMENTS = 120;
 /** 尾巴外刚处理掉的审批 / 提问段再带多久：宿主 500ms 合并推送，留足余量。 */
 export const RESOLVED_CARRY_MS = 5000;
-/** 可能是待处理项的段类型（snapshot.ts `needOf` 只认这两种）；其余段不必逐个算。 */
-const NEED_SEG_TYPES: ReadonlySet<string> = new Set(["tool_permission", "ask_question"]);
+/** 宿主发送记录只保存身份标记，不持有整条对话或尾段。 */
+const identities = new WeakMap<object, object>();
+function identity(value: object): object {
+  let token = identities.get(value);
+  if (!token) {
+    token = {};
+    identities.set(value, token);
+  }
+  return token;
+}
 
 type Segments = readonly ChatSegment[];
 type ThreadRef = Pick<Thread, "id" | "title">;
@@ -23,11 +32,11 @@ type ThreadRef = Pick<Thread, "id" | "title">;
 /** 尾巴外带上的段：段 id → 处理掉的时刻（还在等待为 `null`）。 */
 export type ExtraSegments = ReadonlyMap<string, number | null>;
 
-/** 一条对话宿主已收下的段落：store 里的原数组与长度、末段（判断变没变），以及尾巴外带上的段。 */
+/** 宿主收下的段落：原数组与末段的弱身份标记、长度，以及尾巴外带上的段。 */
 export type SentSegments = {
-  source: Segments;
+  source: object;
   length: number;
-  last: ChatSegment | undefined;
+  last: object | undefined;
   extra: ExtraSegments;
 };
 
@@ -39,11 +48,16 @@ const NO_EXTRA: ExtraSegments = new Map();
 /** store 里的段数组和宿主收下的那份是不是同一份（store 不可变更新，变了就是新数组）。 */
 export function unchangedSince(sent: SentSegments | undefined, source: Segments): boolean {
   if (!sent) return false;
-  return sent.source === source && sent.length === source.length && sent.last === source.at(-1);
+  const last = source.at(-1);
+  return (
+    sent.source === identity(source) &&
+    sent.length === source.length &&
+    sent.last === (last && identity(last))
+  );
 }
 
 function isPending(segment: ChatSegment, thread: ThreadRef): boolean {
-  return NEED_SEG_TYPES.has(segment.segType) && needOf(segment, thread) !== null;
+  return needOf(segment, thread) !== null;
 }
 
 /**
@@ -60,7 +74,9 @@ export function tailSegments(
   if (start <= 0) return { segments: [...segments], extra: NO_EXTRA };
   const extra = new Map<string, number | null>();
   const picked: ChatSegment[] = [];
-  for (const segment of segments.slice(0, start)) {
+  for (const index of cardPositions(segments)) {
+    if (index >= start) break;
+    const segment = segments[index];
     if (isPending(segment, thread)) {
       extra.set(segment.id, null);
       picked.push(segment);
@@ -77,5 +93,6 @@ export function tailSegments(
 
 /** 记下这次送出的一条对话段落。 */
 export function sentRecord(source: Segments, extra: ExtraSegments): SentSegments {
-  return { source, length: source.length, last: source.at(-1), extra };
+  const last = source.at(-1);
+  return { source: identity(source), length: source.length, last: last && identity(last), extra };
 }

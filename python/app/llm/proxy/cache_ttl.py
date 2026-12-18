@@ -18,7 +18,5 @@ def with_prompt_cache_ttl(extra: dict[str, Any], _model_key: str) -> dict[str, A
     """
     result = dict(extra)
     configured = config.prompt_cache_ttl
-    result["prompt_cache_ttl"] = (
-        configured if configured in VALID_PROMPT_CACHE_TTLS else DEFAULT_PROMPT_CACHE_TTL
-    )
+    result["prompt_cache_ttl"] = configured if configured in VALID_PROMPT_CACHE_TTLS else DEFAULT_PROMPT_CACHE_TTL
     return result

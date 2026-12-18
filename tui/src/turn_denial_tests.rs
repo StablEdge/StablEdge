@@ -34,6 +34,18 @@ fn unusable_user_codes_share_one_wording() {
 }
 
 #[test]
+fn image_rejection_uses_the_chat_translation_not_the_provider_message() {
+    let rejected = frame("IMAGE_REQUEST_REJECTED");
+    let key = "chat:errors.codes.imageRequestRejected";
+    assert_eq!(fixed_key("IMAGE_REQUEST_REJECTED"), Some(key));
+    let hint = message(&rejected);
+    assert_ne!(hint, RAW);
+    assert_ne!(hint, key);
+    assert!(hint.contains("400"));
+    assert_eq!(message(&frame("PROVIDER_BAD_REQUEST")), RAW);
+}
+
+#[test]
 fn other_codes_keep_the_raw_message() {
     assert_eq!(message(&frame("MODEL_NOT_ASSIGNED")), RAW);
     assert_eq!(message(&json!({ "type": "error", "message": RAW })), RAW);

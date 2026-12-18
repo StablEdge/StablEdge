@@ -8,16 +8,58 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
+from http import HTTPStatus
 from typing import Any
 
 from app.agent.llm_retry_codes import AUTO_RETRYABLE_DAB_CODES
+from app.agent.model_failover_constants import CONTEXT_OVERFLOW_CODES
 from app.llm.proxy.errors import BackendProxyHttpError
 from app.llm.proxy.gateway_codes import GATEWAY_NON_RETRYABLE_CODES
+from app.llm.proxy.upstream_error import UPSTREAM_ERROR_ORIGINAL_CODE, safe_id
 
 from . import constants as c
+from .client import CODE_ATTEMPT_CAP_UNSUPPORTED, CODE_REVISION_CHECK_UNSUPPORTED, RESERVED_ERROR_CODES
 
 _INTERNAL_RETRIED_ATTR = "core_internal_retried"
+
+
+def _has_image(content: Any) -> bool:
+    """只看发送体里的图片和工具结果图片，不扫文本、工具参数或附件路径。"""
+    if not isinstance(content, list):
+        return False
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        if block.get("type") == c.BLOCK_IMAGE:
+            return True
+        if block.get("type") == c.BLOCK_TOOL_RESULT and _has_image(block.get("content")):
+            return True
+    return False
+
+
+@contextmanager
+def image_error_scope(body: dict[str, Any]) -> Iterator[None]:
+    """只在实际带图的推理失败后做展示投影。保留原异常、原码和内部重试标记。"""
+    try:
+        yield
+    except BackendProxyHttpError as error:
+        info = error.info
+        if HTTPStatus.BAD_REQUEST not in (info.status, info.upstream_http_status):
+            raise
+        if info.code in CONTEXT_OVERFLOW_CODES or info.code in RESERVED_ERROR_CODES:
+            raise
+        if info.code in (CODE_ATTEMPT_CAP_UNSUPPORTED, CODE_REVISION_CHECK_UNSUPPORTED):
+            raise
+        if not any(_has_image(message.get("content")) for message in body["messages"]):
+            raise
+        upstream = dict(info.upstream_error or {})
+        if code := safe_id(info.code):
+            upstream.setdefault(UPSTREAM_ERROR_ORIGINAL_CODE, code)
+        error.display_info = replace(info, code=c.CODE_IMAGE_REQUEST_REJECTED, retryable=False, upstream_error=upstream)
+        raise
 
 
 def infer_retryable(status: int, code: str | None) -> bool | None:

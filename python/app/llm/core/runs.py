@@ -38,7 +38,7 @@ from app.primitives.outputs import ChatGenerationChunk, ChatResult
 
 from . import client as core_client
 from .client import CallContext, CoreError
-from .errors import mark_internal_retried, with_inferred_retryable
+from .errors import image_error_scope, mark_internal_retried, with_inferred_retryable
 from .frames import atranslate, translate
 from .request import call_context, messages_body
 from .response import generate_data
@@ -92,7 +92,7 @@ def run_generate(
     kwargs: dict,
 ) -> ChatResult:
     payload, fingerprint, capture, body, ctx = _prepare(model_key, messages, kwargs, stop, stream=False)
-    with _attempt_scope(fingerprint):
+    with _attempt_scope(fingerprint), image_error_scope(body):
         try:
             reply = core_client.call_sync(lambda client: client.messages(body, ctx=ctx))
         except CoreError as exc:
@@ -112,7 +112,7 @@ async def run_generate_async(
     kwargs: dict,
 ) -> ChatResult:
     payload, fingerprint, capture, body, ctx = _prepare(model_key, messages, kwargs, stop, stream=False)
-    with _attempt_scope(fingerprint):
+    with _attempt_scope(fingerprint), image_error_scope(body):
         try:
             reply = await core_client.current().messages(body, ctx=ctx)
         except CoreError as exc:
@@ -158,7 +158,7 @@ def run_stream(
     payload, fingerprint, capture, body, ctx = _prepare(model_key, messages, kwargs, stop, stream=True)
     acc: dict[int, dict] = {}
     schema_required = _schema_required(payload)
-    with _attempt_scope(fingerprint):
+    with _attempt_scope(fingerprint), image_error_scope(body):
         events = _stream_events_sync(body, ctx, payload.get(MAX_TOKENS_STOP_FIELD))
         for chunk, _token_text in _translated(events, acc, schema_required, capture):
             if chunk is _STREAM_DONE:
@@ -182,7 +182,7 @@ async def run_stream_async(
     payload, fingerprint, capture, body, ctx = _prepare(model_key, messages, kwargs, stop, stream=True)
     acc: dict[int, dict] = {}
     schema_required = _schema_required(payload)
-    with _attempt_scope(fingerprint):
+    with _attempt_scope(fingerprint), image_error_scope(body):
         async with aclosing(_stream_events(body, ctx, payload.get(MAX_TOKENS_STOP_FIELD))) as events:
             async for event in events:
                 for chunk, _token_text in _translated((event,), acc, schema_required, capture):

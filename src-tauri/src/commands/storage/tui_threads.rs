@@ -89,12 +89,26 @@ pub(super) fn plan_segments_on(conn: &Connection, thread_id: &str) -> rusqlite::
     Ok(parse_rows(rows))
 }
 
+/// 终端跟随桌面推送时会频繁读尾页；复用同账号的连接，不在异步执行器上开库或读大页。
+pub(super) async fn read<T: Send + 'static>(
+    state: &AppState,
+    op: &'static str,
+    f: impl FnOnce(&Connection) -> rusqlite::Result<T> + Send + 'static,
+) -> Result<T, SerializableError> {
+    let _guard = state.conversations_index_lock.lock().await;
+    let root = state.user_root();
+    tokio::task::spawn_blocking(move || {
+        let lease = crate::storage::db::user_db_pool::checkout(&root)
+            .map_err(|e| thread_err("tui_threads.open_user_db", e))?;
+        lease.run(|conn| f(conn)).map_err(|e| thread_err(op, e))
+    })
+    .await
+    .map_err(|e| thread_err(op, e))?
+}
+
 /// 全部对话，最近更新的在最前。
 pub(crate) async fn list_recent(state: &AppState) -> Result<Vec<ThreadInfo>, SerializableError> {
-    let _guard = state.conversations_index_lock.lock().await;
-    let conn = crate::storage::db::open_user_db(&state.user_root())
-        .map_err(|e| thread_err("tui_threads.open_user_db", e))?;
-    let mut rows = thread_db::list_threads(&conn).map_err(|e| thread_err("tui_threads.list", e))?;
+    let mut rows = read(state, "tui_threads.list", thread_db::list_threads).await?;
     rows.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
     Ok(rows)
 }
@@ -104,12 +118,18 @@ pub(crate) async fn mode_signature(
     state: &AppState,
     thread_id: &str,
 ) -> Result<Option<String>, SerializableError> {
-    let _guard = state.conversations_index_lock.lock().await;
-    let conn = crate::storage::db::open_user_db(&state.user_root())
-        .map_err(|e| thread_err("tui_threads.open_user_db", e))?;
-    let thread =
-        thread_db::get_thread(&conn, thread_id).map_err(|e| thread_err("tui_threads.get", e))?;
-    Ok(thread.and_then(|t| t.mode_signature))
+    use rusqlite::OptionalExtension;
+    let id = thread_id.to_owned();
+    read(state, "tui_threads.get", move |db| {
+        db.query_row(
+            "SELECT mode_signature FROM thread WHERE id = ?1",
+            [id],
+            |r| r.get::<_, Option<String>>(0),
+        )
+        .optional()
+        .map(Option::flatten)
+    })
+    .await
 }
 
 /// 一条对话最后 `limit` 段（前端 `ChatSegment` 形状，原样）与省掉的段数。对话不存在或没有消息时为空。
@@ -118,10 +138,8 @@ pub(crate) async fn load_tail(
     thread_id: &str,
     limit: usize,
 ) -> Result<Tail, SerializableError> {
-    let _guard = state.conversations_index_lock.lock().await;
-    let conn = crate::storage::db::open_user_db(&state.user_root())
-        .map_err(|e| thread_err("tui_threads.open_user_db", e))?;
-    tail_on(&conn, thread_id, limit).map_err(|e| thread_err("tui_threads.tail", e))
+    let id = thread_id.to_owned();
+    read(state, "tui_threads.tail", move |db| tail_on(db, &id, limit)).await
 }
 
 /// 一条对话里的全部方案段（读序）。对话不存在或没有方案段时为空表。
@@ -129,10 +147,11 @@ pub(crate) async fn load_plan_segments(
     state: &AppState,
     thread_id: &str,
 ) -> Result<Vec<Value>, SerializableError> {
-    let _guard = state.conversations_index_lock.lock().await;
-    let conn = crate::storage::db::open_user_db(&state.user_root())
-        .map_err(|e| thread_err("tui_threads.open_user_db", e))?;
-    plan_segments_on(&conn, thread_id).map_err(|e| thread_err("tui_threads.plans", e))
+    let id = thread_id.to_owned();
+    read(state, "tui_threads.plans", move |db| {
+        plan_segments_on(db, &id)
+    })
+    .await
 }
 
 #[cfg(test)]

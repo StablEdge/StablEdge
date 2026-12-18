@@ -30,6 +30,7 @@ import {
   captureAccountScopeToken,
   currentAccountScopeGeneration,
   isCurrentAccountScopeGeneration,
+  isCurrentAccountScopeToken,
 } from "../../platform/accountScope";
 
 type Set = (partial: Partial<ChatState> | ((state: ChatState) => Partial<ChatState>)) => void;
@@ -136,27 +137,26 @@ export function abortMissedStream(result: Partial<AbortStreamResult> | null | un
   );
 }
 
-/**
- * Stop 没命中宿主流槽：多半是流早已结束、前端没收尾（终止帧丢失或收尾失败）。立即向宿主
- * 求证：仍登记着就继续等终止帧；已没有就按用户停止本地收尾，不再干等 90s 看门狗。
- * 注册前就点了停止的情形，宿主已写 tombstone，这条流登记时会被直接作废，本地收尾同样安全。
- * 返回是否做了本地收尾。
- */
+/** Stop 未命中或终止帧丢失：仍登记就等，换号或新一轮已经开始时丢弃迟到的结果。 */
 export async function reconcileMissedAbort(
   streamId: string,
   threadId: string,
   set: Set,
   get: Get,
 ): Promise<boolean> {
+  // 新旧账号的 generation 可能相同，对账前后须比较完整账号身份。
+  const scope = captureAccountScopeToken();
+  if (!scope) return false;
   const streams = await invokeCmd(CMD.AGENT_ACTIVE_STREAMS);
+  if (!isCurrentAccountScopeToken(scope)) return false;
   if (streams.some((item) => item.stream_id === streamId)) {
     logger.info(
-      `[stop] 取消未命中但宿主仍登记该流，继续等终止帧 thread=${threadId} stream=${streamId}`,
+      `[stop] 取消后宿主仍登记该流，不提前释放，继续等终止帧 thread=${threadId} stream=${streamId}`,
     );
     return false;
   }
   if (get().streamingByThread[threadId]?.streamId !== streamId) {
-    logger.info(`[stop] 取消未命中，本地已收尾 thread=${threadId} stream=${streamId}`);
+    logger.info(`[stop] 取消后本地已收尾 thread=${threadId} stream=${streamId}`);
     return false;
   }
   logger.warn(`[stop] 宿主已无此流，本地按用户停止收尾 thread=${threadId} stream=${streamId}`);

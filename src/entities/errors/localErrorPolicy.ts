@@ -59,6 +59,12 @@ export const LOCAL_ERROR_CATALOG = {
     // 历史没改，队列里的下一条大概率再被拒，先停下让用户决定。
     pausesQueue: true,
   },
+  [LOCAL_ERROR_CODE.IMAGE_REQUEST_REJECTED]: {
+    textKey: "errors.codes.imageRequestRejected",
+    retryMode: "none",
+    actions: ["pick_model", "dismiss"],
+    pausesQueue: true,
+  },
   [LOCAL_ERROR_CODE.TOOL_ARGUMENTS_EMPTY_LOOP]: {
     textKey: "errors.codes.toolArgumentsEmptyLoop",
     retryMode: "none",

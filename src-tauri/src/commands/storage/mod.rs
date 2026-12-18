@@ -50,9 +50,13 @@ mod thread_agent_create;
 pub(crate) mod thread_archive;
 pub(crate) mod thread_archive_core;
 pub(crate) mod thread_branch_host;
+#[cfg(feature = "gui")]
+pub(crate) mod thread_chunks;
 mod thread_db;
 mod thread_db_locked;
 pub(crate) mod thread_delete_core;
+#[cfg(feature = "gui")]
+pub(crate) mod thread_find;
 pub(crate) use thread_agent_create::{
     create_thread_row, discard_thread_row, set_thread_model_key, set_thread_reasoning_effort,
     thread_model_key, thread_reasoning_effort,
@@ -64,6 +68,7 @@ pub(crate) mod thread_fork_host;
 mod thread_legacy;
 pub(crate) mod thread_manage;
 mod thread_paging;
+mod thread_projection;
 #[cfg(feature = "gui")]
 pub(crate) mod thread_promote;
 pub(crate) mod thread_running;

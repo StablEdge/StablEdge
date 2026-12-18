@@ -257,7 +257,9 @@ fn results_match_reference_implementation() {
     fixture(&conn);
     for query in ["needle", "title", "summary", "reply", "absent", "hidden"] {
         for limit in [1, 2, 3, THREAD_SEARCH_RESULT_LIMIT] {
-            let new = search_threads_with(&conn, query, limit, thread_content::read).unwrap();
+            let new =
+                search_threads_with(&conn, query, limit, |c, id| first_body_match(c, id, query))
+                    .unwrap();
             assert_eq!(
                 as_json(&new),
                 as_json(&reference_search(&conn, query, limit)),
@@ -272,12 +274,9 @@ fn hits_keep_gui_order_and_mark_archived() {
     let root = tempdir().unwrap();
     let conn = open_user_db(root.path()).unwrap();
     fixture(&conn);
-    let hits = search_threads_with(
-        &conn,
-        "needle",
-        THREAD_SEARCH_RESULT_LIMIT,
-        thread_content::read,
-    )
+    let hits = search_threads_with(&conn, "needle", THREAD_SEARCH_RESULT_LIMIT, |c, id| {
+        first_body_match(c, id, "needle")
+    })
     .unwrap();
     let ids: Vec<&str> = hits.iter().map(|hit| hit.id.as_str()).collect();
     assert_eq!(
@@ -318,7 +317,7 @@ fn title_and_summary_hits_skip_content_read() {
     let reads = Cell::new(0_usize);
     let hits = search_threads_with(&conn, "needle", THREAD_SEARCH_RESULT_LIMIT, |conn, id| {
         reads.set(reads.get() + 1);
-        thread_content::read(conn, id)
+        first_body_match(conn, id, "needle")
     })
     .unwrap();
     assert_eq!(hits.len(), 2);
@@ -336,7 +335,7 @@ fn content_read_error_only_matters_when_content_is_needed() {
             ..base("x-title", 2)
         },
     );
-    let failing = |_: &Connection, _: &str| -> rusqlite::Result<Option<String>> {
+    let failing = |_: &Connection, _: &str| -> rusqlite::Result<BodyMatch> {
         Err(rusqlite::Error::InvalidQuery)
     };
     let title_only = search_threads_with(&conn, "needle", 1, failing).unwrap();

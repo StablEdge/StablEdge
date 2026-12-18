@@ -10,7 +10,12 @@
  * 1. 正常字符串 / 缺省参数 → 按 activeThreadId 发出精确取消;
  * 2. 误传非 string(事件对象)→ 防御性回落 activeThreadId,取消仍发出。
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  installAccountScopeToken,
+  requireAccountScopeToken,
+  resetAccountScopeForTest,
+} from "../../platform/accountScope";
 import { CMD } from "../../platform/commands";
 import { useChatStore } from "../chatStore";
 import { recoverHostActiveStreams } from "./sendActions";
@@ -44,6 +49,7 @@ function abortCalls() {
 describe("stopStreaming 取消链路", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     invokeCmdMock.mockResolvedValue({
       found: true,
       accepted: true,
@@ -62,6 +68,11 @@ describe("stopStreaming 取消链路", () => {
       isStreaming: true,
       _loaded: true,
     });
+  });
+
+  afterEach(() => {
+    resetAccountScopeForTest();
+    vi.useRealTimers();
   });
 
   it("缺省参数时按 activeThreadId 发出精确取消", () => {
@@ -162,6 +173,61 @@ describe("stopStreaming 取消链路", () => {
     expect(useChatStore.getState().streamingByThread[THREAD_ID]?.streamId).toBe(STREAM_ID);
   });
 
+  it("宿主确认已停，但终止帧丢失：短暂等待后对账收尾，不等静默看门狗", async () => {
+    hostReplies({ found: true, accepted: true, final_state: "cancelled" }, []);
+    useChatStore.getState().stopStreaming(THREAD_ID);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(activeCalls()).toHaveLength(1);
+    expect(useChatStore.getState().streamingByThread[THREAD_ID]).toBeUndefined();
+    expect(useChatStore.getState().isStreaming).toBe(false);
+  });
+
+  it("只收到取消请求受理，即使活跃表为空也不伪造完成", async () => {
+    hostReplies({ found: true, accepted: true, final_state: "cancellation_requested" }, []);
+    useChatStore.getState().stopStreaming(THREAD_ID);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(activeCalls()).toHaveLength(0);
+    expect(useChatStore.getState().streamingByThread[THREAD_ID]?.streamId).toBe(STREAM_ID);
+  });
+
+  it("宿主确认已停但仍占槽，不伪造停止完成", async () => {
+    hostReplies({ found: true, accepted: true, final_state: "cancelled" }, [
+      { thread_id: THREAD_ID, stream_id: STREAM_ID, status: "cancelling" },
+    ]);
+    useChatStore.getState().stopStreaming(THREAD_ID);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(useChatStore.getState().streamingByThread[THREAD_ID]?.streamId).toBe(STREAM_ID);
+  });
+
+  it("停止回执迟到时不对已收尾的流补帧，也不清掉同对话的新一轮", async () => {
+    hostReplies({ found: true, accepted: true, final_state: "cancelled" }, []);
+    useChatStore.getState().stopStreaming(THREAD_ID);
+    await vi.advanceTimersByTimeAsync(0);
+    const next = { streamId: "stream-new", turnId: "turn-new" };
+    useChatStore.setState({ streamingByThread: { [THREAD_ID]: next } });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(activeCalls()).toHaveLength(0);
+    expect(useChatStore.getState().streamingByThread[THREAD_ID]).toEqual(next);
+  });
+
+  it("对账期间已换号，即使流号和 generation 相同也不收尾", async () => {
+    const scope = requireAccountScopeToken();
+    invokeCmdMock.mockImplementation(async (cmd: string) => {
+      if (cmd === CMD.AGENT_ABORT_STREAM) {
+        return { found: true, accepted: true, final_state: "cancelled" };
+      }
+      if (cmd === CMD.AGENT_ACTIVE_STREAMS) {
+        installAccountScopeToken({ ...scope, principalKey: "other-user" });
+        return [];
+      }
+      return undefined;
+    });
+    useChatStore.getState().stopStreaming(THREAD_ID);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(activeCalls()).toHaveLength(1);
+    expect(useChatStore.getState().streamingByThread[THREAD_ID]?.streamId).toBe(STREAM_ID);
+  });
+
   it("初始化时从 Host 查询恢复最小 streaming 状态", async () => {
     useChatStore.setState({ streamingByThread: {}, isStreaming: false });
     invokeCmdMock.mockImplementation(async (cmd: string) => {
@@ -175,7 +241,9 @@ describe("stopStreaming 取消链路", () => {
           },
         ];
       }
-      if (cmd === CMD.THREAD_MESSAGES_LOAD) return [];
+      if (cmd === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
+        return { segmentsJson: "[]", totalCount: 0, nextOrd: null, revision: 0 };
+      }
       return undefined;
     });
 

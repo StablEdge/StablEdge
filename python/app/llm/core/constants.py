@@ -82,7 +82,17 @@ CODE_ORIGIN_NOT_TRUSTED: Final = "ORIGIN_NOT_TRUSTED"
 #: 核心错误体没给 `retryable` 时（老核心）按状态码推断可重试的 HTTP 状态。
 RETRYABLE_HTTP_STATUSES: Final = frozenset({429, 502, 503, 504})
 #: 流内 error 帧拍平时读的子字段（`error.*` → 顶层）。
-ERROR_FRAME_FIELDS: Final = ("message", "retryable", "internal_retried", "attempts", "upstream_error", "request_id")
+ERROR_FRAME_FIELDS: Final = (
+    "message",
+    "retryable",
+    "internal_retried",
+    "attempts",
+    "upstream_error",
+    "upstream_http_status",
+    "request_id",
+)
+#: 仅用于带图请求被拒绝时的终局提示，不替代重试、切换与压缩判断的原码。
+CODE_IMAGE_REQUEST_REJECTED: Final = "IMAGE_REQUEST_REJECTED"
 #: Q-554 记忆维护调用的用途：只有这一种用途按宿主给的 `extra.caller`（调用编号）记用量归属，
 #: 缓存 namespace 仍是 `conversation_id`。caller 只用于计量，不做鉴权。
 PURPOSE_MEMORY_MAINTENANCE: Final = "memory_maintenance"

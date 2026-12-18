@@ -189,7 +189,11 @@ class MemoryProposalGroups:
     ) -> ApprovalSeat:
         """为这张卡占座：取走卡片上的分组键（不下发），能合就加入还在等的同键组。"""
         self._ended.pop(approval_id, None)
-        if tool_name != MEMORY_TOOL_NAME or not isinstance(tool_input, dict) or MEMORY_GROUP_CARD_FIELD not in tool_input:
+        if (
+            tool_name != MEMORY_TOOL_NAME
+            or not isinstance(tool_input, dict)
+            or MEMORY_GROUP_CARD_FIELD not in tool_input
+        ):
             return ApprovalSeat(approval_id, pending, tool_input, config)
         card = {name: value for name, value in tool_input.items() if name != MEMORY_GROUP_CARD_FIELD}
         key = MemoryGroupKey.from_card(tool_input[MEMORY_GROUP_CARD_FIELD])
@@ -204,7 +208,9 @@ class MemoryProposalGroups:
         group.joined.add(approval_id)
         self._group_of[approval_id] = group
         if len(group.members) > 1:
-            logger.info("memory approval %s joined group %s (%d waiting)", approval_id, group.group_id, len(group.members))
+            logger.info(
+                "memory approval %s joined group %s (%d waiting)", approval_id, group.group_id, len(group.members)
+            )
         self._wake(group, skip=approval_id)
         return seat
 

@@ -232,11 +232,6 @@
       "tier": "assess"
     },
     {
-      "path": "src/features/mobile-companion/mobileBridge.ts",
-      "lines": 477,
-      "tier": "assess"
-    },
-    {
       "path": "src/features/focus/focusStore.ts",
       "lines": 475,
       "tier": "assess"
@@ -258,6 +253,11 @@
     },
     {
       "path": "src-tauri/src/storage/db/user_schema_contract.rs",
+      "lines": 473,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/mobile-companion/mobileBridge.ts",
       "lines": 473,
       "tier": "assess"
     },
@@ -752,11 +752,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/recall/conversation.rs",
-      "lines": 398,
-      "tier": "assess"
-    },
-    {
       "path": "python/app/skills/builtin/skill-creator/scripts/init_skill.py",
       "lines": 397,
       "tier": "assess"
@@ -773,6 +768,11 @@
     },
     {
       "path": "src-tauri/src/git_worktree/sandbox/branches.rs",
+      "lines": 396,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/recall/conversation.rs",
       "lines": 396,
       "tier": "assess"
     },
@@ -1597,11 +1597,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/storage/thread_search_core_tests.rs",
-      "lines": 346,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/issues/tests/colleague_act_tests.rs",
       "lines": 346,
       "tier": "assess"
@@ -1618,6 +1613,11 @@
     },
     {
       "path": "src-tauri/src/agent_browser/service/sharing.rs",
+      "lines": 345,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/storage/thread_search_core_tests.rs",
       "lines": 345,
       "tier": "assess"
     },
@@ -2568,11 +2568,6 @@
     },
     {
       "path": "src/features/updates/updateStore.notify.test.ts",
-      "lines": 320,
-      "tier": "assess"
-    },
-    {
-      "path": "src/stores/streamHandlers/streamTool.ts",
       "lines": 320,
       "tier": "assess"
     },

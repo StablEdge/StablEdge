@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowUpRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   MessageCircleQuestion,
@@ -17,6 +18,7 @@ import { openQuestionPanel } from "../master-slave/question/questionNavigation";
 import { usePendingStripReserve } from "../master-slave/question/usePendingStripReserve";
 import { resolveRegisteredDecision } from "../master-slave/question/registeredDecisionSegment";
 import {
+  DECISION_DOCK_DONE_CLASS,
   DECISION_DOCK_I18N,
   DECISION_DOCK_SMALL_ICON_SIZE,
   DECISION_DOCK_TEST_ID,
@@ -39,7 +41,7 @@ function ChipBody({ view, count, holding }: ChipBodyProps) {
   const current = cursor.current;
   const open = host?.openKind === "decision";
   const setOpen = host?.setOpen;
-  // 全部答完：泡泡收起，胶囊隐身占位。
+  // 全部答完：泡泡收起，胶囊换成淡色的「已全部处理」占着原位。
   useEffect(() => {
     if (holding && open) setOpen?.(null);
   }, [holding, open, setOpen]);
@@ -113,14 +115,30 @@ function ChipBody({ view, count, holding }: ChipBodyProps) {
     <DockChip
       kind="decision"
       testId={DECISION_DOCK_TEST_ID.CHIP}
-      icon={<MessageCircleQuestion size={DOCK_CHIP_ICON_SIZE} />}
-      attention
+      icon={
+        holding ? (
+          <Check size={DOCK_CHIP_ICON_SIZE} />
+        ) : (
+          <MessageCircleQuestion size={DOCK_CHIP_ICON_SIZE} />
+        )
+      }
+      attention={!holding}
       flashKey={flashKey}
-      reserved={holding}
-      segments={[
-        { id: "count", content: t(DECISION_DOCK_I18N.COUNT, { count }) },
-        { id: "summary", content: summary, secondary: true, title: summary || undefined },
-      ]}
+      settled={holding}
+      segments={
+        holding
+          ? [
+              {
+                id: "done",
+                content: t(DECISION_DOCK_I18N.DONE),
+                className: DECISION_DOCK_DONE_CLASS,
+              },
+            ]
+          : [
+              { id: "count", content: t(DECISION_DOCK_I18N.COUNT, { count }) },
+              { id: "summary", content: summary, secondary: true, title: summary || undefined },
+            ]
+      }
       bubble={{ title: t(DECISION_DOCK_I18N.TITLE), end: position, actions }}
     >
       <DecisionInlineCard key={current?.id ?? ""} decision={current} />
@@ -142,8 +160,8 @@ export function DecisionDockChip({ threadId }: { threadId: string | null }) {
 }
 
 /**
- * 答完最后一件时不立刻卸载：隐身占着原位到下一轮开始（和原来的独立提醒条同一套占位规则），
- * 停靠条高度和其他胶囊位置都不变，输入区与消息列表不跳。
+ * 答完最后一件时不立刻卸载：显示淡色的「✓ 待确认已全部处理」占着原位到下一轮开始，
+ * 停靠条高度和其他胶囊位置都不变，输入区与消息列表不跳。不再隐身：只剩它一个时会留下一整行透明空白（P-008）。
  */
 function ChipReserve({ view }: { view: PendingDecisions }) {
   const streaming = useChatStore((s) => Boolean(s.streamingByThread[view.ownerId]));

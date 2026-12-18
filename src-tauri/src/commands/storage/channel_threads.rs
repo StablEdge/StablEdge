@@ -1,14 +1,10 @@
-//! 渠道对话的落库门面。
-//!
-//! 渠道轮次原先只活在宿主内存里：重启即失忆，侧栏里也永远看不到它们。这里给渠道
-//! 一套刚好够用的写入口，而不是把 `thread_db` 整个放开——放开的话每个调用方都要自己
-//! 记得持索引锁、自己拼 segment 形状，迟早各写一版。
-//!
-//! 消息形状是**前端的** `ChatSegment`（camelCase）。这份耦合是既有事实：`segment`
-//! 表存的就是前端渲染结构，宿主写库就必须照着写，否则桌面端打开这条对话是空的。
+//! 渠道对话统一在这里持索引锁、组装消息并写入 `thread_db`。
+//! `segment` 存的是前端渲染结构，宿主也必须按 `ChatSegment`（camelCase）写入，
+//! 否则重启后侧栏虽有对话，打开却没有正文。
 
 use crate::commands::error::SerializableError;
 use crate::state::{AccountScope, AppState};
+use crate::storage::db::user_db_pool::{self, PooledUserDb};
 use std::sync::Arc;
 
 pub(crate) use super::channel_segments::TurnSegment;
@@ -18,11 +14,8 @@ use super::thread_agent_create::META_MODEL_KEY;
 use super::thread_db;
 use super::types::{thread_err, ThreadInfo};
 
-/// 落库需要的两样东西：库在哪、写事务的串行锁。
-///
-/// 借两个字段而不是持 `AppState`：这里改的是 `thread` 表，必须和 Tauri command 侧排同一条
-/// 队，而"排同一条队"靠的是 `index_lock` 这个 `Arc` 与 `AppState` 同源，不是各自"记得也要
-/// 加锁"。把锁摆在构造签名里，忘不掉。
+/// 只借用 `AppState` 的账号作用域和索引锁。渠道与 Tauri 命令都写 `thread` 表，
+/// 必须共用同一把锁，不能在渠道侧另建互斥量。
 #[derive(Clone)]
 pub(crate) struct ChannelThreads<'a> {
     account_scope: Arc<AccountScope>,
@@ -134,8 +127,13 @@ impl<'a> ChannelThreads<'a> {
         segments: &[TurnSegment],
     ) -> Result<(), SerializableError> {
         let _guard = self.index_lock.lock().await;
-        let conn = self.open()?;
-        channel_turn_write::replace_turn(&conn, thread_id, turn_id, segments)
+        self.borrow_db()?
+            .run(|conn| channel_turn_write::replace_turn(conn, thread_id, turn_id, segments))
+    }
+
+    fn borrow_db(&self) -> Result<PooledUserDb, SerializableError> {
+        user_db_pool::checkout(&self.account_scope.user_root())
+            .map_err(|e| thread_err("channel_thread.open_user_db", e))
     }
 
     async fn append_segment(
@@ -146,8 +144,9 @@ impl<'a> ChannelThreads<'a> {
         content: &str,
     ) -> Result<(), SerializableError> {
         let _guard = self.index_lock.lock().await;
-        let conn = self.open()?;
-        channel_turn_write::append_segment(&conn, thread_id, role, seg_type, content)
+        self.borrow_db()?.run(|conn| {
+            channel_turn_write::append_segment(conn, thread_id, role, seg_type, content)
+        })
     }
 
     /// 这条对话最近的若干轮，转成 sidecar 认识的 history 形状。
@@ -236,13 +235,14 @@ impl<'a> ChannelThreads<'a> {
         thread_id: &str,
     ) -> Result<Option<String>, SerializableError> {
         let _guard = self.index_lock.lock().await;
-        let conn = self.open()?;
-        let meta = thread_db::thread_meta(&conn, thread_id)
-            .map_err(|e| thread_err("channel_thread.meta", e))?;
-        Ok(meta
-            .get(META_MODEL_KEY)
-            .and_then(serde_json::Value::as_str)
-            .map(str::to_owned))
+        self.borrow_db()?.run(|conn| {
+            let meta = thread_db::thread_meta(conn, thread_id)
+                .map_err(|e| thread_err("channel_thread.meta", e))?;
+            Ok(meta
+                .get(META_MODEL_KEY)
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned))
+        })
     }
 
     /// 让这条对话记住一个模型。只影响它自己，不动全局选择。

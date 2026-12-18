@@ -91,12 +91,7 @@ pub async fn thread_create(
     parent_thread_id: Option<String>,
     scope_token: AccountScopeToken,
 ) -> CommandResult<ThreadInfo> {
-    let _scope_guard = state.account_scope_write_lock.read().await;
-    crate::commands::scope_guard::require_current_scope(
-        &state,
-        Some(&scope_token),
-        "thread_create",
-    )?;
+    let _scope_guard = account_write_guard(&state, &scope_token, "thread_create").await?;
     super::thread_manage::create_in_scope(
         &state,
         id,
@@ -176,6 +171,10 @@ pub async fn thread_messages_load_page(
     request: ThreadMessagesLoadPageRequest,
 ) -> CommandResult<ThreadMessagesLoadPageResponse> {
     with_thread_db(&state, "thread_messages_load_page.join", move |conn| {
+        let snapshot = conn
+            .unchecked_transaction()
+            .map_err(|e| thread_err("page.begin", e))?;
+        let conn = &*snapshot;
         let revision = thread_content::revision(conn, &request.thread_id)
             .map_err(|e| thread_err("thread_messages_load_page.revision", e))?;
         let rows = thread_paging::page_rows(
@@ -200,6 +199,7 @@ pub async fn thread_messages_load_page(
                 .map_err(|e| thread_err("thread_messages_load_page.parse", e))?
             }
         };
+        snapshot.commit().map_err(|e| thread_err("page.end", e))?;
         Ok(ThreadMessagesLoadPageResponse {
             segments_json: page.segments_json,
             has_more: page.has_more,
@@ -220,11 +220,9 @@ pub async fn thread_user_messages_list(
     thread_id: String,
 ) -> CommandResult<Vec<ThreadUserMessageSummary>> {
     with_thread_db(&state, "thread_user_messages_list.join", move |conn| {
-        let raw = thread_paging::user_message_source(conn, &thread_id)
-            .map_err(|e| thread_err("thread_user_messages_list.db", e))?;
-        thread_paging::user_message_summaries(&raw)
+        super::thread_projection::user_index(conn, &thread_id)
             .map(|messages| messages.into_iter().map(Into::into).collect())
-            .map_err(|e| thread_err("thread_user_messages_list.parse", e))
+            .map_err(|e| thread_err("thread_user_messages_list.db", e))
     })
     .await
 }
@@ -239,22 +237,24 @@ pub async fn thread_messages_save(
     expected_revision: Option<i64>,
     scope_token: Option<crate::state::AccountScopeToken>,
 ) -> CommandResult<i64> {
-    let segments: Vec<serde_json::Value> =
-        serde_json::from_str(&data).map_err(|e| thread_err("thread_messages_save.parse", e))?;
-    let msg_count = segments
-        .iter()
-        .filter(|s| {
-            !s.get("id")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .is_empty()
-        })
-        .count() as i64;
-
+    // 解析和计数都在阻塞线程，原始字符串不跟着已解析的数组排队等写锁。
+    let (segments, msg_count) = tokio::task::spawn_blocking(move || {
+        let rows: Vec<serde_json::Value> =
+            serde_json::from_str(&data).map_err(|e| thread_err("thread_messages_save.parse", e))?;
+        drop(data);
+        let count = rows
+            .iter()
+            .filter_map(|s| s.get("id")?.as_str())
+            .filter(|id| !id.is_empty())
+            .count() as i64;
+        Ok::<_, crate::commands::error::SerializableError>((rows, count))
+    })
+    .await
+    .map_err(|e| thread_err("thread_messages_save.join", e))??;
     let (op, join) = ("thread_messages_save", "thread_messages_save.join");
     let changed = thread_id.clone();
     with_thread_db_locked(&state, scope_token.as_ref(), op, join, move |conn| {
-        thread_db::save_messages_retrying(conn, &thread_id, &data, msg_count, expected_revision)
+        thread_db::save_parsed_retrying(conn, &thread_id, &segments, msg_count, expected_revision)
             .map_err(|e| thread_err("thread_messages_save.db", e))?
             .ok_or_else(|| {
                 thread_err(

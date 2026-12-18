@@ -4,6 +4,7 @@ import { WorkspaceHeader } from "./WorkspaceHeader";
 import { WorkspaceTabGhost, WorkspaceTabView, type WorkspaceTabItem } from "./WorkspaceTabView";
 import { useTabPointerDrag, type TabMergeOptions } from "./useTabPointerDrag";
 import { TabBarDragContext } from "./tabDragContext";
+import { useWheelToHorizontalScroll } from "./useWheelToHorizontalScroll";
 import type { TabReorderPlacement } from "./tabDropGeometry";
 
 export type { TabReorderPlacement, TabDropZone } from "./tabDropGeometry";
@@ -121,6 +122,10 @@ export function WorkspaceTabBar({
     captureTarget: HTMLDivElement;
   } | null>(null);
 
+  /**
+   * 原生滚轮写入 scrollLeft 后立即同步自绘滑块。拖动滑块、键盘导航以及
+   * 浏览器随后派发的 scroll 也走这里；三项读数都没变时复用原状态。
+   */
   const updateScrollMetrics = () => {
     const el = tabListRef.current;
     if (!el) return;
@@ -137,6 +142,10 @@ export function WorkspaceTabBar({
         : next,
     );
   };
+
+  // 标签宽度会随标题、固定状态和右侧操作区改变。滚轮发生时按最新 DOM 尺寸
+  // 判断是否接管；若沿用上次渲染的溢出状态，标签刚收窄时会吞掉页面滚动。
+  useWheelToHorizontalScroll(tabListRef, updateScrollMetrics);
 
   useEffect(() => {
     const el = tabListRef.current;
@@ -231,15 +240,6 @@ export function WorkspaceTabBar({
       <div
         ref={tabListRef}
         onScroll={updateScrollMetrics}
-        onWheel={(e) => {
-          const el = tabListRef.current;
-          if (!el || !hasHorizontalOverflow) return;
-          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-          if (delta === 0) return;
-          e.preventDefault();
-          el.scrollLeft += delta;
-          updateScrollMetrics();
-        }}
         className="sd-workspaceTabScroller flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
       >
         <TabBarDragContext.Provider

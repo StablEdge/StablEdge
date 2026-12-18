@@ -32,9 +32,7 @@ class _WriteCreate(BaseModel):
 
 #: 同生产 text_file 的入参形状：按 action 区分的顶层判别联合。只读角色 / 子代理会把它收窄到只读动作
 #: （``restrict_tool_actions``），平铺参数的桩在那里报「没有顶层 action 判别联合」（批 1 的 s15 / s24）。
-_WRITE_SCHEMA: Final = TypeAdapter(
-    Annotated[_WriteRead | _WriteCreate, Field(discriminator="action")]
-).json_schema()
+_WRITE_SCHEMA: Final = TypeAdapter(Annotated[_WriteRead | _WriteCreate, Field(discriminator="action")]).json_schema()
 
 
 def echo_tool(name: str) -> Any:

@@ -140,6 +140,7 @@ def test_svg_history_attachment_does_not_abort(tmp_path: Path) -> None:
     msgs = _build_messages(
         [HistoryItem(role="human", content="旧问题", image_attachments=[att]), HistoryItem(role="ai", content="答")],
         "继续",
+        supports_vision=True,
     )
     assert [b["type"] for b in msgs[0].content] == ["text", "text"]
 

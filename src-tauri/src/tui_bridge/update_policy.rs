@@ -42,14 +42,14 @@ mod static_source;
 const POLICY_PATH: &str = "/api/v1/desktop/updates/policy";
 const REFRESH_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(10 * 60);
-/// 图形版的更新常量源码：下载页地址、通道名都以它为准。
+/// 整份图形版常量含团队版下载页，Me 只在单测中用它核对通道和上限。
+#[cfg(any(test, not(feature = "me")))]
 const CONSTANTS_SOURCE: &str = include_str!("../../../src/api/updatePolicyConstants.ts");
-/// 下载页按品牌取：团队版官网，Me 开源仓库的发行页。
-const DOWNLOAD_PAGE_MARKER: &str = if cfg!(feature = "me") {
-    "ME_DOWNLOAD_PAGE_URL ="
-} else {
-    "TEAM_DOWNLOAD_PAGE_URL ="
-};
+const ME_URLS_SOURCE: &str = include_str!("../../../src/api/meUpdateUrls.ts");
+#[cfg(feature = "me")]
+const DOWNLOAD_PAGE: (&str, &str) = (ME_URLS_SOURCE, "ME_DOWNLOAD_PAGE_URL =");
+#[cfg(not(feature = "me"))]
+const DOWNLOAD_PAGE: (&str, &str) = (CONSTANTS_SOURCE, "TEAM_DOWNLOAD_PAGE_URL =");
 const QUOTE: char = '"';
 const HTTPS_PREFIX: &str = "https://";
 /// 「最近一次没查到」的字段名（`update` 为 `{check_failed: true}`）。
@@ -155,15 +155,16 @@ pub(super) fn guard_send() -> Result<(), BridgeError> {
 
 /// 图形版「打开下载页」的地址（从常量源码里取）。
 fn default_download_page() -> &'static str {
-    constant_url(DOWNLOAD_PAGE_MARKER)
+    let (source, marker) = DOWNLOAD_PAGE;
+    constant_url(source, marker)
 }
 
 /// 常量源码里 `<名字> =` 后面的第一个双引号字符串（可以换行）；找不到为空串。
-fn constant_url(marker: &str) -> &'static str {
-    let Some(start) = CONSTANTS_SOURCE.find(marker) else {
+fn constant_url(source: &'static str, marker: &str) -> &'static str {
+    let Some(start) = source.find(marker) else {
         return "";
     };
-    let rest = &CONSTANTS_SOURCE[start + marker.len()..];
+    let rest = &source[start + marker.len()..];
     let Some(open) = rest.find(QUOTE) else {
         return "";
     };

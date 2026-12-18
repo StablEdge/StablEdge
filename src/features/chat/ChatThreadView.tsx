@@ -27,6 +27,7 @@ import { findInterruptedHarnessPlan } from "../../stores/planHelpers";
 import { isSubagentThreadId } from "../../entities/chat/types";
 import { ThreadComposerNotice } from "./ThreadComposerNotice";
 import { usePagedTurns } from "./render-window/usePagedTurns";
+import { AnchorNavigationBar } from "./render-window/AnchorNavigationBar";
 import { useThreadRenderProjection } from "./render-window/useThreadRenderProjection";
 import { useThreadUserMessageIndex } from "./render-window/useThreadUserMessageIndex";
 import { lastUserTurnId, useQuestionJump } from "./render-window/useQuestionJump";
@@ -59,7 +60,7 @@ export interface ChatThreadViewProps {
   compact: boolean;
 }
 
-// useSyncExternalStore 认为快照永远在变，直接形成无限重渲染。
+// 没有缓存时复用空数组，避免每次读取都产生新引用。
 const EMPTY_RENDER_TURNS: never[] = [];
 
 export function ChatThreadView({ threadId, active, focused = true, compact }: ChatThreadViewProps) {
@@ -69,15 +70,11 @@ export function ChatThreadView({ threadId, active, focused = true, compact }: Ch
   const [quotedText, setQuotedText] = useState("");
   const modeAbandon = useModeAbandonConfirm();
   const readOnlySubagent = isSubagentThreadId(threadId);
-  useThreadHistoryHold(threadId);
-
   const modeKey = threadId ?? DRAFT_THREAD_MODE_KEY;
   const chatMode = useChatStore((s) => s.modeByThread[modeKey] ?? DEFAULT_CHAT_MODE);
   const storeSetThreadMode = useChatStore((s) => s.setThreadMode);
-  const { segments, canonicalSegments, renderPage, revealRequest } = useThreadRenderProjection(
-    threadId,
-    active,
-  );
+  const { segments, canonicalSegments, renderPage, revealRequest, anchor } =
+    useThreadRenderProjection(threadId, active);
   const streamingRuntime = useChatStore((s) =>
     active && threadId ? s.streamingByThread[threadId] : undefined,
   );
@@ -126,7 +123,7 @@ export function ChatThreadView({ threadId, active, focused = true, compact }: Ch
   const { turns, hasMoreHistory, loadMoreHistory } = usePagedTurns(
     threadId,
     allTurns,
-    renderPage,
+    anchor.detached ? undefined : renderPage,
     revealRequest?.segmentId,
   );
   const handleQuestionFocus = useQuestionJump(threadId, turns);
@@ -179,6 +176,12 @@ export function ChatThreadView({ threadId, active, focused = true, compact }: Ch
     latestUserTurnId,
     viewportKey: threadId,
   });
+  // 只允许贴底的主视图收缩到尾页，保留上翻或定位时正在阅读的窗口。
+  useThreadHistoryHold(
+    threadId,
+    active || scroll.showScrollBtn || !!revealRequest,
+    active && !readOnlySubagent && !scroll.showScrollBtn && !revealRequest,
+  );
   useConversationFindReveal(
     active,
     threadId,
@@ -265,14 +268,9 @@ export function ChatThreadView({ threadId, active, focused = true, compact }: Ch
   useThreadComposerPending(threadId, isCopyingFiles, attachedFiles);
   const canSend = hasContent && (!blockReason || modelBlocked);
 
-  // 非活动标签：消息列表与 composer 都保持挂载，外层 `hidden` 让整块 display:none，
-  // 天然不可交互、不参与 tab 焦点。每栏保持挂载的后台标签有上限（见 keep-alive），
-  // 超出的卸载，视口（useChatScroll）与草稿（composerDraftStore）重新挂载时还原；附件未落定的不卸载。
-  // - 列表：一页历史的 React 树 / DOM 卸载再重建各要几百毫秒，标签切换必须是即时的；
-  //   保留 DOM 的同时把 turns 冻结在最后一次活动态（见 allTurns），后台流不驱动隐藏渲染，
-  //   离屏的 Monaco 也会因 IntersectionObserver 报不相交而自动释放。
-  // - composer：保持挂载时 contentEditable 的撤销栈、光标都在；卸载后草稿从 store 还原。
-  // 对话框、告警等一次性 UI 仍只在活动标签渲染，避免隐藏副本抢焦点或重复弹出。
+  // 隐藏而非卸载后台标签，避免重建列表，并保留输入框的光标和撤销栈。
+  // 每栏超过保活上限后，重挂载时还原视口和草稿；附件未落定的标签不卸载。
+  // 对话框、告警只在活动标签渲染，避免隐藏副本抢焦点或重复弹出。
   return (
     <div
       ref={floatingComposer.rootRef}
@@ -282,11 +280,13 @@ export function ChatThreadView({ threadId, active, focused = true, compact }: Ch
       aria-hidden={!active}
     >
       {active && !compact && <ArtifactDrawer threadId={threadId ?? null} />}
+      {active && <AnchorNavigationBar anchor={anchor} onNavigate={scroll.lockAutoScroll} />}
       <ChatMessageListBoundary resetKey={threadId}>
         <ChatMessageList
           compact={compact}
           turns={turns}
           navigationQuestions={navigationQuestions}
+          anchorFocus={anchor.focus}
           isStreaming={isStreaming}
           currentStreamingTurnId={currentStreamingTurnId}
           threadId={threadId}

@@ -256,12 +256,12 @@ async def prepare_invocation(req: MessageRequest) -> GraphInvocation:
     explicit_skills = list(dict.fromkeys(req.explicit_skills or []))
     agent_model_key = slot_model(model_config, SLOT_AGENT)
     # 多模态能力只查一次：附件送达、工具面分支、prompt 规则、截图自动注入共用。
-    model_supports_vision, _vision_profile = await resolve_model_vision_support(agent_model_key)
+    vision = await resolve_model_vision_support(agent_model_key)
+    model_supports_vision, _ = vision
     images, dropped_images_notice = (
-        (None, "")
-        if is_resume
-        else await _resolve_image_support(req, agent_model_key, supports_multimodal=model_supports_vision)
+        (None, "") if is_resume else await _resolve_image_support(req, agent_model_key, vision=vision)
     )
+
     # 办公室对话不注入用户的长期记忆：团队成员只用各自角色的记忆。
     long_term_memory = LongTermMemory() if req.team is not None else await load_long_term_memory(req.thread_id)
     previous_scope_fingerprint = (

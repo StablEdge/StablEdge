@@ -1,5 +1,5 @@
 /** 工作区搜索调度常量。 */
-export const SEARCHABLE_SEG_TYPES = ["user", "assistant_final"] as const;
+export { default as SEARCHABLE_SEG_TYPES } from "../../../src-tauri/src/commands/storage/searchable_segments.json";
 
 export const WORKSPACE_SEARCH_ATTR = "data-chat-pane" as const;
 

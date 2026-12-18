@@ -199,24 +199,22 @@ fn visible_segments(content_json: &str) -> Vec<VisibleConversationSegment> {
         .collect()
 }
 
-pub(crate) fn visible_segment(index: usize, segment: &Value) -> Option<VisibleConversationSegment> {
-    let seg_type = segment
-        .get("segType")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let legacy_role = segment
-        .get("role")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let role = match (seg_type, legacy_role) {
-        ("user", _) | ("", "user") => "user",
-        ("assistant_final", _) | ("", "assistant") => "assistant_final",
+fn visible_text(segment: &Value) -> Option<(&'static str, &str)> {
+    let field = |key: &str| segment.get(key).and_then(Value::as_str);
+    // 仅在没有有效 segType 文本时回退到 role，避免公开标为 assistant 的工具或思考段。
+    let seg_type = field("segType").unwrap_or_default();
+    let role = match (seg_type, field("role")) {
+        ("user", _) | ("", Some("user")) => "user",
+        ("assistant_final", _) | ("", Some("assistant")) => "assistant_final",
         _ => return None,
     };
-    let content = segment.get("content").and_then(Value::as_str)?.trim();
-    if content.is_empty() {
-        return None;
-    }
+    let content = field("content")?.trim();
+    (!content.is_empty()).then_some((role, content))
+}
+
+/// 计数与索引构建共用同一份可见性条件；只计数时不复制正文。
+pub(crate) fn visible_segment(index: usize, segment: &Value) -> Option<VisibleConversationSegment> {
+    let (role, content) = visible_text(segment)?;
     let segment_id = segment
         .get("id")
         .and_then(Value::as_str)

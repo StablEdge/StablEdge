@@ -59,6 +59,12 @@ describe("computeKeepRange", () => {
 });
 
 describe("useRoundWindow", () => {
+  interface WindowProps {
+    rounds: RenderRound[];
+    latestRoundId: string | null;
+    sentByUser?: boolean;
+  }
+
   function setup(count: number, latest = `r${count - 1}`) {
     const container = document.createElement("div");
     const content = document.createElement("div");
@@ -68,11 +74,10 @@ describe("useRoundWindow", () => {
       scrollContainerRef: { current: container },
       contentWrapRef: { current: content },
     };
-    return renderHook(
-      ({ rounds, latestRoundId }: { rounds: RenderRound[]; latestRoundId: string | null }) =>
-        useRoundWindow({ rounds, latestRoundId, busy: false, ...refs }),
-      { initialProps: { rounds: makeRounds(count), latestRoundId: latest } },
-    );
+    const initialProps: WindowProps = { rounds: makeRounds(count), latestRoundId: latest };
+    return renderHook((props: WindowProps) => useRoundWindow({ ...props, busy: false, ...refs }), {
+      initialProps,
+    });
   }
 
   it("mounts everything until trimmed, and resetToTail keeps the newest rounds", () => {
@@ -122,6 +127,23 @@ describe("useRoundWindow", () => {
     rerender({ rounds: makeRounds(31), latestRoundId: "r30" });
     expect(result.current.hasMoreBelow).toBe(false);
     expect(result.current.visibleRounds.at(-1)?.id).toBe("r30");
+  });
+
+  it("下方已裁掉：连续后台送达不移窗，下一次本人发送仍回到尾窗", () => {
+    const { result, rerender } = setup(30);
+    act(() => result.current.resetToTail());
+    act(() => void result.current.reveal("r2"));
+    const visible = () => result.current.visibleRounds.map((round) => round.id);
+    const reading = visible();
+    expect(reading).toContain("r2");
+    for (const count of [31, 32]) {
+      rerender({ rounds: makeRounds(count), latestRoundId: `r${count - 1}`, sentByUser: false });
+      expect(visible()).toEqual(reading);
+      expect(result.current.hasMoreBelow).toBe(true);
+    }
+    rerender({ rounds: makeRounds(33), latestRoundId: "r32", sentByUser: true });
+    expect(visible().at(-1)).toBe("r32");
+    expect(result.current.hasMoreBelow).toBe(false);
   });
 
   it("trims far rounds after the scroll goes idle", () => {

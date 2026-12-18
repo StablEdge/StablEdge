@@ -6,7 +6,8 @@
  * （发送、审批、计划续跑、手机伴侣等在后台水合的）由 `historySweep` 周期清扫兜底。
  * 延时到点时顺带回收没人看的渲染页（裁回尾页、限量），见 `renderPageTrim`。
  */
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { currentAccountScopeGeneration } from "../../../platform/accountScope";
 import { useChatStore } from "../../../stores/chatStore";
 import { resetThreadHistorySweepForTest, startThreadHistorySweep } from "./historySweep";
 import { dropRenderPages, reclaimIdleRenderPages, touchRenderPage } from "./renderPageTrim";
@@ -15,6 +16,9 @@ export const THREAD_HISTORY_RELEASE_DELAY_MS = 60_000;
 export const THREAD_HISTORY_RELEASE_MAX_ATTEMPTS = 10;
 
 const holds = new Map<string, number>();
+const tailReaders = new Map<string, number>();
+const restingAtTail = (id: string) =>
+  Boolean(holds.get(id)) && holds.get(id) === tailReaders.get(id);
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function cancelRelease(threadId: string) {
@@ -26,18 +30,17 @@ function cancelRelease(threadId: string) {
 
 function scheduleRelease(threadId: string, attempt = 1) {
   cancelRelease(threadId);
+  const generation = currentAccountScopeGeneration();
+  const idle = () => !holds.get(threadId) && generation === currentAccountScopeGeneration();
   const timer = setTimeout(() => {
     timers.delete(threadId);
-    if (holds.get(threadId)) return;
+    if (!idle()) return;
     void useChatStore
       .getState()
-      .releaseThreadHistory(threadId)
+      .releaseThreadHistory(threadId, idle)
       .then((result) => {
-        if (
-          result === "busy" &&
-          !holds.get(threadId) &&
-          attempt < THREAD_HISTORY_RELEASE_MAX_ATTEMPTS
-        ) {
+        if (!idle()) return;
+        if (result === "busy" && attempt < THREAD_HISTORY_RELEASE_MAX_ATTEMPTS) {
           scheduleRelease(threadId, attempt + 1);
         }
         reclaimIdleRenderPages(isThreadHistoryManaged);
@@ -79,7 +82,7 @@ export async function releaseThreadHistoryNow(threadIds: readonly string[]): Pro
   const free = threadIds.filter((id) => !holds.get(id));
   for (const id of free) cancelRelease(id);
   const results = await Promise.all(
-    free.map((id) => useChatStore.getState().releaseThreadHistory(id)),
+    free.map((id) => useChatStore.getState().releaseThreadHistory(id, () => !holds.get(id))),
   );
   free.forEach((id, index) => {
     if (results[index] === "busy" && !holds.get(id)) scheduleRelease(id);
@@ -87,9 +90,23 @@ export async function releaseThreadHistoryNow(threadIds: readonly string[]): Pro
   dropRenderPages(free, isThreadHistoryManaged);
 }
 
-export function useThreadHistoryHold(threadId: string | null | undefined, enabled = true) {
-  useEffect(() => startThreadHistorySweep(isThreadHistoryManaged), []);
-  useEffect(() => {
+export function useThreadHistoryHold(
+  threadId: string | null | undefined,
+  enabled = true,
+  tailOnly = false,
+) {
+  useEffect(() => startThreadHistorySweep(isThreadHistoryManaged, restingAtTail), []);
+  // 仅主聊天视图贴底时可降回尾页。其它使用方、翻页阅读和定位都持有硬占用。
+  useLayoutEffect(() => {
+    if (!threadId || !enabled || !tailOnly) return;
+    tailReaders.set(threadId, (tailReaders.get(threadId) ?? 0) + 1);
+    return () => {
+      const count = (tailReaders.get(threadId) ?? 1) - 1;
+      if (count) tailReaders.set(threadId, count);
+      else tailReaders.delete(threadId);
+    };
+  }, [threadId, enabled, tailOnly]);
+  useLayoutEffect(() => {
     if (!threadId || !enabled) return;
     return holdThreadHistory(threadId);
   }, [enabled, threadId]);
@@ -100,5 +117,6 @@ export function resetThreadHistoryHoldsForTest() {
   for (const timer of timers.values()) clearTimeout(timer);
   timers.clear();
   holds.clear();
+  tailReaders.clear();
   resetThreadHistorySweepForTest();
 }

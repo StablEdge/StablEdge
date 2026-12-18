@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CMD } from "../../platform/commands";
+import { singleChunk } from "../threadChunkFixture";
 import { installAccountScopeToken } from "../../platform/accountScope";
 import { useChatStore } from "../chatStore";
 import { createSegment } from "../renderTurns";
@@ -61,7 +62,9 @@ function mockHost() {
         revision: dbRevision,
       });
     }
-    if (command === CMD.THREAD_MESSAGES_LOAD) return Promise.resolve(JSON.stringify(history));
+    if (command === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
+      return Promise.resolve(singleChunk(history, dbRevision));
+    }
     return Promise.resolve(undefined);
   });
 }
@@ -112,11 +115,53 @@ describe("releaseThreadHistory", () => {
     expect(state.messageLoadStatusByThread[TID]).toBe("loaded");
   });
 
+  it("尾页读取期间重新占用、借用水合历史或发生替换，不能清空现有数据", async () => {
+    await hydrate();
+    const chat = useChatStore.getState();
+    let idle = true;
+    const first = chat.releaseThreadHistory(TID, () => idle);
+    idle = false;
+    await expect(first).resolves.toBe("skipped");
+    const second = chat.releaseThreadHistory(TID);
+    await chat.ensureThreadHydrated(TID);
+    await expect(second).resolves.toBe("busy");
+    const third = chat.releaseThreadHistory(TID);
+    const local = [...chat.segmentsByThread[TID]];
+    local[0] = { ...local[0], content: "local change" };
+    useChatStore.setState({ segmentsByThread: { [TID]: local } });
+    await expect(third).resolves.toBe("busy");
+    await expect(chat.releaseThreadHistory(TID)).resolves.toBe("busy");
+    expect(useChatStore.getState().segmentsByThread[TID]).toBe(local);
+  });
+
   it("释放后再次水合拿回全量历史", async () => {
     await hydrate();
     await useChatStore.getState().releaseThreadHistory(TID);
 
     await hydrate();
+  });
+
+  it("回收后立即审批：先重新读取全部历史，不能把显示尾页作为写入依据", async () => {
+    await hydrate();
+    await expect(useChatStore.getState().releaseThreadHistory(TID)).resolves.toBe("released");
+    invokeCmdMock.mockClear();
+    const approval = useChatStore
+      .getState()
+      .submitToolApproval("approval", false, "read", "once", TID);
+    expect(isThreadHydrated(TID)).toBe(false);
+    expect(useChatStore.getState().segmentsByThread[TID]).toBeUndefined();
+    await approval;
+    const commands = invokeCmdMock.mock.calls.map(([cmd]) => cmd);
+    const read = commands.indexOf(CMD.THREAD_MESSAGES_LOAD_CHUNK);
+    const submit = commands.indexOf(CMD.AGENT_SUBMIT_TOOL_APPROVAL);
+    expect(read).toBeGreaterThanOrEqual(0);
+    expect(submit).toBeGreaterThan(read);
+    expect(commands.slice(0, submit)).not.toContain(CMD.THREAD_MESSAGES_SAVE);
+    expect(commands.slice(0, submit)).not.toContain(CMD.THREAD_MESSAGES_PATCH);
+    expect(isThreadHydrated(TID)).toBe(true);
+    expect(useChatStore.getState().segmentsByThread[TID].map((s) => s.id)).toEqual(
+      history.map((s) => s.id),
+    );
   });
 
   it("流式中不释放", async () => {

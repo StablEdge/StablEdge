@@ -34,6 +34,7 @@ from stabledge_mh.lite.file_store import UnsafeObjectKeyError
 from stabledge_mh.lite.prompt_cache import provider_prompt_cache
 from stabledge_mh.lite.provider_presets import preset_catalog, provider_controls
 from stabledge_mh.lite.registry import (
+    declared_image_input,
     declared_supports_tools,
     effective_base_url,
     runtime_spec_for_type,
@@ -68,6 +69,7 @@ _THINKING_CAP_FIELDS: tuple[str, ...] = (
     "default_thinking",
 )
 _CAPABILITIES = "capabilities"
+_IMAGE_INPUT = "is_multimodal"
 _SOURCE = "source"
 
 
@@ -267,7 +269,9 @@ def _public_model(
         display_name=model.display_name or model.model_id,
         pricing=_public_pricing(model),
         capabilities=LlmPublicModelCapabilities(
-            is_multimodal=entry_is_multimodal(options),
+            # The shared server DTO is boolean. _me_capabilities publishes the
+            # actual tri-state declaration on both Lite views after serialization.
+            is_multimodal=entry_is_multimodal(options) is not False,
             has_thinking=thinking.has_thinking,
             supports_thinking_disabled=thinking.supports_thinking_disabled,
             chat=entry_supports_chat(options),
@@ -298,16 +302,22 @@ def _public_model(
 async def lite_public_models(
     runtime: LiteRuntime = Depends(get_lite_runtime),
 ) -> dict[str, Any]:
-    """The server shape (``LlmPublicModelsListResponse``) plus the Me fields per item.
-
-    The extra fields are merged into the dumped items instead of the shared
-    schema, so the gateway's own response stays unchanged.
-    """
+    """Server shape with Me fields and nullable image support, only on Lite."""
     return public_models_body(runtime.config_store.current)
 
 
+def _me_capabilities(
+    item: dict[str, Any], config: LiteConfig, model: LiteModelEntry
+) -> dict[str, Any]:
+    """Apply Lite-only fields to the serialized copy, never to the saved config."""
+    capabilities: dict[str, Any] = item[_CAPABILITIES]
+    capabilities[_SOURCE] = _source(config, model)
+    capabilities[_IMAGE_INPUT] = declared_image_input(_provider_type(config, model), model.config)
+    return capabilities
+
+
 def public_models_body(config: LiteConfig) -> dict[str, Any]:
-    """Body of ``/v1/llm/public-models`` for ``config`` (also used in-process, no IO)."""
+    """Body of ``/v1/llm/public-models`` for ``config`` (also used in-process)."""
     entries = _enabled_llm_models(config)
     body = LlmPublicModelsListResponse(
         items=[
@@ -324,7 +334,7 @@ def public_models_body(config: LiteConfig) -> dict[str, Any]:
     ).model_dump(mode="json")
     for item, (_, model, _) in zip(body["items"], entries, strict=True):
         item.update(_me_fields(config, model))
-        item[_CAPABILITIES][_SOURCE] = _source(config, model)
+        _me_capabilities(item, config, model)
     return body
 
 
@@ -348,9 +358,7 @@ def public_model_capabilities(config: LiteConfig, model: LiteModelEntry) -> dict
         switch_has_off=_switch_has_off(config, model),
         prompt_cache=provider_prompt_cache(provider),
     ).model_dump(mode="json")
-    capabilities: dict[str, Any] = item[_CAPABILITIES]
-    capabilities[_SOURCE] = _source(config, model)
-    return capabilities
+    return _me_capabilities(item, config, model)
 
 
 @router.get("/v1/models")

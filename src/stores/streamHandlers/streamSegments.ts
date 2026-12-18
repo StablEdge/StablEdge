@@ -4,11 +4,12 @@
  * `appendAssistantSegment` 维持原 `agentStreamHandler` 的语义：
  * - 优先复用已有的空 placeholder（首次 emit 用），
  * - 否则与最后一段同 `segType` 合并（thinking / assistant_final 文本累加），
- * - 再否则新建一段并按 seqNo 重排。
+ * - 否则按最大序号追加；显式传入较小序号时回退排序。
  */
 import type { ChatSegment, SegmentType } from "../../entities/chat/types";
 import type { ChatState } from "../chatState";
 import { sortSegments, getNextSeqNo, createSegment } from "../renderTurns";
+import { inheritStreamFacts, orderedBySequence } from "../segmentFacts";
 import type { AccountScopeToken } from "../../platform/accountScope";
 
 export interface StreamContext {
@@ -32,7 +33,7 @@ export interface StreamLocalState {
   toolCallCounter: number;
   toolDeltaStates: Map<
     string,
-    { segmentId: string; toolCallId: string; toolName: string; args: string }
+    { segmentId: string; toolCallId: string; toolName: string; args: string; indexHint?: number }
   >;
   lastActiveToolCallId: string;
   currentModelIterationId: string;
@@ -67,10 +68,16 @@ function findLastTurnSegmentIndex(segments: ChatSegment[], turnId: string): numb
   return best;
 }
 
-function replaceAt(segments: ChatSegment[], index: number, segment: ChatSegment): ChatSegment[] {
-  const next = segments.slice();
-  next[index] = segment;
-  return next;
+export interface AssistantRun {
+  segType: SegmentType;
+  text: string;
+  modelIterationId?: string;
+  extra?: Partial<ChatSegment>;
+}
+
+export function nextSequence(current: ChatSegment[]): number {
+  if (!orderedBySequence(current)) return getNextSeqNo(current);
+  return Math.max(0, current.at(-1)?.seqNo ?? 0) + 1;
 }
 
 export function appendAssistantSegment(
@@ -79,68 +86,67 @@ export function appendAssistantSegment(
   contentChunk: string,
   extra: Partial<ChatSegment> = {},
 ) {
+  appendAssistantRuns(ctx, [{ segType, text: contentChunk, extra }]);
+}
+
+/** 一个合帧窗口仅发布一次。只改新数组和新段对象，旧快照仍可能在保存队列里。 */
+export function appendAssistantRuns(ctx: StreamContext, runs: readonly AssistantRun[]) {
   const { threadId: tid, assistantTurnId } = ctx;
+  if (!runs.length) return;
   ctx.set((s: ChatState) => {
     const current = s.segmentsByThread[tid] || [];
-    const lastIndex = findLastTurnSegmentIndex(current, assistantTurnId);
-    const lastTurnSegment = lastIndex >= 0 ? current[lastIndex] : undefined;
-
-    // 空占位只在它仍是本轮最后一段时复用（首次出字）。
-    if (
-      lastTurnSegment &&
-      lastTurnSegment.segType === "assistant_final" &&
-      !lastTurnSegment.content &&
-      !lastTurnSegment.toolCallId
-    ) {
-      return {
-        segmentsByThread: {
-          ...s.segmentsByThread,
-          [tid]: replaceAt(current, lastIndex, {
-            ...lastTurnSegment,
-            segType,
-            content: contentChunk,
-            ...extra,
-            metadata: { ...lastTurnSegment.metadata, ...extra.metadata },
-          }),
-        },
-      };
+    let next = current.slice();
+    let sequence: number | undefined;
+    let textOnly = true;
+    for (const run of runs) {
+      const { segType, text, modelIterationId } = run;
+      const extra: Partial<ChatSegment> =
+        run.extra ?? (modelIterationId ? { modelIterationId } : {});
+      const isText = segType === "thinking" || segType === "assistant_final";
+      if (!isText || "seqNo" in extra || "segType" in extra || "createdAt" in extra) {
+        textOnly = false;
+      }
+      const index = findLastTurnSegmentIndex(next, assistantTurnId);
+      const last = next[index];
+      if (last?.segType === "assistant_final" && !last.content && !last.toolCallId) {
+        next[index] = {
+          ...last,
+          segType,
+          content: text,
+          ...extra,
+          metadata: { ...last.metadata, ...extra.metadata },
+        };
+      } else if (
+        last &&
+        last.segType === segType &&
+        !last.toolCallId &&
+        last.modelIterationId === extra.modelIterationId &&
+        isText
+      ) {
+        next[index] = { ...last, content: last.content + text };
+      } else {
+        sequence ??= textOnly ? nextSequence(current) : getNextSeqNo(next);
+        const added = createSegment(
+          tid,
+          assistantTurnId,
+          sequence,
+          "assistant",
+          segType,
+          text,
+          extra,
+        );
+        const tail = next.at(-1);
+        next.push(added);
+        if (tail && tail.seqNo >= added.seqNo) {
+          next = sortSegments(next);
+          textOnly = false;
+        }
+        sequence += 1;
+      }
+      if (!textOnly) sequence = undefined;
     }
-
-    if (
-      lastTurnSegment &&
-      lastTurnSegment.segType === segType &&
-      !lastTurnSegment.toolCallId &&
-      lastTurnSegment.modelIterationId === extra.modelIterationId &&
-      (segType === "thinking" || segType === "assistant_final")
-    ) {
-      return {
-        segmentsByThread: {
-          ...s.segmentsByThread,
-          [tid]: replaceAt(current, lastIndex, {
-            ...lastTurnSegment,
-            content: lastTurnSegment.content + contentChunk,
-          }),
-        },
-      };
-    }
-
-    const next = createSegment(
-      tid,
-      assistantTurnId,
-      getNextSeqNo(current),
-      "assistant",
-      segType,
-      contentChunk,
-      extra,
-    );
-    const tail = current[current.length - 1];
-    return {
-      segmentsByThread: {
-        ...s.segmentsByThread,
-        [tid]:
-          !tail || tail.seqNo < next.seqNo ? [...current, next] : sortSegments([...current, next]),
-      },
-    };
+    if (textOnly) inheritStreamFacts(current, next);
+    return { segmentsByThread: { ...s.segmentsByThread, [tid]: next } };
   });
 }
 

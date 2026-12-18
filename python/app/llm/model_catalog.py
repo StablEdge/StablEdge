@@ -141,15 +141,17 @@ def thinking_caps_of(model_key: str) -> dict[str, bool] | None:
 PROFILE_CONTEXT_WINDOW = "context_window"
 #: 能力档案里的工具键（和 DAB ``/model-profile`` 同名）；False = 按纯对话发（P-038）。
 PROFILE_SUPPORTS_TOOLS = "supports_tools"
+#: 目录和模型档案的图片输入能力字段名不同；不能用模型名或服务商猜测。
+CATALOG_MULTIMODAL = "is_multimodal"
+PROFILE_SUPPORTS_MULTIMODAL = "supports_multimodal"
 
 
 def local_model_profile(model_key: str) -> dict[str, Any]:
-    """Me 的能力档案：从进程内本地核心目录取窗口 ``{"context_window": n}``，声明不支持工具时另带
-    ``{"supports_tools": False}``。
+    """Me 的能力档案：从本地核心目录取窗口、图片输入能力和明确不支持工具的声明。
 
     Me 没有 DAB ``/model-profile``，档案原来恒为空，压缩和用量环都落到默认 128K（用户把窗口改成 1M 也不生效）。
     窗口取目录里的 ``capabilities.context_window_tokens``，它跟着用户在模型详情里改的值走（核心进程内即时生效）。
-    团队版没有本地核心、查不到或两样都没有时返回空 dict，调用方照旧退化。
+    图片输入只认布尔值，缺失或无效时保持未知，由调用方尝试发送。没有本地核心或查不到时返回空 dict。
     """
     if not model_key or not core_client.is_installed():
         return {}
@@ -168,6 +170,8 @@ def local_model_profile(model_key: str) -> dict[str, Any]:
             profile[PROFILE_CONTEXT_WINDOW] = window
         if caps.get(TOOLS_FIELD) is False:
             profile[PROFILE_SUPPORTS_TOOLS] = False
+        if isinstance(vision := caps.get(CATALOG_MULTIMODAL), bool):
+            profile[PROFILE_SUPPORTS_MULTIMODAL] = vision
         return profile
     return {}
 

@@ -13,7 +13,7 @@
  */
 import { scheduleStreamingSave } from "../chatPersistence";
 import { streamFlushDelay, writeForStream } from "./streamFlushWindow";
-import { appendAssistantSegment, type StreamContext } from "./streamSegments";
+import { appendAssistantRuns, type AssistantRun, type StreamContext } from "./streamSegments";
 
 /**
  * 合帧窗口（ms）。~20 帧/秒对文本流足够顺滑（XMarkdown 自身还有打字动画），
@@ -28,11 +28,7 @@ type TextSegType = "assistant_final" | "thinking";
  * 同类型、同迭代的连续增量合并成一段；任一项切换时另起一段，保持写入顺序。
  * 迭代必须分开：`token_retract` 按 model_iteration_id 整段撤回。
  */
-interface TextRun {
-  segType: TextSegType;
-  text: string;
-  modelIterationId?: string;
-}
+type TextRun = AssistantRun & { segType: TextSegType };
 
 interface PendingText {
   ctx: StreamContext;
@@ -52,16 +48,7 @@ function writeOut(entry: PendingText) {
   if (!runs.length) return;
   const { ctx } = entry;
   // 定时写出不经过分发入口：看不见的对话在这里自己进暂缓区间（见 chatNotifyHold）。
-  writeForStream(ctx, () => {
-    for (const run of runs) {
-      appendAssistantSegment(
-        ctx,
-        run.segType,
-        run.text,
-        run.modelIterationId ? { modelIterationId: run.modelIterationId } : {},
-      );
-    }
-  });
+  writeForStream(ctx, () => appendAssistantRuns(ctx, runs));
   // 逐帧分发时的落盘由 `handleStreamEvent` 负责；文本走合帧后改由这里触发，
   // 节流窗口内的内容仍会在下一次保存时落库。
   scheduleStreamingSave(ctx.threadId, ctx.get().segmentsByThread[ctx.threadId] || []);

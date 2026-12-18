@@ -3,7 +3,8 @@
 //! - **Key 的来源信任表**：每把 Key（`key_ref`）允许发往哪些 origin。用户在确认卡片上点「允许」、
 //!   或保存 Key 时按组件报的生效地址登记（D10）。
 //! - **本机服务源地址表**：不带 Key 的请求允许发往哪些 origin（本机、局域网模型服务）。
-//!   用户在模型配置页保存服务商时，按它的 `base_url` 登记。
+//!   用户在模型配置页保存服务商、或添加时填了地址点「连接」时，按它的 `base_url` 登记；
+//!   随包本机预设的默认地址不用登记（出口按 me-data 认）。
 //!
 //! 两张表都只由宿主读写，放在 `<user_root>/me-core/` 根下（Agent 不可写）；不放在 MH 的配置里，
 //! 否则 sidecar 自己就能给 Key 加一个新去处。出口代填层（`net.upstream`）按这两张表放行。
@@ -180,16 +181,22 @@ pub(super) fn forget_key(path: &Path, key_ref: &str) -> CommandResult<()> {
     })
 }
 
-/// 登记一个本机服务地址（用户保存服务商时）。表满了就不再加，只记日志。
-fn register_local(path: &Path, origin: String) -> CommandResult<()> {
-    update(path, |store| {
+/// 登记一个本机服务地址（`base_url` 不是合法地址就不记）。表满了就不再加，只记日志。
+fn register_local(path: &Path, base_url: Option<&Value>) {
+    let Some(origin) = base_url.and_then(Value::as_str).and_then(normalize_origin) else {
+        return;
+    };
+    let result = update(path, |store| {
         if store.local.len() >= MAX_ORIGINS_PER_LIST && !store.local.contains(&origin) {
             tracing::warn!("[me-core] local origin table is full; not registering");
             return Ok(());
         }
         store.local.insert(origin);
         Ok(())
-    })
+    });
+    if let Err(error) = result {
+        tracing::warn!(code = %error.code, "[me-core] local origin was not registered");
+    }
 }
 
 /// 配置代调成功后看一眼：保存服务商（新建或改）时带了 `config.base_url`，就把它的 origin
@@ -209,18 +216,17 @@ pub(super) fn after_config_write(
                 .strip_prefix(PROVIDERS)
                 .and_then(|rest| rest.strip_prefix('/'))
                 .is_some_and(|id| !id.is_empty() && !id.contains('/')));
-    if !saves_provider || !(200..300).contains(&status) {
-        return;
+    if saves_provider && (200..300).contains(&status) {
+        register_local(path, body.and_then(|body| body.pointer("/config/base_url")));
     }
-    let Some(origin) = body
-        .and_then(|body| body.pointer("/config/base_url"))
-        .and_then(Value::as_str)
-        .and_then(normalize_origin)
-    else {
-        return;
-    };
-    if let Err(error) = register_local(path, origin) {
-        tracing::warn!(code = %error.code, "[me-core] local origin was not registered");
+}
+
+/// 配置代调转发之前看一眼：用户在添加流程里填了地址、保存前先点「连接」（草稿的模型发现，
+/// 请求体顶层带 `base_url`），就先把它的 origin 记进本机服务表，否则这次发现会被出口拒掉。
+/// 用户点「连接」就算确认，和保存同一口径；放行范围仍由通用层按回环、私网把关。
+pub(super) fn before_config_request(path: &Path, method: &str, route: &str, body: Option<&Value>) {
+    if method == "POST" && route == "/v1/config/model-discovery" {
+        register_local(path, body.and_then(|body| body.get("base_url")));
     }
 }
 

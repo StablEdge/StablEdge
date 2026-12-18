@@ -1,8 +1,8 @@
 import { createContext, useContext, useState } from "react";
 
 /**
- * 所在轮次是否仍在流式。由 `AssistantTurnBody` 提供，思考 / 探索块据此决定流式中是否保持
- * 展开；不在轮次里渲染（默认 false）就不保持，行为与原先一致。
+ * 所在轮次是否保持流式布局（含结束时正在回看、暂缓折叠）。只用于思考 / 探索预览保持展开，
+ * 不代替工具或文字的实际流式状态。不在轮次里渲染时默认 false。
  */
 export const TurnStreamingContext = createContext(false);
 

@@ -30,6 +30,30 @@ describe("useThreadUserMessageIndex", () => {
     loadedSources.current = new Map();
   });
 
+  it("A→B→A 复用在途索引，不能把 B 的结果短暂渲染到 A", async () => {
+    let finish!: (value: unknown[]) => void;
+    invokeCmd
+      .mockReturnValueOnce(
+        new Promise<unknown[]>((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockResolvedValueOnce([{ id: "b", turnId: "ub", seqNo: 1, content: "B" }]);
+    const { result, rerender } = renderHook(
+      (id: string) => useThreadUserMessageIndex(id, true, []),
+      { initialProps: "A" },
+    );
+    await waitFor(() => expect(invokeCmd).toHaveBeenCalledTimes(1));
+    rerender("B");
+    await waitFor(() => expect(result.current[0]?.turnId).toBe("ub"));
+    rerender("A");
+    expect(result.current).toEqual([]);
+    await Promise.resolve();
+    finish([{ id: "a", turnId: "ua", seqNo: 1, content: "A" }]);
+    await waitFor(() => expect(result.current[0]?.segmentId).toBe("a"));
+    expect(invokeCmd).toHaveBeenCalledTimes(2);
+  });
+
   it("Host 索引没有 origin 时，按已加载段认出来信轮，其余问题不带来源", async () => {
     invokeCmd.mockResolvedValue([
       { id: "s1", turnId: "u1", seqNo: 1, createdAt: 1, content: "first" },
@@ -120,8 +144,8 @@ describe("useThreadUserMessageIndex", () => {
       threadId: "thread-1",
     });
     expect(result.current).toEqual([
-      { turnId: "u1", seqNo: 1, content: "first" },
-      { turnId: "u2", seqNo: 20, content: "second updated" },
+      { turnId: "u1", segmentId: "s1", seqNo: 1, content: "first" },
+      { turnId: "u2", segmentId: "s2", seqNo: 20, content: "second updated" },
       { turnId: "u3", content: "local" },
     ]);
   });

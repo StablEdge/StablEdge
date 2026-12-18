@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatSegment, StoredPlan } from "../../entities/chat/types";
 import { CMD } from "../../platform/commands";
+import { singleChunk } from "../threadChunkFixture";
 import { installAccountScopeToken } from "../../platform/accountScope";
 import { useChatStore } from "../chatStore";
 import { createSegment } from "../renderTurns";
@@ -86,7 +87,9 @@ describe("活跃对话的分页与水合", () => {
             ),
           );
         }
-        if (command === CMD.THREAD_MESSAGES_LOAD) return Promise.resolve(JSON.stringify(history));
+        if (command === CMD.THREAD_MESSAGES_LOAD_CHUNK) {
+          return Promise.resolve(singleChunk(history, dbRevision));
+        }
         if (command === CMD.AGENT_OUTPUT_LIST) return Promise.resolve([]);
         return Promise.resolve(undefined);
       },
