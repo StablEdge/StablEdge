@@ -141,12 +141,12 @@ Agent 读懂整个仓库再动手：改代码、跑构建和测试、看报错�
 
 ## 企业团队？试试 StablEdge 官方版
 
-StablEdge 官方版由我们运营，**只面向企业客户，不对个人开放**。企业开通后，成员登录就能用：模型由我们接好、企业统一结算，不用每个人自己找服务商、申请 API Key。还有团队功能：给 AI 员工派任务、看板验收、和同事协作、共享知识库、管理后台；也支持私有化部署。
+StablEdge 官方版由我们运营，**只面向企业客户，不对个人开放**。企业开通后，成员登录就能用：模型由我们接好、企业统一结算，不用每个人自己找服务商、申请 API Key。还有团队功能：给 AI 员工派任务、看板验收、和同事协作、共享知识库、管理后台。私有化部署规划中，可联系我们。
 
 <p>
   <a href="https://www.stabledge.cn/product/"><b>了解官方版</b></a> ·
   <a href="https://www.stabledge.cn/download/">下载</a> ·
-  <a href="https://www.stabledge.cn/product/#contact">联系我们开通</a>
+  <a href="mailto:support@stabledge.com">联系我们开通</a>
 </p>
 
 ## 支持的平台
@@ -155,7 +155,7 @@ StablEdge 官方版由我们运营，**只面向企业客户，不对个人开�
 | -------------------------- | --------------- | -------------- |
 | Windows 10 / 11（x64）     | `.exe`          | 0.4.6          |
 | Linux（x64）               | `.deb`、`.rpm`  | 0.4.6          |
-| macOS（Apple 芯片、Intel） | `.dmg`          | 0.4.6 随后补上 |
+| macOS（Apple 芯片、Intel） | `.pkg`          | 0.4.6 |
 | 纯终端版（TUI）            | 文件名带 `-tui` | 后续版本       |
 
 图形版会自动检查更新，每个更新包都有签名校验。Me 的数据目录和钥匙串条目与 StablEdge 团队版分开，两者可以装在同一台电脑上。
@@ -210,7 +210,7 @@ Me 只会连接下面这些地方：
 ## 路线图
 
 - [x] Windows、Linux 图形版（0.4.6）
-- [ ] macOS 图形版（0.4.6 补上）
+- [x] macOS 图形版（0.4.6）
 - [ ] 语音转写、图片和视频生成，接你自己的服务商（0.4.7）
 - [ ] 命令行小程序 `seme`
 - [ ] 纯终端版 TUI
@@ -283,4 +283,4 @@ StablEdge Me 站在这些项目的肩膀上：[Tauri](https://tauri.app)、[Reac
 
 ---
 
-© 2026 杭州外脑知能科技有限公司（Hangzhou Wainao Zhineng Technology Co., Ltd）
+© 2026 杭州外脑知能科技有限公司

@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/images/banner-en.jpg" alt="StablEdge Me: an AI agent that actually gets work done on your computer" width="880" />
+  <img src="docs/images/banner-en.jpg" alt="StablEdge Me: an AI Agent that actually gets work done on your computer" width="880" />
 </p>
 
 <p align="center">
-  Write code, fix bugs and run tests with your own models, and handle files, browsers and Office documents too. Big jobs go to a team of sub-agents, each working in parallel on its own branch.<br/>
-  No account. Your data never passes through our servers.
+  Write code, fix bugs and run tests with your own models; it also handles files, browsers and Office documents. Big jobs go to a team of sub-Agents, each opening its own branch to work in parallel.<br/>
+  No account needed. Your data never goes through our servers.
 </p>
 
 <p align="center">
@@ -34,94 +34,94 @@
 ## Why StablEdge Me
 
 **Your models, your machine.**
-Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local models through Ollama, vLLM and LM Studio. The model core runs as a local process alongside the app and sends requests straight to the provider. API keys live in your system's credential store and never enter the model's context. Each key is only ever sent to the address it was saved for; if that address changes, you are asked first.
+Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local Ollama, vLLM and LM Studio. The model core starts as a local process alongside the app and sends requests straight to the provider. API Keys live in your system's credential store and never enter the model's context; each API Key is only sent to the address you saved it for, and if the address changes, you are asked first.
 
 **Write code like you have an engineering team.**
-The agent reads the whole repository before it starts: it changes code, runs builds and tests, reads the errors and keeps fixing until they pass. It has a built-in code editor and terminal; it can commit, branch and resolve conflicts in Git; each conversation can open its own worktree without touching your uncommitted changes. If GitHub Actions or GitLab CI fails, it reads the failure logs, fixes the problem and reruns. It can also work on remote servers over SSH. Put a rules file in your project and it codes to your team's conventions.
+The Agent reads the whole repository before it starts: it changes code, runs builds and tests, reads errors and keeps fixing until they pass. Built-in code editor and terminal; it handles Git commits, branches and conflict resolution; each conversation can open its own worktree without touching your current changes. If GitHub Actions or GitLab CI goes down, it reads the failure logs, fixes the problem and reruns. It can also work on remote servers over SSH. Put a rules file in the project and it writes code to your team's conventions.
 
-**And it doesn't stop at code.**
-It also works with files, drives a browser, and edits Word, Excel and PowerPoint files directly. Every change is recorded per conversation and can be undone in whole or in part. Risky actions ask for your approval first.
+**More than code.**
+It also handles files, browsers, Word, Excel and PowerPoint directly. Every change is recorded per conversation and can be undone whole or in part. Risky actions ask for your approval first.
 
-**One agent, a whole team.**
-Split a big job across sub-agents running in parallel. Researchers work read-only and write reports. Builders change code on their own isolated git branches, so they never overwrite each other, and their work is merged back into your workspace after review.
+**One Agent, a whole team.**
+Split big jobs across sub-Agents running in parallel: research Agents are read-only and write reports; hands-on Agents change code on their own independent git branches without overwriting each other, and merge back into your workspace after review.
 
 **It extends itself.**
-Skills, plugins and MCP servers are all supported. The agent can write a new plugin or skill for you. Code changes only load after you approve them, and you can roll back to the previous version at any time.
+Supports Skill, plugins and MCP servers. The Agent can write a new plugin or Skill for you. Code changes load only after you approve them, and you can roll back to the previous version at any time.
 
 **It remembers, and it finds things.**
-A local knowledge base indexes your documents without uploading them. Long-term memory keeps your preferences and project conventions. Conversations are fully searchable and can run on a schedule.
+A local knowledge base indexes your documents without uploading them. Long-term memory keeps your preferences and project conventions. Conversations are fully searchable and can also run on a schedule.
 
-**Away from your desk, too.**
+**Works away from your desk too.**
 Control your computer at home through IM channels.
 
-**Know what you spend.**
-Tokens and cost by day, model and conversation. Enter prices yourself, or let the agent fill them in from the provider's official price list.
+**See what you spend.**
+Tokens and cost by day, model and conversation. Enter prices yourself, or let the Agent fill them in from the provider's official price list.
 
 ## Demos
 
 **First launch: connect a model and start chatting**
 
-<p align="center"><img src="docs/images/demo/1-setup-en.gif" alt="Connecting a model on first launch" width="880" /></p>
+<p align="center"><img src="docs/images/demo/1-setup-en.gif" alt="Connect a model on first launch" width="880" /></p>
 
-**Sub-agents change code in parallel on their own branches, merged after review**
+**Sub-Agents change code in parallel on their own branches, merged after review**
 
-<p align="center"><img src="docs/images/demo/3-subagents-en.gif" alt="Sub-agents working in parallel" width="880" /></p>
+<p align="center"><img src="docs/images/demo/3-subagents-en.gif" alt="Sub-Agents changing code in parallel" width="880" /></p>
 
-**Turn a folder of invoice PDFs into an Excel summary with one sentence**
+**Summarize invoice PDFs into Excel with one sentence**
 
-<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Invoices summarized into Excel" width="880" /></p>
+<p align="center"><img src="docs/images/demo/2-office-en.gif" alt="Invoice summary into Excel" width="880" /></p>
 
-**In plugin-creation mode, the agent writes itself a plugin, loaded only after you approve**
+**Turn on plugin creation mode: the Agent writes itself a plugin, loaded only after you approve**
 
-<p align="center"><img src="docs/images/demo/4-plugin-en.gif" alt="The agent writing a plugin" width="880" /></p>
+<p align="center"><img src="docs/images/demo/4-plugin-en.gif" alt="The Agent writing a plugin" width="880" /></p>
 
-**The agent drives a browser to look things up for you**
+**The Agent drives a browser to look things up for you**
 
-<p align="center"><img src="docs/images/demo/5-browser-en.gif" alt="The agent driving a browser" width="880" /></p>
+<p align="center"><img src="docs/images/demo/5-browser-en.gif" alt="The Agent driving a browser" width="880" /></p>
 
 ## A quick look
 
-|                                                                                                                                       |                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="docs/images/subagents-en.png" alt="Parallel sub-agents" /> **Parallel sub-agents**: separate branches, merged after review  | <img src="docs/images/agent-office-en.png" alt="Agent editing Excel" /> **Office editing**: changes made right in the spreadsheet, cell by cell |
-| <img src="docs/images/providers-en.png" alt="Models and providers" /> **Models and providers**: guided setup, keys go to the keychain | <img src="docs/images/usage-en.png" alt="Usage and cost" /> **Usage and cost**: by day, model and conversation                                  |
+|  |  |
+| --- | --- |
+| <img src="docs/images/subagents-en.png" alt="Parallel sub-Agents" /> **Parallel sub-Agents**: own branches, merged after review | <img src="docs/images/agent-office-en.png" alt="The Agent editing Excel" /> **Editing Office documents**: edit right in the spreadsheet, cell by cell |
+| <img src="docs/images/providers-en.png" alt="Models and providers" /> **Models and providers**: guided setup, API Keys go to the keychain | <img src="docs/images/usage-en.png" alt="Usage and cost" /> **Usage and cost**: by day, model and conversation |
 
 ## Features
 
 **Agent**
 
 - Multiple conversations and project workspaces; conversations can message each other to collaborate
-- Sub-agents for research, quick lookups and hands-on code changes, running in the background in parallel and reporting back automatically
-- Scheduled tasks that start a conversation at a set time
-- Long-term memory for personal preferences, project conventions and lessons learned
+- Sub-Agents: roles for research, quick lookups and hands-on code changes, running in parallel in the background and sending back results automatically
+- Scheduled tasks: start a conversation automatically at the set time
+- Long-term memory: personal preferences, project conventions and lessons learned saved in layers
 
 **Coding**
 
-- Read the whole repository, change code, run builds and tests, and keep fixing until the errors are gone
+- Read the whole repository, change code, run builds and tests, read errors and keep fixing
 - Built-in code editor and terminal (PowerShell, CMD, bash); long jobs run in the background and notify you when done
-- Git: commits, branches and conflict resolution; each conversation can open its own worktree
-- Sub-agents change code on their own branches; review the diff, then merge back into your workspace
-- CI: check the status and failure logs of GitHub Actions and GitLab CI, then rerun after fixing
-- SSH remote projects: read and write files and run commands on a server
+- Git: commits, branches and conflict resolution; each conversation can open an independent worktree
+- Sub-Agents each change code on their own branch; review the diff then merge back into your workspace
+- CI: view the status and failure logs of GitHub Actions and GitLab CI, then rerun after fixing
+- SSH remote projects: read and write files and run commands on the server
 - Project rules file: code follows your conventions; secrets for commands come from environment variables and never enter the conversation
 
 **Working on your computer**
 
 - Files: read, write and search, with undo
-- Browser: the agent has its own background browser and can also work on the page you are viewing
-- Office: read and edit Word, Excel and PowerPoint files directly, with version snapshots
+- Browser: the Agent has its own background browser and can also work with the page you are viewing
+- Office: read and edit Word, Excel and PowerPoint directly, with version snapshots
 
 **Models**
 
 - Local: Ollama, LM Studio, vLLM, llama.cpp, Xinference, LocalAI
 - Cloud: OpenAI, Anthropic, DeepSeek, Qwen, Kimi, Zhipu, Doubao, MiniMax, OpenRouter, plus any OpenAI- or Anthropic-compatible API (including gateways such as New API)
 
-- Usage and cost tracking with input, output, cache and reasoning priced separately
+- Usage and cost statistics, with input, output, cache, reasoning and other dimensions priced separately
 
 **Extensions**
 
-- Skills: built-in skills for Word, Excel, PowerPoint, PDF, writing skills, writing plugins and making themes; install more from a URL, GitHub or a zip file
-- Plugins, which can have their own UI and windows
+- Skill: built-in Skill for Word, Excel, PowerPoint, PDF, writing Skill, writing plugins, making themes and more; install more from a URL, GitHub or an archive
+- Plugins: can have their own UI and windows
 - MCP: connect any MCP server
 - Themes: build your own theme pack
 
@@ -132,33 +132,33 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 
 ## Get started in three steps
 
-1. **Install**: download the package for your platform from [Releases](https://github.com/stabledge/stabledge/releases/latest).
-2. **Connect a model**: in the first-run wizard, pick a provider, paste your API key, run the test and choose a default model. Local models don't need a key.
+1. **Download and install**: go to [Releases](https://github.com/stabledge/stabledge/releases/latest) and download the package for your platform.
+2. **Connect a model**: in the first-run wizard, pick a provider, paste your API Key, run the test and choose a default model. For local models, you can leave the Key blank.
 3. **Give it a job**, for example:
-   - "Find out why this project won't build, fix it, and explain what you changed."
+   - "Find out why this project won't build, fix it, and explain clearly what you changed."
    - "Summarize the invoice PDFs in this folder into one Excel file, one sheet per month."
    - "Research the pricing of these three competitors and write a one-page comparison with sources."
 
-## Don't want to set up models yourself? Try StablEdge
+## Company team? Try the official StablEdge edition
 
-StablEdge is the edition we run for you, **available to both businesses and individuals**. Sign up and start working: models are already connected and billed by usage, so there are no providers to pick and no API keys to manage. It also has team features: assign tasks to AI workers, review them on a board, collaborate with colleagues and share a knowledge base. Companies can deploy it privately, too.
+The official StablEdge edition is run by us and is **only for business customers, not open to individuals**. After a company signs up, its members can log in and start using it: we connect the models and the company settles billing in one place, so no one has to find a provider or apply for an API Key themselves. It also has team features: assign tasks to AI employees, review on a board, collaborate with colleagues, share a knowledge base, and an admin console. Private deployment is planned; contact us if you need it.
 
 <p>
-  <a href="https://www.stabledge.com/download/"><b>Download StablEdge</b></a> ·
-  <a href="https://www.stabledge.com/product/">See what it can do</a> ·
-  <a href="https://www.stabledge.com/pricing/">Pricing</a>
+  <a href="https://www.stabledge.com/product/"><b>Learn about the official edition</b></a> ·
+  <a href="https://www.stabledge.com/download/">Download</a> ·
+  <a href="mailto:support@stabledge.com">Contact us to sign up</a>
 </p>
 
-## Platforms
+## Supported platforms
 
-| Platform                     | Package                       | Available from       |
-| ---------------------------- | ----------------------------- | -------------------- |
-| Windows 10 / 11 (x64)        | `.exe`                        | 0.4.6                |
-| Linux (x64)                  | `.deb`, `.rpm`                | 0.4.6                |
-| macOS (Apple silicon, Intel) | `.dmg`                        | added to 0.4.6 later |
-| Terminal-only (TUI)          | files with `-tui` in the name | a later release      |
+| Platform | Package | Available from |
+| --- | --- | --- |
+| Windows 10 / 11 (x64) | `.exe` | 0.4.6 |
+| Linux (x64) | `.deb`, `.rpm` | 0.4.6 |
+| macOS (Apple silicon, Intel) | `.pkg` | 0.4.6 |
+| Terminal-only (TUI) | files with `-tui` in the name | a later release |
 
-The desktop app checks for updates automatically, and every update is signature-verified. Me keeps its data directory and keychain entries separate from StablEdge Team, so both can be installed on the same computer.
+The desktop app checks for updates automatically, and every update package is signature-verified. Me keeps its data directory and keychain entries separate from StablEdge Team, so both can be installed on the same computer.
 
 ## How it works
 
@@ -173,97 +173,97 @@ flowchart LR
   Host --- FS[("Files · terminal · browser")]
 ```
 
-- **Host (Rust)**: every file, terminal and network operation goes through it. It validates paths, protects the app's own directories, gates risky actions behind your approval and handles the keychain. The agent cannot bypass it.
-- **Agent engine (Python)**: conversations, tool calls, sub-agents, memory and the knowledge base.
-- **Model core (`mh/`)**: one interface over all providers, plus usage and cost for every call. It runs only on your machine; the host hands it the API keys, and the agent never sees them.
+- **Host (Rust)**: every file, terminal and network operation goes through it. It validates paths, protects the app's own directories, gates risky actions behind your approval and handles keychain access; the Agent cannot bypass it.
+- **Agent engine (Python)**: conversations, tool calls, sub-Agents, memory and the knowledge base.
+- **Model core (`mh/`)**: unifies the interfaces of all providers and calculates usage and cost for each call. It runs only on your computer, and the Host hands it the API Key so the Agent never sees it.
 
 ## Privacy and network access
 
-Me needs no account. Your conversations, files, knowledge base and API keys stay on your computer.
+Me needs no account. Your conversations, files, knowledge base and API Keys stay on your computer.
 
-Me only connects to:
+Me only connects to these places:
 
-| Where                                      | When                                                                                                                                                                                                                                                                                                                                     | What is sent                                                                                                                           |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| The model providers you configure          | Every model call                                                                                                                                                                                                                                                                                                                         | That request, sent directly to the provider                                                                                            |
-| `github.com` and GitHub's download servers | Update checks and downloads                                                                                                                                                                                                                                                                                                              | Nothing about you; it only downloads the update manifest, the update notice and the signed installer                                   |
-| `stabledge.cn`                             | Update checks and downloads; mirror for mainland China, used only when GitHub cannot be reached                                                                                                                                                                                                                                          | Same as github.com: nothing about you; it only downloads the update manifest, the update notice and the signed installer               |
-| `stats.stabledge.com`                      | Not in 0.4.6. From the next version: at most once a day                                                                                                                                                                                                                                                                                  | Anonymous usage statistics, see below                                                                                                  |
-| `stats.stabledge.com`                      | Not in 0.4.6. From the next version: only when you submit feedback                                                                                                                                                                                                                                                                       | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice)                                                            |
-| `relay.stabledge.com`                      | Not live yet in 0.4.6 (phones can only pair on the same local network until it is; no upgrade needed once it goes live). Only after you pair a phone: while pairing, or while a paired phone is connected (the app then keeps one control connection open). The phone feature is on by default; nothing connects until you pair a phone. | Messages between your phone and your computer, through an encrypted relay that keeps no data                                           |
-| Your local network (incoming)              | After you pair a phone, while the phone feature is on                                                                                                                                                                                                                                                                                    | The app listens on a TLS port that only paired phones can use, and sends your computer name and your conversations to the paired phone |
+| Where | When | What is sent |
+| --- | --- | --- |
+| The model providers you configure | Every model call | That request, sent straight to the provider |
+| `github.com` (and GitHub's download servers) | Update checks and downloads | Nothing about you; it only downloads the update manifest, the update notice and the signed installer |
+| `stabledge.cn` | Update checks and downloads; domestic backup address, used only when GitHub cannot be reached | Same as github.com: nothing about you; it only downloads the update manifest, the update notice and the signed installer |
+| `stats.stabledge.com` | Not connected in 0.4.6; from the next version, at most once a day | Anonymous usage statistics, see below |
+| `stats.stabledge.com` | Not connected in 0.4.6; from the next version, only when you submit feedback | The feedback you write, see [PRIVACY.md](PRIVACY.md#feedback-window-notice) |
+| `relay.stabledge.com` | Not live yet in 0.4.6 (until then phones can only pair on the same local network; no upgrade needed once it goes live). Only connects after you pair a phone: while pairing, or while a paired phone is connected (it then keeps one control connection). The phone feature is on by default; it won't connect if you have never paired a phone. | Messages between your phone and computer, through an encrypted relay that keeps no data |
+| Your local network (incoming) | After you pair a phone, as long as the phone feature is on | Listens on the local network on a TLS port only paired phones can use; sends your computer name and conversation content to paired phones |
 
-If any of these services is unreachable (offline, isolated network), Me keeps working and does not show errors. To stop all phone connections, turn off "Allow phone connections" in the "StablEdge for phone" panel. This disconnects every phone at once and stops listening on the local network.
+If these services can't be reached (offline, isolated network), Me works as usual and displays no error. To cut off all phone connections, turn off "Allow phone connections" in the "StablEdge for phone" panel; this disconnects all phones immediately and stops listening on the local network port.
 
-Features such as web search, third-party skills, chat channels and plugins with local models connect to their own addresses only when you use them. The full list is in [PRIVACY.md](PRIVACY.md).
+Features such as web search, third-party Skills, chat channels and plugins with local models only connect to their own addresses when you use them. The full list is in [PRIVACY.md](PRIVACY.md).
 
 ### Anonymous usage statistics
 
-**StablEdge Me 0.4.6 does not send usage statistics and has no feedback window. Both arrive in the next version.**
+**0.4.6 does not send usage statistics and has no feedback window; both arrive in the next version.**
 
-From the next version, the app sends at most one anonymous ping per day. **It is on by default and cannot be turned off in Settings**; builds you compile yourself send it too. It contains only: a random installation ID, product, build line, version, operating system type, processor architecture, package source, whether this is the first launch, and the previous version right after an upgrade. The server derives the country or region from the network address and then discards the address.
+From the next version, the app sends anonymous statistics at most once a day, **on by default and impossible to turn off in settings**; builds compiled from source send them too. It contains only: a random installation ID, product form, build line, version number, operating system type, processor architecture, package source, whether this is the first launch, and the version number before an upgrade; the server derives the country or region from the network address and then discards the network address.
 
-**No personal data**: no accounts, e-mail addresses, phone numbers, device IDs, computer or user names, hardware identifiers, files, paths, conversations or anything you type.
+**No personal information included**: no accounts, email addresses, phone numbers, device IDs, computer or user names, hardware information, files, paths, conversations or anything you type.
 
-Protocol field names and examples, retention, and how the servers inside and outside China handle the data: see [PRIVACY.md](PRIVACY.md#usage-statistics-fields).
+For protocol field names and examples, retention periods and how servers inside and outside China handle the data, see [PRIVACY.md](PRIVACY.md#usage-statistics-fields).
 
 ## Roadmap
 
-- [x] Windows and Linux desktop app (0.4.6)
-- [ ] macOS desktop app (added to 0.4.6)
+- [x] Windows and Linux desktop apps (0.4.6)
+- [x] macOS desktop app (0.4.6)
 - [ ] Speech-to-text, image and video generation with your own providers (0.4.7)
-- [ ] Command-line tool `seme`
+- [ ] Small command-line tool `seme`
 - [ ] Terminal-only TUI
-- [ ] Mobile companion app (pairing and phone connections are already built into the desktop app and on by default; the phone app is not publicly released yet)
+- [ ] Mobile companion app (the desktop app can already pair and connect phones, on by default; the phone app is not publicly released yet)
 
-Missing something? Tell us in an [issue](https://github.com/stabledge/stabledge/issues).
+Want a feature? Open an [Issue](https://github.com/stabledge/stabledge/issues) and tell us.
 
 ## FAQ
 
-**Is this open source?**
-It is [Fair Source](https://fair.io): the source is fully public and you can use, modify and redistribute it freely, as long as you don't use it to build a competing commercial product or service. Two years after each release, that release automatically becomes Apache-2.0, a standard open-source license.
+**Is this open-source software?**
+It is [Fair Source](https://fair.io): the source is fully public, and you can freely use, modify and redistribute it, just not use it for a commercial product or service that competes with us. Two years after each version is released, that version automatically becomes Apache-2.0, which is a standard open-source license.
 
 **Can I use it at work? Does it cost anything?**
 Yes, and it's free. Internal use within a company is explicitly allowed by the license.
 
-**Do I need an account?**
-No. Me has no accounts; install it, connect a model, and go.
+**Do I have to sign up for an account?**
+No. Me has no account system; install it, connect a model, and you can use it.
 
 **Can it run fully offline?**
-With local models (Ollama, vLLM and so on), conversations don't need the internet. Only update checks need the internet; 0.4.6 sends no usage statistics, and from the next version they are also sent when you are online.
+With local models (Ollama, vLLM, etc.), conversations don't need the internet. Only update checks need the internet; 0.4.6 does not send usage statistics, and from the next version statistics are also sent when online.
 
-**Are my API keys safe?**
-Keys are stored in your operating system's credential store, never in config files, and never enter the model's context. Each key is only sent to the address you confirmed when you saved it. This is not a hard boundary: programs running as your user, including commands the agent runs, could in principle read the credential store. When you use Me over SSH or WinRM, keys fall back to plain-text files; see [PRIVACY.md](PRIVACY.md).
+**Are API Keys safe?**
+Keys are stored in your operating system's credential store, never written to config files, and never enter the model's context. Each Key is only sent to the address you confirmed when you saved it. But this is not hard isolation: programs running on your computer as you, including commands the Agent runs, can in theory read it. When using Me over SSH or WinRM, Keys fall back to plain-text files; see [PRIVACY.md](PRIVACY.md).
 
-**Can I install it alongside StablEdge Team?**
-Yes. Their data is kept completely separate.
+**Can I install it on the same computer as Team?**
+Yes. The two keep their data completely separate.
 
 ## License
 
 StablEdge Me is licensed under the [Functional Source License 1.1, ALv2 Future License](LICENSE).
 
-- You may use, copy, modify and redistribute it for any purpose **except a Competing Use**: offering it, or something substantially similar, to others as a commercial product or service.
-- Personal use, internal use within your company, non-commercial education and research, and professional services for licensees are explicitly allowed.
-- **Two years after each release, that release is also available under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)**, without the restriction above.
+- You can use, copy, modify and redistribute it for any purpose, **the only exception is a Competing Use**: providing it, or something substantially similar, to others as a commercial product or service.
+- Personal use, internal use within a company, non-commercial teaching and research, and professional services for licensees are all explicitly allowed.
+- **Two years after each version is released, that version is also available under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)**, with the restriction above no longer applying.
 
-Third-party files in this repository (such as FFmpeg, fonts, icons and modified third-party code) are under their own licenses. FSL does not apply to them, and they do not change to Apache-2.0. See [NOTICE](NOTICE) for the list.
+Third-party files in the repository (such as FFmpeg, fonts, icons and modified third-party code) are licensed under their own licenses, not covered by FSL, and do not change to Apache-2.0 either; see [NOTICE](NOTICE) for the list.
 
-"StablEdge", "StablEdge Me", "稳定岛" and the logos are trademarks and are not covered by these licenses. Modified builds may keep the StablEdge name and icon if the About page, the download or store page and the release notes say "Modified from StablEdge Me — not an official build", name who made the changes and link back to this repository, and if the build never calls itself official. See [TRADEMARKS.md](TRADEMARKS.md) for the full conditions.
+"StablEdge", "StablEdge Me" and "稳定岛" names and logos are trademarks and are not covered by the licenses above. Modified builds can keep using the StablEdge name and icon on the condition that the About page, download or store page, and release notes state "Modified from StablEdge Me — not an official build", name who made the changes, link back to this repository, and do not claim to be an official version. See [TRADEMARKS.md](TRADEMARKS.md) for the full conditions.
 
 ## Contributing
 
-Issues, reproductions and design discussions are welcome. **Pull requests are not accepted yet**; they will open once our Contributor License Agreement (CLA) is live. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues, reproduction steps and design discussions are welcome. **We don't accept PRs yet**: they will open once the Contributor License Agreement (CLA) takes effect. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-To report a security issue, follow [SECURITY.md](SECURITY.md). Please do not open a public issue.
+If you find a security issue, report it privately as described in [SECURITY.md](SECURITY.md); please don't open a public Issue.
 
-## Contact
+## Contact us
 
 <img src="docs/images/wechat-qr.png" alt="WeChat QR code" width="180" align="right" />
 
 - Website: [www.stabledge.com](https://www.stabledge.com/en/)
-- WeChat: scan the QR code on the right
+- WeChat: scan the QR code on the right to add us
 - Email: [iout@live.com](mailto:iout@live.com)
-- Bugs and ideas: [GitHub Issues](https://github.com/stabledge/stabledge/issues)
+- Questions and suggestions: [GitHub Issues](https://github.com/stabledge/stabledge/issues)
 
 <br clear="right" />
 
@@ -279,8 +279,8 @@ To report a security issue, follow [SECURITY.md](SECURITY.md). Please do not ope
 
 ## Acknowledgements
 
-StablEdge Me stands on the shoulders of [Tauri](https://tauri.app), [React](https://react.dev), [FastAPI](https://fastapi.tiangolo.com), [LanceDB](https://lancedb.com), [Tantivy](https://github.com/quickwit-oss/tantivy), the [Model Context Protocol](https://modelcontextprotocol.io), [FFmpeg](https://ffmpeg.org) and [Git for Windows](https://gitforwindows.org).
+StablEdge Me stands on the shoulders of these projects: [Tauri](https://tauri.app), [React](https://react.dev), [FastAPI](https://fastapi.tiangolo.com), [LanceDB](https://lancedb.com), [Tantivy](https://github.com/quickwit-oss/tantivy), [Model Context Protocol](https://modelcontextprotocol.io), [FFmpeg](https://ffmpeg.org), [Git for Windows](https://gitforwindows.org).
 
 ---
 
-© 2026 Hangzhou Wainao Zhineng Technology Co., Ltd (杭州外脑知能科技有限公司)
+© 2026 杭州外脑知能科技有限公司
