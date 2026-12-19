@@ -35,7 +35,6 @@ import { resolveGlobalFolderGate } from "../../features/global-folder/globalFold
 import { ensureTrayIcon } from "../../components/chrome/closeBehavior";
 import { useMainCloseFallback } from "../../components/chrome/mainCloseFallback";
 import { TEAM_SKILL_UI } from "../../flavor/teamSkillUi";
-import { IslandSetupDialog, IslandShell, useIslandStore } from "../../features/island";
 import { initializeAccountScopeToken } from "../../platform/accountScope";
 import { logger } from "../../platform/log";
 import { rehydrateUserPersistedStores } from "../../stores/resetUserStores";
@@ -227,8 +226,6 @@ function AppShellContent({
   loadWorkspace,
 }: AppShellContentProps) {
   const { t } = useTranslation("shell");
-  // 岛化：主窗口被宿主缩成小球 / 胶囊时换渲染根；形态镜像只在宿主命令成功后写入。
-  const appForm = useIslandStore((s) => s.form);
 
   // 托盘常驻：登录页 / 主界面 / 启动失败页均刷新菜单文案；宿主 setup 已创建图标，
   // 这里只 set_menu，不移除。
@@ -288,20 +285,23 @@ function AppShellContent({
     content = <GlobalFolderSetup />;
   } else if (view === SHELL_VIEW.ONBOARDING) {
     content = <GuardedOnboardingWizard />;
-  } else if (view === SHELL_VIEW.READY && appForm === "island") {
-    content = <IslandShell />;
   } else if (view === SHELL_VIEW.READY) {
-    content = (
-      <>
-        <AppLayout />
-        <PluginFileInstallHost />
-        <ThemeHost />
-        <IslandSetupDialog />
-        <DelistedModelsNotice />
-        <SidecarRestartingNotice lifecycle={sidecarLifecycle} />
-      </>
-    );
+    content = <WorkspaceContent sidecarLifecycle={sidecarLifecycle} />;
   }
 
   return <ShellScopeRoot>{content}</ShellScopeRoot>;
+}
+
+/** Win10 专版只挂载常规工作区，不挂载岛模式或首次进入对话框。 */
+function WorkspaceContent(props: Pick<AppShellContentProps, "sidecarLifecycle">) {
+  const { sidecarLifecycle } = props;
+  return (
+    <>
+      <AppLayout />
+      <PluginFileInstallHost />
+      <ThemeHost />
+      <DelistedModelsNotice />
+      <SidecarRestartingNotice lifecycle={sidecarLifecycle} />
+    </>
+  );
 }

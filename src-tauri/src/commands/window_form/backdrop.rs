@@ -31,22 +31,22 @@ pub(super) fn restore(window: &Window) {
     let _ = window;
 }
 
-/// Acrylic 是窗口级效果，CSS 圆角裁不到它；让 DWM 给窗口切圆角。
-/// 岛窗口与不透明的无框插件窗口（`plugin::window::builder`）共用。
+/// Win10 工作区用直角。不透明的无框插件仍可请求圆角，透明插件不调用这里。
 #[cfg(target_os = "windows")]
 pub(crate) fn set_rounded_corners(window: &Window, rounded: bool) {
     use windows_sys::Win32::Graphics::Dwm::{
-        DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DEFAULT, DWMWCP_ROUND,
+        DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND,
         DWM_WINDOW_CORNER_PREFERENCE,
     };
     let Ok(hwnd) = window.hwnd() else {
         return;
     };
-    let value: DWM_WINDOW_CORNER_PREFERENCE = if rounded {
-        DWMWCP_ROUND
-    } else {
-        DWMWCP_DEFAULT
-    };
+    let value: DWM_WINDOW_CORNER_PREFERENCE =
+        if rounded && !crate::ipc::constants::windows::is_workspace_window(window.label()) {
+            DWMWCP_ROUND
+        } else {
+            DWMWCP_DONOTROUND
+        };
     // SAFETY: hwnd 来自存活的 tauri 窗口；value 在调用期间有效且大小正确。
     unsafe {
         DwmSetWindowAttribute(

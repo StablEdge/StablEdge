@@ -1,14 +1,7 @@
 //! 主窗口系统背板应用与诊断。
 //!
-//! `window-vibrancy 0.6` 在 Windows 11 22523+ 调
-//! `DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE)` 时会忽略 HRESULT，失败仍返回
-//! `Ok(())`，从而短路 Mica 兜底。本模块在新 Win11 上直接检查 HRESULT，并把系统透明
-//! 效果、高对比度、远程会话等前提返回给前端，避免“无磨砂且无任何线索”。
-//!
-//! 入口统一收 [`tauri::Window`] 而不是 `WebviewWindow`：内嵌浏览器标签经
-//! `Window::add_child` 挂进主窗口后，主窗口不再是单 webview，Tauri 会拒绝把它解析成
-//! `WebviewWindow`（"current webview is not a WebviewWindow"），开着浏览器标签切主题
-//! 时背板重套就整体失败。系统效果只认 HWND，`Window` 足够。
+//! Win10 专版始终清除背板，保留标题栏明暗同步和系统环境诊断。
+//! 入口收 [`tauri::Window`]，内嵌浏览器挂载后主窗口不再是单 WebviewWindow。
 
 use super::window_backdrop_style::REASON_STYLE_SOLID;
 #[cfg(target_os = "windows")]
@@ -18,6 +11,7 @@ use tauri::Window;
 
 const EFFECT_NONE: &str = "none";
 const REASON_SUPPRESSED: &str = "suppressed";
+const REASON_DISABLED: &str = "disabled";
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -66,9 +60,7 @@ impl WindowBackdropStatus {
         }
     }
 
-    /// 把系统前提叠到原生调用结果上：API 成功但系统关了透明/高对比度/远程会话，
-    /// 磨砂对用户不可见，按 `applied=false` + 前提码汇报，让前端切实色；API 本身
-    /// 失败时保留更具体的 `apply_failed` / `unsupported` 与 detail。
+    /// 系统前提只降级成功的调用，原生失败时保留具体原因与 detail。
     fn gated_by(self, blocked: Option<&'static str>) -> Self {
         match blocked {
             Some(reason) if self.applied => Self::unavailable(reason, None),
@@ -237,9 +229,21 @@ static BACKDROP_DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicB
 #[cfg(target_os = "windows")]
 pub(crate) fn apply(window: &Window, dark: bool) -> WindowBackdropStatus {
     use window_vibrancy::{clear_acrylic, clear_mica};
+    const WIN10_NATIVE_BACKDROP_DISABLED: bool = true;
 
     BACKDROP_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
     let environment = WindowsEnvironment::detect();
+    if WIN10_NATIVE_BACKDROP_DISABLED {
+        let _ = clear_acrylic(window);
+        let _ = clear_mica(window);
+        if crate::ipc::constants::windows::is_workspace_window(window.label()) {
+            super::window_form::set_rounded_corners(window, false);
+        }
+        if let Err(error) = sync_immersive_dark_mode(window, dark) {
+            tracing::warn!(target: "window_backdrop", %error, "failed to sync immersive dark mode");
+        }
+        return environment.attach(WindowBackdropStatus::unavailable(REASON_DISABLED, None));
+    }
     let plan = plan_backdrop(
         super::window_form::backdrop_suppressed(),
         super::window_backdrop_style::vibrancy_enabled_for(window),
@@ -255,16 +259,11 @@ pub(crate) fn apply(window: &Window, dark: bool) -> WindowBackdropStatus {
     if let Err(error) = sync_immersive_dark_mode(window, dark) {
         tracing::warn!(target: "window_backdrop", %error, "failed to sync immersive dark mode");
     }
-    // 纯色档只清不套；标题栏明暗仍要跟 App 主题，所以放在暗色同步之后返回。
     if plan == BackdropPlan::StyleSolid {
         return environment.attach(WindowBackdropStatus::unavailable(REASON_STYLE_SOLID, None));
     }
 
-    // 系统关了透明效果 / 高对比度 / 远程会话时**仍然套背板，不清**：Win11 22523+
-    // 的 DWM 会自己把 Acrylic/Mica 降级成实色，这正是"关透明"的本意；此前在这里
-    // clear 掉背板，只剩前端 50% 半透明层，用户关了透明反而直接看穿窗口
-    // （0.4.1 "部分用户全透明"的主因）。前提不满足只体现在 `applied=false` +
-    // `reason` 上，让前端切实色。
+    // 启用背板时由 DWM 降级，系统前提只影响前端兜底，不能清掉背板导致窗口透明。
     let status = apply_native(window, dark, environment.build).gated_by(environment.block_reason());
     environment.attach(status)
 }
@@ -274,8 +273,7 @@ pub(crate) fn apply(window: &Window, dark: bool) -> WindowBackdropStatus {
 fn apply_native(window: &Window, dark: bool, build: u32) -> WindowBackdropStatus {
     use window_vibrancy::{apply_acrylic, apply_mica};
 
-    // 22523+ 的公开 DWM API 必须检查 HRESULT。`window-vibrancy 0.6` 会忽略它，
-    // 造成 Acrylic 实际失败后仍返回 Ok，Mica 永远没有机会执行。
+    // 22523+ 直接检查 HRESULT，避免 window-vibrancy 0.6 误报成功导致 Mica 兜底失效。
     if build >= 22_523 {
         return match set_checked_system_backdrop(window, 3) {
             Ok(()) => WindowBackdropStatus::applied("acrylic"),
@@ -289,7 +287,6 @@ fn apply_native(window: &Window, dark: bool, build: u32) -> WindowBackdropStatus
         };
     }
 
-    // Windows 10 / Win11 早期 build 只能走 SWCA / 旧 Mica，由库负责版本分派。
     let tint = if dark {
         (9, 9, 11, 1)
     } else {
@@ -333,9 +330,12 @@ pub(crate) fn apply(_window: &Window, _dark: bool) -> WindowBackdropStatus {
     WindowBackdropStatus::unavailable("unsupported", None)
 }
 
-/// 宿主主动不套背板（进岛、「窗口背景 = 纯色」）是正常态，不是故障。
+/// 形态、档位或专版主动禁用背板时不记为故障。
 fn is_expected_unavailable(status: &WindowBackdropStatus) -> bool {
-    matches!(status.reason.as_deref(), Some(r) if r == REASON_SUPPRESSED || r == REASON_STYLE_SOLID)
+    matches!(
+        status.reason.as_deref(),
+        Some(r) if r == REASON_SUPPRESSED || r == REASON_STYLE_SOLID || r == REASON_DISABLED
+    )
 }
 
 pub(crate) fn trace(status: &WindowBackdropStatus) {

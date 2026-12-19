@@ -200,9 +200,9 @@ describe("updateStore", () => {
       await vi.waitFor(() => expect(useUpdateStore.getState().releaseImagesState).toBe("fresh"));
       expect(useUpdateStore.getState().releaseImages).toEqual(["https://oss/new-signed.jpg"]);
       expect(getUpdatePolicyMock).toHaveBeenLastCalledWith("0.3.5", {
-        target: "windows-11",
+        target: "windows-10",
         arch: "x86_64",
-        osVersion: "11",
+        osVersion: "10",
       });
     });
 

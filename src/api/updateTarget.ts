@@ -13,7 +13,6 @@ import {
   UNKNOWN_BUNDLE_TYPE,
   UPDATE_ARCH,
   UPDATE_TARGET,
-  WINDOWS_11_MIN_BUILD,
   WINDOWS_OS_VERSION,
 } from "./updatePolicyConstants";
 
@@ -29,7 +28,7 @@ const DECIMAL_DIGITS = /^\d+$/;
 
 /**
  * 从 `app_version_info.os_version`（如 `10.0.22631.4317`）取出 Windows build。
- * 取不到（非 Windows、格式不对、字段缺失）返回 `null`，调用方按 Windows 11 处理。
+ * 取不到（非 Windows、格式不对、字段缺失）返回 `null`。
  */
 export function parseWindowsBuild(osVersion: string | null | undefined): number | null {
   if (typeof osVersion !== "string") return null;
@@ -40,21 +39,17 @@ export function parseWindowsBuild(osVersion: string | null | undefined): number 
 }
 
 /**
- * 更新通道的唯一算法。Windows 按真实 build 选：低于 {@link WINDOWS_11_MIN_BUILD} 走 `windows-10`，
- * 其余走 `windows-11`；build 取不到时走 `windows-11`，和改动前写死的行为一致。
- * （0.4.5-beta 生产上把 Win10 那一行登记成了 Win11 包，装了 Win11 包的 Win10 用户以前一直拿 windows-11 通道。）
+ * Win10 专版固定使用 windows-10，系统升级或取不到 build 时也不切换形态。
+ * 保留 build 入参，使策略、后台下载和更新检查沿用同一接口。
  */
 export function resolveUpdateTarget(
   platform: string,
-  windowsBuild: number | null = null,
+  _windowsBuild: number | null = null,
 ): UpdateTarget {
   const normalized = platform.toLowerCase();
   const arch = normalized.includes(UPDATE_ARCH.AARCH64) ? UPDATE_ARCH.AARCH64 : UPDATE_ARCH.X86_64;
   if (normalized.startsWith(PLATFORM_PREFIX.WINDOWS)) {
-    if (windowsBuild !== null && windowsBuild < WINDOWS_11_MIN_BUILD) {
-      return { target: UPDATE_TARGET.WINDOWS_10, arch, osVersion: WINDOWS_OS_VERSION.WINDOWS_10 };
-    }
-    return { target: UPDATE_TARGET.WINDOWS_11, arch, osVersion: WINDOWS_OS_VERSION.WINDOWS_11 };
+    return { target: UPDATE_TARGET.WINDOWS_10, arch, osVersion: WINDOWS_OS_VERSION.WINDOWS_10 };
   }
   if (
     normalized.startsWith(PLATFORM_PREFIX.DARWIN) ||

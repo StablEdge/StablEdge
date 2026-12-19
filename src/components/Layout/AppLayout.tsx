@@ -57,8 +57,6 @@ import { useThreadWorktreeSync } from "../../features/thread-worktree/useThreadW
 import { useSandboxBranchesChangedRefresh } from "../../features/subagent-branches/subagentBranchEvents";
 import { useDesktopNotificationActivation } from "../../features/desktop-notification/useDesktopNotificationActivation";
 import { useReportChatView } from "../../features/desktop-notification/displayedThreadsReport";
-// 只取控制器，不走 barrel：barrel 会把胶囊（含 ChatThreadView / 编辑器）拖进 AppLayout 的依赖图。
-import { enterIsland } from "../../features/island/islandController";
 import { isMainWindow } from "../../platform/windowIdentity";
 import { useWorkspacePluginWindowBridge } from "../../features/plugin-window";
 import { TitlebarConversationSearch } from "./TitlebarConversationSearch";
@@ -145,7 +143,8 @@ export function AppLayout() {
   useHostWorkspaceActions(showChatAndRemember);
 
   // 关闭主窗口（标题栏 × 与任务栏 / Alt+F4）：按偏好收托盘 / 退出，或弹确认。
-  const mainClose = useMainWindowClose(isMainWindow());
+  const mainWindow = isMainWindow();
+  const mainClose = useMainWindowClose(mainWindow);
 
   const ensureChatTabForIntro = showChatAndRemember;
 
@@ -183,8 +182,9 @@ export function AppLayout() {
     activeTab === "chat" ? paneLayout.expandedSidebarDockMinWidth : 0;
   const canDockExpandedSidebar = useSidebarDockAvailability(expandedSidebarDockMinWidth);
 
+  // Win10 仅切换系统窗口外框，内部卡片保留原有圆角和阴影。
   const windowFrameClassName =
-    "se-app-frame flex h-screen flex-col overflow-hidden bg-system-backdrop transition-colors duration-200";
+    "se-app-frame flex h-screen flex-col overflow-hidden bg-app transition-colors duration-200";
 
   return (
     <div className={windowFrameClassName}>
@@ -196,7 +196,12 @@ export function AppLayout() {
           onMouseDown={(event) => {
             if (event.button !== 0 || event.detail > 1) return;
             event.preventDefault();
-            void invokeCommand<void>(CMD.WINDOW_START_DRAGGING).catch(() => {});
+            // 极简态没有标题栏，拖动面也要在原生操作期间暂停动画。
+            const root = event.currentTarget.ownerDocument.documentElement;
+            root.classList.add("sd-window-dragging");
+            void invokeCommand<void>(CMD.WINDOW_START_DRAGGING)
+              .catch(() => {})
+              .finally(() => root.classList.remove("sd-window-dragging"));
           }}
           onDoubleClick={hideShortcut.exitCleanMode}
         />
@@ -205,14 +210,9 @@ export function AppLayout() {
         variant="solid"
         seamless
         onMaximizedChange={setWindowMaximized}
-        onCloseRequest={isMainWindow() ? mainClose.request : undefined}
+        onCloseRequest={mainWindow ? mainClose.request : undefined}
         centerContent={<TitlebarConversationSearch />}
-        rightContent={
-          <TitlebarRightActions
-            activeTab={activeTab}
-            onEnterIsland={isMainWindow() ? () => void enterIsland() : undefined}
-          />
-        }
+        rightContent={<TitlebarRightActions activeTab={activeTab} />}
       >
         <div className="flex items-center gap-2">
           <AppTitlebarMark label="SE" className="shrink-0" />

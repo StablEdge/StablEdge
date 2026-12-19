@@ -6,7 +6,7 @@
  *
  * - `search`：页上能搜到的词条（i18n 键；不在 settings 命名空间的写 `ns:key`）。只登记
  *   小节 / 行标题，按钮、占位符、报错这类文案命中了也没有可去的位置。
- * - `legacy`：改版前的一级 tab key，旧深链按它落页；旧页签名 `nav.<key>` 兼作搜索别名（搜「岛」仍能找到）。
+ * - `legacy`：改版前的一级 tab key，旧深链按它落页；旧页签名 `nav.<key>` 兼作搜索别名（如「远程」）。
  * - `teamOnly`：只对团队有意义的页，`isTeamOnlyHidden()` 打开时整页隐藏。
  * - `danger`：导航上带红点的页（不可恢复的操作）。
  */
@@ -58,21 +58,23 @@ export const SETTINGS_GROUPS = [
           "general.font.familyLabel",
         ],
       },
-      { id: "general.theme", search: THEME_PAGE_SEARCH },
-      { id: "general.chat", search: GENERAL_CHAT_SEARCH },
       {
-        id: "general.island",
-        legacy: ["island"],
-        search: [
-          "island.workspace.section",
-          "island.workspace.title",
-          "island.orb.section",
-          "island.size.title",
-          "island.autoCollapse.title",
-        ],
+        id: "general.theme",
+        search: THEME_PAGE_SEARCH,
       },
-      { id: "general.window", search: WINDOW_PAGE_SEARCH },
-      { id: "general.notify", search: NOTIFY_PAGE_SEARCH },
+      {
+        id: "general.chat",
+        search: GENERAL_CHAT_SEARCH,
+      },
+      // Win10 专版没有岛窗口，导航和搜索索引均不登记对应页。
+      {
+        id: "general.window",
+        search: WINDOW_PAGE_SEARCH,
+      },
+      {
+        id: "general.notify",
+        search: NOTIFY_PAGE_SEARCH,
+      },
     ],
   },
   { id: "projects", pages: PROJECTS_SETTINGS_PAGES },
@@ -120,8 +122,6 @@ export const SETTINGS_GROUPS = [
           "browser.agent.title",
           "browser.agent.loginMode.title",
           "browser.agent.accounts.title",
-          "island.browser.section",
-          "island.browser.title",
         ],
       },
       { id: "browser.clear", search: ["browser.clearData.title"] },

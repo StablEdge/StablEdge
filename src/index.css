@@ -856,7 +856,7 @@ body {
   width: 100%;
   height: 100vh;
   min-height: 100vh;
-  background: transparent;
+  background: var(--surface-app);
   overflow: hidden;
 }
 
@@ -876,14 +876,15 @@ html,
   width: 100%;
   height: 100%;
   min-height: 100vh;
-  background: transparent;
+  background: var(--surface-app);
   overflow: hidden;
 }
 
 /*
- * 窗口边缘缩放降载（useWindowResizeSync 挂 / 撤 class）：缩放期间每帧都要重排重绘，
- * 暂停动画、关过渡与滤镜，避免软件合成下跟手变差。与标题栏拖动的 sd-window-dragging 互相独立。
+ * Win10 标题栏拖动和窗口缩放时暂停动态绘制，减轻软件合成压力。
+ * 两种操作独立维护各自的 class，不改内部卡片样式。
  */
+html.sd-window-dragging body :where(*, *::before, *::after),
 html.sd-window-resizing body :where(*, *::before, *::after) {
   animation-play-state: paused !important;
   transition: none !important;

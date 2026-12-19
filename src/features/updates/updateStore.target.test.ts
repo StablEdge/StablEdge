@@ -1,6 +1,5 @@
 /**
- * 更新通道接线：`app_version_info.os_version` 里的真实 Windows build 要同时进策略请求、
- * 更新插件 `check()` 和宿主后台下载，三处用同一份；取不到 build 时都回退到 windows-11，检查照常完成。
+ * Win10 专版：策略请求、更新检查和后台下载始终沿用同一 Windows 通道。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,7 +33,6 @@ const NEW_VERSION = "0.4.6";
 const WIN10_OS_VERSION = "10.0.19045.5371";
 const WIN11_OS_VERSION = "10.0.22631.4317";
 const WIN10_TARGET = { target: "windows-10", arch: "x86_64", osVersion: "10" };
-const WIN11_TARGET = { target: "windows-11", arch: "x86_64", osVersion: "11" };
 const TRIGGERS: UpdateCheckTrigger[] = ["startup", "periodic", "manual"];
 
 const store = () => useUpdateStore.getState();
@@ -101,22 +99,22 @@ describe("更新通道接线", () => {
     expect(store().forceUpdate).toBe(true);
   });
 
-  it("Win11 build 走 windows-11", async () => {
+  it("Win11 build 仍走 windows-10", async () => {
     getAppVersionInfoMock.mockResolvedValue(versionInfo(WIN11_OS_VERSION));
 
     await store().check("manual");
 
-    expect(checkForAppUpdateMock).toHaveBeenCalledWith(WIN11_TARGET.target);
-    expect(getUpdatePolicyMock).toHaveBeenCalledWith(CURRENT_VERSION, WIN11_TARGET);
+    expect(checkForAppUpdateMock).toHaveBeenCalledWith(WIN10_TARGET.target);
+    expect(getUpdatePolicyMock).toHaveBeenCalledWith(CURRENT_VERSION, WIN10_TARGET);
   });
 
-  it("取不到 build：两边都回退到 windows-11，检查照常完成", async () => {
+  it("取不到 build 时两边仍用 windows-10，检查照常完成", async () => {
     getAppVersionInfoMock.mockResolvedValue(versionInfo());
 
     await expect(store().check("manual")).resolves.toBe("available");
 
-    expect(checkForAppUpdateMock).toHaveBeenCalledWith(WIN11_TARGET.target);
-    expect(getUpdatePolicyMock).toHaveBeenCalledWith(CURRENT_VERSION, WIN11_TARGET);
+    expect(checkForAppUpdateMock).toHaveBeenCalledWith(WIN10_TARGET.target);
+    expect(getUpdatePolicyMock).toHaveBeenCalledWith(CURRENT_VERSION, WIN10_TARGET);
   });
 
   it("后台下载把同一个通道交给宿主", async () => {

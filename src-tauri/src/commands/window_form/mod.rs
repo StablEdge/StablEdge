@@ -324,7 +324,7 @@ fn leave_island(window: &Window) -> CommandResult<()> {
             .map_err(|e| step_err(OP, "set_size", e))?;
         let _ = window.center();
     }
-    let _ = window.set_shadow(true);
+    let _ = window.set_shadow(false); // 恢复主窗口时仍沿用 Win10 专版的无阴影配置。
     set_rounded_corners(window, false);
     // 先改形态再套毛玻璃：`apply_window_backdrop` 在「岛 + 小球」下会拒绝重套。
     set_layout(IslandLayout::Orb);

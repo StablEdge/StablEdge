@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -122,6 +122,21 @@ describe("标题栏内的弹层", () => {
 
     expect(onSearch).toHaveBeenCalledOnce();
     expect(calledWith(CMD.WINDOW_START_DRAGGING)).toBe(false);
+  });
+
+  it("原生拖拽期间暂停动态效果，结束后恢复", async () => {
+    let finishDrag: (() => void) | undefined;
+    invokeMock.mockImplementation((command) => {
+      if (command !== CMD.WINDOW_START_DRAGGING) return Promise.resolve(false);
+      return new Promise<void>((resolve) => {
+        finishDrag = resolve;
+      });
+    });
+    const { container } = render(<CustomTitlebar variant="solid" />);
+    fireEvent.mouseDown(container.firstElementChild as Element, { button: 0, detail: 1 });
+    expect(document.documentElement).toHaveClass("sd-window-dragging");
+    finishDrag?.();
+    await waitFor(() => expect(document.documentElement).not.toHaveClass("sd-window-dragging"));
   });
 
   it("右侧窗口控制区紧贴窗口边缘，不给关闭按钮保留额外 padding", () => {

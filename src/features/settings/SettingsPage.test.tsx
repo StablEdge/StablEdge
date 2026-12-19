@@ -76,7 +76,6 @@ function navButton(name: string, kind: "group" | "page") {
 /** 改版前的每个一级 tab key 与它在新结构里的落点（设计稿「原：」标注）。 */
 const LEGACY_LANDING: Record<string, SettingsPageId> = {
   general: "general.appearance",
-  island: "general.island",
   model: "agent.model",
   agent: "agent.safety",
   secretEnv: "connect.secretEnv",
@@ -191,8 +190,8 @@ describe("SettingsPage", () => {
     expect(document.activeElement).toBe(groupButton("主题"));
     await user.keyboard("{ArrowUp}");
     expect(document.activeElement).toBe(groupButton("语言与外观"));
-    // 通用组：语言与外观、主题、对话、岛、窗口与启动、通知（0.4.6 新加，原 >5），再下一项是「项目 › 全部项目」。
-    await user.keyboard("{ArrowDown>6/}{Enter}");
+    // 通用组：语言与外观、主题、对话、窗口与启动、通知（Win10 专版不提供岛），再下一项是「项目 › 全部项目」。
+    await user.keyboard("{ArrowDown>5/}{Enter}");
     expect(content()).toHaveTextContent("projects.list-stub");
     expect(navButton("全部项目", "page")).toHaveAttribute("aria-current", "page");
   });
@@ -209,16 +208,16 @@ describe("SettingsPage", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it("搜索：结果写「标题 + 分组 › 页」，旧页签名也能搜到；点击跳过去并高亮约 1 秒", async () => {
+  it("搜索：隐藏岛入口，结果写「标题 + 分组 › 页」；点击跳过去并高亮约 1 秒", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       render(<SettingsPage />);
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       const input = screen.getByRole("searchbox", { name: "搜索设置" });
 
+      // 不暴露已移除的入口；旧页签搜索别名由下方「远程」用例覆盖。
       await user.type(input, "岛");
-      const results = screen.getByRole("list", { name: "搜索结果" });
-      expect(within(results).getAllByText("通用 › 岛").length).toBeGreaterThan(0);
+      expect(screen.queryAllByText("通用 › 岛")).toHaveLength(0);
       await user.clear(input);
 
       await user.type(input, "终端日志");
@@ -333,7 +332,7 @@ describe("旧 tab key 深链", () => {
     useUiPreferences.setState({ values: {}, set: vi.fn() } as never);
   });
 
-  it("映射表覆盖改版前全部 17 个 key（含更早的 remoteControl）", () => {
+  it("映射表覆盖 Win10 支持的旧 key（含更早的 remoteControl）", () => {
     for (const [legacy, page] of Object.entries(LEGACY_LANDING)) {
       expect(legacySettingsPage(legacy), legacy).toBe(page);
       expect(resolveSettingsTab(legacy), legacy).toBe(page);
@@ -353,7 +352,8 @@ describe("旧 tab key 深链", () => {
     expect(resolveSettingsTab(undefined)).toBe("last");
     expect(resolveSettingsPage("nope", undefined, false)).toBe(FIRST_SETTINGS_PAGE);
     expect(resolveSettingsPage("nope", "memory.rules", false)).toBe("memory.rules");
-    expect(resolveSettingsPage("last", "island", false)).toBe("general.island");
+    expect(legacySettingsPage("island")).toBeUndefined();
+    expect(resolveSettingsPage("last", "island", false)).toBe(FIRST_SETTINGS_PAGE);
   });
 
   it("原生事件也能驱动搜索框（不依赖 user-event）", () => {

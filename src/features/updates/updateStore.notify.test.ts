@@ -210,7 +210,7 @@ describe("updateStore 只提示的版本：和应用内安装之间切换", () =
     });
     await store().downloadInBackground();
     expect(downloadUpdateInBackgroundMock).toHaveBeenCalledOnce();
-    expect(downloadUpdateInBackgroundMock).toHaveBeenCalledWith(NEW_VERSION, "windows-11");
+    expect(downloadUpdateInBackgroundMock).toHaveBeenCalledWith(NEW_VERSION, "windows-10");
     await store().openDownloadPage();
     expect(openExternalMock).not.toHaveBeenCalled();
   });

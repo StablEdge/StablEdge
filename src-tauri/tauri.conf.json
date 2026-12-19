@@ -23,8 +23,8 @@
         "resizable": true,
         "fullscreen": false,
         "decorations": false,
-        "transparent": true,
-        "shadow": true
+        "transparent": false,
+        "shadow": false
       }
     ],
     "macOSPrivateApi": true,

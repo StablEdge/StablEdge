@@ -107,8 +107,8 @@ describe("updateStore 后台下载", () => {
       canDownload: true,
       error: null,
     });
-    // 版本信息里没有 os_version，取不到 build：通道回退到 windows-11。
-    expect(downloadUpdateInBackgroundMock).toHaveBeenCalledWith(READY_VERSION, "windows-11");
+    // 没有 os_version 时仍使用专版通道。
+    expect(downloadUpdateInBackgroundMock).toHaveBeenCalledWith(READY_VERSION, "windows-10");
     expect(update.download).not.toHaveBeenCalled();
     expect(update.install).not.toHaveBeenCalled();
     expect(installStagedUpdateMock).not.toHaveBeenCalled();

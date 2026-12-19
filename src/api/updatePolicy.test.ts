@@ -20,11 +20,11 @@ beforeEach(() => {
 });
 
 describe("resolvePolicyTarget", () => {
-  it("Windows 11 母版使用 DAB 对应目标", () => {
+  it("Windows 10 专版默认使用独立通道", () => {
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-x86_64")).toEqual({
-      target: "windows-11",
+      target: "windows-10",
       arch: "x86_64",
-      osVersion: "11",
+      osVersion: "10",
     });
   });
 
@@ -35,7 +35,7 @@ describe("resolvePolicyTarget", () => {
     });
   });
 
-  it("Win11 包装在 Win10（build 19045）上走 windows-10 通道", () => {
+  it("Win10 专版在 build 19045 上走 windows-10 通道", () => {
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-x86_64", 19045)).toEqual({
       target: "windows-10",
       arch: "x86_64",
@@ -43,11 +43,11 @@ describe("resolvePolicyTarget", () => {
     });
   });
 
-  it("build 22000 起算 Windows 11", () => {
+  it("跨过 build 22000 边界不切换专版通道", () => {
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-x86_64", 22000)).toEqual({
-      target: "windows-11",
+      target: "windows-10",
       arch: "x86_64",
-      osVersion: "11",
+      osVersion: "10",
     });
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-x86_64", 21999)).toEqual({
       target: "windows-10",
@@ -56,16 +56,16 @@ describe("resolvePolicyTarget", () => {
     });
   });
 
-  it("build 22631 走 windows-11 通道", () => {
+  it("build 22631 仍走 windows-10 通道并保留架构", () => {
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-aarch64", 22631)).toEqual({
-      target: "windows-11",
+      target: "windows-10",
       arch: "aarch64",
-      osVersion: "11",
+      osVersion: "10",
     });
   });
 
-  it("取不到 build 时回退到 windows-11，和改动前一致", () => {
-    const fallback = { target: "windows-11", arch: "x86_64", osVersion: "11" };
+  it("取不到 build 时仍使用 windows-10", () => {
+    const fallback = { target: "windows-10", arch: "x86_64", osVersion: "10" };
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-x86_64", null)).toEqual(fallback);
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-x86_64")).toEqual(fallback);
   });
@@ -106,11 +106,11 @@ describe("parseWindowsBuild / updateTargetForApp", () => {
     ).toEqual({ target: "windows-10", arch: "x86_64", osVersion: "10" });
     expect(
       updateTargetForApp({ platform: "windows-x86_64", os_version: "10.0.26100.2033" }),
-    ).toEqual({ target: "windows-11", arch: "x86_64", osVersion: "11" });
+    ).toEqual({ target: "windows-10", arch: "x86_64", osVersion: "10" });
     expect(updateTargetForApp({ platform: "windows-x86_64", os_version: "" })).toEqual({
-      target: "windows-11",
+      target: "windows-10",
       arch: "x86_64",
-      osVersion: "11",
+      osVersion: "10",
     });
     expect(updateTargetForApp({ platform: "darwin-aarch64", os_version: "14.5" })).toEqual({
       target: "macos",

@@ -2,7 +2,7 @@
  * 低图形模式的默认值。主线默认关闭；Win10 专版只改这一处为 `true` 即默认开启
  * （已经手动切过开关的用户以持久化值为准）。
  */
-export const LOW_GRAPHICS_DEFAULT = false;
+export const LOW_GRAPHICS_DEFAULT = true;
 
 /** 挂在 `<html>` 上的标记属性，index.css 的低图形规则块只认它。 */
 export const LOW_GRAPHICS_ATTR = "data-low-graphics";

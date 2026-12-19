@@ -84,7 +84,13 @@ export function CustomTitlebar({
       const target = e.target as Element;
       if (e.button !== 0 || e.detail > 1 || target.closest("[data-window-control='true']")) return;
       e.preventDefault();
-      await invokeCommand<void>(CMD.WINDOW_START_DRAGGING);
+      const root = window.document.documentElement;
+      root.classList.add("sd-window-dragging");
+      try {
+        await invokeCommand<void>(CMD.WINDOW_START_DRAGGING);
+      } finally {
+        root.classList.remove("sd-window-dragging");
+      }
     },
     [draggable],
   );

@@ -8,7 +8,6 @@ import {
 } from "../../../../components/editor/constants";
 import { searchEngineLabel } from "../../../../components/editor/searchEngineDisplay";
 import { SettingsSection, SettingsSelectRow, SettingsTabLayout } from "../../ui/SettingsRows";
-import { IslandBrowserSection } from "../island/IslandTab";
 import { BrowserFrequentSitesSection } from "./BrowserFrequentSitesSection";
 import { BrowserClearDataSection } from "./BrowserClearDataSection";
 import { BrowserIdentitySection } from "./BrowserIdentitySection";
@@ -58,12 +57,11 @@ export function BrowserIdentityPage() {
   );
 }
 
-/** 浏览器 › Agent 用浏览器：登录态策略、自有账号，以及岛里能用的浏览器。 */
+/** 浏览器 › Agent 用浏览器：登录态策略、自有账号。 */
 export function BrowserAgentPage() {
   return (
     <SettingsTabLayout>
       <AgentBrowserSection part="main" />
-      <IslandBrowserSection />
     </SettingsTabLayout>
   );
 }

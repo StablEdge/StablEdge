@@ -1,6 +1,6 @@
 //! 多窗口：运行期新建工作区窗口，以及「最近聚焦的工作区窗口」跟踪。
 //!
-//! 工作区窗口与 `main` 共用同一前端入口与外观（无边框、透明、系统毛玻璃），
+//! 工作区窗口与 `main` 共用同一前端入口与外观（无边框、不透明），
 //! 各自持有独立的前端状态；宿主侧共享同一套 AppState / sidecar。建窗口的命令在
 //! [`super::window_threads`]（对话归窗口）。设计见 `docs/多窗口与岛独立窗口方案.md`。
 
@@ -237,7 +237,7 @@ pub(crate) fn next_label() -> String {
 
 /// 新建一个 label 为 `label` 的工作区窗口（登记由调用方先做）。
 ///
-/// 以调用窗口为参照层叠摆放；先隐藏创建，套好图标与毛玻璃再显示，避免首帧白闪。
+/// 以调用窗口为参照层叠摆放；Win10 专版使用不透明窗口，设好图标与主题再显示。
 pub(crate) fn build_workspace_window(
     app: &AppHandle,
     caller: &Window,
@@ -249,7 +249,7 @@ pub(crate) fn build_workspace_window(
         .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .resizable(true)
         .decorations(false)
-        .transparent(true)
+        .transparent(false)
         .shadow(true)
         .visible(false);
     if let Ok(origin) = caller.outer_position() {

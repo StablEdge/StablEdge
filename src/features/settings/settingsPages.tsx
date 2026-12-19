@@ -31,7 +31,6 @@ import { DiagnosticsPage } from "./tabs/diagnostics/DiagnosticsTab";
 import { ExtSourcesPage } from "./tabs/ext-sources/ExtSourcesPage";
 import { GeneralAppearancePage } from "./tabs/general/GeneralTab";
 import { GeneralChatPage } from "./tabs/general/GeneralChatPage";
-import { IslandTab } from "./tabs/island/IslandTab";
 import {
   MemoryPage,
   ProjectRulesPage,
@@ -64,7 +63,6 @@ export const SETTINGS_PAGE_PANELS: Record<SettingsPageId, ComponentType> = {
   "general.appearance": GeneralAppearancePage,
   "general.theme": ThemeTab,
   "general.chat": GeneralChatPage,
-  "general.island": IslandTab,
   "general.window": SystemWindowPage,
   "general.notify": NotifySettingsPage,
   "projects.list": ProjectsTab,
