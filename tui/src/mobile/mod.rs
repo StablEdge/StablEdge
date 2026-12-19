@@ -35,6 +35,8 @@ pub const NO_EXPIRY_AFTER_SECS: i64 = 24 * 60 * 60;
 pub const ROW_SWITCH: usize = 0;
 pub const ROW_PAIR: usize = 1;
 const FIXED_ROWS: usize = 2;
+/// 二维码开着时把配对链接放进剪贴板（OSC 52，`App` 里接线）的键。
+pub const COPY_LINK_KEY: &str = "c";
 /// 能力位字段（宿主 `tui_bridge::mobile::BETA_SETTABLE_FIELD`）。
 const BETA_SETTABLE: &str = "beta_settable";
 
@@ -238,6 +240,8 @@ pub struct MobilePanel {
     pub confirm_beta_off: bool,
     /// 等二次确认关掉中转 / 某台手机的安全档（[`settings`]）。
     pub confirm_off: Option<SettingOff>,
+    /// 配对链接上一帧画在哪（画完由主循环补写 OSC 8）。
+    pub links: Vec<crate::term::hyperlink::Link>,
 }
 
 /// 面板按键的结果，由 `App` 去调宿主。

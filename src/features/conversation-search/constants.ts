@@ -1,4 +1,5 @@
 import { MOD_KEY } from "../../i18n/modKey";
+import { hostHasPlugins } from "../../platform/hostPlugins";
 
 /**
  * 全局搜索弹窗的快捷键：`workspace-search/dispatch` 里 Mod+Shift+F 总是打开它；
@@ -44,6 +45,13 @@ export const SEARCH_CATEGORIES: readonly SearchCategory[] = [
   SEARCH_CATEGORY.PLUGINS,
   SEARCH_CATEGORY.SKILLS,
 ];
+
+/** 本系统上显示的分栏：不开放插件的系统上没有「插件」栏；`plugins` 不传按本机判定。 */
+export function visibleSearchCategories(
+  plugins: boolean = hostHasPlugins(),
+): readonly SearchCategory[] {
+  return SEARCH_CATEGORIES.filter((category) => plugins || category !== SEARCH_CATEGORY.PLUGINS);
+}
 
 /** 「全部」栏里设置 / 插件 / 技能各自最多露出几条，其余点「查看全部」进对应分栏。 */
 export const CAPABILITY_PREVIEW_MAX = 4;

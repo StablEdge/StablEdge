@@ -53,6 +53,9 @@ test("真实 guard.rs 能抽出 26 条 surface 命令", () => {
     "updates_background_download",
     "updates_staged_get",
     "updates_staged_install",
+    // Linux 应用内更新：宿主查更新、读包类型和修订号（实现里还要求 label 是 main）
+    "updates_check",
+    "updates_package_identity",
     // 应用内更新 U2：登记退出时静默安装（实现里还要求 label 是 main）
     "update_exit_install_set",
     // 0.4.6 主题导出：写 .sdt 的路径只应来自系统保存对话框

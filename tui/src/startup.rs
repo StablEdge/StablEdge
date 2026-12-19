@@ -13,12 +13,13 @@ use crate::msg::{Msg, Phase, Startup};
 
 /// 宿主没登录时最多等它恢复上次登录多久（恢复由图形版前端在后台做）。
 pub const RESTORE_WAIT: Duration = Duration::from_secs(20);
-const RESTORE_POLL: Duration = Duration::from_millis(1000);
+/// 等恢复时多久查一次（登录页解开钥匙串后等恢复也用，见 `crate::login`）。
+pub const RESTORE_POLL: Duration = Duration::from_millis(1000);
 /// `auth.status` 没登录时宿主报的恢复进展（字段名与两个「不用再等」的取值）。
 /// 老宿主没有这个字段；没有或是别的值（`pending`）都按「可能还在恢复」等。
-const RESTORE_FIELD: &str = "restore";
-const RESTORE_NOTHING: &str = "none";
-const RESTORE_FAILED: &str = "failed";
+pub const RESTORE_FIELD: &str = "restore";
+pub const RESTORE_NOTHING: &str = "none";
+pub const RESTORE_FAILED: &str = "failed";
 
 /// 连上的桥、`hello` 应答、最新的登录状态，以及是不是等满了上限还没恢复上（登录页灰字用）。
 pub struct Connected {

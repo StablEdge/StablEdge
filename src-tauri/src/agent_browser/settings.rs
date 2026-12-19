@@ -17,6 +17,10 @@ pub const LOGIN_SHARING_KEY: &str = "agent_browser.login_sharing";
 pub const LOGIN_MODE_KEY: &str = "agent_browser.login_mode";
 /// `ask` 模式下按站点记住的选择。
 pub const LOGIN_CHOICES_KEY: &str = "agent_browser.login_choices";
+/// 「每个网站问一次」（[`LoginMode::Ask`]）这一档本机提不提供。Linux 首版不提供。单元测试里
+/// 一律当作提供，好让逐站询问的逻辑在哪个系统上都照样被测到；不提供时的换算由带参数的
+/// [`LoginMode::offered`] / [`LoginMode::or_off_unless_offered`] 单独测。
+pub const PER_SITE_ASK_OFFERED: bool = cfg!(test) || !cfg!(target_os = "linux");
 
 /// agent 浏览器怎样使用用户的登录态。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -52,6 +56,20 @@ impl LoginMode {
     /// 是否使用共享 profile（`auto` / `ask` 都可能带入用户 Cookie）。
     pub fn shares_profile(self) -> bool {
         self != Self::Off
+    }
+
+    /// 这一档能不能选；`per_site_ask` 是本机提不提供「询问」。
+    pub fn offered(self, per_site_ask: bool) -> bool {
+        per_site_ask || self != Self::Ask
+    }
+
+    /// 存着的档位本机不提供时按「不共享」执行：用户原本要的是逐站把关，不能悄悄变成全部共享。
+    fn or_off_unless_offered(self, per_site_ask: bool) -> Self {
+        if self.offered(per_site_ask) {
+            self
+        } else {
+            Self::Off
+        }
     }
 }
 
@@ -111,8 +129,13 @@ fn write_values(user_root: &Path, pairs: &[(&str, &str)]) -> Result<(), String> 
         .map_err(|e| format!("write agent browser setting failed: {e}"))
 }
 
-/// 读取登录态模式；读不到或值非法时回落旧开关，再回落默认 `auto`。
+/// 读取登录态模式；读不到或值非法时回落旧开关，再回落默认 `auto`。存着的档位本机不提供时
+/// 按「不共享」返回，存的值不改（换回提供它的机器照旧）。
 pub fn read_login_mode(user_root: &Path) -> LoginMode {
+    stored_login_mode(user_root).or_off_unless_offered(PER_SITE_ASK_OFFERED)
+}
+
+fn stored_login_mode(user_root: &Path) -> LoginMode {
     if let Some(mode) = read_value(user_root, LOGIN_MODE_KEY).and_then(|v| LoginMode::parse(&v)) {
         return mode;
     }
@@ -196,6 +219,17 @@ mod tests {
         }
         write_login_mode(tmp.path(), LoginMode::Off).unwrap();
         assert!(!read_login_sharing(tmp.path()));
+    }
+
+    #[test]
+    fn a_stored_ask_runs_as_off_where_asking_is_not_offered() {
+        assert!(LoginMode::Ask.offered(true) && !LoginMode::Ask.offered(false));
+        assert_eq!(LoginMode::Ask.or_off_unless_offered(true), LoginMode::Ask);
+        assert_eq!(LoginMode::Ask.or_off_unless_offered(false), LoginMode::Off);
+        for mode in [LoginMode::Auto, LoginMode::Off] {
+            assert!(mode.offered(false));
+            assert_eq!(mode.or_off_unless_offered(false), mode);
+        }
     }
 
     #[test]

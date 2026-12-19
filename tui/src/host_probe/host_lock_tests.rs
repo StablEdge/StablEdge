@@ -50,7 +50,7 @@ fn a_lock_file_nobody_holds_is_free() {
 }
 
 /// 宿主拿着锁时看得见，正文也读得到；放掉以后又看不见。
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn a_held_lock_is_seen_with_its_body() {
     use stabledge_storage_locator::HostLock;

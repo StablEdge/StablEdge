@@ -1,4 +1,6 @@
+use super::held::{admit_held, release_held};
 use super::*;
+use std::collections::VecDeque;
 
 #[test]
 fn request_fields_default_for_old_callers() {
@@ -167,6 +169,24 @@ async fn resolve_owner_still_looks_up_thread_targets() {
     assert_eq!(seen.borrow().as_slice(), ["th-lookup".to_owned()]);
     let owner = resolve_owner_with("origin-w", None, |_| async { Some(None) }).await;
     assert_eq!(owner, "origin-w");
+}
+
+#[test]
+fn held_notifications_make_room_by_closing_the_oldest() {
+    let mut held = VecDeque::new();
+    for id in 1..=3 {
+        assert_eq!(admit_held(&mut held, id, 3), None);
+    }
+    // 满了：最早的一条让位，交给调用方关掉；列表里留最新的三条。
+    assert_eq!(admit_held(&mut held, 4, 3), Some(1));
+    assert_eq!(held, VecDeque::from([2, 3, 4]));
+    // 被点掉或关掉的放掉记录，腾出位置后不再让位。
+    release_held(&mut held, 3);
+    assert_eq!(admit_held(&mut held, 5, 3), None);
+    assert_eq!(held, VecDeque::from([2, 4, 5]));
+    // 让过位的那条线程放手时再放一次，也不碰别的记录。
+    release_held(&mut held, 1);
+    assert_eq!(held.len(), 3);
 }
 
 #[tokio::test]

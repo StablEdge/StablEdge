@@ -1,0 +1,94 @@
+# 出 Linux 包用的构建环境：支持的最老系统 Ubuntu 22.04（glibc 2.35）。
+#
+# 为什么要有：在更新的系统上直接构建，主程序和冻结出来的辅助程序会要求那台机器的 glibc，
+# 装到老系统上起不来。11-20 实测，Ubuntu 24.04 上出的包主程序要求 2.39、辅助程序里带的
+# Python 要求 2.38，在 22.04 和 Rocky 9 上都启动失败。
+#
+# 构建镜像（在仓库根目录）：
+#   podman build -t stabledge-linux-builder -f scripts/linux/builder/Containerfile scripts/linux/builder
+# 下载慢时用 --build-arg 换源（见各 ARG）。镜像里不放源码和密钥，源码在运行时挂进去。
+#
+# 出包（源码是一份在 umask 022 下取出的干净副本，其余前提见 scripts/linux/build-packages.mjs 的文件头）：
+#   podman run --rm --userns=keep-id -v <源码目录>:/src -e STABLEDGE_BUILD_CHANNEL=release \
+#     stabledge-linux-builder node scripts/linux/build-packages.mjs
+# --userns=keep-id 让容器里的用户就是宿主上执行这条命令的人（普通用户）：挂进去的源码他能写，打出来的包也归他。
+# 不加这个参数容器里是 root，build-packages.mjs 见到 root 直接拒绝，原因见本文件末尾。
+#
+# NODE_VERSION、NODE_SHA256 必须和 scripts/linux/runtimes.lock.json 里 node 那一条相同
+#（构建用的 Node 和随包带的是同一版），scripts/linux/builder.test.mjs 会比对。
+
+ARG BASE_IMAGE=docker.io/library/ubuntu:22.04
+FROM ${BASE_IMAGE}
+
+# 留空用官方源。基础镜像里还没有根证书，换源时地址要用 http:// 开头。
+ARG APT_MIRROR=
+ARG NODE_VERSION=22.23.0
+ARG NODE_SHA256=14d7de44f235534799f8b171a4050d9a6a4bc99c87e053a25d3d54afa580aa20
+ARG NODE_DIST=https://nodejs.org/dist
+ARG RUST_VERSION=1.94.1
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_INIT_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+ARG RUSTUP_DIST_SERVER=https://static.rust-lang.org
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 第一组是工具（rpm、cpio、binutils、desktop-file-utils 给包检查用，nasm 给 ffmpeg 用），
+# 第二组是主程序链接的系统库的开发包，
+# 第三组给门禁里的宿主单测用：有用例要真往钥匙串里存取（remote::profile），容器里没有钥匙串服务就不过。
+# 跑那一项时套一条自己的会话总线、起钥匙串并用现造的口令解锁（dbus-run-session、gnome-keyring-daemon --unlock）；
+# secret-tool 用来在跑用例之前先存取一条，环境没备好就在那一步停，不算到用例头上。出包本身用不到这一组。
+# 第四组给专注（盯显示器、盯窗口）：PipeWire 的头文件（22.04 的 0.3.48，主程序就对着这个版本编），和给它生成绑定要的
+# clang。xcb 要的开发包不另写：11-25 在只有前三组的镜像里查过 libxcb1-dev、libxcb-shm0-dev 已经被带进来了，
+# 试编带专注的头用的镜像，就是在那个镜像上加这四个包（不装推荐的，多 20 个包）。
+RUN set -eux; \
+    if [ -n "${APT_MIRROR}" ]; then \
+      sed -i -E "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#${APT_MIRROR}#g" /etc/apt/sources.list; \
+    fi; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      binutils build-essential ca-certificates cpio curl desktop-file-utils file git nasm \
+      patchelf pkg-config rpm xz-utils \
+      libasound2-dev libayatana-appindicator3-dev libdbus-1-dev libgtk-3-dev librsvg2-dev \
+      libssl-dev libwebkit2gtk-4.1-dev libxdo-dev \
+      dbus gnome-keyring libsecret-tools \
+      clang libclang-dev libpipewire-0.3-dev libspa-0.2-dev; \
+    rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    file="node-v${NODE_VERSION}-linux-x64.tar.xz"; \
+    curl -fL --retry 3 -o "/tmp/${file}" "${NODE_DIST}/v${NODE_VERSION}/${file}"; \
+    echo "${NODE_SHA256}  /tmp/${file}" | sha256sum -c -; \
+    mkdir -p /opt/node; \
+    tar -xJf "/tmp/${file}" -C /opt/node --strip-components=1 --no-same-owner; \
+    rm "/tmp/${file}"
+
+ENV RUSTUP_HOME=/opt/rustup \
+    CARGO_HOME=/opt/cargo \
+    RUSTUP_DIST_SERVER=${RUSTUP_DIST_SERVER} \
+    RUSTUP_UPDATE_ROOT=${RUSTUP_DIST_SERVER}/rustup
+
+# clippy 不在 minimal 这一档里，要单独点：门禁里的 check:clippy-linux 在这个镜像里跑，没有它那一条跑不了。
+# 它跟着编译器的版本走，只多一个组件，编译器和 cargo 本身不变。装完当场问一次版本，装不上就在这一步停。
+RUN set -eux; \
+    curl -fL --retry 3 -o /tmp/rustup-init \
+      "${RUSTUP_DIST_SERVER}/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"; \
+    echo "${RUSTUP_INIT_SHA256}  /tmp/rustup-init" | sha256sum -c -; \
+    chmod +x /tmp/rustup-init; \
+    /tmp/rustup-init -y --no-modify-path --profile minimal --component clippy \
+      --default-toolchain "${RUST_VERSION}"; \
+    "${CARGO_HOME}/bin/cargo" clippy --version; \
+    rm /tmp/rustup-init
+
+ENV PATH=/opt/cargo/bin:/opt/node/bin:${PATH}
+
+# 出包时容器里是普通用户。权限检查对 root 不起作用，「只读文件写不进去」「没权限的目录要跳过」
+# 这类 Rust 测试以 root 跑必然不过（11-20 实测：同样两个测试，root 下不过，普通用户下过）。
+# 普通用户要能往 cargo 的家目录里放下载的依赖，还要有一个能写的家目录（pip、npm 默认把缓存放那里）。
+# 事先不知道他的 uid，所以两个目录对所有人可写并加粘滞位：能新建自己的文件，换不掉 root 装好的 bin/。
+RUN set -eux; \
+    chmod 1777 "${CARGO_HOME}"; \
+    mkdir -m 1777 /home/builder
+
+ENV HOME=/home/builder
+
+WORKDIR /src

@@ -1,3 +1,4 @@
+import { hostHasEntry } from "./hostPages";
 import {
   settingsGroupTitleKey,
   settingsPageTitleKey,
@@ -69,6 +70,8 @@ export function searchSettingsEntries(
         }
       }
       for (const searchKey of page.search) {
+        // 本系统不显示的小节（`hostPages.ts`）不进结果：跳过去也找不到那一行。
+        if (!hostHasEntry(searchKey)) continue;
         const title = translate(searchKey);
         if (!contains(title, needle) || title === pageTitle) continue;
         hits.push({ ...base, kind: "item", key: `${page.id}:${searchKey}`, title });

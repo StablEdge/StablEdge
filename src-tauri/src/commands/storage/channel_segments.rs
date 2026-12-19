@@ -1,4 +1,4 @@
-//! 渠道对话落库前的形状：segment 怎么长、轮次怎么并、历史怎么摘。
+//! 渠道对话落库前的形状：segment 怎么长、轮次怎么并（历史怎么摘见 [`super::channel_history`]）。
 //!
 //! 和 [`super::channel_threads`] 分开是因为这一层**不需要库**：id 与 turn 的约定、"同轮重写
 //! 不重复"、"历史只取说过的话"这些不变式全都是纯函数性质，能直接断言。它们同时也是与前端
@@ -9,6 +9,21 @@ use super::channel_midround;
 const ROLE_ASSISTANT: &str = "assistant";
 /// 用户段的 role 与 segType 同值（前端 `ChatSegment`）。
 pub(crate) const ROLE_USER: &str = "user";
+/// 压缩摘要段（前端 `streamCompact.handleCompact`）。
+pub(crate) const SEG_SUMMARY: &str = "summary";
+/// 前端 `CompactSummaryMetadata.coversThroughSeqNo`：后台压缩换入的摘要盖到哪个序号。
+pub(crate) const META_COVERS_THROUGH_SEQ_NO: &str = "coversThroughSeqNo";
+/// 前端 `CompactSummaryMetadata.cacheEpoch`：压缩后这条对话的缓存阶段。
+pub(crate) const META_CACHE_EPOCH: &str = "cacheEpoch";
+
+/// 后台压缩换入的摘要段要写的切点。切在本轮时要等落库编号（[`turn_values`]）才算得出序号。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum SummaryCut {
+    /// 切点在之前的轮次：被覆盖的最后一个序号已知。
+    Through(i64),
+    /// 切点是本轮某次模型迭代：覆盖到该迭代第一段之前。
+    BeforeIteration(String),
+}
 
 /// 远端一轮里的一段过程：一段思考、一次工具调用、一次工具结果，或最终回复。
 ///
@@ -25,8 +40,12 @@ pub(crate) struct TurnSegment {
     pub(crate) content: String,
     pub(crate) tool_name: Option<String>,
     pub(crate) tool_call_id: Option<String>,
-    /// 前端 `ChatSegment.metadata`；只有轮中送达段带。
+    /// 前端 `ChatSegment.metadata`；轮中送达段、方案段、摘要段带。
     pub(crate) metadata: Option<serde_json::Value>,
+    /// 前端 `ChatSegment.modelIterationId`：后台压缩的切点可能指向本轮的某次迭代。
+    pub(crate) model_iteration_id: Option<String>,
+    /// 只有后台换入的摘要段带，落库时写成 `metadata.coversThroughSeqNo`。
+    pub(crate) summary_cut: Option<SummaryCut>,
     /// 这段**首次出现**的时刻。整轮反复重写，落库时取"现在"会让已有的段一直往后跳。
     created_at: i64,
 }
@@ -40,6 +59,8 @@ impl TurnSegment {
             tool_name: None,
             tool_call_id: None,
             metadata: None,
+            model_iteration_id: None,
+            summary_cut: None,
             created_at: chrono::Utc::now().timestamp_millis(),
         }
     }
@@ -67,7 +88,13 @@ impl TurnSegment {
         }
     }
 
-    fn to_json(&self, thread_id: &str, turn_id: &str, seq_no: i64) -> serde_json::Value {
+    fn to_json(
+        &self,
+        thread_id: &str,
+        turn_id: &str,
+        seq_no: i64,
+        covers: Option<i64>,
+    ) -> serde_json::Value {
         let mut value = serde_json::json!({
             "id": format!("seg-{thread_id}-{seq_no}"),
             "threadId": thread_id,
@@ -88,7 +115,31 @@ impl TurnSegment {
         if let Some(metadata) = &self.metadata {
             map.insert("metadata".to_owned(), metadata.clone());
         }
+        if let Some(iteration) = &self.model_iteration_id {
+            map.insert("modelIterationId".to_owned(), serde_json::json!(iteration));
+        }
+        if let Some(covers) = covers {
+            let metadata = map
+                .entry("metadata")
+                .or_insert_with(|| serde_json::json!({}));
+            if let Some(metadata) = metadata.as_object_mut() {
+                metadata.insert(META_COVERS_THROUGH_SEQ_NO.to_owned(), covers.into());
+            }
+        }
         value
+    }
+}
+
+/// 摘要切点落成序号：本轮第 `index` 段的序号是 `base_seq + 1 + index`，盖到它之前就是
+/// `base_seq + index`。本轮找不到那次迭代（段被撤回）时按「本轮全部保留」算：多带几段
+/// 上下文只是多花 token，少带才会让模型丢上文。
+fn covers_through(cut: &SummaryCut, base_seq: i64, segments: &[TurnSegment]) -> i64 {
+    match cut {
+        SummaryCut::Through(seq) => *seq,
+        SummaryCut::BeforeIteration(id) => segments
+            .iter()
+            .position(|segment| segment.model_iteration_id.as_deref() == Some(id.as_str()))
+            .map_or(base_seq, |index| base_seq + index as i64),
     }
 }
 
@@ -163,40 +214,13 @@ pub(crate) fn turn_values(
         .zip(&turn_ids)
         .enumerate()
         .map(|(index, (item, item_turn))| {
-            item.to_json(thread_id, item_turn, base_seq + 1 + index as i64)
+            let covers = item
+                .summary_cut
+                .as_ref()
+                .map(|cut| covers_through(cut, base_seq, segments));
+            item.to_json(thread_id, item_turn, base_seq + 1 + index as i64, covers)
         })
         .collect()
-}
-
-/// segment 数组 → history 数组。纯函数，便于在没有库的情况下断言行为。
-pub(crate) fn history_from_segments(
-    segments: &[serde_json::Value],
-    max_items: usize,
-    max_item_chars: usize,
-) -> Vec<serde_json::Value> {
-    let mut items: Vec<serde_json::Value> = segments
-        .iter()
-        .filter_map(|segment| {
-            // 只取"人说的"和"最终回复"两类：思考过程与工具调用不属于对话历史，
-            // 把它们塞进去会让模型以为自己上一轮说过那些中间话。
-            let role = match segment.get("segType").and_then(serde_json::Value::as_str)? {
-                "user" => "human",
-                "assistant_final" => "assistant",
-                _ => return None,
-            };
-            // 轮中送达段回放模型当时看到的全文（`metadata.modelContent`），与前端历史重建同口径。
-            let content = channel_midround::history_content(segment)?;
-            if content.trim().is_empty() {
-                return None;
-            }
-            let content: String = content.chars().take(max_item_chars).collect();
-            Some(serde_json::json!({"role": role, "content": content}))
-        })
-        .collect();
-    if items.len() > max_items {
-        items.drain(..items.len() - max_items);
-    }
-    items
 }
 
 /// 一条 segment，turn id 按角色分开生成。

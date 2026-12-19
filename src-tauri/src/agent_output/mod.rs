@@ -19,4 +19,6 @@ pub use types::{
 #[cfg(test)]
 mod recent_tests;
 #[cfg(test)]
+mod record_scope_tests;
+#[cfg(test)]
 mod tests;

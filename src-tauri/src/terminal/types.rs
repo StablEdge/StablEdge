@@ -56,6 +56,40 @@ impl TerminalShellKind {
             _ => None,
         }
     }
+
+    /// 用户手动新建终端时实际使用的 shell。
+    ///
+    /// Linux 上没有 PowerShell / CMD：前端（或旧偏好）传来这两种时一律改用 Bash，
+    /// 与 agent 路径 `settings::resolve_shell` 的非 Windows 口径一致。其它平台原样。
+    pub fn for_user(requested: Option<Self>) -> Self {
+        Self::for_user_on(cfg!(target_os = "linux"), requested)
+    }
+
+    /// 与 [`Self::for_user`] 配套的启动 command line：shell 被改成 Bash 时，前端带来的
+    /// 那条是给 PowerShell / CMD 写的，必须丢掉，否则会照着它去起 `powershell.exe`。
+    pub fn user_cmdline(requested: Option<Self>, command_line: Option<String>) -> Option<String> {
+        Self::user_cmdline_on(cfg!(target_os = "linux"), requested, command_line)
+    }
+
+    fn for_user_on(linux: bool, requested: Option<Self>) -> Self {
+        if linux {
+            return TerminalShellKind::Bash;
+        }
+        requested.unwrap_or_else(Self::default_for_platform)
+    }
+
+    fn user_cmdline_on(
+        linux: bool,
+        requested: Option<Self>,
+        command_line: Option<String>,
+    ) -> Option<String> {
+        let replaced = requested.is_some_and(|kind| kind != TerminalShellKind::Bash);
+        if linux && replaced {
+            None
+        } else {
+            command_line
+        }
+    }
 }
 
 /// session 运行状态。
@@ -165,4 +199,42 @@ pub enum TerminalWaitUntil {
     Output,
     /// 等当前命令跑完；会话识别不了命令结束时立即返回并标明不支持。
     CommandDone,
+}
+
+#[cfg(test)]
+mod shell_kind_tests {
+    use super::TerminalShellKind as Kind;
+
+    const WINDOWS_LINE: &str = "powershell.exe -NoLogo -NoExit";
+
+    #[test]
+    fn linux_user_terminal_gets_bash_and_drops_the_windows_command_line() {
+        for requested in [Kind::PowerShell, Kind::Cmd] {
+            assert_eq!(Kind::for_user_on(true, Some(requested)), Kind::Bash);
+            let line = Kind::user_cmdline_on(true, Some(requested), Some(WINDOWS_LINE.into()));
+            assert_eq!(line, None);
+        }
+        assert_eq!(Kind::for_user_on(true, None), Kind::Bash);
+    }
+
+    #[test]
+    fn linux_keeps_a_command_line_that_was_meant_for_bash() {
+        let line = Some("bash --login".to_string());
+        assert_eq!(Kind::for_user_on(true, Some(Kind::Bash)), Kind::Bash);
+        let kept = Kind::user_cmdline_on(true, Some(Kind::Bash), line.clone());
+        assert_eq!(kept, line);
+        assert_eq!(Kind::user_cmdline_on(true, None, line.clone()), line);
+    }
+
+    #[test]
+    fn other_platforms_pass_the_request_through_unchanged() {
+        let line = Some(WINDOWS_LINE.to_string());
+        for requested in [Kind::PowerShell, Kind::Cmd, Kind::Bash] {
+            assert_eq!(Kind::for_user_on(false, Some(requested)), requested);
+            let kept = Kind::user_cmdline_on(false, Some(requested), line.clone());
+            assert_eq!(kept, line);
+        }
+        let fallback = Kind::default_for_platform();
+        assert_eq!(Kind::for_user_on(false, None), fallback);
+    }
 }

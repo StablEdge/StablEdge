@@ -1,4 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// `.seplugin` 算插件产物只在开放插件的系统上成立；门禁也在 Linux 上跑（Node 的 navigator 报 Linux），
+// 固定成非 Linux。不开放插件时算「其它」见 hostPlugins 的测试。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
+
 import {
   ARTIFACT_KIND,
   ARTIFACT_PRIMARY,

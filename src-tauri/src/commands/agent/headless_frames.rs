@@ -2,7 +2,8 @@
 //! 之后该继续读、正常收尾、被中止还是失败。
 //!
 //! 渠道轮次（[`super::headless`]）和 TUI 桥（`crate::tui_bridge::turn`）都从这里进，两边落段规则
-//! 一致；方案帧另由 [`super::headless_plan`] 落段，轮中送达帧由 `headless_midround` 落段。
+//! 一致；方案帧另由 [`super::headless_plan`] 落段，轮中送达帧由 `headless_midround` 落段，压缩帧由
+//! [`super::headless_compact`] 落成摘要段。
 
 use super::constants::sse;
 use super::headless_transcript::{TurnTranscript, SEG_FINAL, SEG_THINKING};
@@ -38,6 +39,8 @@ pub(crate) fn consume_event(
     event: &serde_json::Value,
     transcript: &mut TurnTranscript,
 ) -> FrameOutcome {
+    // 先记下迭代：本帧落的文本 / 工具调用都要打上它。
+    transcript.note_iteration(event);
     // 轮中送达帧落段；收尾帧上的送达清单补上途中丢的帧（按 delivery_id 只落一段）。
     super::headless_midround::absorb(transcript, event);
     // 方案卡 / 待办 / Complex 总结落成前端同形的段（`headless_plan`）。
@@ -46,6 +49,10 @@ pub(crate) fn consume_event(
     }
     // 子代理 / 办公室成员帧聚成前端同形的 `worker_group` 段（`headless_workers`）。
     if super::headless_workers::absorb(transcript, event) {
+        return FrameOutcome::Continue;
+    }
+    // 压缩结果落成摘要段，下一轮从它切起重建 history（`headless_compact`）。
+    if super::headless_compact::absorb(transcript, event) {
         return FrameOutcome::Continue;
     }
     let text = |field: &str| {
@@ -105,7 +112,7 @@ pub(crate) fn consume_event(
             FrameOutcome::Continue
         }
         // 签名思考块（含 redacted_thinking / 仅签名块）没有可展示内容，渠道历史又只取问答
-        // （`channel_segments::history_from_segments`），无人值守不落这一段：不报错、不外发。
+        // （`channel_history::history_from_segments`），无人值守不落这一段：不报错、不外发。
         Some(sse::THINKING_BLOCKS_TYPE) => FrameOutcome::Continue,
         _ => FrameOutcome::Continue,
     }

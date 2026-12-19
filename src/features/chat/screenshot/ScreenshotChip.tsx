@@ -16,6 +16,7 @@ import { notifyScreenshotFailed } from "./screenshotNotices";
 import { ScreenshotSettingsPopover } from "./ScreenshotSettingsPopover";
 import {
   ensureScreenshotRuntime,
+  isHotkeyAvailable,
   isHotkeyProblem,
   registerSettingsAnchor,
   useScreenshotStore,
@@ -54,7 +55,7 @@ export function ScreenshotChip({ compact }: { compact: boolean }) {
   const label = t(SCREENSHOT_I18N.LABEL);
   const title = problem
     ? t(SCREENSHOT_I18N.TITLE_CONFLICT, { hotkey })
-    : hotkey
+    : hotkey && isHotkeyAvailable(settings?.hotkey_state)
       ? t(SCREENSHOT_I18N.TITLE_WITH_HOTKEY, { hotkey })
       : t(SCREENSHOT_I18N.TITLE);
 

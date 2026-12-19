@@ -9,6 +9,7 @@ use serde::Serialize;
 use specta::Type;
 
 use crate::commands::error::CommandResult;
+use crate::sidecar::bin_names::display_product_name;
 
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct AppVersionInfo {
@@ -44,7 +45,7 @@ pub async fn app_version_info(app: tauri::AppHandle) -> CommandResult<AppVersion
         version: app.package_info().version.to_string(),
         build_unix: crate::diag::env::build_unix(),
         platform: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
-        product_name: app.package_info().name.clone(),
+        product_name: display_product_name(&app.package_info().name).to_owned(),
         channel: crate::diag::env::build_channel(),
         os_name: os.name,
         os_version: os.version,

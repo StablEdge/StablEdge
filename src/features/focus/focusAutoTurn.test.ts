@@ -49,41 +49,10 @@ import {
 } from "./focusAutoTurn";
 import { useChatStore } from "../../stores/chatStore";
 import { useFocusFileStore } from "./focusFileStore";
-import { useFocusStore, type FocusWatch } from "./focusStore";
+import { useFocusStore } from "./focusStore";
 import { TERMINAL_EXCERPT_LINES } from "./focusTerminals";
 import { useFocusTerminalStore } from "./focusTerminalStore";
-import { displayCandidate, windowCandidate } from "./focusTargets";
-
-const windowWatch: FocusWatch = {
-  watchId: "w-win",
-  candidate: windowCandidate({
-    hwnd: 11,
-    title: "WeChat",
-    process_name: "Weixin.exe",
-    pid: 1,
-    width: 800,
-    height: 600,
-    minimized: false,
-  }),
-  regions: { crop: { x: 0, y: 0.5, width: 1, height: 0.5 }, masks: [] },
-  stopped: null,
-  lastChangeAt: null,
-};
-const displayWatch: FocusWatch = {
-  watchId: "w-disp",
-  candidate: displayCandidate({
-    index: 0,
-    x: 0,
-    y: 0,
-    width: 2560,
-    height: 1440,
-    scale_factor: 1,
-    primary: true,
-  }),
-  regions: null,
-  stopped: null,
-  lastChangeAt: null,
-};
+import { displayWatch, portalWatch, windowWatch } from "./focusAutoTurnTestFixtures";
 
 const setChat = (patch: Record<string, unknown>) =>
   useChatStore.setState(patch as Partial<ReturnType<typeof useChatStore.getState>>);
@@ -158,6 +127,27 @@ describe("focus auto turns", () => {
     setChat({ streamingByThread: {} });
     await vi.advanceTimersByTimeAsync(SETTLE_MS + MIN_TURN_GAP_MS);
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("ignores changes on a dialog-picked screen while this app is in front", async () => {
+    useFocusStore.setState({
+      sessionByThread: { t1: { startedAt: 0, watches: [portalWatch], changes: [] } },
+    });
+    const doc = { visibilityState: "visible", hasFocus: () => true };
+    vi.stubGlobal("document", doc);
+    try {
+      noteFocusChange("t1", "w-portal");
+      await vi.advanceTimersByTimeAsync(SETTLE_MS + MIN_TURN_GAP_MS);
+      expect(sendMessage).not.toHaveBeenCalled();
+
+      // 本应用退到后台：变化照常算。
+      doc.hasFocus = () => false;
+      noteFocusChange("t1", "w-portal");
+      await vi.advanceTimersByTimeAsync(SETTLE_MS + 100);
+      expect(sendMessage).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("does nothing once focus has ended", async () => {

@@ -6,7 +6,7 @@
 //! 之后的回答换到 `<root>-run-N`。渠道对话存进同一张表、由同一套组件渲染，所以这里照抄：
 //! 桌面端打开渠道对话时同样画出「轮中送达」提示条，下一轮历史里同样回放模型当时看到的全文。
 //!
-//! 纯函数，不碰库；由 [`super::channel_segments::merge_turn`] / `history_from_segments` 调用，
+//! 纯函数，不碰库；由 [`super::channel_segments::merge_turn`] / `channel_history::history_from_segments` 调用，
 //! 送达段本身由 headless 轮的 `TurnTranscript`（`commands/agent/headless_midround.rs`）攒出。
 
 use crate::commands::agent::generated_midround_delivery::{

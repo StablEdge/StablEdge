@@ -1,0 +1,57 @@
+{
+  "$comment": "Linux 内置运行时锁文件，由 scripts/linux/prepare-runtimes.mjs 读取。version、python.release 与各架构 sha256 必须对照上游发布的校验文件填写，留空时脚本拒绝运行。下载地址 = <defaultMirror 或镜像环境变量>/<pathTemplate>；模板占位符取本条目与对应架构的字符串字段，{file} 为 fileTemplate 的结果。",
+  "schemaVersion": 1,
+  "runtimes": {
+    "python": {
+      "version": "3.12.10",
+      "versionPrefix": "3.12.",
+      "release": "20250529",
+      "defaultMirror": "https://github.com/astral-sh/python-build-standalone/releases/download",
+      "pathTemplate": "{release}/{file}",
+      "fileTemplate": "cpython-{version}+{release}-{target}-install_only_stripped.tar.gz",
+      "stripComponents": 1,
+      "members": [],
+      "archs": {
+        "x86_64": {
+          "target": "x86_64-unknown-linux-gnu",
+          "sha256": "f50d08e0304b15d752b22932047135c1dc02f81977b284e51288be9d90627bca"
+        }
+      }
+    },
+    "node": {
+      "version": "22.23.0",
+      "versionPrefix": "22.",
+      "defaultMirror": "https://nodejs.org/dist",
+      "pathTemplate": "v{version}/{file}",
+      "fileTemplate": "node-v{version}-{target}.tar.xz",
+      "stripComponents": 1,
+      "members": [],
+      "archs": {
+        "x86_64": {
+          "target": "linux-x64",
+          "sha256": "14d7de44f235534799f8b171a4050d9a6a4bc99c87e053a25d3d54afa580aa20"
+        }
+      }
+    },
+    "ripgrep": {
+      "version": "14.1.1",
+      "versionPrefix": "",
+      "defaultMirror": "https://github.com/BurntSushi/ripgrep/releases/download",
+      "pathTemplate": "{version}/{file}",
+      "fileTemplate": "ripgrep-{version}-{target}.tar.gz",
+      "stripComponents": 1,
+      "members": [
+        "ripgrep-{version}-{target}/rg",
+        "ripgrep-{version}-{target}/COPYING",
+        "ripgrep-{version}-{target}/LICENSE-MIT",
+        "ripgrep-{version}-{target}/UNLICENSE"
+      ],
+      "archs": {
+        "x86_64": {
+          "target": "x86_64-unknown-linux-musl",
+          "sha256": "4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e"
+        }
+      }
+    }
+  }
+}

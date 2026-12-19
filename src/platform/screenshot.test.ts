@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   listenHostEventInWindow: vi.fn(),
   label: "main",
   windows: true,
+  linux: false,
   channels: [] as Array<{ onmessage: (payload: unknown) => void; toJSON: () => string }>,
 }));
 
@@ -26,7 +27,10 @@ vi.mock("./invoke", () => ({
 vi.mock("./listen", () => ({ listenHostEventInWindow: mocks.listenHostEventInWindow }));
 vi.mock("./events", () => ({ EVENT: { HOST: { SCREENSHOT_EVENT: "screenshot_event" } } }));
 vi.mock("./windowIdentity", () => ({ currentWindowLabel: () => mocks.label }));
-vi.mock("./hostPlatform", () => ({ isWindowsHost: () => mocks.windows }));
+vi.mock("./hostPlatform", () => ({
+  isWindowsHost: () => mocks.windows,
+  isLinuxHost: () => mocks.linux,
+}));
 vi.mock("./accountScope", () => ({
   requireAccountScopeToken: () => ({ generation: 3, token: "scope-token" }),
 }));
@@ -34,6 +38,7 @@ vi.mock("./accountScope", () => ({
 import { CMD } from "./commands";
 import {
   isScreenshotOverlayWindow,
+  isScreenshotOwnOverlay,
   isScreenshotSupported,
   listenScreenshotEvent,
   resetScreenshotForTest,
@@ -53,14 +58,19 @@ beforeEach(() => {
   mocks.channels.length = 0;
   mocks.label = "main";
   mocks.windows = true;
+  mocks.linux = false;
   resetScreenshotForTest();
 });
 
 describe("screenshot 平台层", () => {
-  it("只有 Windows 支持；框选窗口按完整前缀认", () => {
+  it("Windows 与 Linux 支持、只有 Windows 用自己的覆盖层；框选窗口按完整前缀认", () => {
     expect(isScreenshotSupported()).toBe(true);
+    expect(isScreenshotOwnOverlay()).toBe(true);
     mocks.windows = false;
     expect(isScreenshotSupported()).toBe(false);
+    mocks.linux = true;
+    expect(isScreenshotSupported()).toBe(true);
+    expect(isScreenshotOwnOverlay()).toBe(false);
 
     expect(isScreenshotOverlayWindow()).toBe(false);
     mocks.label = OVERLAY_LABEL;

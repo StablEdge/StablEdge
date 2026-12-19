@@ -15,7 +15,7 @@
 
 | 文件 | 行数 |
 |---|---:|
-| `src/platform/commands.ts` | 4505 |
+| `src/platform/commands.ts` | 4495 |
 | `python/app/api/agent/test_stream_routes.py` | 1810 |
 | `python/app/llm/proxy/test_stream.py` | 1095 |
 | `python/app/api/agent/test_invocation_cache_boundary.py` | 931 |
@@ -45,7 +45,6 @@
 | 文件 | 行数 |
 |---|---:|
 | `src-tauri/src/security/server/routes/project_instructions/mod.rs` | 499 |
-| `src-tauri/src/commands/browser_profile.rs` | 498 |
 | `python/app/agent/context/project_instructions.py` | 497 |
 | `src-tauri/src/ai_runtime/install.rs` | 496 |
 | `python/app/agent/services/test_mcp_adapter.py` | 495 |
@@ -56,16 +55,15 @@
 | `src/features/mobile-companion/snapshot.ts` | 489 |
 | `src-tauri/src/enterprise_skills/scripts.rs` | 487 |
 | `src/features/mobile-companion/mobileBridge.test.ts` | 486 |
-| `src-tauri/src/commands/window.rs` | 485 |
 | `src-tauri/src/enterprise_skills/store.rs` | 483 |
 | `python/app/api/agent/invocation.py` | 482 |
-| `python/app/tools/skill_tool.py` | 482 |
 | `src-tauri/src/commands/ui_font.rs` | 482 |
+| `src-tauri/src/commands/window.rs` | 482 |
 | `src-tauri/src/plugin_events.rs` | 481 |
 | `src-tauri/src/plugin_worker/control/tests.rs` | 481 |
 | `src-tauri/src/commands/window_form/mod.rs` | 480 |
+| `python/app/tools/skill_tool.py` | 478 |
 | `src/components/Skills/SkillDetailModal.tsx` | 477 |
-| `src/features/focus/focusStore.ts` | 475 |
 | `src-tauri/src/commands/skills/thirdparty.rs` | 474 |
 | `src-tauri/src/terminal/manager.rs` | 474 |
 | `src-tauri/src/plugin_worker/broker.rs` | 473 |
@@ -73,6 +71,7 @@
 | `src/features/mobile-companion/mobileBridge.ts` | 473 |
 | `src-tauri/src/commands/file_manager/fs_local_ops.rs` | 472 |
 | `python/app/kb/test_store.py` | 471 |
+| `src/features/focus/focusStore.ts` | 469 |
 | `src-tauri/src/remote/connection.rs` | 468 |
 | `src/shared/ui/SteppedSlider.tsx` | 468 |
 | `python/app/agent/test_context_fork.py` | 467 |
@@ -94,16 +93,17 @@
 | `src-tauri/src/agent_browser/service/login.rs` | 452 |
 | `src-tauri/src/forge/tests_platforms.rs` | 452 |
 | `src/platform/events.ts` | 452 |
-| `src-tauri/src/ai_runtime.rs` | 451 |
+| `src-tauri/src/ai_runtime.rs` | 450 |
 | `python/app/agent/team/test_team_policy.py` | 449 |
 | `src-tauri/src/storage/workspace_composite.rs` | 449 |
 | `python/app/api/kb_routes.py` | 448 |
 | `src-tauri/src/commands/data_recovery/merge_db.rs` | 446 |
 | `python/app/agent/context/test_usage_log.py` | 445 |
-| `src-tauri/src/plugin/pack/tests.rs` | 445 |
 | `src-tauri/src/enterprise_skills/sync.rs` | 441 |
 | `src/stores/enterpriseEntitlementStore.test.ts` | 441 |
+| `src-tauri/src/plugin/pack/tests.rs` | 440 |
 | `python/app/agent/context/test_background_compact.py` | 439 |
+| `src-tauri/src/commands/browser_profile.rs` | 437 |
 | `src/features/task/components/graph/TaskNodeConfigPanel.tsx` | 437 |
 | `src/components/Chat/useChatScroll.ts` | 435 |
 | `src/features/office-xlsx/model/xlsxModel.ts` | 435 |
@@ -117,8 +117,6 @@
 | `src-tauri/src/enterprise_skills/types.rs` | 429 |
 | `src/components/Chat/ChatQuestionNav.test.tsx` | 429 |
 | `src/components/Layout/projectFiles/ProjectFilePanel.tsx` | 428 |
-| `src/features/settings/ui/SettingsRows.tsx` | 428 |
-| `python/app/tools/test_browser_tool.py` | 427 |
 | `src/components/Chat/chatCards/PlanCard.tsx` | 427 |
 | `src-tauri/src/security/server/routes/rule_proposal/decision.rs` | 426 |
 | `python/app/kb/store.py` | 425 |
@@ -132,6 +130,7 @@
 | `src/stores/workspaceLayoutTree.ts` | 420 |
 | `src-tauri/src/issues/model.rs` | 418 |
 | `src-tauri/src/security/identity_scope.rs` | 418 |
+| `python/app/tools/test_browser_tool.py` | 417 |
 | `python/app/tools/test_delegate.py` | 417 |
 | `src/features/plugin-workspace/pluginWorkspaceStore.ts` | 416 |
 | `python/app/agent/nodes/agent_node.py` | 415 |
@@ -141,10 +140,10 @@
 | `src-tauri/src/channel/account_inbound.rs` | 414 |
 | `src-tauri/src/recall/memory.rs` | 414 |
 | `src-tauri/src/channel/attachments.rs` | 413 |
-| `src-tauri/src/global_worker/manager/invoke.rs` | 413 |
 | `python/app/skills/loader.py` | 412 |
 | `src/components/Chat/ChatMessageList.tsx` | 412 |
 | `src-tauri/src/agent_browser/system_browser/windows.rs` | 411 |
+| `src/features/settings/ui/SettingsRows.tsx` | 411 |
 | `src-tauri/src/security/server/routes/memory.rs` | 410 |
 | `src/stores/modelStore.ts` | 410 |
 | `python/app/api/agent/message_builder.py` | 409 |
@@ -165,7 +164,6 @@
 | `src-tauri/src/enterprise_skills/tests.rs` | 403 |
 | `src/stores/chatActions/threadLoadAction.test.ts` | 403 |
 | `src-tauri/src/commands/storage/io/size_walk.rs` | 402 |
-| `src-tauri/src/commands/storage/channel_threads.rs` | 400 |
 | `src/components/Auth/LoginPage.test.tsx` | 400 |
 | `src/features/remote-control/RemoteControlPage.detail.test.tsx` | 400 |
 | `src-tauri/src/storage/db/thread_content_tests.rs` | 399 |
@@ -184,12 +182,11 @@
 | `python/app/api/agent/stream_routes.py` | 392 |
 | `python/app/agent/services/test_mode_policy.py` | 391 |
 | `src-tauri/src/asr_client/flow_tests.rs` | 391 |
-| `src-tauri/src/plugin/installer.rs` | 391 |
-| `src-tauri/src/channel/lifecycle.rs` | 390 |
 | `src-tauri/src/issues/tests/ext_cli_adapter_tests.rs` | 390 |
 | `python/app/tools/test_office_version_tool.py` | 389 |
 | `src-tauri/src/security/sandbox/windows_wfp.rs` | 389 |
 | `src/stores/streamHandlers/streamEnd.test.ts` | 389 |
+| `src-tauri/src/commands/storage/channel_threads.rs` | 388 |
 | `src-tauri/src/security/server/routes/browser_tool.rs` | 388 |
 | `src/stores/editorPersistence.ts` | 388 |
 | `python/app/agent/context/cache_boundary.py` | 387 |
@@ -199,6 +196,7 @@
 | `src-tauri/src/enterprise_skills/readable_sync.rs` | 386 |
 | `src-tauri/src/issues/tests/exec_cap_tests.rs` | 386 |
 | `src-tauri/src/mobile/upload.rs` | 385 |
+| `src-tauri/src/plugin/installer.rs` | 385 |
 | `src-tauri/src/edit_cache/handover_tests.rs` | 383 |
 | `src/features/remote-control/RemoteControlSetupWizard.test.tsx` | 382 |
 | `python/app/tools/test_delegate_queue.py` | 381 |
@@ -235,6 +233,7 @@
 | `src-tauri/src/security/server/routes/browser_tool/types.rs` | 371 |
 | `src-tauri/src/security/skill_script/sealed.rs` | 371 |
 | `src-tauri/src/ai_runtime/spec.rs` | 370 |
+| `src-tauri/src/channel/lifecycle.rs` | 370 |
 | `src-tauri/src/commands/data_recovery/merge_threads.rs` | 370 |
 | `src-tauri/src/commands/storage/thread_db.rs` | 370 |
 | `src/components/Chat/useChatAttachments.test.tsx` | 370 |
@@ -343,13 +342,13 @@
 | `python/app/agent/orchestrator.py` | 345 |
 | `src-tauri/src/agent_browser/service/sharing.rs` | 345 |
 | `src-tauri/src/commands/storage/thread_search_core_tests.rs` | 345 |
-| `src-tauri/src/forge/tests.rs` | 345 |
 | `src-tauri/src/mcp/types.rs` | 345 |
 | `src/shared/ui/overlay/FloatingWindowShell.test.tsx` | 345 |
 | `src/stores/streamHandlers/streamMisc.ts` | 345 |
 | `python/app/agent/nodes/harness.py` | 344 |
 | `python/app/agent/prompts/definition.py` | 344 |
 | `python/app/api/agent/test_image_payload_store.py` | 344 |
+| `src-tauri/src/forge/tests.rs` | 344 |
 | `src-tauri/src/global_worker/manager/rpc.rs` | 344 |
 | `src-tauri/src/mcp/config/credentials.rs` | 344 |
 | `src-tauri/src/mobile/business/view/notices.rs` | 344 |
@@ -359,7 +358,6 @@
 | `src/shared/ui/useTabPointerDrag.ts` | 344 |
 | `python/app/agent/nodes/tool_confirm.py` | 343 |
 | `python/app/agent/services/tool_protocol.py` | 343 |
-| `src-tauri/src/agent_browser/edge/process.rs` | 343 |
 | `src-tauri/src/issues/platform/ext_writeback.rs` | 343 |
 | `src-tauri/src/issues/sync/feishu_project_mirror.rs` | 343 |
 | `src-tauri/src/issues/tests/ext_audit_upload_tests.rs` | 343 |
@@ -386,7 +384,6 @@
 | `src-tauri/src/security/server/routes/issue.rs` | 341 |
 | `src/components/Layout/workspaceSidebar/NewProjectModal.test.tsx` | 341 |
 | `src-tauri/src/forge/client.rs` | 340 |
-| `src-tauri/src/plugin/process.rs` | 340 |
 | `src-tauri/src/security/server/routes/project_instructions/contracts.rs` | 340 |
 | `src-tauri/src/storage/format_version.rs` | 340 |
 | `src-tauri/src/tui_bridge/manage/views.rs` | 340 |
@@ -397,7 +394,6 @@
 | `src/features/task/builder/taskBuilderConversationActions.ts` | 340 |
 | `python/app/agent/nodes/test_tool_node_file_approval.py` | 339 |
 | `src-tauri/src/sync/scheduler.rs` | 339 |
-| `src-tauri/src/terminal/shell_integration.rs` | 339 |
 | `src/features/island/islandAutoCollapse.test.ts` | 339 |
 | `python/app/agent/services/project_instruction_preflight.py` | 338 |
 | `python/app/tools/test_plugin_workspace_tool.py` | 338 |
@@ -465,7 +461,6 @@
 | `src/features/git-actions/BranchPicker.tsx` | 329 |
 | `python/app/agent/context/tokens.py` | 328 |
 | `python/app/api/agent/image_payload_store.py` | 328 |
-| `src-tauri/src/commands/browser_tab/create.rs` | 328 |
 | `src-tauri/src/confirm_cards/share_exec.rs` | 328 |
 | `src-tauri/src/enterprise_skills/inventory.rs` | 328 |
 | `src-tauri/src/git_worktree/sandbox/branch_tests.rs` | 328 |
@@ -482,8 +477,10 @@
 | `src/features/issues/intake/IntakePanel.test.tsx` | 327 |
 | `src/features/settings/tabs/memory-prompts/PromptOverrideSection.test.tsx` | 327 |
 | `src-tauri/src/channel/commands_core.rs` | 326 |
+| `src-tauri/src/commands/browser_tab/create.rs` | 326 |
 | `src-tauri/src/commands/file_manager/cloud_drive/tests.rs` | 326 |
 | `src-tauri/src/git_ops/suggest.rs` | 326 |
+| `src-tauri/src/plugin/process.rs` | 326 |
 | `src-tauri/src/security/server/routes/peer.rs` | 326 |
 | `src-tauri/src/web_research/serp.rs` | 326 |
 | `python/app/tools/delegate_dialog.py` | 325 |
@@ -527,7 +524,7 @@
 | `src/features/messages/approval/approvalView.ts` | 321 |
 | `python/app/install_approval/test_ticket.py` | 320 |
 | `src-tauri/src/mobile/business/view/bridge.rs` | 320 |
-| `src-tauri/src/security/keyring/backend/file_vault_tests.rs` | 320 |
+| `src-tauri/src/security/keyring/backend/file_vault_windows_tests.rs` | 320 |
 | `src-tauri/src/task_sched/thread/store_run.rs` | 320 |
 | `src/api/storageDocumentsApi.write.test.ts` | 320 |
 | `src/components/Auth/LoginPage.tsx` | 320 |
@@ -551,8 +548,6 @@
 | `src-tauri/src/recall/fts_key.rs` | 317 |
 | `src-tauri/src/security/approval_ticket/gate.rs` | 317 |
 | `src-tauri/src/security/skill_install/remote.rs` | 317 |
-| `src-tauri/src/storage/domains/registry_tests.rs` | 317 |
-| `src-tauri/src/cli/install/package.rs` | 316 |
 | `src-tauri/src/cli/service_tests.rs` | 316 |
 | `src-tauri/src/commands/window_workspace.rs` | 316 |
 | `src-tauri/src/mobile/business/view/approval_ability.rs` | 316 |
@@ -579,7 +574,6 @@
 | `src-tauri/src/issues/platform/ext_decide_store.rs` | 313 |
 | `src-tauri/src/plugin/host_net/address_policy.rs` | 313 |
 | `src-tauri/src/recall/conversation_page_tests.rs` | 313 |
-| `src-tauri/src/security/keyring.rs` | 313 |
 | `src-tauri/src/storage/db/migration.rs` | 313 |
 | `src-tauri/src/storage/db/thread_question.rs` | 313 |
 | `src/api/client.ts` | 313 |
@@ -591,7 +585,6 @@
 | `src-tauri/src/git_worktree/sandbox/maintain.rs` | 312 |
 | `src-tauri/src/mobile/colleague_confirm.rs` | 312 |
 | `src-tauri/src/plugin/starter/resolve_tests.rs` | 312 |
-| `src-tauri/src/runtime_bin.rs` | 312 |
 | `src-tauri/src/security/product_scope/tests.rs` | 312 |
 | `src-tauri/src/storage/db/enterprise_skill_schema.rs` | 312 |
 | `src/components/editor/fileTypes.ts` | 312 |
@@ -625,11 +618,11 @@
 | `src/stores/streamHandlers/streamDefinition.test.ts` | 309 |
 | `src-tauri/src/cli/identity_rules.rs` | 308 |
 | `src-tauri/src/issues/tests/intake_gate_tests.rs` | 308 |
+| `src-tauri/src/security/keyring.rs` | 308 |
 | `src-tauri/src/security/server/routes/plugin_workspace_tests.rs` | 308 |
 | `src-tauri/src/security/server/routes/skill_install.rs` | 308 |
 | `src-tauri/src/security/server/routes/subagent_state_tests.rs` | 308 |
 | `src-tauri/src/security/user_config_tests.rs` | 308 |
-| `src/features/updates/updateStore.ts` | 308 |
 | `src/stores/chatActions/emptyThreadCloseAction.test.ts` | 308 |
 | `src/stores/workspaceStore.ts` | 308 |
 | `src-tauri/src/git_worktree/sandbox/pool.rs` | 307 |
@@ -639,6 +632,7 @@
 | `src/features/thread-schedule/scheduleDeliverer.ts` | 307 |
 | `python/app/llm/engine.py` | 306 |
 | `python/app/tools/test_delegate_dialog.py` | 306 |
+| `src-tauri/src/agent_browser/edge/process.rs` | 306 |
 | `src-tauri/src/cicd/workflows.rs` | 306 |
 | `src-tauri/src/collab/share/views.rs` | 306 |
 | `src-tauri/src/mcp/policy.rs` | 306 |
@@ -649,7 +643,6 @@
 | `python/app/agent/team/policy.py` | 305 |
 | `python/app/api/agent/test_compact_replay.py` | 305 |
 | `python/app/tools/pdf_tool.py` | 305 |
-| `src-tauri/src/agent_browser/capture.rs` | 305 |
 | `src-tauri/src/billing_client/mod.rs` | 305 |
 | `src-tauri/src/cicd/token_env.rs` | 305 |
 | `src-tauri/src/commands/file_manager/cloud_drive/upload/transfer.rs` | 305 |
@@ -676,6 +669,7 @@
 | `src/features/cicd/CicdRunTabBody.tsx` | 303 |
 | `src/features/office-xlsx/data/blockCache.ts` | 303 |
 | `src/stores/chatActions/sendModelGate.test.ts` | 303 |
+| `src-tauri/src/agent_browser/capture.rs` | 302 |
 | `src-tauri/src/storage/db/thread_link.rs` | 302 |
 | `src/components/Layout/projectFiles/FileTreeNode.tsx` | 302 |
 | `src/components/Layout/projectFiles/useFileTreeActions.ts` | 302 |
@@ -697,7 +691,6 @@
 | `src-tauri/src/issues/sync/stabledge_mirror.rs` | 300 |
 | `src-tauri/src/storage/db/user_schema/sql.rs` | 300 |
 | `src-tauri/src/storage/db/user_schema/tests/v15_heal.rs` | 300 |
-| `src/features/focus/focusAutoTurn.test.ts` | 300 |
 | `src/features/issues/useIssueHostEvents.test.tsx` | 300 |
 | `src/features/office-docx/ui/DocxRunSpan.tsx` | 300 |
 | `src/stores/chatPersistence.test.ts` | 300 |

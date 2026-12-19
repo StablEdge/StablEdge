@@ -24,9 +24,11 @@ pub async fn plugin_list_inner(state: &AppState) -> CommandResult<PluginList> {
         .list()
         .map_err(registry_error)?;
     // `uninstalled` 是卸载墓碑（阻止官方 seed 自动重装），对 UI 不可见。
+    // 不开放插件的平台上一律不列：整份拷贝数据目录带来的记录留在库里，界面上不出现。
+    let open = crate::plugin::availability::open();
     Ok(plugins
         .into_iter()
-        .filter(|record| record.status != "uninstalled")
+        .filter(|record| open && record.status != "uninstalled")
         .collect())
 }
 

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { EyeOff, Minus } from "../../shared/ui/icons";
+import { hostTextKey } from "../../platform/linuxTextKeys";
 import type { HideShortcutBehavior } from "./hideShortcut";
 import { AppModal, AppModalBody, AppModalFooter, AppModalHeader } from "../../shared/ui/AppModal";
 
@@ -32,7 +33,7 @@ export function HideShortcutDialog({
               {t("hideShortcut.minimize.title")}
             </span>
             <span className="mt-0.5 block text-caption text-fg-muted">
-              {t("hideShortcut.minimize.desc")}
+              {t(hostTextKey("hideShortcut.minimize.desc"))}
             </span>
           </span>
         </button>

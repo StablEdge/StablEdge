@@ -6,6 +6,7 @@ use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
 
 use super::progress::InstallLog;
+use crate::process::host_job::{spawn_adopted, KIND_AI_RUNTIME};
 
 /// 无换行输出的暂存上限。tqdm 之类的进度条只写 `\r` 不写 `\n`，不能让它把
 /// 内存越积越大；超限就整段落日志。
@@ -16,10 +17,8 @@ pub(super) fn spawn_logged(
     log: Arc<Mutex<InstallLog>>,
 ) -> Result<Child, String> {
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = command
-        .spawn()
+    let mut child = spawn_adopted(command, KIND_AI_RUNTIME)
         .map_err(|error| format!("AI_RUNTIME_START_FAILED:{error}"))?;
-    crate::process::host_job::adopt_tokio(&child, crate::process::host_job::KIND_AI_RUNTIME);
     if let Some(stdout) = child.stdout.take() {
         pipe_lines(stdout, "companion:stdout", log.clone());
     }
@@ -74,6 +73,21 @@ async fn push_lossy(log: &Mutex<InstallLog>, label: &str, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Linux 上常驻的推理进程要自立进程组，宿主崩溃时它再起的进程才会被一起带走。
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn logged_process_runs_in_its_own_process_group() {
+        let log = Arc::new(Mutex::new(InstallLog::new(
+            tempfile::tempdir().unwrap().path().join("test.log"),
+        )));
+        let mut command = Command::new("sleep");
+        command.arg("30").kill_on_drop(true);
+        let mut child = spawn_logged(&mut command, log).expect("spawn");
+        let pid = child.id().expect("pid");
+        assert!(crate::process::host_job::group_probe::pid_leads_group(pid));
+        child.kill().await.expect("kill");
+    }
 
     /// 坏 UTF-8 与 `\r` 进度条都不能让读取循环提前退出（那会关闭管道读端）。
     #[tokio::test]

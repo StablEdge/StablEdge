@@ -14,6 +14,11 @@ plugin/**/payload/** -text
 public/licenses/** -text
 # 随包 ffmpeg：许可原文和构建记录按编译脚本产出的字节原样入库（源码包里也有同一份 build-info.txt）。
 src-tauri/resources/ffmpeg/** -text
+# Linux 随包 ffmpeg：同上。
+src-tauri/resources/linux/ffmpeg/** -text
+# Linux 更新安装小程序的验签测试文件：被签的文件和签名按字节比对，签名文件末尾本来就没有换行，
+# SHA256SUMS 记的也是原样的字节。禁止 EOL 转换。
+src-tauri/update-helper/tests/fixtures/** -text
 # 随包 Windows Terminal 便携版：官方 zip 原件（NOTICE.html、defaults.json 是 CRLF 带 BOM）逐字节入库，
 # SHA256SUMS 按原件字节核对，禁止 EOL 转换。
 src-tauri/resources/wt/** -text

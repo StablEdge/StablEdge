@@ -20,6 +20,7 @@ import {
   AgentSandboxPage,
   AgentWebPage,
   SandboxNetworkPage,
+  SandboxStatusPage,
 } from "./tabs/agent/AgentTab";
 import {
   BrowserAgentPage,
@@ -98,6 +99,7 @@ export const SETTINGS_PAGE_PANELS: Record<SettingsPageId, ComponentType> = {
   "system.plugins": PluginsPage,
   "advanced.diagnostics": DiagnosticsPage,
   "advanced.sandboxNetwork": SandboxNetworkPage,
+  "advanced.sandboxStatus": SandboxStatusPage,
   "advanced.pluginDev": PluginDevPage,
   about: AboutTab,
 };

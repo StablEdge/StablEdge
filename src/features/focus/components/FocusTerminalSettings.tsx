@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { hostTextKey } from "../../../platform/linuxTextKeys";
 import type { FocusTerminalRules } from "../focusTerminals";
 import { FocusChipEditor } from "./FocusChipEditor";
 import { Row, SETTINGS_CARD, Switch } from "./FocusSettingControls";
@@ -36,7 +37,7 @@ export function FocusTerminalSettings({
           />
           <span className="text-fg-secondary">{t("focus.terminal.exitCodeHint")}</span>
           {onlyTerminal}
-          <span className="text-fg-subtle">{t("focus.terminal.exitCodeScope")}</span>
+          <span className="text-fg-subtle">{t(hostTextKey("focus.terminal.exitCodeScope"))}</span>
         </Row>
       )}
       <Row label={t("focus.terminal.keywords")}>

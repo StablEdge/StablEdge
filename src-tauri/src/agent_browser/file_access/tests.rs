@@ -1,9 +1,11 @@
+//! 各系统都一样的用例。随系统变的路径形态：Windows 在 `tests_drive.rs`，没有盘符的系统在 `tests_rooted.rs`。
+
 use super::index_page::{escape_html, render, IndexEntry};
 use super::test_judge::{RootJudge, OUTSIDE_REASON, PROTECTED_NAME, PROTECTED_REASON};
 use super::verdict::{build_index, judge_url, FileVerdict};
 use super::*;
 use ::url::Url;
-use std::path::{Component, PathBuf};
+use std::path::PathBuf;
 
 const THREAD: &str = "thread-test";
 
@@ -13,45 +15,14 @@ fn url_of(path: &std::path::Path) -> String {
 
 // ── URL → 路径 ──────────────────────────────────────────────
 
+/// 带主机名、或者靠多写斜杠把主机名藏进路径里的地址，哪个系统上都不收。
 #[test]
-fn accepts_plain_drive_paths_and_whatwg_normalisations() {
-    let expected = PathBuf::from(r"C:\dir\a.txt");
-    for raw in [
-        "file:///C:/dir/a.txt",
-        "file://localhost/C:/dir/a.txt",
-        "FILE:///C:/dir/a.txt",
-        r"file:///C:\dir\a.txt",
-        "file:///C:/dir/sub/%2e%2e/a.txt",
-        "file:///C:/dir/sub/../a.txt",
-        "  file:///C:/dir/a.txt  ",
-    ] {
-        assert_eq!(file_url_to_path(raw).unwrap(), expected, "{raw}");
-    }
-    assert_eq!(
-        file_url_to_path("file:///C:/my%20dir/a.txt").unwrap(),
-        PathBuf::from(r"C:\my dir\a.txt")
-    );
-}
-
-#[test]
-fn dot_dot_never_survives_conversion() {
-    let path = file_url_to_path("file:///C:/a/../../../Windows/win.ini").unwrap();
-    assert!(!path.components().any(|c| c == Component::ParentDir));
-    assert_eq!(path, PathBuf::from(r"C:\Windows\win.ini"));
-}
-
-#[test]
-fn rejects_hosts_device_paths_and_relative_forms() {
+fn rejects_hosts_on_every_platform() {
     for raw in [
         "file://server/share/a.txt",
         "file:////server/share/a.txt",
         "file://///server/share/a.txt",
         r"file:///\\server\share\a.txt",
-        "file:////?/C:/a.txt",
-        "file:////./C:/a.txt",
-        "file:///C:",
-        "file:///a.txt",
-        "file:///",
     ] {
         assert!(file_url_to_path(raw).is_err(), "{raw} must be rejected");
     }
@@ -78,22 +49,6 @@ fn rejects_device_paths_hidden_behind_slashes_encoding_or_whitespace() {
 }
 
 #[test]
-fn drive_prefix_check_rejects_device_namespace_and_unc() {
-    assert!(check_drive_prefix(Path::new(r"C:\dir\a.txt")).is_ok());
-    assert!(check_drive_prefix(Path::new(r"\\?\C:\dir\a.txt")).is_ok());
-    for raw in [
-        r"\\.\C:\a.txt",
-        r"\\.\pipe\x",
-        r"\\?\UNC\server\share\a.txt",
-        r"\\?\GLOBALROOT\Device\HarddiskVolume1\a.txt",
-        r"\\server\share\a.txt",
-        r"dir\a.txt",
-    ] {
-        assert!(check_drive_prefix(Path::new(raw)).is_err(), "{raw}");
-    }
-}
-
-#[test]
 fn rejects_encoded_separators_and_nul() {
     for raw in [
         "file:///C:/dir%5c..%5csecret.txt",
@@ -103,23 +58,6 @@ fn rejects_encoded_separators_and_nul() {
     ] {
         let err = file_url_to_path(raw).unwrap_err();
         assert!(err.contains("encoded"), "{raw}: {err}");
-    }
-}
-
-#[test]
-fn rejects_streams_aliases_and_device_names() {
-    for raw in [
-        "file:///C:/dir/a.txt%3A%3A$DATA",
-        "file:///C:/dir/a.txt:stream",
-        "file:///C:/dir./a.txt",
-        "file:///C:/dir%20/a.txt",
-        "file:///C:/dir/a.txt.",
-        "file:///C:/CON",
-        "file:///C:/dir/nul.txt",
-        "file:///C:/dir/com1",
-        "file:///C:/dir/a*.txt",
-    ] {
-        assert!(file_url_to_path(raw).is_err(), "{raw} must be rejected");
     }
 }
 

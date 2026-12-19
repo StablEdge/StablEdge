@@ -47,6 +47,39 @@ fn outdated_network_helper_maps_to_its_own_repair_code() {
 }
 
 #[test]
+fn memory_backed_temp_dir_says_what_to_change() {
+    let error = SkillScriptError::SandboxTempOnMemoryFs;
+    assert_eq!(error.code(), "SKILL_SCRIPT_SANDBOX_TEMP_ON_MEMORY_FS");
+    assert_eq!(error.status(), axum::http::StatusCode::SERVICE_UNAVAILABLE);
+    assert_ne!(error.code(), SkillScriptError::SandboxUnavailable.code());
+    assert!(error.to_string().contains("XDG_DATA_HOME"));
+}
+
+#[test]
+fn workspace_overlapping_the_sandbox_temp_says_what_to_change() {
+    let error = SkillScriptError::WorkspaceOverlapsSandboxTemp;
+    assert_eq!(error.code(), "SKILL_SCRIPT_WORKSPACE_OVERLAPS_SANDBOX_TEMP");
+    assert_eq!(error.status(), axum::http::StatusCode::UNPROCESSABLE_ENTITY);
+    assert_ne!(error.code(), SkillScriptError::WorkspaceUnavailable.code());
+    assert!(error.to_string().contains("project folder"));
+}
+
+#[test]
+fn missing_bash_names_git_for_windows_only_on_windows() {
+    let error = SkillScriptError::BashRuntimeNotFound;
+    assert_eq!(error.code(), "SKILL_SCRIPT_BASH_RUNTIME_NOT_FOUND");
+    let message = error.to_string();
+    assert_eq!(
+        message.contains("Git for Windows"),
+        cfg!(target_os = "windows")
+    );
+    #[cfg(target_os = "windows")]
+    assert_eq!(message, "Git Bash was not found; install Git for Windows");
+    #[cfg(not(target_os = "windows"))]
+    assert_eq!(message, "bash was not found on this system");
+}
+
+#[test]
 fn oversized_snapshot_is_a_stable_unprocessable_error() {
     let error = SkillScriptError::SnapshotTooLarge;
     assert_eq!(error.code(), "SKILL_SCRIPT_SNAPSHOT_TOO_LARGE");
@@ -88,6 +121,27 @@ fn acl_restore_failure_has_its_own_stable_code() {
     assert_eq!(
         SandboxError::AclRestore.to_string(),
         "SANDBOX_ACL_RESTORE_FAILED"
+    );
+}
+
+/// 整组内存超限有自己的码，不落进「启动失败」的兜底；脚本肯定跑过，所以算「可能已启动」。
+#[test]
+fn memory_limit_has_its_own_stable_code_and_counts_as_started() {
+    let error = map_sandbox_error(SandboxError::MemoryLimitExceeded);
+    assert!(matches!(error, SkillScriptError::MemoryLimitExceeded));
+    assert_eq!(error.code(), "SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED");
+    assert_ne!(error.code(), SkillScriptError::Execution.code());
+    assert_ne!(error.code(), SkillScriptError::Timeout.code());
+    assert_eq!(error.status(), axum::http::StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(error.may_have_started());
+    assert!(error.to_string().contains("memory"));
+    assert_eq!(
+        sandbox_error_code(&SandboxError::MemoryLimitExceeded),
+        "MEMORY_LIMIT_EXCEEDED"
+    );
+    assert_eq!(
+        SandboxError::MemoryLimitExceeded.to_string(),
+        "SANDBOX_MEMORY_LIMIT_EXCEEDED"
     );
 }
 

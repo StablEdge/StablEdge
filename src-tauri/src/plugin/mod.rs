@@ -1,5 +1,6 @@
 //! Third-party plugin domain. The Host owns all process, storage and capability access.
 
+pub(crate) mod availability;
 pub mod builtin;
 pub mod chat_chip;
 pub mod codes;

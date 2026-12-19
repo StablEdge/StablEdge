@@ -8,6 +8,8 @@
 
 from __future__ import annotations
 
+from app.cli.install_sources import available_sources, deferred_summary
+
 TOOL_SEARCH_TOOL_NAME = "tool_search"
 CALL_DEFERRED_TOOL_NAME = "call_deferred_tool"
 DEFERRED_META_TOOL_NAMES: frozenset[str] = frozenset({TOOL_SEARCH_TOOL_NAME, CALL_DEFERRED_TOOL_NAME})
@@ -18,7 +20,8 @@ DEFERRED_TOOL_SUMMARIES: dict[str, str] = {
     "office": "read, inspect layout, create and edit DOCX / PPTX; create, list and restore Office versions",
     "skill_install": "install a skill from a local folder, zip, URL or GitHub (preview, then commit after user confirmation)",
     "mcp_install": "add local MCP servers to the user's MCP settings (preview, then commit after user approval)",
-    "cli_install": "install a CLI with winget, npm or pip and register it (preview, then commit after user approval)",
+    # 能用哪些来源由宿主按平台给出，这句话跟着清单写（见 app.cli.install_sources）。
+    "cli_install": deferred_summary(available_sources()),
     "creative_image": "generate images from a prompt and reference images",
     "list_image_model_capabilities": "list image models with capabilities and prices; use it to pick a model first",
     "get_image_model_capability_detail": "full capabilities and caveats of one image model",

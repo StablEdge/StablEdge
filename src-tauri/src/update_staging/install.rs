@@ -3,26 +3,32 @@
 //! 下载、落盘和登记在 `mod.rs`；这里只管交出和启动。同一个安装包只交出一次、
 //! 只启动一次，和退出时静默安装（[`crate::update_exit_install`]）之间靠闸门上的「已启动」互斥。
 
+//! Linux 的「重启并更新」在 `install_linux.rs`，只共用这里的 [`UpdateStaging::claim_for_install`]；
+//! 启动安装包那两步在 Linux 上不编（`launch_claimed` 仍留给各平台共用的闸门测试）。
+
+#[cfg(any(not(target_os = "linux"), test))]
 use std::io;
+#[cfg(any(not(target_os = "linux"), test))]
 use std::path::Path;
 use std::sync::atomic::Ordering;
 
-#[cfg(feature = "gui")]
+#[cfg(all(feature = "gui", not(target_os = "linux")))]
 use tauri::AppHandle;
 
-#[cfg(feature = "gui")]
+#[cfg(all(feature = "gui", not(target_os = "linux")))]
 use crate::commands::window_close_policy::exit_with;
-#[cfg(feature = "gui")]
+#[cfg(all(feature = "gui", not(target_os = "linux")))]
 use crate::crash::ExitReason;
 
+#[cfg(any(not(target_os = "linux"), test))]
 use super::constants::LOG_TARGET;
-#[cfg(feature = "gui")]
+#[cfg(all(feature = "gui", not(target_os = "linux")))]
 use super::launch;
 use super::{StagedPackage, StagingError, UpdateStaging};
 
 impl UpdateStaging {
     /// 「重启并更新」：核对文件，启动安装包，然后让应用正常退出。
-    #[cfg(feature = "gui")]
+    #[cfg(all(feature = "gui", not(target_os = "linux")))]
     pub(crate) async fn install_staged(
         &self,
         app: &AppHandle,
@@ -52,6 +58,7 @@ impl UpdateStaging {
     /// **第二档落点 ③**：启动前先在退出安装闸门上占住「已启动」。已经被占了（退出时静默安装
     /// 先启动了它）返回 `Ok(None)`，不启动。启动失败时两边的「已启动」都放开：应用不退出，
     /// 用户可以重试，之后正常退出时的静默安装也照常。
+    #[cfg(any(not(target_os = "linux"), test))]
     pub(super) fn launch_claimed(
         &self,
         package: &StagedPackage,

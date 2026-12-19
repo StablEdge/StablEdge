@@ -14,6 +14,11 @@
 //! 优雅停止、强杀都不调。会话看护判定卡死（心跳连续没回）时经 [`ExitWatch::hung_hook`] 通知这里：
 //! 杀掉子进程，同样按意外退出调 [`CrashHook`]。
 //!
+//! Linux 上 sidecar 自立进程组：它自己退出、被强杀、看守被丢弃，三种情形都连它再起的进程一起结束
+//! （`process::host_job` 的 `wait_adopted`、`kill_adopted`），不留到宿主退出才由看门进程带走。
+//!
+//! 清完这些再删 Linux 上这次启动的解包目录（[`super::unpack_tmp`]），删完才算「退出了」。
+//!
 //! 主动停止走 [`ExitWatch::kill`]；看守被丢弃（`Drop`）时发送端随之丢弃，任务同样杀掉子进程。
 //! 运行时已关闭、任务来不及跑时，`Child` 随任务一起析构，`kill_on_drop(true)` 兜底。
 
@@ -25,6 +30,9 @@ use tokio::process::Child;
 use tokio::sync::{oneshot, watch, Notify, RwLock};
 
 use super::pipe::session::HungHook;
+
+use super::unpack_tmp::UnpackDir;
+use crate::process::host_job::{kill_adopted, wait_adopted};
 
 /// 正在运行的 sidecar 子进程的看守。
 pub(super) struct ExitWatch {
@@ -46,8 +54,13 @@ pub(super) struct Holders {
 }
 
 impl ExitWatch {
-    /// 接管 `child`，在后台等它退出；`generation` 是这次 spawn 的代际号。
-    pub(super) fn spawn(mut child: Child, generation: u64, holders: Holders) -> Self {
+    /// 接管 `child`，在后台等它退出；`generation` 是这次 spawn 的代际号，`unpack` 是它的解包目录。
+    pub(super) fn spawn(
+        mut child: Child,
+        generation: u64,
+        holders: Holders,
+        unpack: UnpackDir,
+    ) -> Self {
         let pid = child.id().unwrap_or(0);
         let (kill_tx, kill_rx) = oneshot::channel::<()>();
         let (exited_tx, exited) = watch::channel(false);
@@ -57,7 +70,8 @@ impl ExitWatch {
         let unresponsive = hung.clone();
         tokio::spawn(async move {
             let crashed = tokio::select! {
-                status = child.wait() => {
+                // Linux 上回收它之前先把它再起的同组进程结束（别的平台就是 `Child::wait`）。
+                status = wait_adopted(&mut child) => {
                     let crashed = !graceful.load(Ordering::SeqCst);
                     if crashed {
                         // 没请它退出却自己退了：崩溃或被外部结束。
@@ -76,16 +90,18 @@ impl ExitWatch {
                         code = super::codes::UNRESPONSIVE,
                         "Sidecar stopped answering heartbeats; killing generation {generation}"
                     );
-                    let _ = child.kill().await;
+                    let _ = kill_adopted(&mut child).await;
                     !graceful.load(Ordering::SeqCst)
                 }
                 // 发送端被丢弃（看守析构）也会走这里：同样杀掉。
                 _ = kill_rx => {
-                    let _ = child.kill().await;
+                    // Linux 上 sidecar 自立进程组：连它起的进程一起结束（别的平台就是 `Child::kill`）。
+                    let _ = kill_adopted(&mut child).await;
                     false
                 }
             };
             release(generation, pid, &holders).await;
+            unpack.release().await;
             let _ = exited_tx.send(true);
             if let (true, Some(hook)) = (crashed, &holders.on_crash) {
                 hook(generation);
@@ -145,3 +161,7 @@ async fn release(generation: u64, pid: u32, holders: &Holders) {
 #[cfg(test)]
 #[path = "exit_watch_tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "exit_watch_linux_tests.rs"]
+mod linux_tests;

@@ -40,6 +40,9 @@ pub(crate) fn run_exit_cleanup(state: Option<&AppState>) {
     crate::tui_bridge::remove_bridge_file();
     #[cfg(feature = "focus-screen")]
     crate::focus::wallpaper::restore_now();
+    // 专注里系统弹框选的画面流（Linux portal）：结束会话、停掉 PipeWire 线程。
+    #[cfg(all(target_os = "linux", feature = "focus-screen"))]
+    crate::focus::capture::linux::portal::close_all();
     crate::team_sync::push_stop();
     if let Some(state) = state {
         stop_background(state);
@@ -69,7 +72,8 @@ fn stop_background(state: &AppState) {
         // MCP 子进程挂在 Job 上，先优雅关闭再 drop Job，避免留孤儿。
         state.mcp.stop_all().await;
         // Edge 实例不是 sidecar，不在上面那套清理里；不显式关掉就会留孤儿。
-        crate::agent_browser::shutdown_all(&state.agent_browser).await;
+        // 用退出专用的那个：Linux 上用户看得见的专用 Chrome 限时关，不让退出卡在它身上。
+        crate::agent_browser::shutdown_all_on_exit(&state.agent_browser).await;
         state.plugin_manager.stop_all().await;
         state.global_worker.stop_all().await;
         // 退出时广播取消全部在途流（多流并行：逐条 send abort）。

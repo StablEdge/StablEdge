@@ -107,6 +107,7 @@
   "toolName.team_task": "Приёмка задачи",
   "toolName.submit_task": "Сдача задачи",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "В целях безопасности исполняемые файлы и скрипты нельзя открывать системными программами напрямую; их можно посмотреть в проводнике.",
+  "openWith.error.executableBlockedLinux": "В целях безопасности исполняемые файлы и скрипты нельзя открывать системными программами напрямую; их можно посмотреть в файловом менеджере.",
   "openWith.toast.blockedTitle": "Открытие «{{name}}» заблокировано",
   "openWith.toast.clickToReveal": "Нажмите здесь, чтобы показать в папке.",
   "openWith.toast.remoteUnsupportedTitle": "Не удалось открыть удалённый файл «{{name}}»",

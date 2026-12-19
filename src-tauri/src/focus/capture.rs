@@ -4,12 +4,26 @@
 //! 挡住、被拖到屏幕边缘都不影响；最小化的窗口没有可画的内容，取帧会失败，枚举时标出来让界面
 //! 提示。显示器取帧走与 `take_screenshot` 相同的 `crate::screen_capture`。
 //!
+//! Linux 在 [`linux`] 里按能力选 X11 或 xdg-desktop-portal 后端：X11 下与 Windows 一样列出来选，
+//! portal 下由系统弹框选（[`selection_mode`] 告诉选择器是哪一种）。
+//!
 //! 自己的窗口不出现在列表里：agent 的回复会让本应用的画面变化，锁定它等于自己触发自己。
 //!
 //! 枚举与取帧只在 `focus-screen` 特性下编译；没开时（纯终端宿主）只剩目标的类型。
 
 #[cfg(all(target_os = "windows", feature = "focus-screen"))]
 mod win32;
+
+// 取帧后端要链 xcb / pipewire，只在 `focus-screen` 下编；纯终端宿主只用得到下面的进程表。
+#[cfg(all(target_os = "linux", feature = "focus-screen"))]
+pub(crate) mod linux;
+/// 读 `/proc` 的进程表：X11 后端判窗口归属、终端版自激排除都用，纯终端宿主也要。
+#[cfg(target_os = "linux")]
+pub(crate) mod procfs;
+
+mod selection;
+
+pub use selection::{selection_mode, FocusSelection, SelectionMode};
 
 #[cfg(feature = "focus-screen")]
 use crate::screen_capture::{self, ScreenCaptureError};
@@ -47,8 +61,12 @@ pub struct DisplayInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum FocusTarget {
+    /// Windows 上是顶层窗口句柄，X11 上是 X 窗口号。
     Window { hwnd: i64 },
     Display { index: u32 },
+    /// 用户在系统弹框里选的一块屏或一扇窗（Linux Wayland 的 xdg-desktop-portal）。`id` 是宿主
+    /// 生成的，跨重启不变；重启后开始盯梢时凭存着的凭证重开，桌面可能再弹一次框。
+    Portal { id: String },
 }
 
 /// 取帧失败的原因。盯梢循环对三种情况的处理不同。
@@ -73,6 +91,7 @@ impl std::fmt::Display for CaptureError {
     }
 }
 
+/// 当前可以锁定的应用窗口（按 Z 序，最上面的在前）。列不出来的平台或会话（macOS、Wayland）为空。
 /// 当前可以锁定的应用窗口（按 Z 序，最上面的在前）。非 Windows 平台为空。
 #[cfg(feature = "focus-screen")]
 pub fn list_windows() -> Vec<WindowInfo> {
@@ -80,7 +99,11 @@ pub fn list_windows() -> Vec<WindowInfo> {
     {
         win32::list_windows(std::process::id())
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::list_windows(std::process::id())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
         Vec::new()
     }
@@ -98,6 +121,8 @@ pub struct ScreenRect {
 
 /// 当前可见、没有最小化的顶层窗口里，句柄（或所有者链根窗口）在 `hwnds` 里、或所属进程在 `pids`
 /// 里的那些在屏幕上的位置（含它们的对话框与工具窗）。终端版盯显示器时把它们当蒙版，免得自己的
+/// 输出触发自己。Linux X11 上只按进程（终端窗口的进程已由调用方并进 `pids`）；拿不到窗口位置的
+/// 平台或会话为空。
 /// 输出触发自己。非 Windows 平台为空。
 #[cfg(feature = "focus-screen")]
 pub fn visible_window_rects(
@@ -108,13 +133,20 @@ pub fn visible_window_rects(
     {
         win32::visible_window_rects(hwnds, pids)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        let _ = hwnds;
+        linux::visible_window_rects(pids)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
         let _ = (hwnds, pids);
         Vec::new()
     }
 }
 
+/// 窗口所属进程；窗口不在了或查不到为 0。Linux X11 上取窗口的 `_NET_WM_PID`（没有就取
+/// `WM_TRANSIENT_FOR` 链上第一个有的）；其它平台或会话为 0。
 /// 窗口所属进程；窗口不在了或查不到为 0。非 Windows 为 0。
 #[cfg(feature = "focus-screen")]
 pub fn window_process_id(hwnd: i64) -> u32 {
@@ -122,7 +154,11 @@ pub fn window_process_id(hwnd: i64) -> u32 {
     {
         win32::window_process_id(hwnd)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::window_owner_pids(hwnd).first().copied().unwrap_or(0)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
         let _ = hwnd;
         0
@@ -172,6 +208,23 @@ pub fn capture(target: &FocusTarget) -> Result<image::RgbaImage, CaptureError> {
             screen_capture::capture(*index as usize).map_err(display_capture_error)
         }
         FocusTarget::Window { hwnd } => capture_window(*hwnd),
+        FocusTarget::Portal { id } => capture_portal(id),
+    }
+}
+
+/// portal 目标取帧：只取已经开着的流，不会弹框（没开的先经 `focus_watch_start` 重开）。
+#[cfg(feature = "focus-screen")]
+fn capture_portal(id: &str) -> Result<image::RgbaImage, CaptureError> {
+    #[cfg(target_os = "linux")]
+    {
+        linux::portal_sources::capture(id)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = id;
+        Err(CaptureError::Gone(
+            "系统弹框选的画面只在 Linux 上有".to_owned(),
+        ))
     }
 }
 
@@ -194,11 +247,15 @@ fn capture_window(hwnd: i64) -> Result<image::RgbaImage, CaptureError> {
     {
         win32::capture_window(hwnd)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::capture_window(hwnd)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
         let _ = hwnd;
         Err(CaptureError::Gone(
-            "锁定应用窗口目前只支持 Windows".to_owned(),
+            "锁定应用窗口目前只支持 Windows 和 Linux".to_owned(),
         ))
     }
 }
@@ -211,70 +268,5 @@ fn file_name(image_path: &str) -> &str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn targets_round_trip_through_json_with_a_kind_tag() {
-        let window = FocusTarget::Window { hwnd: 42 };
-        let json = serde_json::to_value(&window).unwrap();
-        assert_eq!(json, serde_json::json!({ "kind": "window", "hwnd": 42 }));
-        let display: FocusTarget =
-            serde_json::from_value(serde_json::json!({ "kind": "display", "index": 1 })).unwrap();
-        assert_eq!(display, FocusTarget::Display { index: 1 });
-    }
-
-    #[cfg(feature = "focus-screen")]
-    #[test]
-    fn unplugged_monitors_stop_watching_but_other_failures_retry() {
-        let gone = display_capture_error(ScreenCaptureError::NoSuchMonitor { index: 2, count: 1 });
-        assert_eq!(
-            gone,
-            CaptureError::Gone("没有第 2 块显示器（共 1 块）".into())
-        );
-        let failed = display_capture_error(ScreenCaptureError::Failed("GetDIBits 失败".into()));
-        assert_eq!(
-            failed,
-            CaptureError::Failed("截取显示器失败：GetDIBits 失败".into())
-        );
-    }
-
-    #[cfg(feature = "focus-screen")]
-    #[test]
-    fn process_paths_shrink_to_their_file_name() {
-        assert_eq!(
-            file_name(r"C:\Program Files\WindowsApps\WindowsTerminal.exe"),
-            "WindowsTerminal.exe"
-        );
-        assert_eq!(file_name("Feishu.exe"), "Feishu.exe");
-    }
-
-    /// 需要桌面会话：`cargo test --lib focus::capture -- --ignored --nocapture`
-    #[cfg(feature = "focus-screen")]
-    #[test]
-    #[ignore]
-    fn smoke_lists_and_captures_real_targets() {
-        let windows = list_windows();
-        for window in windows.iter().take(15) {
-            eprintln!(
-                "{:>10} {:<28} {}x{} min={} {}",
-                window.hwnd,
-                window.process_name,
-                window.width,
-                window.height,
-                window.minimized,
-                window.title
-            );
-        }
-        let displays = list_displays().expect("displays");
-        assert!(!displays.is_empty());
-        let frame = capture(&FocusTarget::Display { index: 0 }).expect("display frame");
-        eprintln!("display 0: {}x{}", frame.width(), frame.height());
-        if let Some(window) = windows.iter().find(|w| !w.minimized) {
-            let frame = capture(&FocusTarget::Window { hwnd: window.hwnd }).expect("window frame");
-            let out = std::env::temp_dir().join("stabledge-focus-window-smoke.png");
-            frame.save(&out).unwrap();
-            eprintln!("window {} -> {}", window.title, out.display());
-        }
-    }
-}
+#[path = "capture_tests.rs"]
+mod tests;

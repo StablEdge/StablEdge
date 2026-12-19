@@ -27,6 +27,24 @@ fn update_staging_commands_are_surface_only() {
     }
 }
 
+/// Linux 应用内更新多出的两条（宿主查更新、读包类型和修订号）同样只许应用界面调用。
+#[test]
+fn linux_update_commands_are_surface_only() {
+    for command in ["updates_check", "updates_package_identity"] {
+        assert!(SURFACE_ONLY_COMMANDS.contains(&command), "{command}");
+        for label in [
+            "plugin-window-1-2",
+            "plugin-web-x",
+            "browser-tab-g1-x",
+            "island",
+            "",
+        ] {
+            assert!(!allows(label, command), "{label} {command}");
+        }
+        assert!(allows("main", command), "{command}");
+    }
+}
+
 /// 守卫这一层只挡到「应用界面」；工作区窗口由命令实现里的主窗口校验再挡一次。
 #[test]
 fn update_exit_install_set_is_surface_only() {

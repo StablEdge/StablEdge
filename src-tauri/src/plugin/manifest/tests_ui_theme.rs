@@ -74,7 +74,7 @@ fn ui_is_rejected_on_v1_knowledge_manifest() {
         "capabilities": ["knowledge_provider"],
         "resource_limits": {"memory_mb": 256, "cpu_percent": 25},
         "ui": {"theme": "none"},
-        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else { "macos-x86_64" }],
+        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else if cfg!(target_os = "linux") { "linux-x86_64" } else { "macos-x86_64" }],
         "files": {"payload/provider.py": "a".repeat(64)},
         "publisher": "Test",
         "signature": "x".repeat(40)

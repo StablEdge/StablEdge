@@ -1,5 +1,6 @@
 import type { AgentOutputRow } from "../../generated/commands";
 import { formatDate, getLocale } from "../../i18n";
+import { hostHasPlugins } from "../../platform/hostPlugins";
 import { isPluginPackagePath } from "../plugin-file-open/pluginPackagePath";
 import { ARTIFACT_PEEK_MAX_ROWS, ARTIFACT_PEEK_ROW_PX } from "./drawerConstants";
 import type { ArtifactItem } from "./types";
@@ -10,9 +11,9 @@ export function fileExtension(fileName: string): string {
   return fileName.split(".").pop()?.toLowerCase() ?? "";
 }
 
-/** 插件包（`.seplugin`）是可安装产物。 */
+/** 插件包（`.seplugin`）是可安装产物；不开放插件的系统上不算，产物卡不出「安装」。 */
 export function isPluginPackage(fileName: string): boolean {
-  return isPluginPackagePath(fileName);
+  return hostHasPlugins() && isPluginPackagePath(fileName);
 }
 
 export function toArtifactItem(row: AgentOutputRow): ArtifactItem {

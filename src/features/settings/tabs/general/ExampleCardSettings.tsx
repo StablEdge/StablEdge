@@ -9,6 +9,7 @@ import {
   useExampleTogglePref,
   useHiddenExampleCards,
 } from "../../../chat/example-prompts/examplePrefs";
+import { EXAMPLE_PLUGIN_CARDS_ENTRY, hostHasEntry } from "../../hostPages";
 import {
   SettingsActionButton,
   SettingsControlRow,
@@ -23,7 +24,7 @@ const SUB_GROUP_DISABLED_CLASS = "opacity-60";
 
 /**
  * 通用 › 对话 ›「新对话示例卡」（方案 §4.4）：总开关、显示更多示例、待办卡、插件卡（含逐个插件）、
- * 已隐藏的卡片。
+ * 已隐藏的卡片。不开放插件的系统上不画插件卡那两行（登记在 `settings/hostPages.ts`）。
  */
 export function ExampleCardSettings() {
   const { t } = useTranslation("settings");
@@ -32,6 +33,7 @@ export function ExampleCardSettings() {
   const todo = useExampleTogglePref(PREF_KEY_EXAMPLES_TODO);
   const plugins = useExampleTogglePref(PREF_KEY_EXAMPLES_PLUGINS);
   const hiddenCount = useHiddenExampleCards().size;
+  const pluginRows = hostHasEntry(EXAMPLE_PLUGIN_CARDS_ENTRY);
 
   return (
     <SettingsSection title={t("general.chat.examples.title")}>
@@ -58,20 +60,24 @@ export function ExampleCardSettings() {
           disabled={!show}
           onChange={(next) => setExampleTogglePref(PREF_KEY_EXAMPLES_TODO, next)}
         />
-        <SettingsToggleRow
-          title={t("general.chat.examples.plugins.title")}
-          description={t("general.chat.examples.plugins.desc")}
-          checked={plugins}
-          disabled={!show}
-          onChange={(next) => setExampleTogglePref(PREF_KEY_EXAMPLES_PLUGINS, next)}
-        />
-        <div
-          data-testid="example-plugin-rows"
-          aria-disabled={!show || !plugins}
-          className={`${SUB_GROUP_CLASS} ${show && !plugins ? SUB_GROUP_DISABLED_CLASS : ""}`}
-        >
-          <ExamplePluginToggles disabled={!show || !plugins} />
-        </div>
+        {pluginRows && (
+          <SettingsToggleRow
+            title={t("general.chat.examples.plugins.title")}
+            description={t("general.chat.examples.plugins.desc")}
+            checked={plugins}
+            disabled={!show}
+            onChange={(next) => setExampleTogglePref(PREF_KEY_EXAMPLES_PLUGINS, next)}
+          />
+        )}
+        {pluginRows && (
+          <div
+            data-testid="example-plugin-rows"
+            aria-disabled={!show || !plugins}
+            className={`${SUB_GROUP_CLASS} ${show && !plugins ? SUB_GROUP_DISABLED_CLASS : ""}`}
+          >
+            <ExamplePluginToggles disabled={!show || !plugins} />
+          </div>
+        )}
         <SettingsControlRow
           title={t("general.chat.examples.hidden.title")}
           description={t("general.chat.examples.hidden.desc", { count: hiddenCount })}

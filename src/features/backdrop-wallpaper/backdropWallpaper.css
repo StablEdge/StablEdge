@@ -1,0 +1,26 @@
+/*
+ * Linux 壁纸垫底（`<html data-backdrop-wallpaper="on">`，开关由 controller.ts 维护）。
+ *
+ * 窗口是 transparent:true，Linux 上又没有原生模糊，index.css 原本把 `--system-backdrop-bg`
+ * 切成实色兜底。开关挂上后实色兜底让位（index.css 那两条规则排除了本属性），底色从下到上：
+ * 1. 实色基色（明 / 暗），垫在最底，保证整层不透明，图片没解出来也不会透出后面的窗口；
+ * 2. 宿主给的模糊壁纸小图，铺满页面根容器；
+ * 3. 现有的半透明 `--system-backdrop-bg`（「透明」/「弱透明」两档的值），与 Windows 上叠在 Mica 上的那层一致。
+ *
+ * 只作用在 `bg-system-backdrop`（AppLayout 根容器）与极简态的 body 上：极简态下 AppLayout
+ * 不可见，底色由 body 画。岛形态由小球 / 胶囊自己画，排除。插件窗口壳页不会挂这个开关。
+ */
+html[data-backdrop-wallpaper="on"] {
+  --backdrop-wallpaper-base: var(--system-backdrop-bg-light-solid);
+}
+
+html.dark[data-backdrop-wallpaper="on"] {
+  --backdrop-wallpaper-base: var(--system-backdrop-bg-dark-solid);
+}
+
+html[data-backdrop-wallpaper="on"]:not([data-app-form="island"]) .bg-system-backdrop,
+html.se-clean-mode[data-backdrop-wallpaper="on"]:not([data-app-form="island"]) body {
+  background:
+    linear-gradient(var(--system-backdrop-bg), var(--system-backdrop-bg)),
+    var(--backdrop-wallpaper-image, none) center / cover no-repeat var(--backdrop-wallpaper-base);
+}

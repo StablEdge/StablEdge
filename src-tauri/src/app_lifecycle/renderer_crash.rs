@@ -5,9 +5,9 @@
 //! 判定不看「页面是否加载成功过」：冷启动时界面一次都没起来也照样走「重载一次 → 再崩就报错」。
 //! 薄层调用重载本身失败（拿不到 WebView、调用报错）时也应直接按 [`CrashDecision::GiveUp`] 处理。
 //!
-//! Windows 薄层在 `webview_process_watch`；Linux 薄层接 WebKitGTK `web-process-terminated` 时
-//! 复用本模块，把平台事件映射到 [`RendererFailure`] 即可。
-// Linux 薄层接上之前，非 Windows 构建里只有测试在用这些项。
+//! Windows 薄层在 `webview_process_watch`；Linux 薄层（`webview_process_watch_linux.rs`）接 WebKitGTK 的
+//! `web-process-terminated`，把平台事件映射到 [`RendererFailure`] 后复用本模块。
+// Linux 薄层只用到其中一部分（WebKitGTK 没有「浏览器进程退出」这一类），别的平台只有测试在用。
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use std::collections::VecDeque;

@@ -2,6 +2,7 @@ import { getAppVersionInfo } from "../../api/appInfo";
 import { UPDATE_MODE } from "../../api/updatePolicyConstants";
 import { updateTargetForApp } from "../../api/updateTarget";
 import { CMD } from "../../platform/commands";
+import { isHostUpdate, type AppUpdate } from "../../platform/hostUpdate";
 import { invokeCommand } from "../../platform/invoke";
 import { logger } from "../../platform/log";
 import {
@@ -12,22 +13,23 @@ import {
 } from "../../platform/updateStaging";
 import type { DownloadEvent } from "../../platform/updater";
 import { isMainWindow } from "../../platform/windowIdentity";
+import { createHostUpdateActions } from "./hostUpdateActions";
 import { getPendingUpdate } from "./pendingUpdateHandle";
 import { progressFromEvent } from "./updateProgress";
-import type { UpdateState } from "./updateTypes";
-
-type SetUpdateState = (
-  partial: Partial<UpdateState> | ((state: UpdateState) => Partial<UpdateState>),
-) => void;
-type GetUpdateState = () => UpdateState;
+import type { GetUpdateState, SetUpdateState, UpdateState } from "./updateTypes";
 
 type UpdateInstallActions = Pick<
   UpdateState,
-  "downloadAndInstall" | "downloadInBackground" | "installAndRelaunch"
+  "downloadAndInstall" | "downloadInBackground" | "installAndRelaunch" | "openManualInstall"
 >;
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Linux 上宿主给的更新带着修订号：读已就绪的安装包时只认这一份。 */
+function stagedRevisionOf(update: AppUpdate | null): number | undefined {
+  return isHostUpdate(update) ? (update.revision ?? undefined) : undefined;
 }
 
 /**
@@ -36,11 +38,17 @@ function errorMessage(error: unknown): string {
  *
  * 只有主窗口查：宿主只许主窗口调这组命令，后台下载也只由主窗口发起。
  * 别的对话窗口不显示「已就绪」，仍可以手动「下载并安装」。
+ * `update` 是宿主给的更新且带修订号时（Linux）只认这个修订号的那一份；否则和原来一样不带参数。
  */
-export async function readStagedVersion(knownVersion: string | null): Promise<string | null> {
+export async function readStagedVersion(
+  knownVersion: string | null,
+  update: AppUpdate | null,
+): Promise<string | null> {
   if (!isMainWindow()) return null;
+  const revision = stagedRevisionOf(update);
   try {
-    return (await getStagedUpdate())?.version ?? null;
+    const staged = await (revision === undefined ? getStagedUpdate() : getStagedUpdate(revision));
+    return staged?.version ?? null;
   } catch (error) {
     logger.warn(`读取已下载的更新安装包失败，沿用界面已知状态: ${errorMessage(error)}`);
     return knownVersion;
@@ -52,6 +60,7 @@ export async function readStagedVersion(knownVersion: string | null): Promise<st
  *
  * - 前台「下载并安装」用 `pendingUpdateHandle` 里的句柄（由 `check()` 负责换新），边下边报进度。
  * - 后台下载和「重启并更新」交给宿主：安装包由宿主下载、验签、落盘，界面只记版本号。
+ * - Linux（句柄是 `HostUpdate`）：三个动作都改走 `hostUpdateActions`，不碰更新插件的下载安装。
  */
 export function createUpdateInstallActions(
   set: SetUpdateState,
@@ -59,6 +68,7 @@ export function createUpdateInstallActions(
 ): UpdateInstallActions {
   /** 本窗口正在让宿主后台下载的版本；非空时不重复发起。 */
   let backgroundVersion: string | null = null;
+  const host = createHostUpdateActions(set, get);
 
   const onDownloadEvent = (event: DownloadEvent) => {
     set((state) => ({ progress: progressFromEvent(event, state.progress) }));
@@ -73,6 +83,10 @@ export function createUpdateInstallActions(
       }
       const update = getPendingUpdate();
       if (!update || get().status === "downloading" || get().status === "installing") return;
+      if (isHostUpdate(update)) {
+        await host.downloadAndInstall(update);
+        return;
+      }
 
       set({ status: "downloading", error: null, progress: null });
       try {
@@ -91,6 +105,11 @@ export function createUpdateInstallActions(
       // 只提示的版本不在应用内安装，不让宿主去下。
       if (updateMode === UPDATE_MODE.NOTIFY) return;
       if (status !== "available" || !version || readyVersion || backgroundVersion) return;
+      const pending = getPendingUpdate();
+      if (isHostUpdate(pending) && pending.version === version) {
+        await host.downloadInBackground(pending);
+        return;
+      }
 
       backgroundVersion = version;
       try {
@@ -120,6 +139,11 @@ export function createUpdateInstallActions(
     installAndRelaunch: async () => {
       const { readyVersion, status } = get();
       if (!readyVersion || status === "downloading" || status === "installing") return;
+      const pending = getPendingUpdate();
+      if (isHostUpdate(pending)) {
+        await host.installAndRelaunch(readyVersion, pending);
+        return;
+      }
 
       set({ status: "installing", error: null });
       try {
@@ -131,5 +155,7 @@ export function createUpdateInstallActions(
         set({ status: "error", error: errorMessage(error), readyVersion: null });
       }
     },
+
+    openManualInstall: host.openManualInstall,
   };
 }

@@ -73,6 +73,20 @@ pub fn install(
         return Err(error);
     }
     verify_files(&manifest, &staging)?;
+    // Linux 上包目录是只读、可执行地绑进沙箱的，没有执行位的程序起不来：落盘前补上
+    // （`security/worker_exec.rs`）。入口是不是按可执行文件启动，清单里写着。
+    #[cfg(target_os = "linux")]
+    {
+        let declared: Vec<&str> = if super::manager::is_executable_runtime(&manifest.runtime) {
+            vec![manifest.entrypoint.as_str()]
+        } else {
+            Vec::new()
+        };
+        if let Err(error) = crate::security::worker_exec::ensure_executable(&staging, &declared) {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(error.to_string());
+        }
+    }
     if let Some(parent) = destination.parent() {
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     }
@@ -185,6 +199,10 @@ fn path_text(path: &Path) -> String {
     path.to_string_lossy().to_string()
 }
 
+/// 装完的全局 Worker 包目录里执行位对不对（走真安装路径）。只在 Linux 上编。
+#[cfg(all(test, target_os = "linux"))]
+#[path = "installer_exec_bit_tests.rs"]
+mod exec_bit_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

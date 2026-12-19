@@ -11,6 +11,8 @@ pub(crate) const MIN_SCALE_FACTOR: f64 = 0.5;
 pub(crate) const MAX_SCALE_FACTOR: f64 = 8.0;
 
 /// 虚拟桌面上的一个物理像素点。
+// 运行时只有 Windows 版 `pointer::imp::read` 构造它；其它平台只出现在类型里，按死代码放行。
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct PhysicalPoint {
     pub x: i32,

@@ -25,6 +25,7 @@ import { fileAlertLines, fileTurnSections } from "./focusFileTurn";
 import { relayFocusAlert } from "./focusRemotePush";
 import { focusThreadBusy, focusThreadOf as threadOf, sendFocusTurn } from "./focusSend";
 import { useFocusStore, type FocusWatch } from "./focusStore";
+import { isPortalCandidate } from "./focusTargets";
 import { useFocusTerminalStore } from "./focusTerminalStore";
 import { terminalTurnSections } from "./focusTerminalTurn";
 import { candidateLabel } from "./useCandidateLabel";
@@ -63,6 +64,16 @@ function ownUiMayHaveChanged(key: string, now: number): boolean {
   if (tid === null) return false;
   if (useChatStore.getState().streamingByThread[tid]) return true;
   return now - (streamEndedAt.get(tid) ?? 0) < OWN_UI_QUIET_MS;
+}
+
+/**
+ * 本应用窗口此刻在前台、用户正在用。系统弹框选的整块屏幕拿不到本应用窗口的位置、没法打蒙版，
+ * 用户在本应用里打字、翻对话都会让那块屏幕变；这时的变化不算。
+ */
+function ownWindowInFront(): boolean {
+  return (
+    typeof document !== "undefined" && document.visibilityState === "visible" && document.hasFocus()
+  );
 }
 
 function schedule(key: string, now: number): void {
@@ -192,6 +203,13 @@ export function noteFocusChange(threadKey: string, watchId: string, now = Date.n
     .sessionByThread[threadKey]?.watches.find((w) => w.watchId === watchId);
   if (!watch) return;
   if (watch.candidate.kind === "display" && ownUiMayHaveChanged(threadKey, now)) return;
+  if (
+    watch.candidate.kind === "display" &&
+    isPortalCandidate(watch.candidate) &&
+    ownWindowInFront()
+  ) {
+    return;
+  }
   addToBatch(threadKey, now).watchIds.add(watchId);
   if (!waiting.has(threadKey)) schedule(threadKey, now);
 }

@@ -1,9 +1,11 @@
 //! 桥文件 `<数据根>/tui-bridge.json`：端口、口令、宿主 PID。只有宿主写（先新建临时文件写完再改名，
-//! 客户端不会读到半个文件），客户端只读。数据根目录的权限不在这里动。
+//! 客户端不会读到半个文件），客户端只读。
 //!
-//! 宿主正常退出（`RunEvent::Exit`）时删掉自己写的那份（[`remove_own`]），开着的客户端重连时
-//! 直接看到「没有宿主」，不再拿着旧端口去连。被强杀时留下的旧文件由客户端按「连不上」处理，
-//! 和以前一样。
+//! 里面有口令：Unix 上临时文件创建时就是 [`BRIDGE_FILE_MODE`]（只有本人能读写），改名后桥文件
+//! 沿用这个权限，不会先按 umask 落成 664 再改。数据根目录的权限不在这里动。
+//!
+//! 宿主正常退出时删掉自己写的那份（[`remove_own`]），开着的客户端重连时直接看到「没有宿主」，
+//! 不再拿着旧端口去连。被强杀时留下的旧文件由客户端按「连不上」处理，和以前一样。
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -16,6 +18,9 @@ use super::BRIDGE_FILE_VERSION;
 
 /// 写桥文件时先写这个临时名再改名，客户端不会读到半个文件。
 const BRIDGE_FILE_TMP: &str = "tui-bridge.json.tmp";
+/// Unix 上桥文件的权限：只有本人能读写（文件里有口令）。
+#[cfg(unix)]
+const BRIDGE_FILE_MODE: u32 = 0o600;
 
 #[derive(Serialize)]
 struct BridgeFile<'a> {
@@ -72,16 +77,20 @@ fn written_by(body: &[u8], pid: u32) -> bool {
     serde_json::from_slice::<Owner>(body).is_ok_and(|owner| owner.pid == pid)
 }
 
-/// 在 `dir` 里写桥文件：临时文件新建 → 写完 → 改名。
+/// 在 `dir` 里写桥文件：临时文件新建（Unix 上带 [`BRIDGE_FILE_MODE`]）→ 写完 → 改名。
 fn write_in(dir: &Path, body: &[u8]) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let tmp = dir.join(BRIDGE_FILE_TMP);
-    // 上次没改名成功留下的临时文件删掉重建，不沿用它的内容和属性。
+    // 上次没改名成功留下的临时文件删掉重建，不沿用它的内容和属性（`mode` 只在新建时生效）。
     let _ = std::fs::remove_file(&tmp);
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&tmp)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(BRIDGE_FILE_MODE);
+    }
+    let mut file = options.open(&tmp)?;
     file.write_all(body)?;
     drop(file);
     std::fs::rename(&tmp, path_in(dir))

@@ -8,6 +8,8 @@
 //!
 //! 等退出：Windows 上在发请求之前按桥文件里的 `pid` 打开进程句柄，等句柄变为已触发（不怕 PID 被复用）；
 //! 拿不到句柄（老宿主的桥文件没有 `pid`）或别的平台，就等到桥连不上为止。
+//! 然后在同一个时限里再等宿主锁放开：宿主先关桥、收尾完才放锁（0.4.6-2 实测 1～2 秒），
+//! 不等锁就报「已停止」的话，这期间打开 TUI 会把还拿着锁的宿主当成别的实例，停在说明页上。
 
 use std::time::{Duration, Instant};
 
@@ -97,10 +99,12 @@ pub fn stop_host() -> i32 {
         return EXIT_STILL_RUNNING;
     }
     drop(bridge);
-    let gone = match process {
+    let deadline = Instant::now() + STOP_WAIT;
+    let exited = match process {
         Some(process) => exit_watch::wait(process, STOP_WAIT),
-        None => wait_unreachable(),
+        None => wait_until(deadline, || try_bridge().is_err()),
     };
+    let gone = exited && wait_until(deadline, || !crate::host_probe::host_lock_held());
     if gone {
         println!("{}", t("tui:cli.hostStopped"));
         return EXIT_STOPPED;
@@ -118,16 +122,17 @@ pub fn stop_host() -> i32 {
     EXIT_STILL_RUNNING
 }
 
-/// 没有进程句柄时：等到桥连不上（宿主关了桥）为止。
-fn wait_unreachable() -> bool {
-    let deadline = Instant::now() + STOP_WAIT;
-    while Instant::now() < deadline {
-        std::thread::sleep(STOP_POLL_INTERVAL);
-        if try_bridge().is_err() {
+/// 每隔 [`STOP_POLL_INTERVAL`] 看一次 `done`，到 `deadline` 为止；返回是否等到了。先看一次再睡。
+fn wait_until(deadline: Instant, mut done: impl FnMut() -> bool) -> bool {
+    loop {
+        if done() {
             return true;
         }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(STOP_POLL_INTERVAL);
     }
-    false
 }
 
 #[cfg(windows)]

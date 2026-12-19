@@ -10,12 +10,11 @@ use crate::issues::codes::{
 use crate::issues::gate::{guard_shell, ShellLaunch};
 use crate::issues::terminal_gate::{self, TerminalAction};
 use crate::security::server::routes::terminal::write_guarded;
-use crate::state::{AccountScope, AccountScopeSnapshot};
+use crate::terminal::agent_grant_tests::TestManager;
 use crate::terminal::{
     CreateParams, TerminalKind, TerminalOwner, TerminalSessionManager, TerminalShellKind,
 };
 use std::path::Path;
-use std::sync::Arc;
 
 const PLAIN: &str = "thread-plain";
 const GHOST: &str = "thread-ghost";
@@ -54,15 +53,10 @@ fn assert_code(result: Result<(), String>, code: &str) {
     );
 }
 
-fn manager(root: &Path) -> TerminalSessionManager {
-    let scope = Arc::new(AccountScope::new(AccountScopeSnapshot {
-        tenant_id: "tenant".into(),
-        user_id: "user-a".into(),
-        user_hash: "hash-user-a".into(),
-        user_root: root.to_path_buf(),
-        ..Default::default()
-    }));
-    TerminalSessionManager::new(root.to_path_buf(), scope)
+/// 用终端自己的用例建管理器的那个辅助函数（账号作用域和原来这里手写的一样）：它会把 Bash 集成脚本摆进
+/// 资源目录，默认 shell 是 Bash 的系统上没有它会话建不起来；用例中途失败时也会把开着的会话结束掉。
+fn manager(root: &Path) -> TestManager {
+    crate::terminal::agent_grant_tests::manager(root)
 }
 
 async fn open_terminal(mgr: &TerminalSessionManager, owner: TerminalOwner, cwd: &Path) -> String {

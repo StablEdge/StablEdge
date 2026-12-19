@@ -7,7 +7,9 @@
 不拦的数量和长度限制：`workers` 最多 16 项、`contributions.workspaces` 最多 16 项、`contributions.knowledge_providers`
 最多 16 项、`contributions.resources` 最多 64 项、`requested_permissions` 最多 64 项、`required_services` 最多 32 项、
 `i18n.languages` 最多 32 项、`publisher` 1–120 字符。`platforms` 在 schema 里只能取 `windows-x86_64`、`macos-aarch64`、
-`macos-x86_64`；宿主只看列表里有没有当前平台，没有就报 `PLUGIN_PLATFORM_UNSUPPORTED`，写了别的值不报错。
+`macos-x86_64`、`linux-x86_64`；宿主只看列表里有没有当前平台，没有就报 `PLUGIN_PLATFORM_UNSUPPORTED`，写了别的值不报错。
+打包时也查平台：在 Windows 上打一个只写 `linux-x86_64` 的清单会被拒（`PLUGIN_MANIFEST_INVALID`，message 是
+`plugin platform is unsupported`），在哪个平台打包就把那个平台一起写进去。
 包内文件路径按 schema 只用 ASCII 字母、数字和 `._/-`，不要用空格、中文或别的符号。
 
 宿主会拦的数量上限：窗口 8、整页 1、信息条项 2（每项菜单 6）、编辑器 8、顶栏项 16、示例卡 3、对话包裹 16、Skill 1、每个 workspace 的截图
@@ -828,7 +830,7 @@ Agent 可以用它的工具或 Worker 按 `ref` 读细节。
 | 字段 | 必填 | 规则 |
 | --- | --- | --- |
 | `id` | 是 | 2–48 位，小写字母开头，只含小写字母、数字、`_`、`-`，不重复 |
-| `entrypoint` | 是 | `payload/worker/` 下的文件，并且进入 `files`；宿主按扩展名选运行时（见 `worker-security.md`「Worker 退出与错误码」） |
+| `entrypoint` | 是 | `payload/worker/` 下的文件，并且进入 `files`；宿主按扩展名选运行时：`.py` 交 Python、`.js` / `.mjs` 交 Node、`.exe` 或没有扩展名的当可执行文件直接起（见 `worker-security.md`「Worker 退出与错误码」和下文「Linux 上的 Worker」） |
 | `protocol_version` | 是 | 只能是 `"2.0"` |
 | `isolation` | 是 | `sandboxed_plugin` 或 `dev_unrestricted`，**没有默认值** |
 | `activation` | 是 | `on_demand`（第一次调用时拉起）或 `on_startup`（随应用启动拉起进程，不会自动跑业务），**没有默认值**。`dev_unrestricted` 的 Worker 只写 `on_demand`（原因见 `worker-security.md`「握手与健康应答的必填字段」） |
@@ -847,6 +849,25 @@ Agent 可以用它的工具或 Worker 按 `ref` 读细节。
 - `execution_policy` 默认 `sandbox`；`trusted` 安装时须用户勾选确认，且仍在沙箱内、不能起
   子进程。
 - `resource_limits` 按实际需求设置，不要为规避问题盲目放大。
+- **Linux 上的 Worker**：要直接起的入口用没有扩展名的文件名（规则是「整个 `entrypoint` 里不含 `.`」，所以路径里
+  也不要有点），并且必须是 x86_64 的 ELF。执行位不用自己给：包里记的权限解包时不看，装完会丢，宿主在安装时
+  按清单和文件头补上（`security/worker_exec.rs`：清单里按可执行文件启动的入口，加包目录下以 ELF 头开头的普通
+  文件）。包内 Skill 不涉及：`payload/agent/` 下只许有清单点名的那一个 `.md`，带不了脚本和程序。
+  沙箱里没有 `/tmp`，可写的只有数据目录和宿主给的临时目录（经 `TMPDIR` 告知）；`/dev/shm` 和 `HOME`
+  都是那个临时目录下的子目录，随 Worker 结束一起删，要长期留的东西写数据目录。Python 的多进程锁和进程池因此可用。
+- **Linux 上的内存上限：`memory_mb` 不用为 Linux 另改。** Linux 上这个上限是用 `RLIMIT_DATA` 落的，每个线程的栈
+  （默认 8 MB）和运行时给自己留的堆都算在里面，解释器还没执行你的一行代码就占掉一截（实测 Node 空转约
+  49 MB，一做异步文件读写线程池起满约 84 MB）。所以宿主在 Linux 上给的实际上限是「清单值＋运行时自己占的一截」：
+  Node 入口加 96 MB，Python 入口加 64 MB，`memory_mb` 写的是留给你自己代码的量，和别的平台同一个数即可。
+  要知道四件：① 入口本身是可执行文件的不加。Linux 上每个线程的栈（默认 8 MB）算在上限里，Windows 上不算，
+  所以原生 Worker 的 `memory_mb` 请按 Linux 的口径留够：起多少线程、留多少堆都算在里面，要在 Linux 上自己量过
+  再定；② Node 的 96 MB 够但不宽：实测「1 个 worker 线程加 8 个并发异步读」这种用法，占满清单值之后只剩约
+  7 MB。自己多起 worker 线程的，每个约 8 MB，要算进 `memory_mb`；③ Python 的 64 MB 管的是解释器、常用标准库和
+  一个两进程的进程池（池子自己要起 3 个线程），这样用占满清单值后约剩 31 MB。你自己每起一个线程另占约
+  8 MB，要算进 `memory_mb`；④ 内存不够时进程是无声退出的（常见
+  退出码 134，多半一个字都不输出），调用方看到的是 `PLUGIN_WORKER_EXITED`，不会提示「内存不够」——在 Linux 上
+  遇到 Worker 一启动或一做某件事就消失，先试着把 `memory_mb` 调大。另外，不起线程的 Worker 在 Linux 上实际
+  能用到的会比清单写的多一些（余量是按线程池起满给的），不要依赖这一点。
 
 ### required_services
 

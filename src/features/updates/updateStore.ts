@@ -6,20 +6,21 @@ import {
   UPDATE_MODE,
   type UpdateMode,
 } from "../../api/updatePolicyConstants";
-import { updateTargetForApp, type UpdateTarget } from "../../api/updateTarget";
+import { updateTargetForApp } from "../../api/updateTarget";
 import { logger } from "../../platform/log";
 import { openExternal } from "../../platform/shell";
-import { checkForAppUpdate, isUpdaterEnabled } from "../../platform/updater";
+import { isUpdaterEnabled } from "../../platform/updater";
+import { deliveryForVersion, NO_UPDATE_DELIVERY, notifyOnlyVersion } from "./deviceRollout";
 import {
-  deliveryForVersion,
-  NO_UPDATE_DELIVERY,
-  notifyOnlyVersion,
-  resolvePolicyDelivery,
-  type PolicyDelivery,
-} from "./deviceRollout";
+  checkUpdateForTarget,
+  isHostUpdateTarget,
+  packageRevisionsOf,
+  resolveUpdateTarget,
+} from "./hostUpdateFlow";
 import { closePendingUpdate, closeUpdateHandle, setPendingUpdate } from "./pendingUpdateHandle";
 import { readUpdatePolicy, type UpdatePolicy } from "./staticUpdatePolicy";
 import { createUpdateInstallActions, readStagedVersion } from "./updateInstallActions";
+import { readPolicyForCheck } from "./updatePolicyForCheck";
 import type { ReleaseImagesState, UpdateState, UpdateStatus } from "./updateTypes";
 
 export type {
@@ -37,11 +38,14 @@ const EMPTY_STATE = {
   trigger: null,
   currentVersion: null,
   latestVersion: null,
+  packageRevisions: null,
   releaseNotes: null,
   releaseImages: [] as string[],
   releaseImagesState: "stale" as ReleaseImagesState,
   progress: null,
   error: null,
+  errorCode: null,
+  hostInstaller: false,
   canDownload: false,
   forceUpdate: false,
   updateMode: UPDATE_MODE.IN_APP as UpdateMode,
@@ -76,24 +80,6 @@ function releaseImagesFromCheck(
   return { releaseImages: policy.releaseImages, releaseImagesState: "fresh" };
 }
 
-/**
- * 读策略，顺带算好策略里那一版在本机怎么推。整个过程和 updater 检查并行，
- * 这样检查结果回来后到「这次结果是否作废」的判断之间只剩向宿主读已就绪安装包这一次等待。
- * 策略读不到按推荐更新处理。
- */
-async function readPolicyForCheck(
-  currentVersion: string,
-  updateTarget: UpdateTarget,
-): Promise<{ policy: UpdatePolicy | null; policyDelivery: PolicyDelivery | null }> {
-  let policy: UpdatePolicy | null = null;
-  try {
-    policy = await readUpdatePolicy(currentVersion, updateTarget);
-  } catch (error) {
-    logger.warn(`读取更新策略失败，按推荐更新处理: ${String(error)}`);
-  }
-  return { policy, policyDelivery: await resolvePolicyDelivery(policy) };
-}
-
 /** 检查失败后回到哪个静止状态：已就绪的安装包和已发现的更新都不因一次失败丢掉。 */
 function restingStatusAfterFailedCheck(
   previousStatus: UpdateStatus,
@@ -109,7 +95,8 @@ export const useUpdateStore = create<UpdateState>((set, get) => {
     const isCurrent = () => generation === releaseImagesGeneration && get().modalOpen;
     try {
       const versionInfo = await getAppVersionInfo();
-      const policy = await readUpdatePolicy(versionInfo.version, updateTargetForApp(versionInfo));
+      const target = await resolveUpdateTarget(updateTargetForApp(versionInfo));
+      const policy = await readUpdatePolicy(versionInfo.version, target);
       if (!isCurrent()) return;
       set({ releaseImages: policy.releaseImages, releaseImagesState: "fresh" });
     } catch (error) {
@@ -165,13 +152,16 @@ export const useUpdateStore = create<UpdateState>((set, get) => {
         return get().status;
       }
 
-      set({ status: "checking", trigger, error: null, progress: null });
+      set({ status: "checking", trigger, error: null, errorCode: null, progress: null });
       try {
         const versionInfo = await getAppVersionInfo();
         // 策略和清单用同一份通道：Win11 包装在 Win10 上时两边都走 windows-10。
-        const updateTarget = updateTargetForApp(versionInfo);
+        const baseTarget = updateTargetForApp(versionInfo);
+        // Linux：通道换成宿主认出的包类型，检查、下载、安装都在宿主；别的平台不多等。
+        if (isHostUpdateTarget(baseTarget.target)) set({ hostInstaller: true });
+        const updateTarget = await resolveUpdateTarget(baseTarget);
         const [update, { policy, policyDelivery }] = await Promise.all([
-          checkForAppUpdate(updateTarget.target),
+          checkUpdateForTarget(updateTarget.target),
           readPolicyForCheck(versionInfo.version, updateTarget),
         ]);
         // 服务端把这一版设成只提示：应用内不下载不安装，就算清单里还带着安装包也不用。
@@ -180,7 +170,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => {
         const downloadPageUrl = policy?.downloadPageUrl ?? UPDATE_DOWNLOAD_PAGE_URL;
         // 放在网络请求之后读：后台下载可能正好在这次检查期间下完，要读到它。只提示的版本用不到安装包，不读。
         const stagedVersion =
-          update && !notifyVersion ? await readStagedVersion(get().readyVersion) : null;
+          update && !notifyVersion ? await readStagedVersion(get().readyVersion, update) : null;
         const targetVersion = notifyVersion ?? update?.version ?? null;
         const delivery = targetVersion
           ? deliveryForVersion(policyDelivery, targetVersion)
@@ -253,6 +243,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => {
           // 中可能受旧 dev 配置缓存影响的 currentVersion。
           currentVersion: versionInfo.version,
           latestVersion: update.version,
+          packageRevisions: packageRevisionsOf(updateTarget, update),
           releaseNotes: update.body || policy?.releaseNotes || null,
           ...releaseImagesFromCheck(policy, get().modalOpen),
           canDownload: true,

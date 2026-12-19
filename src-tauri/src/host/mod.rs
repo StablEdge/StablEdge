@@ -40,7 +40,7 @@ pub mod events;
 #[cfg(feature = "gui")]
 pub mod gui;
 pub mod headless;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod lock;
 pub mod oauth_flow;
 pub mod paths;

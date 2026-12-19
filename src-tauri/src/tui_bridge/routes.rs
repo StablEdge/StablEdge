@@ -10,7 +10,7 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::connection::Connection;
-use super::protocol::{methods, BridgeResult};
+use super::protocol::BridgeResult;
 use super::{
     account_dispatch, account_gate, confirm, data_recovery, focus, folders, git, manage, me_core,
     media, memory_admin, oauth, office, projects, reset_data, settings, settings_write, storage,
@@ -24,10 +24,7 @@ pub(super) async fn dispatch(
     method: &str,
     params: &Value,
 ) -> Option<BridgeResult> {
-    // 握手仍由 `connection.rs` 应答，这里只报一声用户在场（推送被挤下线后的重连时机，`sync::push::replaced`）。
-    if method == methods::HELLO {
-        crate::team_sync::on_tui_hello();
-    }
+    // 握手时报用户在场改在 `conn_account::on_hello`（`connection.rs` 调）。
     // 账号这一簇（登录、选企业、办公室与团队、账号服务）经登记点；StablEdge Me 一个不认，落到未知方法。
     if account_gate::handles(method) {
         return Some(account_gate::dispatch(conn, method, params).await);

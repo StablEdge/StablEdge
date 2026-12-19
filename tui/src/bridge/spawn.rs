@@ -2,7 +2,8 @@
 //!
 //! 找宿主的顺序（对齐稿 v2 第 6 节、9.2）：`STABLEDGE_TUI_HOST`（没设时见 `gui_install::host_env`）>
 //! 同目录的纯终端宿主 `stabledge-host` > 同目录的图形版 `agent-desktop`（Me 是 `stabledge-me`）。
-//! 认哪些纯终端宿主名、能不能退到图形版按平台取（[`HostSearch`]）：Linux 只找纯终端宿主、从不拉图形版，名字列表在 `host_names_linux.rs`（Linux 线维护）。
+//! 认哪些纯终端宿主名、能不能退到图形版按平台取（[`HostSearch`]）：Linux 只找纯终端宿主、从不拉图形版，名字列表在 `host_names_linux.rs`（Linux 线维护），
+//! 拉起方式见 `spawn_linux.rs`（`setsid`，不套私有总线）。
 //! - 纯终端宿主（[`HostKind::Headless`]）本身没有窗口：不带 `--headless`；它和本客户端在同一个包里，
 //!   npm 启动器设的安装来源照传。
 //! - 图形版（[`HostKind::Gui`]）照旧带 `--headless`，不传安装来源。
@@ -212,8 +213,20 @@ pub(crate) fn self_check_command(exe: &HostExe, root: &Path) -> Command {
 }
 
 /// 拉起宿主（见 [`spawn_detached`]）。
+#[cfg(not(target_os = "linux"))]
 pub(super) fn spawn(exe: &HostExe, progress: &impl Fn(&str)) -> Result<Child, String> {
     spawn_detached(&exe.path, |command| configure_host(exe, command), progress)
+}
+
+/// 拉起宿主：`setsid <宿主>`（见 `spawn_linux.rs`），其余同别的平台。
+#[cfg(target_os = "linux")]
+pub(super) fn spawn(exe: &HostExe, progress: &impl Fn(&str)) -> Result<Child, String> {
+    linux::ensure_setsid()?;
+    let configure = |command: &mut Command| {
+        linux::wrap(command, &exe.path);
+        configure_host(exe, command);
+    };
+    spawn_detached(Path::new(linux::SETSID), configure, progress)
 }
 
 /// 拉起后台进程 `program`（宿主，或 GUI 壳转发器指定的程序），`configure` 补参数和环境；
@@ -305,6 +318,10 @@ pub fn poll_spawned(child: &mut Option<Child>) -> EarlyExit {
     };
     classify_exit(status_code(child.try_wait().ok().flatten()))
 }
+
+#[cfg(target_os = "linux")]
+#[path = "spawn_linux.rs"]
+mod linux;
 
 #[cfg(test)]
 #[path = "spawn_tests.rs"]

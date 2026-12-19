@@ -1,7 +1,7 @@
 /**
  * 宿主操作系统判定。只看 `navigator`，不调宿主命令：判定要在首帧之前同步可用。
  *
- * `navigator.platform` 已被标为过时，但 WebView2 / WKWebView 仍如实返回；为空时退回 UA。
+ * `navigator.platform` 已被标为过时，但 WebView2 / WKWebView / WebKitGTK 仍如实返回；为空时退回 UA。
  */
 
 /** `navigator.platform` 在 Windows 上以 `Win` 开头（`Win32` / `Win64`）。 */
@@ -13,6 +13,13 @@ const WINDOWS_USER_AGENT_RE = /windows/i;
 const MAC_PLATFORM_RE = /^mac/i;
 /** WKWebView 的 UA 带 `Macintosh`。 */
 const MAC_USER_AGENT_RE = /macintosh|mac os x/i;
+
+/** `navigator.platform` 在 Linux 上形如 `Linux x86_64` / `Linux aarch64`（WebKitGTK）。 */
+const LINUX_PLATFORM_RE = /^linux/i;
+/** WebKitGTK 的 UA 带 `X11; Linux x86_64`（Wayland 下同样如此）。 */
+const LINUX_USER_AGENT_RE = /\blinux\b/i;
+/** Android 的 platform 也是 `Linux armv8l` 之类、UA 也带 `Linux`，只能靠 UA 里的 `Android` 排除。 */
+const ANDROID_USER_AGENT_RE = /android/i;
 
 /** 判定所需的 `navigator` 子集，测试可直接传对象。 */
 export interface NavigatorLike {
@@ -36,4 +43,13 @@ export function isMacHost(nav: NavigatorLike | null = currentNavigator()): boole
   if (!nav) return false;
   if (nav.platform) return MAC_PLATFORM_RE.test(nav.platform);
   return MAC_USER_AGENT_RE.test(nav.userAgent ?? "");
+}
+
+/** 是否运行在 Linux 宿主（WebKitGTK）里；Android 不算；`null` 表示没有 navigator。 */
+export function isLinuxHost(nav: NavigatorLike | null = currentNavigator()): boolean {
+  if (!nav) return false;
+  const userAgent = nav.userAgent ?? "";
+  if (ANDROID_USER_AGENT_RE.test(userAgent)) return false;
+  if (nav.platform) return LINUX_PLATFORM_RE.test(nav.platform);
+  return LINUX_USER_AGENT_RE.test(userAgent);
 }

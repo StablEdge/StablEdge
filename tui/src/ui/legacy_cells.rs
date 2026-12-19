@@ -157,7 +157,8 @@ fn replacement(symbol: &str, slot: usize, wide_ambiguous: bool) -> Option<char> 
 }
 
 /// 换上去的字比原来窄：`[x + used, x + slot)` 补同样式的空格（原来是被宽字符占住的格）。
-fn pad(row: &mut [Cell], x: usize, used: usize, slot: usize) {
+/// Linux 纯文字控制台的逐格替换（`vt_cells`）也用。
+pub(super) fn pad(row: &mut [Cell], x: usize, used: usize, slot: usize) {
     let style = row[x].style();
     for cell in row.iter_mut().take(x + slot).skip(x + used) {
         cell.reset();

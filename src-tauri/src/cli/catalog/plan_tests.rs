@@ -6,10 +6,17 @@ use super::find_cli;
 use super::plan::{plan, view};
 use super::types::CliCatalogEntry;
 use crate::cli::codes::LOCAL_CLI_INSTALL_FAILED;
-use crate::cli::install::constants::{CLI_INSTALL_RUN_SCRIPTS_DEFAULT, NPM_PREFIX_FLAG};
+use crate::cli::install::constants::{
+    CLI_INSTALL_RUN_SCRIPTS_DEFAULT, NPM_PREFIX_FLAG, PYTHON_EXE_FILE, SOURCE_NPM, SOURCE_PIP,
+    SOURCE_WINGET,
+};
 use crate::cli::install::dto::InstallSource;
+use crate::cli::install::pip_env::PipEnv;
 use crate::cli::install::resolve::InstallEnv;
 use std::path::{Path, PathBuf};
+
+/// 按 Windows 那份来源清单注入（来源是数据，在哪个系统上跑都一样）。
+const SOURCES: &[&str] = &[SOURCE_WINGET, SOURCE_NPM, SOURCE_PIP];
 
 struct Fixture {
     bin: tempfile::TempDir,
@@ -38,14 +45,18 @@ impl Fixture {
 
     fn env(&self) -> InstallEnv {
         InstallEnv {
-            windows: true,
+            sources: SOURCES,
             path_var: Some(self.bin.path().display().to_string()),
             pathext: Some(".EXE;.CMD".to_owned()),
             local_app_data: None,
             bundled_python_dir: None,
+            pip: PipEnv::UserSite {
+                python_file: PYTHON_EXE_FILE,
+            },
             npm_prefix: crate::runtime_bin::npm_global_dir(self.root.path()),
             resource_dir: None,
             run_scripts: CLI_INSTALL_RUN_SCRIPTS_DEFAULT,
+            system: None,
         }
     }
 }
@@ -117,8 +128,9 @@ fn install_env_is_carried_and_only_names_reach_the_view() {
 fn non_windows_and_unlockable_sources_are_rejected() {
     let fx = Fixture::new();
     let mut env = fx.env();
-    env.windows = false;
-    let error = plan(entry("lark-cli"), &env).expect_err("non-windows");
+    // 这台机器上没有可用的来源（原来的「非 Windows」）。
+    env.sources = &[];
+    let error = plan(entry("lark-cli"), &env).expect_err("no available source");
     assert_eq!(error.code, Some(LOCAL_CLI_INSTALL_FAILED));
 
     let mut pip = entry("lark-cli").clone();

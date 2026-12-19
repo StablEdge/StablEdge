@@ -2,9 +2,9 @@
 
 pub const MAX_RPC_FRAME_BYTES: usize = 32 * 1024 * 1024;
 pub const RPC_TIMEOUT_SECS: u64 = 30;
-/// macOS 下结束插件进程的等待上限（`process.rs` 的 macOS 分支用；domode 漏了这个常量，
-/// Windows 不编这段所以没暴露，与 macos 分支的修法一致）。
-#[cfg(target_os = "macos")]
+/// macOS、Linux 下结束插件进程的等待上限（`process.rs` 里这两个平台合用的分支用；domode 漏了
+/// 这个常量，Windows 不编这段所以没暴露，与 macos 分支的修法一致）。
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub const SHUTDOWN_TIMEOUT_SECS: u64 = 3;
 pub const PLUGIN_BROKER_HEADER: &str = "x-stabledge-plugin-token";
 pub const MAX_PACKAGE_BYTES: u64 = 256 * 1024 * 1024;

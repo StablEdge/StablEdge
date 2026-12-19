@@ -1,5 +1,7 @@
 import { invokeCmd, CommandError } from "../../../platform/invoke";
 import { CMD } from "../../../platform/commands";
+import { isLinuxHost } from "../../../platform/hostPlatform";
+import { hostTextKey } from "../../../platform/linuxTextKeys";
 import { logger } from "../../../platform/log";
 
 /** 取路径最后一段（兼容 Windows `\` 与 POSIX `/`）。 */
@@ -84,6 +86,11 @@ export async function revealPath(path: string): Promise<void> {
   }
 }
 
+/** 文件树右键「在文件管理器中显示」的文案键（`workspace`）：Linux 上不说「资源管理器」。 */
+export function revealMenuLabelKey(): string {
+  return hostTextKey("files.menu.reveal");
+}
+
 /** 复制源路径到目标目录（自动去重），返回最终路径；失败返回 null。 */
 export async function copyInto(src: string, destDir: string): Promise<string | null> {
   try {
@@ -92,6 +99,14 @@ export async function copyInto(src: string, destDir: string): Promise<string | n
     logger.error(`复制失败 (${src} → ${destDir}): ${errMsg(e)}`);
     return null;
   }
+}
+
+/**
+ * 本机能不能把文件放进系统剪贴板；不能时菜单里不显示「复制文件」这类项。
+ * 宿主的 `fs_copy_to_clipboard` 目前只在 Windows 上实现，Linux 图形版调用只会报错。
+ */
+export function supportsSystemFileClipboard(): boolean {
+  return !isLinuxHost();
 }
 
 /** 把文件 / 目录写入系统剪贴板，供资源管理器等外部应用粘贴。 */

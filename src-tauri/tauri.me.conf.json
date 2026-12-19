@@ -28,6 +28,7 @@
       "capabilities": [
         "default",
         "plugin-window",
+        "updater-install",
         {
           "identifier": "me-update-policy",
           "description": "Me 读 update-policy.json：先 stabledge.cn 备用地址，再 GitHub 最新 Release；团队版不带",

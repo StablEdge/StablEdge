@@ -3,8 +3,13 @@
 system 里只留「什么时候用、不能做什么」；here-string 写法、默认超时、截断日志、常驻终端用法、
 按端口查 PID、Windows 上 PowerShell / CMD 的选择都写在这里，随工具定义下发。
 按名杀进程的命令清单不再列举：网关本来就拦，<host_protection> 也已写明按 PID / 端口处理。
+
+宿主是 Linux 时 :func:`build_terminal_description` 换掉 PowerShell / CMD 那两处（文字在
+`app.linux_wording`），其它平台用 ``TERMINAL_TOOL_DESCRIPTION`` 原文。
 """
 
+from app import linux_wording
+from app.host_platform import is_linux
 from app.tools.shell_schema import (
     SHELL_CMD,
     SHELL_EXECUTE_DEFAULT_TIMEOUT_SECONDS,
@@ -54,4 +59,13 @@ then Stop-Process -Id <pid>.
 
 TERMINAL_TOOL_DESCRIPTION = "\n\n".join([TERMINAL_TOOL_SUMMARY, _SHELL_CHOICE, _EXECUTE, _PERSISTENT, _PROCESS_CLEANUP])
 
-__all__ = ["TERMINAL_TOOL_DESCRIPTION", "TERMINAL_TOOL_SUMMARY"]
+
+def build_terminal_description(platform: str | None = None) -> str:
+    """terminal 工具在 ``platform``（同 ``sys.platform``，不传按本机）上的 description。"""
+    if not is_linux(platform):
+        return TERMINAL_TOOL_DESCRIPTION
+    cleanup = linux_wording.replace_lines(_PROCESS_CLEANUP, linux_wording.PROCESS_CLEANUP_LINES)
+    return "\n\n".join([TERMINAL_TOOL_SUMMARY, linux_wording.TERMINAL_SHELL_SECTION, _EXECUTE, _PERSISTENT, cleanup])
+
+
+__all__ = ["TERMINAL_TOOL_DESCRIPTION", "TERMINAL_TOOL_SUMMARY", "build_terminal_description"]

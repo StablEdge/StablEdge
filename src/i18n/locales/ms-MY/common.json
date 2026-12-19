@@ -107,6 +107,7 @@
   "toolName.team_task": "Terima tugas",
   "toolName.submit_task": "Serahkan tugas",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "Atas sebab keselamatan, fail boleh laku dan skrip tidak boleh dibuka terus dengan program sistem; anda boleh melihatnya dalam File Explorer.",
+  "openWith.error.executableBlockedLinux": "Atas sebab keselamatan, fail boleh laku dan skrip tidak boleh dibuka terus dengan program sistem; anda boleh melihatnya dalam pengurus fail.",
   "openWith.toast.blockedTitle": "Pembukaan \"{{name}}\" telah disekat",
   "openWith.toast.clickToReveal": "Klik di sini untuk menunjukkannya dalam folder.",
   "openWith.toast.remoteUnsupportedTitle": "Tidak dapat membuka fail jauh \"{{name}}\"",

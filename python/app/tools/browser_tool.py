@@ -28,7 +28,7 @@ from app.tools.ask_user_tool import dispatch_and_wait
 from app.tools.browser_actions import BrowserAction as BrowserAction  # 再导出：能力策略与测试从这里取
 from app.tools.browser_actions import BrowserInput, ReadTarget
 from app.tools.browser_constants import BROWSER_FAILURE_PREFIX, truncate_get_text_for_model
-from app.tools.browser_description import BROWSER_TOOL_DESCRIPTION
+from app.tools.browser_description import build_browser_description
 from app.tools.browser_user_read import render_user_page, surface_note
 from app.tools.browser_user_write import tab_kwargs, target_kwargs
 from app.tools.card_mirror_constants import LOGIN_STATE_QUESTION_ID
@@ -306,7 +306,7 @@ async def _dispatch_browser(**payload: object) -> str:
 
 class BrowserTool(BaseTool):
     name: str = "browser"
-    description: str = BROWSER_TOOL_DESCRIPTION
+    description: str = build_browser_description()
     args_schema: type[BaseModel] = BrowserInput
 
     @property

@@ -42,7 +42,7 @@ pub fn package_arg(entry: &CliCatalogEntry, mode: InstallMode) -> CliResult<Stri
             entry.package, entry.version
         )),
         InstallMode::Winget => Ok(entry.package.clone()),
-        InstallMode::Pip | InstallMode::Npx => Err(failed(format!(
+        InstallMode::Pip | InstallMode::Npx | InstallMode::System => Err(failed(format!(
             "catalog entry `{}` uses an install mode that cannot lock an exact version",
             entry.id
         ))),

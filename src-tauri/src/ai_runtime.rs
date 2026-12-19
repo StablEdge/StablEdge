@@ -6,6 +6,7 @@ use tokio::process::{Child, Command};
 use tokio::sync::{watch, Mutex, RwLock};
 
 use crate::plugin::layout;
+use crate::process::host_job::kill_adopted;
 
 /// 引导用的 uv 版本。这是宿主自己的工具链选择，不属于插件声明的范围——插件说的是
 /// "装什么"，包管理器用哪个版本是宿主的实现细节。
@@ -331,9 +332,7 @@ impl AiRuntimeService {
 
     pub async fn stop(&self, budget_bytes: u64) -> Result<AiRuntimeStatus, String> {
         if let Some(mut process) = self.process.lock().await.take() {
-            process
-                .child
-                .kill()
+            kill_adopted(&mut process.child)
                 .await
                 .map_err(|error| format!("AI_RUNTIME_STOP_FAILED:{error}"))?;
         }
@@ -430,7 +429,7 @@ mod command;
 mod endpoint;
 mod fs_layout;
 pub mod hardware;
-mod install;
+pub(crate) mod install;
 mod job;
 mod model;
 pub mod progress;

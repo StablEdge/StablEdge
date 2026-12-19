@@ -17,6 +17,12 @@ vi.mock("../../../../platform/agentBrowser", async (importOriginal) => ({
   clearAgentBrowserLoginChoices: () => clearMock(),
 }));
 
+// 这里测三档都在的系统（测试跑在 Linux 上时也一样）；Linux 少一档的样子在 AgentBrowserSection.host.test.tsx。
+vi.mock("../../../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
+
 // 账号列表走 invokeCmd；此处只关心登录态设置，给一个空列表即可。
 vi.mock("./AgentBrowserAccountsList", () => ({
   AgentBrowserAccountsList: () => null,
@@ -108,6 +114,13 @@ describe("AgentBrowserSection", () => {
     getMock.mockResolvedValue({ ...SNAPSHOT, backend: "webview2", activeSessions: 0 });
     render(<AgentBrowserSection />);
     expect(await screen.findByText("内嵌 WebView2（回落）")).toBeInTheDocument();
+  });
+
+  it("Linux 上用 Google Chrome 或 Chromium 时如实标注引擎", async () => {
+    getMock.mockResolvedValue({ ...SNAPSHOT, backend: "chrome_cdp", activeSessions: 0 });
+    render(<AgentBrowserSection />);
+    expect(await screen.findByText("Google Chrome / Chromium（无界面）")).toBeInTheDocument();
+    expect(screen.queryByText("系统 Edge（无界面）")).toBeNull();
   });
 
   it("part=main 有登录态，不带引擎与会话数两行", async () => {

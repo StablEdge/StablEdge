@@ -6,6 +6,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
+from app import linux_wording
+from app.host_platform import is_linux
+
 SHELL_EXECUTE_MAX_TIMEOUT_SECONDS = 3600
 SHELL_EXECUTE_DEFAULT_TIMEOUT_SECONDS = 60
 SHELL_WAIT_DEFAULT_TIMEOUT_SECONDS = 30
@@ -32,6 +35,11 @@ SHELL_PARAM_DESCRIPTION = (
 )
 
 
+def shell_param_description(platform: str | None = None) -> str:
+    """``shell`` 参数在 ``platform``（同 ``sys.platform``，不传按本机）上的说明；Linux 上不提 PowerShell / CMD。"""
+    return linux_wording.SHELL_PARAM_DESCRIPTION if is_linux(platform) else SHELL_PARAM_DESCRIPTION
+
+
 class _TerminalAction(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -49,7 +57,7 @@ class TerminalExecuteInput(_TerminalAction):
     action_name: str
     timeout: int = SHELL_EXECUTE_DEFAULT_TIMEOUT_SECONDS
     mode: str = MODE_ONESHOT
-    shell: str = Field(default="", description=SHELL_PARAM_DESCRIPTION)
+    shell: str = Field(default="", description=shell_param_description())
     working_directory: str = ""
     secret_env: list[str] = Field(
         default_factory=list,

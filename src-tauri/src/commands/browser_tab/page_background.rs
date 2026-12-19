@@ -25,6 +25,15 @@ pub(super) fn apply_tab_background(
             "apply browser background color failed"
         );
     }
+    // 没加载文档的空白标签 WebKit 不会因换底色自己重画，垫底要跟着重画（U-15）。
+    #[cfg(target_os = "linux")]
+    if let Err(e) = crate::commands::child_webview::refresh_backdrop(webview) {
+        tracing::warn!(
+            target: "stabledge::browser_tab",
+            op = op, label = label, error = %e,
+            "refresh child view backdrop failed"
+        );
+    }
 }
 
 /// 新文档提交（`PageLoadEvent::Started`，WebView2 `ContentLoading`）时切到网页默认白，

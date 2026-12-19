@@ -6,17 +6,18 @@
 //!
 //! 本模块只负责窗口几何与属性；前端按 [`AppForm`] 切换渲染根。形态也是进程级事实
 //! （[`current`]），`agent_browser::service::user_page` 据此决定 `target="user"` 指向
-//! 内嵌浏览器还是用户的系统浏览器。
-//! 几何约定：岛的锚点是小球**右下角**的物理像素坐标；orb ↔ capsule 切换时锚点不动，
-//! 胶囊向左上生长，并夹紧在锚点所在显示器的工作区内。
+//! 内嵌浏览器还是用户的系统浏览器。几何约定：岛的锚点是小球**右下角**的物理像素坐标；
+//! orb ↔ capsule 切换时锚点不动，胶囊向左上生长，并夹紧在锚点所在显示器的工作区内。
 mod backdrop;
 mod geometry;
 mod placement;
 mod reveal;
 mod spaces;
 use crate::commands::error::{CommandResult, SerializableError};
+pub(crate) use backdrop::set_rounded_corners;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub(crate) use backdrop::suppressed as backdrop_suppressed;
 use backdrop::{clear as clear_backdrop, restore as restore_backdrop};
-pub(crate) use backdrop::{set_rounded_corners, suppressed as backdrop_suppressed};
 use placement::{apply_island_geometry, read_anchor};
 pub(crate) use reveal::{bring_main_to_front, reveal_island};
 use serde::{Deserialize, Serialize};
@@ -25,7 +26,6 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Mutex;
 use tauri::{LogicalSize, Manager, PhysicalPosition, PhysicalSize, Position, Size, Window};
 
-/// `window_form` 域的错误码。
 pub mod codes {
     /// 窗口几何 / 属性操作失败；`message` 形如 `"<op>.<step>: <tauri error>"`。
     pub const OP_FAILED: &str = "WINDOW_FORM_OP_FAILED";

@@ -5,7 +5,7 @@ import { logger } from "../../platform/log";
 import { useAbilityInstallRequestStore } from "../../stores/abilityInstallRequestStore";
 import type { PluginManifest } from "../../generated/commands";
 import { pluginErrorMessage } from "../knowledge-plugins/pluginError";
-import { ABILITY_ARCHIVE_EXTENSIONS, routeAbilityInstall } from "./abilityInstallRoute";
+import { abilityArchiveExtensions, routeAbilityInstall } from "./abilityInstallRoute";
 import type { AbilityDomain, AbilitySection } from "./AbilityCenterNavigation";
 
 /**
@@ -71,7 +71,7 @@ export function useAbilityInstallRouting({
     if (routingInstall) return;
     const path = await pickFilePath({
       title: t("install.abilityDialogTitle"),
-      filters: [{ name: "StablEdge Ability", extensions: ABILITY_ARCHIVE_EXTENSIONS }],
+      filters: [{ name: "StablEdge Ability", extensions: abilityArchiveExtensions() }],
     });
     if (!path) return;
     await installFromPath(path);

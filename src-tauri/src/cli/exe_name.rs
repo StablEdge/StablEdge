@@ -65,6 +65,7 @@ mod tests {
     use super::*;
 
     /// 磁盘上的文件名（大小写混合）、按名查找用的命令名、大写的 PATHEXT。
+    #[cfg(windows)]
     const DISK_FILE: &str = "Foo.Exe";
     const COMMAND: &str = "foo";
     const UPPER_PATHEXT: &str = ".EXE;.CMD";

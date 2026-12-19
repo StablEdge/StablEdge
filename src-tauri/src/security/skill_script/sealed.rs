@@ -41,7 +41,7 @@ struct FailureRecord<'a> {
 
 /// 脚本已经启动过（或无法判断是否启动）的失败才进账本；启动前失败允许重试。
 fn started_before_failure(error: &SkillScriptError) -> bool {
-    // 口径集中在 `SkillScriptError::may_have_started`：超时、启动失败，以及
+    // 口径集中在 `SkillScriptError::may_have_started`：超时、超出内存上限、启动失败，以及
     // 遮挡结束后受保护目录恢复继承失败（`SKILL_SCRIPT_SANDBOX_RESTORE_FAILED`，
     // 恢复在脚本结束后才做，失败时脚本多半已跑完，不能当作没跑过而允许重放）。
     error.may_have_started()

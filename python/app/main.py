@@ -1,3 +1,9 @@
+# 必须是第一件事：Linux 上宿主为了让 PyInstaller 解包到本机应用目录改了 `TMPDIR`，这里先恢复成
+# 用户原来的值，再 import 别的（见 `connector_app/onefile_tmpdir.py`）。
+from connector_app.onefile_tmpdir import restore_tmpdir
+
+restore_tmpdir()
+
 import argparse
 import asyncio
 import logging

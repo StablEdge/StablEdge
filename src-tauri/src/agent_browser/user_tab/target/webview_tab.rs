@@ -27,6 +27,9 @@ const MISSING_ISLAND_HINT: &str =
 /// 岛形态下写动作被拒的说明。
 const READONLY_HINT: &str =
     "当前是桌面岛形态，用户页面只能 text / screenshot 只读；要操作请让用户回到工作区，或在 agent 浏览器里 open";
+/// 这个平台上用户页面只读时写动作被拒的说明。
+const READONLY_PLATFORM_HINT: &str =
+    "当前系统上 Agent 不能操作用户的页面（点击、输入、按键、滚动、导航、执行脚本都不行）；要操作请在 agent 浏览器里 open 同一个网址。请不要原样重试";
 
 /// 解析出的用户标签。
 pub struct UserTab {
@@ -77,6 +80,28 @@ pub fn pick_user_tab(last_used: Option<String>, active: Option<String>) -> Optio
         .find(|t| !t.is_empty() && !t.starts_with(AGENT_BROWSER_TAB_PREFIX))
 }
 
+/// 只读平台的系统名（取值同 [`std::env::consts::OS`]）。Linux 上内嵌标签是 WebKitGTK，写动作靠的
+/// WebView2 DevTools 协议那边没有，首版只读（读见 `webkit_gtk/`）；其余平台维持原样，不在这里拦。
+const READONLY_OS: &[&str] = &["linux"];
+
+/// 纯函数：这个系统上用户页面能不能写。
+pub fn user_page_writable_on(os: &str) -> bool {
+    !READONLY_OS.contains(&os)
+}
+
+/// 纯函数：写动作的前置判定，先平台后形态。都在解析标签、记步骤（界面显示「Agent 正在
+/// 操作」）之前，所以被拒时用户那边什么都不会闪一下。两种拒绝用同一个错误码
+/// [`BROWSER_USER_TAB_READONLY_SURFACE`]（含义都是「用户页面只读」），说明不同。
+pub fn ensure_writable(platform_writable: bool, form: AppForm) -> Result<(), AgentBrowserError> {
+    if !platform_writable {
+        return Err(AgentBrowserError::Unsupported(codes::coded(
+            BROWSER_USER_TAB_READONLY_SURFACE,
+            READONLY_PLATFORM_HINT,
+        )));
+    }
+    ensure_writable_form(form)
+}
+
 /// 纯函数：写动作只在工作区形态放开。
 pub fn ensure_writable_form(form: AppForm) -> Result<(), AgentBrowserError> {
     match form {
@@ -120,12 +145,15 @@ pub fn user_tab_webview(tab_id: &str) -> Result<tauri::Webview, AgentBrowserErro
         .ok_or_else(|| missing_tab(missing_case(surface, true)))
 }
 
-/// 写动作用的解析：先判形态，再定位标签与 WebView。
+/// 写动作用的解析：先判平台和形态，再定位标签与 WebView。
 pub async fn resolve_user_tab(
     state: &SharedState,
     thread_id: &str,
 ) -> Result<UserTab, AgentBrowserError> {
-    ensure_writable_form(window_form::current())?;
+    ensure_writable(
+        user_page_writable_on(std::env::consts::OS),
+        window_form::current(),
+    )?;
     let tab_id = resolve_user_tab_id(state, thread_id).await?;
     let webview = user_tab_webview(&tab_id)?;
     Ok(UserTab { tab_id, webview })
@@ -201,6 +229,38 @@ mod tests {
         let hint = missing_hint(MissingCase::Island);
         assert!(hint.contains("岛"));
         assert!(hint.contains("回到工作区"));
+    }
+
+    #[test]
+    fn a_read_only_platform_refuses_writes_before_the_form_is_even_looked_at() {
+        for form in [AppForm::Workspace, AppForm::Island] {
+            let err = ensure_writable(false, form).unwrap_err();
+            assert!(
+                matches!(&err, AgentBrowserError::Unsupported(m)
+                    if m.starts_with("BROWSER_USER_TAB_READONLY_SURFACE: ")
+                        && m.contains(READONLY_PLATFORM_HINT)),
+                "{err:?}"
+            );
+        }
+        // 说明里要给出退路，且不能把岛形态那句「让用户回到工作区」带出来。
+        assert!(READONLY_PLATFORM_HINT.contains("open"));
+        assert!(!READONLY_PLATFORM_HINT.contains("工作区"));
+    }
+
+    #[test]
+    fn a_writable_platform_keeps_the_form_rule_unchanged() {
+        assert!(ensure_writable(true, AppForm::Workspace).is_ok());
+        let err = ensure_writable(true, AppForm::Island).unwrap_err();
+        assert!(
+            matches!(err, AgentBrowserError::Unsupported(m) if m == codes::coded(BROWSER_USER_TAB_READONLY_SURFACE, READONLY_HINT))
+        );
+    }
+
+    #[test]
+    fn only_linux_is_a_read_only_platform() {
+        assert!(!user_page_writable_on("linux"));
+        assert!(user_page_writable_on("windows"));
+        assert!(user_page_writable_on("macos"));
     }
 
     #[test]

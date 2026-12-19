@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-stabledge-plugin">
+    <comment>StablEdge plugin package</comment>
+    <comment xml:lang="zh_CN">StablEdge 插件包</comment>
+    <icon name="stabledge-desktop"/>
+    <glob pattern="*.seplugin"/>
+  </mime-type>
+</mime-info>

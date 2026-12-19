@@ -5,9 +5,10 @@
 //! - [`service`]：列表 / 扫描 / 添加 / 修改 / 启用 / 删除 / 重新检测，写后广播 `cli_catalog_changed`；
 //! - [`filter`]：唯一的「可用」筛选（已启用且 installed / on_demand），`/secure/cli/index` 与 `cli_list_available` 共用。
 //!
-//! - [`install`]：Agent 两段式安装（W4b，winget / npm / pip），装好后登记为停用。npm 全局包装进
-//!   `<user_root>/runtime/npm-global`；
-//! - [`shim`]：为可用条目在 `runtime/cli-bin` 生成 `.cmd`，Agent 终端里可以按名字直接调用；
+//! - [`install`]：Agent 两段式安装（W4b，winget / npm / pip，每个平台能用哪几种是数据），装好后登记为停用。
+//!   npm 全局包装进 `<user_root>/runtime/npm-global`；
+//! - [`shim`]：为可用条目在 `runtime/cli-bin` 生成 shim 文件（Windows 是 `<name>.cmd`，其他系统是无扩展名的
+//!   sh 脚本，格式是 [`shim_format`] 里的数据），Agent 终端里可以按名字直接调用；
 //! - [`catalog`]：官方 CLI / 远程 MCP 推荐目录（0.4.7 P2），用户点「安装」一键安装并登记为启用，
 //!   登录（设备码 / 可见终端）与登录状态广播 `cli_auth_changed`。
 //!
@@ -36,6 +37,11 @@ pub mod service;
 #[cfg(test)]
 mod service_tests;
 pub mod shim;
+#[cfg(all(test, windows))]
+mod shim_cmd_host_tests;
+pub mod shim_format;
+#[cfg(test)]
+mod shim_sh_tests;
 #[cfg(test)]
 mod shim_tests;
 #[cfg(test)]

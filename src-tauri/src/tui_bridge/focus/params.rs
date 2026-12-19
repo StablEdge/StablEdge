@@ -70,6 +70,8 @@ fn parse_target(item: &Value) -> Result<TargetSpec, BridgeError> {
     let matches_kind = match target {
         FocusTarget::Display { .. } => kind == KIND_DISPLAY,
         FocusTarget::Window { .. } => kind == KIND_WINDOW,
+        // 终端版还没有系统弹框选法，不收这种目标。
+        FocusTarget::Portal { .. } => false,
     };
     if !matches_kind {
         return Err(bad(keys::BAD_TARGET));

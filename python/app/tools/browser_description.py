@@ -2,7 +2,15 @@
 
 system 的 <browser_rules> 只留「什么时候用、红线」；流程、target="user"、多标签、登录、反爬、
 选择器细节都写在这里，随工具定义下发。
+
+宿主是 Linux 时 :func:`build_browser_description` 换掉三处（文字在 `app.linux_wording`）：
+target="user" 那一段（Linux 上用户的页面只读、岛形态读不到系统浏览器、专用 Chrome 窗口 Agent 不碰）、
+登录那一段开头的两句（登录只从当时开着的内嵌网页标签带过来、没有「询问」档；后半段 Agent 自己的账号照旧）和
+反爬那一段（不换真实窗口重试）。其它平台用 ``BROWSER_TOOL_DESCRIPTION`` 原文。
 """
+
+from app import linux_wording
+from app.host_platform import is_linux
 
 _SUMMARY = (
     "Operate the background agent browser (invisible to the user; one browser process per conversation, "
@@ -42,10 +50,13 @@ _TABS = """\
 Tabs: open(new_tab=true) opens a tab, tabs lists them, switch_tab(tab_id) switches, close_tab closes one. Other \
 actions use the active tab unless you pass tab_id. Use tabs to compare pages instead of navigating back and forth."""
 
-_LOGIN = """\
+_LOGIN_SHARING = """\
 Login state is shared with the user's in-app browser by default. When sharing is set to "Ask", the host asks the \
 user on the first visit to a site; the result is the login-state line in the open / navigate result, so do not \
-ask again with ask_user. To use the agent's own account: navigate to the login page, then login(domain, username?). On \
+ask again with ask_user."""
+
+_LOGIN_ACCOUNTS = """\
+To use the agent's own account: navigate to the login page, then login(domain, username?). On \
 needs_credentials call ask_user(input_kind="credential", domain=...): the user types into a card, the password \
 goes straight to the local vault and you only learn whether it was saved and the username; then login again. \
 If the vault holds several agent accounts for the site, login returns needs_account_choice with candidates \
@@ -56,6 +67,8 @@ then fill_generated_password(domain, username, password_selector, confirm_select
 stores a strong password; submit, then verify once with login. You never see plaintext passwords: any password \
 used in this session is replaced with *** in text / js results. set_login_sharing(enabled, reason) shows a \
 security confirmation card."""
+
+_LOGIN = _LOGIN_SHARING + " " + _LOGIN_ACCOUNTS
 
 _ANTI_BOT = """\
 Verification pages ("Just a moment" and similar): wait a few seconds, then read text again. After two hits on \
@@ -69,8 +82,24 @@ Selectors, most to least stable: [data-testid="..."], #id, attribute selectors s
 
 BROWSER_TOOL_DESCRIPTION = "\n\n".join([_SUMMARY, _FLOW, _USER_TARGET, _TABS, _LOGIN, _ANTI_BOT, _SELECTORS])
 
+
+def _anti_bot_section(platform: str | None) -> str:
+    """反爬那一段：Linux 上不换真实窗口重试（文字在 `app.linux_wording`）。"""
+    return linux_wording.BROWSER_ANTI_BOT_SECTION if is_linux(platform) else _ANTI_BOT
+
+
+def build_browser_description(platform: str | None = None) -> str:
+    """browser 工具在 ``platform``（同 ``sys.platform``，不传按本机）上的 description。"""
+    if not is_linux(platform):
+        return BROWSER_TOOL_DESCRIPTION
+    user_target = linux_wording.BROWSER_USER_TARGET_SECTION
+    login = linux_wording.BROWSER_LOGIN_SHARING_LEAD + " " + _LOGIN_ACCOUNTS
+    anti_bot = _anti_bot_section(platform)
+    return "\n\n".join([_SUMMARY, _FLOW, user_target, _TABS, login, anti_bot, _SELECTORS])
+
+
 # 宿主没有用户标签与内嵌登录态时（`host_capabilities.browser_user_session` 不可用）的变体：
-# 去掉 target="user" 与登录三个动作的说明，见 `browser_session_free`。
+# 去掉 target="user" 与登录三个动作的说明，见 `browser_session_free`。反爬那一段同样按本机平台取。
 _SESSION_FREE_SUMMARY = (
     "Operate the background agent browser (invisible to the user; one browser process per conversation, "
     "multiple tabs). Choose exactly one action: open, navigate, click, type, press_key, scroll, text, js, "
@@ -83,7 +112,7 @@ login and fill_generated_password are not available. Sites open signed out; if a
 account, tell the user to do that part in the desktop app."""
 
 BROWSER_SESSION_FREE_DESCRIPTION = "\n\n".join(
-    [_SESSION_FREE_SUMMARY, _FLOW, _NO_USER_SESSION, _TABS, _ANTI_BOT, _SELECTORS]
+    [_SESSION_FREE_SUMMARY, _FLOW, _NO_USER_SESSION, _TABS, _anti_bot_section(None), _SELECTORS]
 )
 
-__all__ = ["BROWSER_SESSION_FREE_DESCRIPTION", "BROWSER_TOOL_DESCRIPTION"]
+__all__ = ["BROWSER_SESSION_FREE_DESCRIPTION", "BROWSER_TOOL_DESCRIPTION", "build_browser_description"]

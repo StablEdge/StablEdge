@@ -18,6 +18,8 @@ pub(super) const SENSITIVE_METHODS: &[&str] = &[
     methods::HELLO,
     methods::AUTH_LOGIN,
     account::methods::AUTH_CHANGE_PASSWORD,
+    // 钥匙串密码（Q-323 甲）。
+    account::methods::AUTH_KEYRING_UNLOCK,
     connect::methods::CHANNEL_ACCOUNT_CREATE,
     account::methods::FORGE_ACCOUNT_ADD,
     sync::methods::ISSUE_SYNC_CREDENTIALS_SAVE,

@@ -13,6 +13,9 @@ use super::skill::{self, PluginSkillError};
 use super::trust::{trust_level_for_source, PluginInstallAttribution};
 
 mod directory;
+#[cfg(target_os = "linux")]
+mod exec_entries;
+mod extract_error;
 mod registry_tx;
 
 const OFFICIAL_PUBLISHER_KEY: [u8; 32] = [
@@ -213,6 +216,12 @@ fn install_zip_inner(
         if !source.exempt_from_reserved_names() {
             manifest.ensure_unreserved_names()?;
         }
+        // Linux 上包目录是只读、可执行地绑进沙箱的，没有执行位的程序起不来：落盘前补上。
+        #[cfg(target_os = "linux")]
+        crate::security::worker_exec::ensure_executable(
+            &staging,
+            &exec_entries::executable_entries(&manifest),
+        )?;
         Ok::<(), InstallError>(())
     })();
     if let Err(error) = verified {
@@ -367,22 +376,7 @@ pub(super) fn extract(bytes: &[u8], destination: &Path) -> Result<(), InstallErr
         destination,
         &PACKAGE_EXTRACT_LIMITS,
     )
-    .map_err(map_extract_error)
-}
-
-/// 超限一律复用 `PLUGIN_PACKAGE_TOO_LARGE`，包体不合规复用 `PLUGIN_PACKAGE_UNREADABLE`。
-fn map_extract_error(error: ArchiveExtractError) -> InstallError {
-    match error {
-        ArchiveExtractError::ArchiveTooLarge
-        | ArchiveExtractError::TooManyEntries
-        | ArchiveExtractError::FileTooLarge
-        | ArchiveExtractError::ExpandedTooLarge
-        | ArchiveExtractError::CompressionRatioTooHigh => InstallError::PackageTooLarge,
-        ArchiveExtractError::InvalidArchive
-        | ArchiveExtractError::UnsafePath
-        | ArchiveExtractError::SymlinkRejected => InstallError::InvalidPackage,
-        ArchiveExtractError::Io(error) => InstallError::Io(error),
-    }
+    .map_err(extract_error::map_extract_error)
 }
 
 #[cfg(test)]

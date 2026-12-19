@@ -9,6 +9,7 @@ fn literals_match_protocol_constants() {
         methods::HELLO,
         methods::AUTH_LOGIN,
         account::methods::AUTH_CHANGE_PASSWORD,
+        account::methods::AUTH_KEYRING_UNLOCK,
         connect::methods::CHANNEL_ACCOUNT_CREATE,
         account::methods::FORGE_ACCOUNT_ADD,
         sync::ISSUE_SYNC_CREDENTIALS_SAVE,

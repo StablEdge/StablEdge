@@ -31,7 +31,7 @@
 
 ## Skill 脚本与沙箱
 
-Skill 脚本在 Windows 沙箱里运行，只能在本地项目里运行。
+Skill 脚本在 Windows 沙箱里运行，只能在本地项目里运行。Linux 见 `references/troubleshooting-linux.md`。
 
 | 错误码 | 含义 | 处理 |
 |---|---|---|

@@ -8,7 +8,7 @@
 use super::*;
 use crate::agent_browser::backend::BoxFuture;
 use crate::agent_browser::file_access::{
-    check_drive_prefix, file_url_to_path, url_rejected_message, FileAccessJudge,
+    check_path_root, file_url_to_path, url_rejected_message, FileAccessJudge,
 };
 use tokio::sync::RwLock;
 
@@ -20,7 +20,8 @@ impl FileSecurityGuard {
         thread_id: Option<&str>,
     ) -> Result<PathBuf, SecurityError> {
         // 设备命名空间 / UNC 在碰文件系统前就拒：下面的 canonicalize 会打开管道、连远端。
-        check_drive_prefix(Path::new(path))
+        // 没有盘符的系统上这一步只要求路径从根起头（各系统的规则在 `file_access::local_form`）。
+        check_path_root(Path::new(path))
             .map_err(|reason| SecurityError::PathTraversal(url_rejected_message(&reason)))?;
         let resolved = self.validate_read_path_for_thread(path, thread_id)?;
         if Self::is_agent_readable_log_path(&resolved) {

@@ -113,6 +113,8 @@ pub struct AntibotTracker {
     hits: HashMap<(String, String), u32>,
     /// 已判定需要真实窗口的可注册域名。
     sticky_hosts: HashSet<String>,
+    /// 为 `true` 时命中只计数：不升级、不黏住（当前浏览器开不了屏外真实窗口）。
+    headless_only: bool,
 }
 
 /// 一次探测后的决策。
@@ -127,6 +129,14 @@ pub enum Verdict {
 }
 
 impl AntibotTracker {
+    /// 永不升级的簿记，给开不了屏外真实窗口的浏览器用（见 [`super::flavor`]）。
+    pub fn headless_only() -> Self {
+        Self {
+            headless_only: true,
+            ..Self::default()
+        }
+    }
+
     /// 记录一次探测结果并给出决策。
     pub fn observe(
         &mut self,
@@ -144,7 +154,7 @@ impl AntibotTracker {
         let hits = self.hits.entry(key).or_insert(0);
         *hits += 1;
         let hits = *hits;
-        if current_mode == EdgeMode::WindowedOffscreen {
+        if self.headless_only || current_mode == EdgeMode::WindowedOffscreen {
             return Verdict::Blocked { hits };
         }
         if hits >= ESCALATE_AFTER || self.sticky_hosts.contains(&domain) {
@@ -171,20 +181,6 @@ impl AntibotTracker {
     /// 清掉某 thread 的计数（会话关闭时）。
     pub fn forget_thread(&mut self, thread_id: &str) {
         self.hits.retain(|(t, _), _| t != thread_id);
-    }
-}
-
-/// 命中拦截页但还没升级时给 agent 的提示（按当前进程模式区分下一步）。
-pub fn blocked_notice(host: &str, hits: u32, mode: EdgeMode) -> String {
-    match mode {
-        EdgeMode::Headless => format!(
-            "{host} 返回了反爬验证页（第 {hits} 次）。可等待几秒后用 text 重读；\
-             若再次命中，Host 会自动切换为真实窗口模式重试。"
-        ),
-        EdgeMode::WindowedOffscreen => format!(
-            "{host} 在真实窗口模式下仍返回反爬验证页（第 {hits} 次）。该站点可能需要人工完成验证，\
-             请改用 fetch_page / 其它来源，或向用户说明。"
-        ),
     }
 }
 

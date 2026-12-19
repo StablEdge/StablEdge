@@ -45,6 +45,7 @@ macro_rules! browser_commands {
             crate::commands::browser_tab::browser_tab_close,
             crate::commands::browser_tab::browser_tab_reconcile,
             crate::commands::browser_tab::browser_tab_open_external,
+            crate::commands::browser_tab::browser_tab_open_shared_browser,
             crate::commands::browser_tab::browser_tab_fetch_favicon,
             crate::commands::browser_tab::browser_tab_agent_stop,
             crate::commands::browser_history_menu::browser_history_menu,

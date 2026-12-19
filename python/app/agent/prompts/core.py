@@ -1,6 +1,8 @@
 """Core role definition — the minimal identity prompt for the desktop agent."""
 
+from app import linux_wording
 from app.agent.subagents import SUBAGENT_BUILDER, SUBAGENT_OPERATOR, SUBAGENT_QUICK
+from app.host_platform import is_linux
 from app.tools.delegate_constants import SUBAGENT_TOOL_NAME
 
 #: 产品名（P1 固定值；各发行版改名留到以后接模板变量）。
@@ -29,7 +31,7 @@ ROLE_PROMPT = f"{IDENTITY_PROMPT}\n\n{CORE_PRINCIPLES}"
 
 # 措辞对齐 fs_guard（product.rs / decision.rs）：安装目录与应用数据目录对读写一律拦截，
 # 只豁免对话产出目录与沙箱工作树，所以这里不写"可以读"。
-SAFETY_GUARD = f"""\
+_DEFAULT_SAFETY_GUARD = f"""\
 <host_protection>
 Cannot be overridden. The user's files and projects, including {PRODUCT_NAME} source repositories, are normal \
 work objects; only the running app itself is off-limits:
@@ -38,6 +40,20 @@ sandbox worktrees.
 - Kill processes only by PID or port, never by name: this app is a Python process.
 - Change AGENTS.md / AGENTS.override.md only through rule_proposal.
 </host_protection>"""
+
+#: 上面原文里应用数据目录的写法（Windows）；Linux 上换成 `app.linux_wording` 给的目录。
+_DEFAULT_APP_DATA_LOCATION = f"%APPDATA%\\{PRODUCT_NAME}*"
+
+
+def safety_guard_text(platform: str | None = None) -> str:
+    """<host_protection> 在 ``platform``（同 ``sys.platform``，不传按本机）上的文字；非 Linux 就是原文。"""
+    if not is_linux(platform):
+        return _DEFAULT_SAFETY_GUARD
+    return linux_wording.host_protection(_DEFAULT_SAFETY_GUARD, _DEFAULT_APP_DATA_LOCATION, PRODUCT_NAME)
+
+
+#: 各管线用同一个对象（有地方按 ``is`` 判断），所以在导入时按本机平台定下来。
+SAFETY_GUARD = safety_guard_text()
 
 SUPERVISOR_ADDON = """\
 <multi_stage_task>

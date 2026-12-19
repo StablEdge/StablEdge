@@ -159,7 +159,9 @@ pub fn tidy_text(raw: &str, max_chars: usize) -> String {
 #[cfg(not(target_os = "windows"))]
 fn unsupported() -> AgentBrowserError {
     AgentBrowserError::Unsupported(
-        "读取用户系统浏览器当前仅支持 Windows（UI Automation）".to_string(),
+        "这个系统上读不了用户自己的浏览器窗口（目前只有 Windows 能读）；请让用户把网址发过来，\
+         在 agent 浏览器里 open。请不要原样重试"
+            .to_string(),
     )
 }
 

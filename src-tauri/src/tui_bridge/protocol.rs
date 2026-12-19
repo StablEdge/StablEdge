@@ -183,7 +183,7 @@ pub(super) mod codes {
     /// 还没登录就发消息。
     /// 处理：引导用户登录（`auth.login`）后再发。
     pub const NOT_READY: &str = "TUI_BRIDGE_NOT_READY";
-    /// 登录失败（账号或密码错、连不上服务器、服务端出错等），`message` 是给用户看的一句话。
+    /// 登录失败（账号或密码错、连不上服务器、服务端出错、Linux 上系统钥匙串没有或锁着等），`message` 是给用户看的一句话。
     /// 处理：把 `message` 原样给用户看，让用户改了再试。
     #[cfg_attr(feature = "me", allow(dead_code))] // 账号簇专用，StablEdge Me 不编
     pub const LOGIN_FAILED: &str = "TUI_BRIDGE_LOGIN_FAILED";

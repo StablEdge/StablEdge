@@ -36,6 +36,10 @@ pub(crate) mod keys {
     pub const SERVER_BUSY: &str = "tui:bridge.serverBusy";
     #[cfg_attr(feature = "me", allow(dead_code))] // 同上
     pub const LOGIN_INCOMPLETE: &str = "tui:bridge.loginIncomplete";
+    /// Linux：没有可用的系统钥匙串（`AUTH_KEYRING_UNAVAILABLE`），同图形版登录页。
+    pub const KEYRING_MISSING: &str = "auth:error.keyringMissing";
+    /// Linux：系统钥匙串锁着或没建（`AUTH_KEYRING_LOCKED`），同图形版登录页。
+    pub const KEYRING_LOCKED: &str = "auth:error.keyringLocked";
     /// `{{seconds}}`。
     #[cfg_attr(feature = "me", allow(dead_code))] // 同上
     pub const THROTTLED: &str = "tui:bridge.throttled";
@@ -188,7 +192,12 @@ mod tests {
 
     #[test]
     fn reused_namespaces_render_too() {
-        for key in [keys::BAD_CREDENTIALS, keys::LOGOUT_FAILED] {
+        for key in [
+            keys::BAD_CREDENTIALS,
+            keys::KEYRING_MISSING,
+            keys::KEYRING_LOCKED,
+            keys::LOGOUT_FAILED,
+        ] {
             assert_ne!(render(key, &[]), key);
         }
     }

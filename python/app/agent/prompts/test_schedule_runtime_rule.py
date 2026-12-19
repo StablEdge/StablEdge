@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from app import host_platform
 from app.agent.prompts import shell_runtime_rules
 from app.agent.prompts.shell_runtime_rules import get_shell_runtime_rules
 from app.tools import schedule_constants
@@ -14,6 +15,8 @@ _SCHEDULE_MARKER = "call schedule_create instead"
 @pytest.mark.parametrize("remote", [False, True])
 def test_rule_absent_when_switch_off(monkeypatch: pytest.MonkeyPatch, remote: bool) -> None:
     monkeypatch.setattr(schedule_constants, "SCHEDULE_TOOLS_ENABLED", False)
+    # 逐字比对的是 Windows 原文；Linux 上换行后的文字由 app/test_linux_wording.py 管。
+    monkeypatch.setattr(host_platform, "current_platform", lambda: "win32")
     rules = get_shell_runtime_rules(remote_workspace=remote)
     assert _SCHEDULE_MARKER not in rules
     assert rules == (shell_runtime_rules._REMOTE_RULES if remote else shell_runtime_rules._LOCAL_RULES)

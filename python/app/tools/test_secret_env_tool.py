@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from app import host_platform
 from app.agent.services.unattended_policy import current_unattended
 from app.tools import ask_user_tool, secret_env_listing, secret_env_tool, shell_tool
 from app.tools.generated_secret_env_contract import SECRET_ENV_GROUP_MAX
@@ -63,6 +64,8 @@ async def test_list_shows_names_and_availability_without_values(monkeypatch) -> 
 
 @pytest.mark.asyncio
 async def test_request_pair_shows_card_and_accepts_only_the_saved_marker(monkeypatch, events) -> None:
+    # 本机怎么引用密钥按宿主平台给；这里锁 Windows 那一句，Linux 的在 app/test_linux_wording.py。
+    monkeypatch.setattr(host_platform, "current_platform", lambda: "win32")
     _use_proxy(monkeypatch, [{"name": "OSS_SECRET", "available": True}])
     task = asyncio.create_task(
         secret_env_tool.secret_env.coroutine(action="request", names=["OSS_ID", "OSS_SECRET"], description="上传到 OSS")
@@ -81,6 +84,10 @@ async def test_request_pair_shows_card_and_accepts_only_the_saved_marker(monkeyp
     result = await task
     assert "用户已保存 OSS_ID, OSS_SECRET" in result
     assert "secret_env=['OSS_ID', 'OSS_SECRET']" in result
+    assert (
+        "...)，命令里用 $env:OSS_ID、$env:OSS_SECRET（PowerShell）或 %NAME%（CMD）引用；"
+        "SSH 远端用 $NAME（sh）或 $env:NAME（Windows PowerShell），每台主机第一次使用需用户确认；不要把值打印出来。"
+    ) in result
     assert "sk-leaked" not in result
 
 

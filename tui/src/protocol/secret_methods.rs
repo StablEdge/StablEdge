@@ -13,6 +13,8 @@ pub const SENSITIVE_METHODS: &[&str] = &[
     "hello",
     "auth.login",
     "auth.change_password",
+    // 钥匙串密码（Q-323 甲）。
+    "auth.keyring_unlock",
     "channel.account.create",
     "forge.account.add",
     "issue_sync.credentials.save",

@@ -10,6 +10,7 @@ use tokio::sync::Mutex;
 use tokio::time::{timeout, Duration};
 
 use crate::commands::error::SerializableError;
+use crate::process::host_job::{spawn_adopted, KIND_OFFICE_WORKER};
 use crate::runtime_bin;
 
 use super::types::{codes, method};
@@ -249,10 +250,9 @@ fn spawn_worker(resource_dir: &Path) -> Result<OfficeWorkerProcess, Serializable
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     crate::process::no_window::apply_tokio(&mut cmd);
-    let mut child = cmd.spawn().map_err(|e| {
+    let mut child = spawn_adopted(&mut cmd, KIND_OFFICE_WORKER).map_err(|e| {
         SerializableError::unavailable(codes::OFFICE_WORKER_UNAVAILABLE, e.to_string())
     })?;
-    crate::process::host_job::adopt_tokio(&child, crate::process::host_job::KIND_OFFICE_WORKER);
     if let Some(stderr) = child.stderr.take() {
         crate::runtime::spawn_background(async move {
             let mut reader = BufReader::new(stderr).lines();

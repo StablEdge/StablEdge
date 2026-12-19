@@ -14,10 +14,20 @@
 //! 每条按 tag / group 独立，由 [`desktop_notify_retract`] 撤回。toast 见 [`toast`] / `windows_toast`
 //! （在 `crate::notify`，与纯终端宿主共用；去重表也在那里）。
 //!
-//! macOS 走 `mac-notification-sys`（`macos`，点击回调 + 按 tag 撤回）；其它平台走 plugin，撤回为空操作。
+//! macOS 走 `mac-notification-sys`（`macos`，点击回调 + 按 tag 撤回）；Linux 用一条常驻的会话总线连接发
+//! （`linux`，点击回调）；其它平台走 plugin。Linux 和其它平台撤回为空操作。
 //! 去重之后先过统一闸门（`gate`）；plugin 路径做不出静默和静音，只用改写后的文字。
 
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+mod fallback;
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+use fallback::show;
 mod gate;
+mod held;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux::show;
 mod mac_registry;
 pub mod os_settings;
 pub mod policy;
@@ -32,7 +42,7 @@ use crate::commands::error::{CommandResult, SerializableError};
 use crate::commands::storage::get_thread;
 use crate::ipc::constants::events::DESKTOP_NOTIFICATION_ACTIVATED;
 use crate::notify::dedupe::claim_dedupe_key;
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
 use crate::notify::request::NotifyRequest;
 pub use crate::notify::request::{DesktopNotifyKind, DesktopNotifyTarget, NotifyTopic};
 use crate::notify::toast;
@@ -156,7 +166,7 @@ fn on_activated(app: &AppHandle, owner: &str, target: Option<&DesktopNotifyTarge
     activate_owner(app, owner, payload);
 }
 
-/// 点击回调：先拉回归属窗口，再把 payload 交给它切页（Windows / macOS 共用）。
+/// 点击回调：先拉回归属窗口，再把 payload 交给它切页（Windows / macOS / Linux 共用）。
 #[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]
 fn activate_owner<P: Serialize + Clone>(app: &AppHandle, owner: &str, payload: Option<P>) {
     // 按 `Window` 取：主窗口挂着浏览器标签时 `get_webview_window` 是 None。
@@ -278,17 +288,6 @@ fn show(app: &AppHandle, owner: &str, request: &NotifyRequest) -> Result<(), Str
         on_activated(&handle, &owner, target.as_ref());
     })
     .map_err(|error| error.to_string())
-}
-
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-fn show(app: &AppHandle, _owner: &str, request: &NotifyRequest) -> Result<(), String> {
-    use tauri_plugin_notification::NotificationExt;
-    app.notification()
-        .builder()
-        .title(&request.title)
-        .body(&request.body)
-        .show()
-        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

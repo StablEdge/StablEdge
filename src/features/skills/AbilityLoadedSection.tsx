@@ -7,6 +7,7 @@ import { McpLoadedSection } from "../abilities/mcp/McpLoadedSection";
 import { PowerPackLoadedSection } from "../abilities/power-pack/PowerPackLoadedSection";
 import { AbilityCatalogLoading } from "./AbilityCatalogPrimitives";
 import type { AbilityDomain } from "./AbilityCenterNavigation";
+import { ABILITY_DOMAIN_PLUGINS, hostHasAbilityDomain } from "./abilityDomains";
 import { ABILITY_LOADED_HEADING_ICON_SIZE, AbilityLoadedHeading } from "./AbilityLoadedHeading";
 
 /**
@@ -38,6 +39,7 @@ function SelfSourcedSections() {
  * 所以「全部」里的技能段自带合集区块（契约 §3 #15）；`#` 选择器另走 Skill 列表，仍列单个 Skill。
  * 避免本组件反向依赖 `AbilityCenter` 的数据与回调。「全部」里自带数据源的区块（MCP、CLI 与各自页签
  * 同一张完整卡片、列出全部；另有能力合集，见 `ALL_VIEW_SELF_SOURCED_SECTIONS`）不依赖调用方，由本组件直接挂载。
+ * 不开放插件的系统上插件区不挂（`abilityDomains.ts`）。
  */
 export function AbilityLoadedSection({
   filter,
@@ -56,8 +58,10 @@ export function AbilityLoadedSection({
 }) {
   const { t } = useTranslation("skills");
 
+  const showPlugins = hostHasAbilityDomain(ABILITY_DOMAIN_PLUGINS);
+
   if (isLocalAbilityDomain(filter)) return <>{mcpSection}</>;
-  if (filter === "plugins") return <>{pluginSection}</>;
+  if (filter === ABILITY_DOMAIN_PLUGINS) return showPlugins ? <>{pluginSection}</> : null;
 
   if (filter === "all") {
     const skillsLoading = loading && !hasSkills;
@@ -75,7 +79,7 @@ export function AbilityLoadedSection({
           </section>
         )}
         <SelfSourcedSections />
-        {pluginSection}
+        {showPlugins && pluginSection}
       </div>
     );
   }

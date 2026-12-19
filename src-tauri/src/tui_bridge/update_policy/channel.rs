@@ -88,13 +88,26 @@ pub(super) fn terminal_installer_kind() -> Option<InstallerKind> {
     None
 }
 
-/// Linux 占位：Linux 线换成读包类型标记文件（对齐稿 v2 第 7 节）的实现，标记写 deb / rpm
-/// 时返回对应的包类型，读不到返回 `None`。返回 `None` 时 DAB 对 Linux 永远回答「没有新版」，
-/// 和开发构建一样。
+/// Linux：纯终端宿主读包型标记文件（[`crate::package_identity::detect_kind`]，对齐稿 v2 第 7 节），
+/// 标记写 deb / rpm 时返回对应的包类型，读不到返回 `None`（开发构建、自己解压的），DAB 对它一律
+/// 回答「没有新版」。图形版宿主走图形版通道，不是纯终端包，也返回 `None`。
 #[cfg(target_os = "linux")]
 pub(super) fn terminal_installer_kind() -> Option<InstallerKind> {
-    // TODO(Linux 线)：读包类型标记文件，换掉这个占位。
-    None
+    if cfg!(feature = "gui") {
+        return None;
+    }
+    installer_kind_of(crate::package_identity::detect_kind())
+}
+
+/// 包身份里的包类型 → 纯终端通道的包类型；认不出时没有。
+#[cfg(any(target_os = "linux", test))]
+fn installer_kind_of(kind: crate::package_identity::PackageKind) -> Option<InstallerKind> {
+    use crate::package_identity::PackageKind;
+    match kind {
+        PackageKind::Deb => Some(InstallerKind::Deb),
+        PackageKind::Rpm => Some(InstallerKind::Rpm),
+        PackageKind::Unknown => None,
+    }
 }
 
 /// 策略接口的查询参数补上通道参数：纯终端通道带 `role=terminal`，有包类型时再带
@@ -129,5 +142,24 @@ pub(super) fn echoed(response: &Value, requested: Channel) -> Channel {
         Channel::Terminal if role_is(response, ROLE_TERMINAL) => Channel::Terminal,
         Channel::Terminal | Channel::Unavailable => Channel::Unavailable,
         Channel::Gui => Channel::Gui,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::package_identity::PackageKind;
+
+    #[test]
+    fn package_kind_maps_to_installer_kind() {
+        assert_eq!(
+            installer_kind_of(PackageKind::Deb),
+            Some(InstallerKind::Deb)
+        );
+        assert_eq!(
+            installer_kind_of(PackageKind::Rpm),
+            Some(InstallerKind::Rpm)
+        );
+        assert_eq!(installer_kind_of(PackageKind::Unknown), None);
     }
 }

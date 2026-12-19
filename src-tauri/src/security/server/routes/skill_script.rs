@@ -74,7 +74,15 @@ pub(crate) struct GatewayError {
     /// 仅 `SKILL_SCRIPT_SANDBOX_PREPARING` / `_PREPARE_RESUMING`：铺授权已处理的对象数，Sidecar 据此显示进度。
     #[serde(skip_serializing_if = "Option::is_none")]
     progress: Option<u64>,
+    /// 仅 Linux、本地 Skill 那条路、码是 `SKILL_SCRIPT_SANDBOX_UNAVAILABLE` 时可能有：沙箱不可用的原因码，
+    /// Sidecar 据此多说一句怎么修（见 `skill_script_local_reason.rs`）。别的情形不输出。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
 }
+
+/// 本地 Skill 那条路的错误返回：Linux 上沙箱不可用时带上原因码。企业 Skill 那条路不经它。
+#[path = "skill_script_local_reason.rs"]
+mod local_reason;
 
 pub(crate) async fn execute(
     State(state): State<SecurityState>,
@@ -85,12 +93,13 @@ pub(crate) async fn execute(
     exec_gate(&state, &request.thread_id).await?;
     let workspace = resolve_script_workspace(&state, &request.thread_id).await?;
     let scope = state.account_scope.snapshot();
+    local_reason::forget_earlier_reason();
     state
         .skill_script
         .execute(&scope, &state.resource_dir, &workspace, request)
         .await
         .map(Json)
-        .map_err(route_error)
+        .map_err(local_reason::local_route_error)
 }
 
 /// sealed 企业 Skill 的 `run_script`：本地表校验 → 防重放账本 → 解密到临时目录 → 沙盒。
@@ -153,6 +162,7 @@ fn authorize(
                 message: "Security Gateway authentication failed".to_string(),
                 retryable: false,
                 progress: None,
+                reason: None,
             }),
         ))
     }
@@ -181,6 +191,7 @@ async fn exec_gate(
                 message: denied.message,
                 retryable: false,
                 progress: None,
+                reason: None,
             }),
         )
     })
@@ -202,6 +213,9 @@ fn route_error(error: SkillScriptError) -> (StatusCode, Json<GatewayError>) {
         | SkillScriptError::SandboxPrepareResuming { processed } => Some(*processed),
         _ => None,
     };
+    // Linux 上沙箱不可用是环境缺少能力，重试无效；其他平台保持上面的判断。
+    #[cfg(target_os = "linux")]
+    let retryable = retryable && !matches!(error, SkillScriptError::SandboxUnavailable);
     (
         status,
         Json(GatewayError {
@@ -209,89 +223,11 @@ fn route_error(error: SkillScriptError) -> (StatusCode, Json<GatewayError>) {
             message: error.to_string(),
             retryable,
             progress,
+            reason: None,
         }),
     )
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn missing_network_setup_is_not_marked_retryable() {
-        let (status, Json(error)) = route_error(SkillScriptError::SandboxNetworkSetupRequired);
-        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-        assert_eq!(error.code, "SKILL_SCRIPT_SANDBOX_NETWORK_SETUP_REQUIRED");
-        assert!(!error.retryable);
-    }
-
-    #[test]
-    fn protected_workspace_is_unprocessable_and_not_retryable() {
-        let (status, Json(error)) = route_error(SkillScriptError::WorkspaceProtected);
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-        assert_eq!(error.code, "SKILL_SCRIPT_WORKSPACE_PROTECTED");
-        assert!(!error.retryable);
-    }
-
-    #[test]
-    fn snapshot_prepare_timeout_is_retryable() {
-        let (status, Json(error)) = route_error(SkillScriptError::SnapshotPrepareTimeout);
-        assert_eq!(status, StatusCode::GATEWAY_TIMEOUT);
-        assert_eq!(error.code, "SKILL_SCRIPT_SNAPSHOT_PREPARE_TIMEOUT");
-        assert!(error.retryable);
-    }
-
-    #[test]
-    fn sandbox_preparing_is_retryable_and_reports_progress() {
-        let (status, Json(error)) =
-            route_error(SkillScriptError::SandboxPreparing { processed: 7 });
-        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-        assert_eq!(error.code, "SKILL_SCRIPT_SANDBOX_PREPARING");
-        assert!(error.retryable);
-        assert_eq!(error.progress, Some(7));
-        let (_, Json(busy)) = route_error(SkillScriptError::SandboxNetworkBusy);
-        assert!(busy.retryable && busy.progress.is_none());
-    }
-
-    #[test]
-    fn resumed_preparation_is_retryable_reports_progress_and_says_so() {
-        let (status, Json(error)) =
-            route_error(SkillScriptError::SandboxPrepareResuming { processed: 11 });
-        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-        assert_eq!(error.code, "SKILL_SCRIPT_SANDBOX_PREPARE_RESUMING");
-        assert!(error.retryable);
-        assert_eq!(error.progress, Some(11));
-        assert!(error.message.contains("interrupted"));
-    }
-
-    #[test]
-    fn incomplete_mask_is_not_retryable() {
-        let (status, Json(error)) = route_error(SkillScriptError::SandboxMaskIncomplete);
-        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-        assert_eq!(error.code, "SKILL_SCRIPT_SANDBOX_MASK_INCOMPLETE");
-        assert!(!error.retryable);
-    }
-
-    #[test]
-    fn configured_projects_home_is_the_global_script_workspace() {
-        let home = Path::new("D:/projects");
-        assert_eq!(
-            script_workspace(&ThreadScope::Global, Some(home)),
-            Some(home.to_path_buf())
-        );
-        assert_eq!(script_workspace(&ThreadScope::Global, None), None);
-    }
-
-    #[test]
-    fn project_scope_keeps_its_bound_workspace() {
-        let root = PathBuf::from("D:/project-a");
-        let global_home = Path::new("D:/projects");
-        assert_eq!(
-            script_workspace(
-                &ThreadScope::Local { root: root.clone() },
-                Some(global_home)
-            ),
-            Some(root)
-        );
-    }
-}
+#[path = "skill_script_tests.rs"]
+mod tests;

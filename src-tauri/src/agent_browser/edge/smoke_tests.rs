@@ -8,9 +8,13 @@
 //! 覆盖：定位 Edge → headless 启动（管道握手）→ 打开 `data:` 页面 → `get_text` 非空 →
 //! `screenshot` 为 PNG → 多标签 → `close_all` 后进程退出。机器上没有 Edge 时直接跳过。
 //! 「不开 TCP 端口」本身的系统级断言在 `pipe_smoke_tests.rs`。
+//!
+//! Linux 上驱动的是 Google Chrome，要先设一个环境变量才会真的启动它，见 `smoke_support.rs`；
+//! 屏外真实窗口那一条在 Linux 上跳过（Linux 上没有这个模式）。
 
 use super::backend::EdgeCdpBackend;
-use super::locate::locate_edge;
+use super::flavor::CURRENT;
+use super::smoke_support::browser_for_smoke;
 use crate::agent_browser::backend::BrowserBackend;
 use crate::agent_browser::dom;
 use crate::agent_browser::file_access::deny_all;
@@ -60,17 +64,11 @@ fn temp_profile_root() -> std::path::PathBuf {
 #[tokio::test]
 #[ignore = "launches the real system Edge; run manually with --ignored"]
 async fn edge_cdp_smoke() {
-    let Some(install) = locate_edge() else {
-        eprintln!("edge_cdp_smoke: system Edge not found, skipping");
+    let Some(exe) = browser_for_smoke("edge_cdp_smoke") else {
         return;
     };
-    eprintln!(
-        "edge_cdp_smoke: using {} (major {:?})",
-        install.exe.display(),
-        install.major_version
-    );
     let root = temp_profile_root();
-    let backend = backend_at(install.exe, root.clone());
+    let backend = backend_at(exe, root.clone());
     let thread = "smoke-thread";
 
     let page = "data:text/html,<html><head><title>Smoke</title></head>\
@@ -127,8 +125,7 @@ async fn edge_cdp_smoke() {
 async fn edge_relaunch_on_a_busy_profile_falls_back_to_a_fresh_dir() {
     use super::process::{EdgeMode, EdgeProcess, LaunchedEdge};
 
-    let Some(install) = locate_edge() else {
-        eprintln!("edge_relaunch_fallback: system Edge not found, skipping");
+    let Some(exe) = browser_for_smoke("edge_relaunch_fallback") else {
         return;
     };
     let root = temp_profile_root();
@@ -139,12 +136,12 @@ async fn edge_relaunch_on_a_busy_profile_falls_back_to_a_fresh_dir() {
         process: mut first,
         cdp: _first_cdp,
         ..
-    } = EdgeProcess::launch(&install.exe, &profile, EdgeMode::Headless)
+    } = EdgeProcess::launch(&exe, &profile, EdgeMode::Headless)
         .await
         .expect("first launch");
     assert!(first.is_alive());
 
-    let mut second = EdgeProcess::launch(&install.exe, &profile, EdgeMode::Headless)
+    let mut second = EdgeProcess::launch(&exe, &profile, EdgeMode::Headless)
         .await
         .expect("second launch must fall back to a fresh dir, not fail");
     assert_ne!(second.process.profile_dir, first.profile_dir);
@@ -175,12 +172,15 @@ async fn edge_relaunch_on_a_busy_profile_falls_back_to_a_fresh_dir() {
 async fn edge_cdp_offscreen_smoke() {
     use super::process::EdgeMode;
 
-    let Some(install) = locate_edge() else {
-        eprintln!("edge_cdp_offscreen_smoke: system Edge not found, skipping");
+    if !CURRENT.offscreen_window {
+        eprintln!("edge_cdp_offscreen_smoke: skipped, this browser has no offscreen window mode");
+        return;
+    }
+    let Some(exe) = browser_for_smoke("edge_cdp_offscreen_smoke") else {
         return;
     };
     let root = temp_profile_root();
-    let backend = backend_at(install.exe, root.clone());
+    let backend = backend_at(exe, root.clone());
     let thread = "smoke-offscreen";
 
     let session = backend
@@ -224,12 +224,11 @@ async fn edge_cdp_offscreen_smoke() {
 async fn the_pipe_peer_is_the_process_we_spawned() {
     use super::process::{EdgeMode, EdgeProcess};
 
-    let Some(install) = locate_edge() else {
-        eprintln!("pipe_peer smoke: system Edge not found, skipping");
+    let Some(exe) = browser_for_smoke("pipe_peer smoke") else {
         return;
     };
     let root = temp_profile_root();
-    let mut launched = EdgeProcess::launch(&install.exe, &root.join("pid"), EdgeMode::Headless)
+    let mut launched = EdgeProcess::launch(&exe, &root.join("pid"), EdgeMode::Headless)
         .await
         .expect("launch");
     let info = launched
@@ -256,13 +255,12 @@ async fn the_pipe_peer_is_the_process_we_spawned() {
 async fn edge_exits_on_its_own_once_the_pipe_is_closed() {
     use super::process::{EdgeMode, EdgeProcess, LaunchedEdge};
 
-    let Some(install) = locate_edge() else {
-        eprintln!("pipe_close smoke: system Edge not found, skipping");
+    let Some(exe) = browser_for_smoke("pipe_close smoke") else {
         return;
     };
     let root = temp_profile_root();
     let LaunchedEdge { process, cdp, .. } =
-        EdgeProcess::launch(&install.exe, &root.join("orphan"), EdgeMode::Headless)
+        EdgeProcess::launch(&exe, &root.join("orphan"), EdgeMode::Headless)
             .await
             .expect("launch soon-to-be orphan");
     let mut exited = process.exit_signal();

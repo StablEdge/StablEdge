@@ -5,6 +5,7 @@ import type { OpenMenuGroups } from "../../components/Chat/chatCards/openMenuTyp
 import {
   copyPathToSystemClipboard,
   copyTextToClipboard,
+  supportsSystemFileClipboard,
 } from "../../components/Layout/projectFiles/fileActions";
 import { deliverPathsToChat, startLocalFileDrag } from "../../platform/localFileDrag";
 import { logger } from "../../platform/log";
@@ -37,12 +38,17 @@ export function useArtifactRowControls(item: ArtifactItem, label: string, onUsed
 
   const before: OpenMenuGroups = [
     [
-      {
-        id: "copyFile",
-        label: t("menu.copyFile"),
-        icon: Copy,
-        run: () => runResolved(item, ARTIFACT_LOG_LABEL.COPY, copyPathToSystemClipboard),
-      },
+      // 系统文件剪贴板在本机不可用时（Linux）不显示「复制文件」。
+      ...(supportsSystemFileClipboard()
+        ? [
+            {
+              id: "copyFile",
+              label: t("menu.copyFile"),
+              icon: Copy,
+              run: () => runResolved(item, ARTIFACT_LOG_LABEL.COPY, copyPathToSystemClipboard),
+            },
+          ]
+        : []),
       {
         id: "copyPath",
         label: t("menu.copyPath"),

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   changedByPath: {} as Record<string, string>,
   composerIds: {} as Record<string, true>,
   agentCommitFromTree: vi.fn(),
+  linuxHost: false,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -16,6 +17,11 @@ vi.mock("../../../features/git-actions/treeCommitAssist", () => ({
   agentCommitFromTree: mocks.agentCommitFromTree,
   useHasChangesUnder: (paths: string[]) =>
     Object.keys(mocks.changedByPath).some((key) => paths.some((p) => key.startsWith(p))),
+}));
+// 宿主平台显式固定：默认按非 Linux 查菜单，Linux 上少的项单独一条用例。
+vi.mock("../../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../platform/hostPlatform")>()),
+  isLinuxHost: () => mocks.linuxHost,
 }));
 vi.mock("../../../features/chat/composerInsert", () => ({
   useComposerInsertRegistry: (select: (s: { ids: Record<string, true> }) => unknown) =>
@@ -81,6 +87,19 @@ describe("FileContextMenu · VS Code 式分组", () => {
     expect(items).toContain("copyToSystemClipboard");
     expect(items).not.toContain("download");
     expect(items).not.toContain("newFile");
+  });
+
+  it("Linux 本机文件：系统文件剪贴板还没做，不显示这一项，其它项不变", () => {
+    const elsewhere = renderMenu({ kind: "file", path: "/home/u/p/a.ts" }).items;
+    cleanup();
+    mocks.linuxHost = true;
+    try {
+      const { items } = renderMenu({ kind: "file", path: "/home/u/p/a.ts" });
+      expect(items).not.toContain("copyToSystemClipboard");
+      expect(items).toEqual(elsewhere.filter((id) => id !== "copyToSystemClipboard"));
+    } finally {
+      mocks.linuxHost = false;
+    }
   });
 
   it("快捷键显示在右侧，没有可粘贴内容时粘贴置灰", () => {

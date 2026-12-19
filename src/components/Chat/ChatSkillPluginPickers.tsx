@@ -7,10 +7,13 @@
  *   插件 chip 同一份状态，常驻插件只展示）；工作区插件点选开 / 关其工作区；外置窗口
  *   插件点选开 / 关主窗口（见 `ChatCapabilityWindowRow`）。
  *   左「已启用」、右「可用」两列，底部是插件创作模式开关。
+ *
+ * 不开放插件的系统（`platform/hostPlugins.ts`）上只有技能这一块，插件面板连同创作模式开关都不画。
  */
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronUp, Hash, Puzzle, Sparkles } from "../../shared/ui/icons";
+import { hostHasPlugins } from "../../platform/hostPlugins";
 import { CascaderShell } from "../../shared/ui/overlay";
 import { PluginIcon } from "../../features/knowledge-plugins/PluginIcon";
 import { fetchSkillList, type SkillBrief } from "./chatHelpers";
@@ -94,6 +97,7 @@ export function ChatCapabilityPicker({
   const locale = i18n.language;
   const [open, setOpen] = useState(false);
   const [skills, setSkills] = useState<SkillBrief[] | null>(null);
+  const showPlugins = hostHasPlugins();
 
   const threadKey = useActivationThreadKey(threadId);
   const rows = useCapabilityPluginRows(threadKey);
@@ -256,37 +260,39 @@ export function ChatCapabilityPicker({
         </div>
       </div>
 
-      <div
-        data-testid="capability-plugins"
-        className={`${CHAT_DROPDOWN_PANEL} flex min-w-0 shrink flex-col`}
-      >
-        {rows.length === 0 ? (
-          <div className="w-60 px-2.5 py-2 text-fg-subtle" style={COLUMN_HEIGHT_STYLE}>
-            {t("picker.plugin.empty")}
+      {showPlugins && (
+        <div
+          data-testid="capability-plugins"
+          className={`${CHAT_DROPDOWN_PANEL} flex min-w-0 shrink flex-col`}
+        >
+          {rows.length === 0 ? (
+            <div className="w-60 px-2.5 py-2 text-fg-subtle" style={COLUMN_HEIGHT_STYLE}>
+              {t("picker.plugin.empty")}
+            </div>
+          ) : (
+            // 与模型级联同构：左「已启用」、右「可用」两列并排，各自定高滚动；窄窗口按 min-w 收缩。
+            <div className="flex min-w-0">
+              <Column
+                label={t("picker.plugin.sectionActive")}
+                empty={t("picker.plugin.sectionActiveEmpty")}
+                className="border-r border-chat-divider pr-1"
+              >
+                {enabled.map(renderPluginRow)}
+              </Column>
+              <Column
+                label={t("picker.plugin.sectionAvailable")}
+                empty={t("picker.plugin.sectionAvailableEmpty")}
+                className="pl-1"
+              >
+                {available.map(renderPluginRow)}
+              </Column>
+            </div>
+          )}
+          <div className={FOOTER_CLASS}>
+            <PluginStudioToggle />
           </div>
-        ) : (
-          // 与模型级联同构：左「已启用」、右「可用」两列并排，各自定高滚动；窄窗口按 min-w 收缩。
-          <div className="flex min-w-0">
-            <Column
-              label={t("picker.plugin.sectionActive")}
-              empty={t("picker.plugin.sectionActiveEmpty")}
-              className="border-r border-chat-divider pr-1"
-            >
-              {enabled.map(renderPluginRow)}
-            </Column>
-            <Column
-              label={t("picker.plugin.sectionAvailable")}
-              empty={t("picker.plugin.sectionAvailableEmpty")}
-              className="pl-1"
-            >
-              {available.map(renderPluginRow)}
-            </Column>
-          </div>
-        )}
-        <div className={FOOTER_CLASS}>
-          <PluginStudioToggle />
         </div>
-      </div>
+      )}
     </CascaderShell>
   );
 }

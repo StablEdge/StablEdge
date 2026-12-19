@@ -62,6 +62,65 @@ pub use values::{
     WORKSPACE_MARKER_FILE,
 };
 
+// 编译期拼名字用的字面量宏（`concat!` 只收字面量）：Linux 包布局（`linux_package_layout`）和辅助程序
+// 文件名（`sidecar::bin_names`）从这里取，别处不写形态字面量。和上面 values 块在编译期对照（见下）。
+/// 辅助程序的通用名，各形态相同；形态差别在冻结后缀和 Linux 包名前缀。
+macro_rules! helper_base {
+    (sidecar) => {
+        "agent-sidecar"
+    };
+    (connector) => {
+        "channel-connector"
+    };
+}
+/// `frozen_suffix`：冻结出来的辅助程序名比通用名多的后缀（python/build.py 按形态起名）；
+/// `linux_package`：Linux 正式包的包名。
+#[cfg(not(feature = "me"))]
+macro_rules! flavor_literal {
+    (frozen_suffix) => {
+        ""
+    };
+    (linux_package) => {
+        "stabledge"
+    };
+}
+#[cfg(feature = "me")]
+macro_rules! flavor_literal {
+    (frozen_suffix) => {
+        "-me"
+    };
+    (linux_package) => {
+        "stabledge-me"
+    };
+}
+pub(crate) use {flavor_literal, helper_base};
+
+/// 两个字符串逐字节相等（`const` 里不能用 `==` 比 `&str`）。
+const fn same_str(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+// 字面量宏拼出来的词干必须就是 values 块里的常量：编译期核对，改一边漏另一边直接编不过。
+const _: () = assert!(same_str(
+    SIDECAR_BIN_STEM,
+    concat!(helper_base!(sidecar), flavor_literal!(frozen_suffix))
+));
+const _: () = assert!(same_str(
+    CONNECTOR_BIN_STEM,
+    concat!(helper_base!(connector), flavor_literal!(frozen_suffix))
+));
+
 /// `<config_dir>` 与 `~` 之下的产品目录段名，与存储定位 crate 同源（它随 `me` feature 连带切换）。
 pub const PRODUCT_DIR: &str = stabledge_storage_locator::DATA_DIR_NAME;
 

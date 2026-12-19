@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { GlobalFolderSettingsControl } from "../../../global-folder/GlobalFolderSettingsControl";
+import { hostHasEntry, PLUGIN_BLOB_QUOTA_ENTRY, PLUGIN_DATA_LOCATION_ENTRY } from "../../hostPages";
 import { SettingsPageNote } from "../../ui/SettingsPageLink";
 import { SettingsStatusLine, SettingsTabLayout } from "../../ui/SettingsRows";
 import { useTransientMessage } from "../../ui/useTransientMessage";
@@ -19,6 +20,8 @@ import { ResetUserDataSection } from "./ResetUserDataSection";
  *
  * 升级后的数据异常提示（`LaunchIntegrityNotice`，X10）按设计稿放在「占用」和「数据找回」
  * 两页顶部：只在有未确认的异常时渲染，每页只有这一处（数据找回小节里不再带）。
+ *
+ * 插件数据位置、插件存储配额两块在不开放插件的系统上不画（登记在 `settings/hostPages.ts`）。
  */
 
 /** 数据与存储 › 占用。 */
@@ -53,7 +56,7 @@ export function StorageLocationPage() {
       <GlobalFolderSettingsControl />
       <KnowledgeBaseSection onResult={show} />
       <SettingsStatusLine message={message} tone={tone} />
-      <PluginStorageNote />
+      {hostHasEntry(PLUGIN_DATA_LOCATION_ENTRY) && <PluginStorageNote />}
     </SettingsTabLayout>
   );
 }
@@ -65,7 +68,7 @@ export function StorageCleanupPage() {
     <SettingsTabLayout>
       <StorageOverviewSection part="cleanup" onResult={show} />
       <SettingsStatusLine message={message} tone={tone} />
-      <PluginStorageNote />
+      {hostHasEntry(PLUGIN_BLOB_QUOTA_ENTRY) && <PluginStorageNote />}
     </SettingsTabLayout>
   );
 }

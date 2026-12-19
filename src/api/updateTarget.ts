@@ -23,6 +23,8 @@ export interface UpdateTarget {
   arch: string;
   /** 只有 Windows 有：策略接口的 `os_version`。 */
   osVersion?: string;
+  /** 只有 Linux 认得出包类型时有：策略接口的 `revision`（本机包的修订号）。 */
+  revision?: number;
 }
 
 const DECIMAL_DIGITS = /^\d+$/;

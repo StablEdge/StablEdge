@@ -12,17 +12,19 @@
 //! 不进 argv / env / 磁盘 / 日志。
 use super::account_inbound::{self, apply_status};
 use super::frame_reader::{read_frame_line, FrameLine, MAX_FRAME_LINE_BYTES};
-use super::generated_control::{ConnectorControl, ConnectorControlAction};
+use super::generated_control::ConnectorControlAction;
 use super::generated_frame::{ConnectorFrame, ConnectorFrameKind};
 use super::generated_status::{ConnectorLifecycleState, ConnectorStatus};
 use super::lifecycle_status::{
     self, as_object, frame_state, frame_state_value, lifecycle_state, status,
 };
 use super::spawn::{connector_command, pump_stderr, restrict_environment, stderr_stdio};
+use crate::process::host_job::{self, kill_adopted, spawn_adopted, KIND_CHANNEL_CONNECTOR};
+use crate::sidecar::unpack_tmp::{self, UnpackDir};
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
-use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, BufReader};
 use tokio::process::{Child, ChildStdin};
 use tokio::sync::{mpsc, Mutex};
 use tokio::time::{timeout, Duration};
@@ -36,9 +38,12 @@ const STOP_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_RESTART_ATTEMPTS: i64 = 3;
 #[path = "lifecycle/control.rs"]
 mod control;
+use control::write_control;
 
 struct Runtime {
     child: Option<Child>,
+    /// Linux 上 `child` 的解包目录：`child` 没了才删，和它一起清空。
+    unpack: UnpackDir,
     stdin: Option<ChildStdin>,
     status: ConnectorStatus,
 }
@@ -63,6 +68,7 @@ impl ConnectorLifecycle {
         Self {
             runtime: Arc::new(Mutex::new(Runtime {
                 child: None,
+                unpack: UnpackDir::none(),
                 stdin: None,
                 status: status(state, 0, None, None, false),
             })),
@@ -118,13 +124,10 @@ impl ConnectorLifecycle {
             .kill_on_drop(true);
         restrict_environment(&mut command);
         crate::process::no_window::apply_tokio(&mut command);
-        let mut child = command
-            .spawn()
+        // 声明在 `child` 前面：提前返回时先杀进程再删目录。
+        let unpack = unpack_tmp::prepare_cleared(&mut command, KIND_CHANNEL_CONNECTOR).await;
+        let mut child = spawn_adopted(&mut command, KIND_CHANNEL_CONNECTOR)
             .map_err(|_| CHANNEL_CONNECTOR_START_FAILED)?;
-        crate::process::host_job::adopt_tokio(
-            &child,
-            crate::process::host_job::KIND_CHANNEL_CONNECTOR,
-        );
         if let Some(stderr) = child.stderr.take() {
             crate::runtime::spawn_background(pump_stderr(stderr));
         }
@@ -145,7 +148,7 @@ impl ConnectorLifecycle {
             .map_err(|_| CHANNEL_CONNECTOR_START_FAILED)?
             .map_err(|_| CHANNEL_CONNECTOR_START_FAILED)?;
         if bytes == 0 || frame_state(&line).as_deref() != Some("healthy") {
-            let _ = child.kill().await;
+            let _ = kill_adopted(&mut child).await;
             runtime.status = crashed_status(runtime.status.attempt);
             return Err(CHANNEL_CONNECTOR_START_FAILED);
         }
@@ -153,6 +156,7 @@ impl ConnectorLifecycle {
         // 三次偶发掉线后会永久显示 failed，掩盖掉后面真正可重试的掉线。
         runtime.status = status(ConnectorLifecycleState::Healthy, 0, pid, None, false);
         runtime.child = Some(child);
+        runtime.unpack = unpack;
         runtime.stdin = Some(stdin);
         // 就绪帧之后的 stdout 交给常驻任务：EOF 即视为 Connector 掉线，据此落
         // backoff/failed，不再等下一次 `health` 轮询才发现。
@@ -167,11 +171,12 @@ impl ConnectorLifecycle {
     pub async fn health(&self) -> ConnectorStatus {
         let mut runtime = self.runtime.lock().await;
         if let Some(child) = runtime.child.as_mut() {
-            if let Some(exit) = child.try_wait().ok().flatten() {
+            if let Some(exit) = host_job::try_wait_adopted(child).ok().flatten() {
                 // 退出码是"连接器为什么不在了"的唯一线索。不记它的话，UI 只剩一个
                 // "等待重试"，而进程是自己退的、被信号杀的还是启动就失败完全无法区分。
                 tracing::warn!(%exit, "connector process is gone");
                 runtime.child = None;
+                std::mem::take(&mut runtime.unpack).release_in_background();
                 runtime.stdin = None;
                 runtime.status = crashed_status(runtime.status.attempt);
             }
@@ -224,10 +229,11 @@ impl ConnectorLifecycle {
                 )
                 .await;
             }
-            if timeout(STOP_TIMEOUT, child.wait()).await.is_err() {
-                let _ = child.kill().await;
+            if timeout(STOP_TIMEOUT, host_job::wait_adopted(&mut child)).await.is_err() {
+                let _ = kill_adopted(&mut child).await;
                 let _ = child.wait().await;
             }
+            std::mem::take(&mut runtime.unpack).release_in_background();
         }
         runtime.stdin = None;
         runtime.status = status(ConnectorLifecycleState::Stopped, 0, None, None, false);
@@ -293,29 +299,14 @@ async fn pump_frames(
     };
     let mut guard = runtime.lock().await;
     if guard.child.is_some() {
-        // `child` 一旦 drop，`kill_on_drop` 就会真的杀掉进程：所以这一行同时是
+        // `child` 交出去就会被真的杀掉（解包目录等它没了再删）：所以这一行同时是
         // "连接器掉线了"和"是 Host 收的尾"两件事的唯一记录。
         tracing::warn!(reason, "connector frame pump ended; reclaiming the process");
-        guard.child = None;
+        let unpack = std::mem::take(&mut guard.unpack);
+        unpack_tmp::reclaim_in_background(guard.child.take(), unpack);
         guard.stdin = None;
         guard.status = crashed_status(guard.status.attempt);
     }
-}
-
-async fn write_control(
-    stdin: &mut ChildStdin,
-    action: ConnectorControlAction,
-    payload: serde_json::Map<String, serde_json::Value>,
-) -> std::io::Result<()> {
-    let control = ConnectorControl {
-        schema_version: 1,
-        action,
-        payload: serde_json::Value::Object(payload),
-    };
-    let mut line = serde_json::to_vec(&control)?;
-    line.push(b'\n');
-    stdin.write_all(&line).await?;
-    stdin.flush().await
 }
 
 fn crashed_status(attempt: i64) -> ConnectorStatus {
@@ -358,6 +349,7 @@ mod tests {
         let (sender, mut receiver) = mpsc::unbounded_channel();
         let runtime = Arc::new(Mutex::new(Runtime {
             child: None,
+            unpack: UnpackDir::none(),
             stdin: None,
             status: status(ConnectorLifecycleState::Healthy, 0, None, None, false),
         }));
@@ -374,17 +366,5 @@ mod tests {
             .map(|frame| frame.kind)
             .collect();
         assert!(kinds.contains(&ConnectorFrameKind::Ack), "got {kinds:?}");
-    }
-
-    #[test]
-    fn control_frames_serialize_as_one_line_json() {
-        let control = ConnectorControl {
-            schema_version: 1,
-            action: ConnectorControlAction::Deliver,
-            payload: serde_json::json!({"delivery_id": "d-1"}),
-        };
-        let encoded = serde_json::to_string(&control).expect("encode");
-        assert!(!encoded.contains('\n'));
-        assert!(encoded.contains("\"action\":\"deliver\""));
     }
 }

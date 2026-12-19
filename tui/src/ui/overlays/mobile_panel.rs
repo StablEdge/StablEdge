@@ -16,7 +16,8 @@ use super::mobile_settings_view as settings;
 use super::spread;
 use crate::app::App;
 use crate::i18n::{t, tf};
-use crate::mobile::{MobilePanel, MobileState, ROW_PAIR, ROW_SWITCH};
+use crate::mobile::{MobilePanel, MobileState, COPY_LINK_KEY, ROW_PAIR, ROW_SWITCH};
+use crate::term::hyperlink::Link;
 use crate::text::{truncate, width, wrap_plain};
 use crate::theme::{Theme, Tone};
 use crate::ui::fill;
@@ -57,10 +58,13 @@ pub fn mobile_hints(
         return hints;
     }
     if panel.pairing.is_some() {
-        return vec![
-            pair("r", t("kb:channel.mobile.refreshQr")),
-            pair("Esc", t("kb:channel.mobile.hideQr")),
-        ];
+        let mut hints = vec![pair("r", t("kb:channel.mobile.refreshQr"))];
+        // 终端认 OSC 52 时才有「复制链接」（`App::copy_pairing_link`）。
+        if theme.osc_ok() {
+            hints.push(pair(COPY_LINK_KEY, t("tui:mobile.qr.copyKey")));
+        }
+        hints.push(pair("Esc", t("kb:channel.mobile.hideQr")));
+        return hints;
     }
     if panel.confirm.is_some() {
         return vec![
@@ -88,7 +92,8 @@ pub fn mobile_marker(app: &App) -> Option<Span<'static>> {
     ))
 }
 
-pub fn mobile_panel(frame: &mut Frame, app: &App, panel: &MobilePanel, body: Rect) {
+/// 画面板；返回配对链接在屏幕上的位置（画完由主循环补写 OSC 8）。
+pub fn mobile_panel(frame: &mut Frame, app: &App, panel: &MobilePanel, body: Rect) -> Vec<Link> {
     let theme = app.theme;
     let state = &app.mobile;
     let area = Rect::new(1, body.y, body.width.saturating_sub(2), body.height);
@@ -128,11 +133,12 @@ pub fn mobile_panel(frame: &mut Frame, app: &App, panel: &MobilePanel, body: Rec
         _ if state.gate_off_view() => {
             let lines = beta::gate_off_lines(&theme, usize::from(inner.width));
             frame.render_widget(Paragraph::new(lines), inner);
+            Vec::new()
         }
         Some(pairing) => {
             // 面板里放不下码时可以整屏只画码；手机确认卡开着时不盖住它。
             let screen = (!state.card_open()).then(|| frame.area());
-            draw_pairing(frame, &theme, pairing, inner, screen);
+            draw_pairing(frame, &theme, pairing, inner, screen)
         }
         None => {
             let (lines, focus) = list_lines(&theme, state, panel, usize::from(inner.width));
@@ -141,6 +147,7 @@ pub fn mobile_panel(frame: &mut Frame, app: &App, panel: &MobilePanel, body: Rec
                 .saturating_sub(h)
                 .min(lines.len().saturating_sub(h));
             frame.render_widget(Paragraph::new(lines[skip..].to_vec()), inner);
+            Vec::new()
         }
     }
 }

@@ -107,8 +107,9 @@ impl KeyringSessionSink {
 }
 
 impl SessionSink for KeyringSessionSink {
-    /// 存文件时写不进去不算失败（`unsaved_session::keep`）：登录与续期都照常换上新会话，
-    /// 只在内存里有效并在 `auth.status` 里明说；系统凭据管理器上照旧报错。
+    /// 存文件时（Linux 终端版无钥匙串、Windows 无凭据集会话）写不进去不算失败
+    /// （`unsaved_session::keep`）：登录与续期都照常换上新会话，只在内存里有效并在 `auth.status`
+    /// 里明说；系统钥匙串 / 凭据管理器上照旧报错。
     fn persist(&self, session: &PersistedSession) -> Result<(), String> {
         use crate::security::keyring::unsaved_session;
         match self.store(session) {
@@ -149,9 +150,16 @@ impl KeyringSessionSink {
     fn clear_stored(&self) {
         let scope = self.slot();
         self.remember_owner(&scope);
-        if let Err(error) = self.keyring.delete_v2_auth_session(&scope) {
-            // 登出的本地部分已经完成；keyring 清理失败只记日志，不阻塞用户。
-            tracing::warn!("failed to clear persisted credential session: {error}");
+        // 登出的本地部分已经完成；keyring 清理失败只记日志，不阻塞用户。Linux 上钥匙串
+        // 锁着时会话记进待删账本（Deferred），以后补删，期间读不出来。
+        match self.keyring.clear_v2_auth_session(&scope) {
+            Ok(crate::security::keyring::ClearOutcome::Deleted) => {}
+            Ok(crate::security::keyring::ClearOutcome::Deferred) => {
+                tracing::warn!("persisted credential session delete deferred");
+            }
+            Err(error) => {
+                tracing::warn!("failed to clear persisted credential session: {error}");
+            }
         }
     }
 }

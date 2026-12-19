@@ -12,7 +12,7 @@
 import { CMD } from "./commands";
 import { EVENT } from "./events";
 import { requireAccountScopeToken } from "./accountScope";
-import { isWindowsHost } from "./hostPlatform";
+import { isLinuxHost, isWindowsHost } from "./hostPlatform";
 import { Channel, invokeCmd } from "./invoke";
 import { listenHostEventInWindow, type UnlistenFn } from "./listen";
 import type {
@@ -52,8 +52,16 @@ function toBytes(body: ScreenshotByteBody): Uint8Array {
   return Uint8Array.from(body);
 }
 
-/** 本平台是否支持截图（只有 Windows 为 true）；false 时输入框不显示按钮。 */
+/**
+ * 本平台是否支持截图（Windows 与 Linux 为 true）；false 时输入框不显示按钮。
+ * Linux 的框选由系统截图界面做、没有全局快捷键（宿主报 `hotkey_state: "unsupported"`）。
+ */
 export function isScreenshotSupported(): boolean {
+  return isWindowsHost() || isLinuxHost();
+}
+
+/** 框选是不是本应用自己的覆盖层（只有 Windows）；Linux 交给系统截图界面。 */
+export function isScreenshotOwnOverlay(): boolean {
   return isWindowsHost();
 }
 

@@ -107,6 +107,7 @@
   "toolName.team_task": "Aufgabe abnehmen",
   "toolName.submit_task": "Aufgabe abgeben",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "Aus Sicherheitsgründen lassen sich ausführbare Dateien und Skripte nicht direkt mit Systemprogrammen öffnen. Sie können sie im Explorer ansehen.",
+  "openWith.error.executableBlockedLinux": "Aus Sicherheitsgründen lassen sich ausführbare Dateien und Skripte nicht direkt mit Systemprogrammen öffnen. Sie können sie im Dateimanager ansehen.",
   "openWith.toast.blockedTitle": "Öffnen von „{{name}}“ blockiert",
   "openWith.toast.clickToReveal": "Klicken Sie hier, um sie im Ordner anzuzeigen.",
   "openWith.toast.remoteUnsupportedTitle": "Remote-Datei „{{name}}“ kann nicht geöffnet werden",

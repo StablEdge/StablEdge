@@ -54,6 +54,8 @@ pub enum BackendKind {
     WebView2,
     /// 系统 Edge headless 进程 + CDP（默认）。
     EdgeCdp,
+    /// Linux：用户自己装的 Google Chrome headless 进程 + CDP。
+    ChromeCdp,
 }
 
 /// `open` 的结果。

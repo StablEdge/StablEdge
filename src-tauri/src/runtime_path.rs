@@ -82,13 +82,15 @@ pub fn host_search_path(user_root: &Path) -> Option<String> {
 ///
 /// 先建好两个应用自有目录。PATH 只收存在的目录，提前建好后，终端打开期间第一次 `npm i -g`、
 /// 或在能力页启用 CLI 生成 shim，新命令都能在同一个终端里直接调用。
+/// npm 那一个建的是进 PATH 的 bin 目录：Windows 上它就是 prefix 本身，别的系统上在 prefix 下一层，
+/// 只建 prefix 的话那里的 PATH 就漏掉它了。
 /// `npm_config_prefix` 只作用于这些子进程，会盖过用户 .npmrc 里的 prefix，但不写任何 npm 配置文件。
 pub fn agent_shell_env(
     resource_dir: &Path,
     user_root: &Path,
     existing: Option<&OsStr>,
 ) -> Vec<(&'static str, OsString)> {
-    for dir in [npm_global_dir(user_root), cli_bin_dir(user_root)] {
+    for dir in [npm_global_bin_dir(user_root), cli_bin_dir(user_root)] {
         if let Err(error) = std::fs::create_dir_all(&dir) {
             tracing::debug!(%error, "create app CLI dir failed");
         }

@@ -174,6 +174,7 @@ pub(super) async fn run(stream: TcpStream, token: String) {
                 );
             }
             authenticated = true;
+            conn_account::on_hello();
             let rx = broadcast::subscribe();
             let out = conn.out.clone();
             forwarder = Some(crate::runtime::spawn_background(broadcast::forward(

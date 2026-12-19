@@ -69,6 +69,9 @@ pub fn redact_second_instance_log(argv: &[String], cwd: &str) -> String {
 /// 打 `tracing::warn!`，不向上抛错——单实例 callback 的契约是"尽力把焦点
 /// 拉回窗口"，不应该因为局部失败把整个第一实例搅崩；用户要么会看到窗口
 /// 被唤醒，要么从托盘 / 任务栏自己点出来。
+///
+/// Linux 上这三步对最小化的窗口不起作用（tao 的最小化标记、Wayland 的激活限制），
+/// 换成 `single_instance_linux::raise`，理由见那个文件头。
 pub fn focus_recent_window<R: Runtime>(app: &AppHandle<R>) {
     // 岛形态：用户点的是任务栏固定图标 / 开始菜单，期望岛弹出来，而不是聚焦一颗本来就在的小球。
     if crate::commands::window_form::reveal_island(app) {
@@ -82,8 +85,15 @@ pub fn focus_recent_window<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
     let label = window.label().to_owned();
-    let label = label.as_str();
+    #[cfg(target_os = "linux")]
+    crate::single_instance_linux::raise(&window, &label);
+    #[cfg(not(target_os = "linux"))]
+    raise(&window, &label);
+}
 
+/// Windows / macOS：取消最小化、显示、聚焦。
+#[cfg(not(target_os = "linux"))]
+fn raise<R: Runtime>(window: &tauri::Window<R>, label: &str) {
     if matches!(window.is_minimized(), Ok(true)) {
         if let Err(e) = window.unminimize() {
             tracing::warn!(
@@ -181,7 +191,8 @@ mod tests {
     }
 
     /// 锁值：`app_lifecycle::register_plugins` 里单实例 callback 闭包**仅**调用本模块对外暴露的两个
-    /// 入口与 `file_open::forward_second_instance`（插件包 / 主题包打开请求入队 + 通知），不得触发任何
+    /// 入口与 `launch_args::forward_second_instance`（参数分类：插件包 / 主题包打开请求入队 + 通知，
+    /// Linux 上另把插件没认的链接补交 deep-link 插件），不得触发任何
     /// sidecar / AppState / keyring 副作用。
     ///
     /// 这是 P3-4 "第二次启动 ≠ 第二套 sidecar/state" 不变量的静态门禁：

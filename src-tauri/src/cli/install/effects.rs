@@ -5,13 +5,18 @@
 //! 子进程 PATH 用定位安装器时的那份搜索路径：用内置 npm 时，它和包的安装脚本才找得到 node。
 //! 工作目录固定为每次新建的空临时目录（[`fresh_workdir`]），不继承宿主 cwd，相对路径的本地包因此找不到；
 //! 目录随调用结束删除。
+//!
+//! 系统包管理器来源不走上面这条路，用专门的执行器 [`super::system_run`]（[`Effects::run_elevated`]）：
+//! 它不会到点就结束安装进程。
 
 use super::constants::{
     CLI_INSTALL_OUTPUT_MAX_BYTES, CLI_INSTALL_TIMEOUT_SECS, CLI_INSTALL_WORKDIR_PREFIX,
 };
 use super::locate;
 use super::package::InstallMode;
+use super::pip_env::own_dir;
 use super::resolve::InstallEnv;
+use super::system_run;
 use crate::mcp::constants_launch::ENV_PATH;
 use crate::runtime_bin::npm_global_bin_dir;
 use crate::security::exec::{run_oneshot, OneshotError};
@@ -31,6 +36,10 @@ pub enum RunError {
     Spawn(String),
     /// 超时被回收（秒）。
     Timeout(u64),
+    /// 等管理员授权到点（秒）还没完成，提权程序已被结束，什么都没装。只有 [`Effects::run_elevated`] 会返回。
+    NotAuthorized(u64),
+    /// 到了等待上限（秒）安装还在跑，进程没有被结束。只有 [`Effects::run_elevated`] 会返回。
+    StillRunning(u64),
 }
 
 /// 同一时间只跑一个安装器（winget / npm / pip 自己也不适合并发）。
@@ -45,6 +54,14 @@ pub trait Effects: Sync {
         program: &Path,
         args: &[String],
     ) -> impl Future<Output = Result<RunOutput, RunError>> + Send;
+    /// 以管理员身份执行系统安装器（`program` 是提权程序）。默认转给 [`Effects::run`]，假实现不用另写。
+    fn run_elevated(
+        &self,
+        program: &Path,
+        args: &[String],
+    ) -> impl Future<Output = Result<RunOutput, RunError>> + Send {
+        self.run(program, args)
+    }
     /// 同 [`Effects::run`]，另叠加安装时的环境变量（推荐目录条目的 `install_env`）。
     /// 默认忽略 `env`：只给不关心环境变量的测试替身用，生产实现必须覆盖。
     fn run_with_env(
@@ -137,9 +154,14 @@ impl Effects for SystemEffects {
         }
     }
 
+    async fn run_elevated(&self, program: &Path, args: &[String]) -> Result<RunOutput, RunError> {
+        system_run::run(program, args).await
+    }
+
     async fn locate(&self, name: &str, mode: InstallMode, program: &Path) -> Option<String> {
         let npm_bin = npm_global_bin_dir(&self.user_root);
-        locate::locate_installed(name, mode, program, &npm_bin).await
+        let own = own_dir(mode, program, &npm_bin, self.env().pip.target());
+        locate::locate_installed(name, mode, program, own.as_deref()).await
     }
 }
 
@@ -164,14 +186,18 @@ mod tests {
 
         let mut cmd = cmd;
         let env = InstallEnv {
-            windows: true,
+            sources: super::super::tests::ALL_SOURCES,
             path_var: Some("C:\\sys;C:\\data\\npm-global;C:\\app\\node".to_owned()),
             pathext: None,
             local_app_data: None,
             bundled_python_dir: None,
+            pip: super::super::pip_env::PipEnv::UserSite {
+                python_file: super::super::constants::PYTHON_EXE_FILE,
+            },
             npm_prefix: PathBuf::from("C:\\data\\npm-global"),
             resource_dir: None,
             run_scripts: super::super::constants::CLI_INSTALL_RUN_SCRIPTS_DEFAULT,
+            system: None,
         };
         apply_search_path(&mut cmd, &env);
         let injected = cmd.as_std().get_envs().find(|(key, _)| **key == *ENV_PATH);

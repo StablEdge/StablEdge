@@ -1,9 +1,11 @@
 //! 岛窗口的系统背板与圆角。
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 use super::{current, layout, AppForm, IslandLayout};
 use tauri::Window;
 
 /// 小球 / 提示条布局要的是一块全透明窗口，系统毛玻璃会在它们四周铺出磨砂矩形。
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) fn suppressed() -> bool {
     current() == AppForm::Island && layout() != IslandLayout::Capsule
 }

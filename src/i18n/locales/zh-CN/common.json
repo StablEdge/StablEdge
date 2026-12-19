@@ -107,6 +107,7 @@
   "toolName.team_task": "验收任务",
   "toolName.submit_task": "交付任务",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "出于安全考虑，可执行文件和脚本不能直接用系统程序打开，可以在资源管理器中查看。",
+  "openWith.error.executableBlockedLinux": "出于安全考虑，可执行文件和脚本不能直接用系统程序打开，可以在文件管理器中查看。",
   "openWith.toast.blockedTitle": "已阻止打开「{{name}}」",
   "openWith.toast.clickToReveal": "点击这里在文件夹中显示。",
   "openWith.toast.remoteUnsupportedTitle": "无法打开远程文件「{{name}}」",

@@ -11,7 +11,7 @@
     "core:window:allow-set-size",
     "window-state:default",
     "notification:default",
-    "updater:default",
+    "updater:allow-check",
     {
       "identifier": "http:default",
       "allow": [

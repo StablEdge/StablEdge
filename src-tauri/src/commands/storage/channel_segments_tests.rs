@@ -1,82 +1,53 @@
 use super::*;
 
-fn seg(seg_type: &str, content: &str) -> serde_json::Value {
-    serde_json::json!({"segType": seg_type, "content": content})
-}
-
-#[test]
-fn history_keeps_only_spoken_turns_in_order() {
-    let segments = vec![
-        seg("user", "q1"),
-        seg("thinking", "内心戏"),
-        seg("tool_call", "shell_execute"),
-        seg("assistant_final", "a1"),
-        seg("user", "q2"),
-    ];
-    let history = history_from_segments(&segments, 8, 2000);
-    let spoken: Vec<_> = history
-        .iter()
-        .map(|item| {
-            (
-                item["role"].as_str().unwrap(),
-                item["content"].as_str().unwrap(),
-            )
-        })
-        .collect();
-    // 思考与工具调用不是"上一轮说过的话"，混进去模型会当成自己的发言。
-    assert_eq!(
-        spoken,
-        vec![("human", "q1"), ("assistant", "a1"), ("human", "q2")]
-    );
-}
-
-#[test]
-fn history_caps_items_from_the_tail_and_truncates_each() {
-    let mut segments = Vec::new();
-    for round in 0..6 {
-        segments.push(seg("user", &format!("q{round}")));
-        segments.push(seg("assistant_final", &format!("a{round}")));
+fn summary(cut: SummaryCut) -> TurnSegment {
+    TurnSegment {
+        metadata: Some(serde_json::json!({"compaction": true})),
+        summary_cut: Some(cut),
+        ..TurnSegment::text("summary", "摘要".to_owned())
     }
-    let history = history_from_segments(&segments, 4, 2000);
-    assert_eq!(history.len(), 4);
-    // 留的必须是最近的几轮，而不是最早的。
-    assert_eq!(history[0]["content"], "q4");
-    assert_eq!(history[3]["content"], "a5");
+}
 
-    let long = vec![seg("assistant_final", &"x".repeat(50))];
-    let truncated = history_from_segments(&long, 8, 10);
-    assert_eq!(
-        truncated[0]["content"].as_str().unwrap().chars().count(),
-        10
-    );
+fn in_iteration(seg_type: &'static str, iteration: &str) -> TurnSegment {
+    TurnSegment {
+        model_iteration_id: Some(iteration.to_owned()),
+        ..TurnSegment::text(seg_type, "x".to_owned())
+    }
 }
 
 #[test]
-fn history_skips_thinking_blocks_with_redacted_or_signature_only_blocks() {
-    let blocks = serde_json::json!([
-        {"type": "redacted_thinking", "data": "EmwK/+=", "signature": "sig"},
-        {"type": "thinking", "thinking": "", "signature": "sig"}
-    ])
-    .to_string();
-    let segments = vec![
-        seg("user", "q"),
-        seg("thinking_blocks", &blocks),
-        seg("assistant_final", "a"),
+fn a_summary_cut_inside_this_turn_resolves_to_the_iteration_before_it() {
+    // 本轮第 2 段（下标 1）是迭代 it-2 的第一段，序号 base+2，盖到 base+1。
+    let segments = [
+        in_iteration("assistant_final", "it-1"),
+        in_iteration("tool_call", "it-2"),
+        in_iteration("assistant_final", "it-2"),
+        summary(SummaryCut::BeforeIteration("it-2".to_owned())),
     ];
-    let history = history_from_segments(&segments, 8, 2000);
-    let contents: Vec<_> = history
-        .iter()
-        .map(|item| item["content"].as_str().unwrap())
-        .collect();
-    // 签名块不是发言，也不能被截断后塞进渠道历史。
-    assert_eq!(contents, vec!["q", "a"]);
+    let values = turn_values("t", "turn-assistant-x", 10, &segments);
+    assert_eq!(values[1]["modelIterationId"], "it-2");
+    assert_eq!(values[3]["metadata"][META_COVERS_THROUGH_SEQ_NO], 11);
+    // 原有的 metadata 字段不能被切点覆盖掉。
+    assert_eq!(values[3]["metadata"]["compaction"], true);
+    assert!(values[0].get("metadata").is_none(), "普通段不写切点");
 }
 
 #[test]
-fn history_skips_blank_content() {
-    let segments = vec![seg("user", "   "), seg("assistant_final", "a")];
-    let history = history_from_segments(&segments, 8, 2000);
-    assert_eq!(history.len(), 1, "空白发言不该占一条历史");
+fn a_summary_cut_whose_iteration_is_gone_keeps_the_whole_turn() {
+    // 找不到那次迭代时多留不少留：本轮所有段都在切点之后。
+    let segments = [
+        in_iteration("assistant_final", "it-1"),
+        summary(SummaryCut::BeforeIteration("missing".to_owned())),
+    ];
+    let values = turn_values("t", "turn-assistant-x", 4, &segments);
+    assert_eq!(values[1]["metadata"][META_COVERS_THROUGH_SEQ_NO], 4);
+    let earlier = turn_values(
+        "t",
+        "turn-assistant-x",
+        4,
+        &[summary(SummaryCut::Through(2))],
+    );
+    assert_eq!(earlier[0]["metadata"][META_COVERS_THROUGH_SEQ_NO], 2);
 }
 
 #[test]

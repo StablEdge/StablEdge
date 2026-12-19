@@ -29,6 +29,7 @@
 pub(crate) mod admin;
 /// 存储概览、数据位置与目录迁移的宿主主体（不门控，图形版 `admin` 与终端桥共用）。
 pub(crate) mod admin_core;
+mod channel_history;
 pub(crate) mod channel_inbound_meta;
 pub(crate) mod channel_midround;
 mod channel_segments;

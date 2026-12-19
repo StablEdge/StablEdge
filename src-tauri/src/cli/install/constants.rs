@@ -3,7 +3,11 @@
 //! 「npm 全局 / pip 是否跑安装脚本」的默认值**只在这里定义一次**（[`CLI_INSTALL_RUN_SCRIPTS_DEFAULT`]）：
 //! 是否加 `--ignore-scripts` / `--only-binary=:all:`、是否带 `runs_install_scripts` 风险码都由它推导，
 //! sidecar 与前端只转述宿主给出的 args / risk，不留副本。
+//!
+//! 各平台不一样的那部分（能用哪些来源、pip 装到哪里）在 [`super::platform`]，这里的常量不分平台。
+//! 系统包管理器来源自己的数据（提权程序、安装器、固定参数、包名规则、时限）在 [`super::system_pkg`]。
 
+use super::system_pkg::ELEVATOR_PROGRAM;
 use std::time::Duration;
 
 /// 安装脚本开关：为真表示允许该安装器跑包的安装脚本（npm lifecycle / pip 源码构建）。
@@ -26,18 +30,22 @@ pub const CLI_INSTALLER_ALLOWLIST: &[(&str, &[&str])] = &[
     (SOURCE_WINGET, &[WINGET_PROGRAM]),
     (SOURCE_NPM, &[NPM_PROGRAM, NPX_PROGRAM]),
     (SOURCE_PIP, &[PYTHON_PROGRAM]),
+    (SOURCE_SYSTEM, &[ELEVATOR_PROGRAM]),
 ];
 pub const SOURCE_WINGET: &str = "winget";
 pub const SOURCE_NPM: &str = "npm";
 pub const SOURCE_PIP: &str = "pip";
+/// 系统包管理器：经带图形授权的提权程序，以管理员身份执行系统自带的安装器（见 [`super::system_pkg`]）。
+pub const SOURCE_SYSTEM: &str = "system";
 
 /// 安装器程序名（按 PATH / PATHEXT 解析成绝对路径后执行，不经 shell）。
 pub const WINGET_PROGRAM: &str = "winget";
 pub const NPM_PROGRAM: &str = "npm";
 pub const NPX_PROGRAM: &str = "npx";
 pub const PYTHON_PROGRAM: &str = "python";
-/// pip 用的解释器文件名；PATH 里逐目录找它。
+/// pip 装进用户级目录时用的解释器文件名；PATH 里逐目录找它。
 pub const PYTHON_EXE_FILE: &str = "python.exe";
+
 /// 商店别名目录（`WindowsApps\python*.exe` 是安装引导，不是解释器），pip 跳过它（按路径段、不区分大小写）。
 pub const WINDOWS_APPS_DIR_NAME: &str = "WindowsApps";
 /// winget 只以商店别名形式存在时的位置：`%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe`。
@@ -67,15 +75,11 @@ pub const NPM_GLOBAL_ARGS: &[&str] = &["install", "--global"];
 pub const NPM_PREFIX_FLAG: &str = "--prefix";
 pub const NPM_GLOBAL_ARGS_TAIL: &[&str] = &["--no-fund", "--no-audit"];
 pub const NPM_IGNORE_SCRIPTS_FLAG: &str = "--ignore-scripts";
-/// `python -m pip install --user --no-input --disable-pip-version-check [--only-binary=:all:] <pkg>`。
-pub const PIP_ARGS: &[&str] = &[
-    "-m",
-    "pip",
-    "install",
-    "--user",
-    "--no-input",
-    "--disable-pip-version-check",
-];
+/// `python -m pip install [--user] --no-input --disable-pip-version-check [--only-binary=:all:] <pkg>`。
+/// `--user` 只在落点是用户级目录（[`PipTarget::UserSite`](super::platform::PipTarget)）时带。
+pub const PIP_ARGS_HEAD: &[&str] = &["-m", "pip", "install"];
+pub const PIP_USER_FLAG: &str = "--user";
+pub const PIP_ARGS_TAIL: &[&str] = &["--no-input", "--disable-pip-version-check"];
 pub const PIP_ONLY_BINARY_FLAG: &str = "--only-binary=:all:";
 
 /// 包名允许的标点（其余只能是 ASCII 字母数字）；不得以 `-` 开头（防止被当成开关）。
@@ -118,3 +122,11 @@ pub const EXIT_SUCCESS: i32 = 0;
 pub const RISK_RUNS_INSTALL_SCRIPTS: &str = "runs_install_scripts";
 /// 风险码：已登记同名条目（有路径或是 npx 来源），安装后不改动原登记、只重新检测。
 pub const RISK_EXISTING_ENTRY_KEPT: &str = "existing_entry_kept";
+/// 风险码：以管理员身份安装，密码框弹在这台电脑的屏幕上，要有人在电脑前输入管理员密码。
+/// 取值与 `security::approval_ticket::decide::RISK_NEEDS_ADMIN` 相同（有测试对齐）：带这个码的安装，
+/// 宿主审批核验一律要一张用户本人点过的批准，安全确认关闭、「本轮始终允许」、无人值守的权限档都免不掉。
+pub const RISK_NEEDS_ADMIN: &str = "needs_admin";
+/// 风险码：装的是系统软件包，留在系统里，卸载应用时不会移除。
+pub const RISK_STAYS_IN_SYSTEM: &str = "stays_in_system";
+/// 风险码：开始安装后不能取消（装到一半被结束会损坏系统的软件包数据库）。
+pub const RISK_CANNOT_BE_CANCELLED: &str = "cannot_be_cancelled";

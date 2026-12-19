@@ -141,6 +141,26 @@ describe("displayToolOutput", () => {
     expect(displayToolOutput("browser", "{}", mention, t)).toBe(mention);
   });
 
+  it("Linux 上没装或装了太旧的 Google Chrome 按 code 换成界面文案", () => {
+    const missing =
+      'Error running browser: {"error": {"code": "VALIDATION_FAILED", "message": "[AGENT_BROWSER_CHROME_NOT_INSTALLED] 这台电脑上没有找到 Google Chrome；请不要原样重试"}}';
+    expect(isFailedToolOutput(missing)).toBe(true);
+    expect(displayToolOutput("browser", "{}", missing, t)).toBe(
+      "tool.output.browserChromeNotInstalled",
+    );
+    expect(
+      displayToolOutput("browser", "{}", "Error: [AGENT_BROWSER_CHROME_TOO_OLD] 版本太旧", t),
+    ).toBe("tool.output.browserChromeTooOld");
+    expect(
+      displayToolOutput(
+        "browser",
+        "{}",
+        "Error: [AGENT_BROWSER_CHROME_PACKAGING_UNSUPPORTED] snap 版",
+        t,
+      ),
+    ).toBe("tool.output.browserChromePackagingUnsupported");
+  });
+
   it("Edge 更新挂起导致启动失败时按 code 换成界面文案", () => {
     const failed =
       "Error running browser: Sandbox execution failed: [EDGE_UPDATE_PENDING] Microsoft Edge 有一个未完成的更新";

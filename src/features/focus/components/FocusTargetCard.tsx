@@ -1,6 +1,6 @@
 import { Check, Monitor, AppWindow } from "../../../shared/ui/icons";
 import { useTranslation } from "react-i18next";
-import { processLabel, type FocusCandidate } from "../focusTargets";
+import { isPortalCandidate, processLabel, type FocusCandidate } from "../focusTargets";
 import { useCandidateLabel } from "../useCandidateLabel";
 
 export function FocusTargetCard({
@@ -18,10 +18,15 @@ export function FocusTargetCard({
   const { t } = useTranslation("chat");
   const label = useCandidateLabel()(candidate);
   const minimized = candidate.kind === "window" && candidate.info.minimized;
-  const detail =
-    candidate.kind === "window"
+  const size = `${candidate.info.width}×${candidate.info.height}`;
+  // 系统弹框选的窗口，有的桌面报的是整块显示器的尺寸，不当窗口尺寸显示。
+  const detail = isPortalCandidate(candidate)
+    ? candidate.kind === "display" && candidate.info.width > 0
+      ? size
+      : t("focus.picker.portalDetail")
+    : candidate.kind === "window"
       ? processLabel(candidate.info.process_name)
-      : `${candidate.info.width}×${candidate.info.height}`;
+      : size;
 
   return (
     <button

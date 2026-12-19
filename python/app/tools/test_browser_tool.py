@@ -383,17 +383,7 @@ def test_user_writes_are_neither_readonly_nor_parallel_safe(tool_input: dict[str
     assert not is_parallel_safe_tool_call("browser", tool_input)
 
 
-def test_description_explains_user_writes_and_stop_codes() -> None:
-    description = browser.description
-    for token in (
-        "press_key",
-        "BROWSER_USER_TAB_READONLY_SURFACE",
-        "USER_TOOK_OVER",
-        "AGENT_STOPPED_BY_USER",
-        "PAGE_CHANGED",
-    ):
-        assert token in description
-    assert "it never clicks" not in description
+# 「说明里讲清用户标签的写操作和停止码」按 Windows 原文查，挂在 app/agent/prompts/test_browser_rules.py。
 
 
 @pytest.mark.asyncio

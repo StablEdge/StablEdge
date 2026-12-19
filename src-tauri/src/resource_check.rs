@@ -18,7 +18,7 @@
 //! 设计取舍：
 //!
 //! - **dev fallback 不做硬错**：`python/app/main.py` 若存在直接放行，dev
-//!   模式不依赖 bundle 资源；只在生产路径（`exe_dir/agent-sidecar*`）下
+//!   模式不依赖 bundle 资源；只在生产路径（exe 旁的冻结 sidecar）下
 //!   严格判定。判定口径与 `crate::sidecar::binary::find_sidecar_path`
 //!   保持一致（P7-7 PR-G 后从 `SidecarManager` 关联函数提到 `binary`
 //!   子模块的自由函数）——本模块只复用候选路径列表，不重新发明搜索策略。
@@ -46,7 +46,7 @@ pub mod codes {
 /// 缺失资源的结构化报告。
 ///
 /// `hint` 字段刻意不上日志或 IPC payload——它是给开发者看的"如何修复"
-/// 提示（例如"请确认 `bundle.externalBin` 已包含 agent-sidecar"），由
+/// 提示（例如"请确认 `bundle.externalBin` 已包含 sidecar"），由
 /// 调用方在转 setup 失败错误时拼进 message。
 #[derive(Debug, Clone)]
 pub struct MissingResource {
@@ -58,16 +58,9 @@ pub struct MissingResource {
 
 /// 资源候选路径来源——与 `sidecar::binary::find_sidecar_path` 同口径
 /// （P7-7 PR-G 后从 `SidecarManager::find_sidecar_path` 重定位），
-/// 但只做存在性判断，不返回具体路径（避免和真启动逻辑双源）。
+/// 但只做存在性判断，不返回具体路径（候选列表直接复用 sidecar 模块，避免双源）。
 pub fn sidecar_binary_candidates(exe_dir: &std::path::Path) -> Vec<PathBuf> {
-    let (plain, triple) = crate::product::bundled_binary_names(crate::product::SIDECAR_BIN_STEM);
-
-    vec![
-        exe_dir.join(plain),
-        exe_dir.join(&triple),
-        exe_dir.join("binaries").join(&triple),
-        exe_dir.join("..").join("binaries").join(&triple),
-    ]
+    crate::sidecar::frozen_candidates(exe_dir)
 }
 
 /// dev fallback 的 python 入口——`exe/../../../python/app/main.py`，
@@ -135,11 +128,11 @@ fn verify_critical_resources_with(
         report.push(MissingResource {
             code: codes::SIDECAR_BINARY_MISSING,
             message: format!(
-                "agent-sidecar binary not found; checked candidates=[{candidate_summary}], dev_main={}",
+                "sidecar binary not found; checked candidates=[{candidate_summary}], dev_main={}",
                 dev_main.display()
             ),
             fatal: true,
-            hint: "Confirm `bundle.externalBin` in tauri.conf.json includes agent-sidecar; or in dev, ensure python/app/main.py exists",
+            hint: "Confirm `bundle.externalBin` in the Tauri config includes the agent sidecar; or in dev, ensure python/app/main.py exists",
         });
     }
 

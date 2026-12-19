@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 from pathlib import Path
 
 from app.hooks.boundary import guard_not_in_hook
@@ -17,6 +18,10 @@ from app.skills.constants import (
 from app.skills.network_adapters import declared_network_hosts
 from app.skills.registry import SEALED_ARTIFACT_NOT_AVAILABLE, SkillMetadata, SkillRegistry
 from app.tools.skill_file_actions import lookup_skill
+from app.tools.skill_script_platform_hints import (
+    platform_gateway_error_hints,
+    sandbox_unavailable_reason_hint,
+)
 from app.tools.skill_script_prepare_wait import call_until_prepared, gateway_error_body
 
 logger = logging.getLogger(__name__)
@@ -92,7 +97,9 @@ async def run_skill_script(
         )
         hint = _GATEWAY_ERROR_HINTS.get(code)
         if hint:
-            return f"{code}: {hint}"
+            # 仅 Linux、沙箱不可用、宿主带了认得的原因码时多一句怎么修；其余情形是空串，提示和原来一样。
+            reason = sandbox_unavailable_reason_hint(sys.platform, code, gateway_error_body(exc))
+            return f"{code}: {hint}{reason}"
         return f"Error executing Skill script: {exc}"
     return (
         f"status={result.status}\n"
@@ -195,6 +202,12 @@ _GATEWAY_ERROR_HINTS = {
     ),
     "SKILL_SCRIPT_BASH_RUNTIME_NOT_FOUND": "本机未安装 Git Bash，无法运行 .sh 脚本；请安装 Git for Windows。",
     "SKILL_SCRIPT_TIMEOUT": "脚本超过 timeout_seconds 仍未结束，已被宿主终止。",
+    # 这次调用的所有进程加起来超了沙箱的内存上限；脚本跑过、输出不交回，原样重试结果相同（不分平台）。
+    "SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED": (
+        "脚本用的内存超过了沙盒的内存上限（这次调用里所有进程加起来算），已被宿主终止，这次运行的输出没有保留。"
+        "脚本已经运行过，可能留下了做到一半的结果；原样重试结果相同，不要立即重试同一调用，"
+        "也不要改用终端或 shell 工具运行同一个脚本。可以换更小的输入或分批处理后再运行，否则请把这个错误告诉用户。"
+    ),
     # Windows 遮挡结束后没能恢复受保护目录的继承；脚本多半已跑完，宿主下次启动会再恢复。
     "SKILL_SCRIPT_SANDBOX_RESTORE_FAILED": (
         "脚本已运行，但宿主没能把应用数据目录的权限恢复原样，下次启动 StablEdge 时会自动再恢复。"
@@ -236,6 +249,8 @@ _GATEWAY_ERROR_HINTS = {
         "脚本还没有开始运行；等那个脚本结束后重试同一调用即可。"
     ),
 }
+# Linux 上覆盖沙箱不可用和 bash 缺失两条提示，其他平台不变。
+_GATEWAY_ERROR_HINTS.update(platform_gateway_error_hints(sys.platform))
 
 #: sealed 企业 Skill 专有码（本机无明文、密文仓/密钥/版本相关）。
 _SEALED_ERROR_HINTS = {

@@ -5,7 +5,7 @@
 //! 下用户正在看的那块表面，并且只提供读取（文本快照、截图），任何写动作都不经过这里。
 //!
 //! 形态与表面的映射由 Host 决定，agent 不感知：
-//! - 主工作区 → 编辑区内嵌浏览器的活动标签（WebView2）；
+//! - 主工作区 → 编辑区内嵌浏览器的活动标签（Windows 上是 WebView2，Linux 上是 WebKitGTK）；
 //! - 岛化 → 用户的系统浏览器当前窗口（UI Automation + 窗口截图，见 `system_browser`）；
 //! - 对话工作区 → 没有用户浏览表面，返回明确错误（待接入）。
 
@@ -170,7 +170,7 @@ pub async fn screenshot_user_page(
                 capture::capture_png_if_visible(&visible)
             })
             .await?;
-            // 隐藏的 WebView2 不出新画面：临时在客户区外渲染一次再截（见 offscreen_capture）。
+            // 隐藏的 WebView2 不出新画面：临时在客户区外渲染一次再截（见 offscreen_capture；Linux 上不做，直接报不可见）。
             let png = match shot {
                 Some(png) => png,
                 None => offscreen_capture::capture_hidden_tab(webview).await?,

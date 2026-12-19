@@ -225,7 +225,7 @@ pub(super) fn read_clipboard_file_paths() -> std::io::Result<Vec<PathBuf>> {
 
 #[cfg(not(target_os = "windows"))]
 pub(super) fn read_clipboard_file_paths() -> std::io::Result<Vec<PathBuf>> {
-    Ok(Vec::new())
+    crate::clipboard::read_file_paths()
 }
 
 #[cfg(target_os = "macos")]

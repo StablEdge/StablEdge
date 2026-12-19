@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use crate::storage::db::USER_DB_FILE;
 
 /// 登记表里账号目录的占位符。
-const USER_ROOT_TOKEN: &str = "<user_root>";
+pub(super) const USER_ROOT_TOKEN: &str = "<user_root>";
 /// 按表登记的域：`#` 前是所在的库文件，后是表名（同 `storage::reset` 的约定）。
 const TABLE_FRAGMENT: char = '#';
 
@@ -262,37 +262,6 @@ fn conversation_fts_key_table_is_registered_as_rebuildable() {
     assert!(domain.rebuildable);
     assert!(!domain.sensitive);
     assert!(domain.dependencies.contains(&"user.primary_db"));
-}
-
-/// Skill 运行快照缓存（Q-87）：可重建、敏感（含脚本源码）。Q-94 起在 user_root 之外的
-/// `<local_app_dir>/ss/<account_key>`；升级前的位置登记为 Legacy 域，与宿主升级清理的旧根一致。
-#[test]
-fn skill_snapshot_cache_is_registered_as_rebuildable() {
-    let find = |id: &str| {
-        STORAGE_DOMAINS
-            .iter()
-            .find(|domain| domain.id == id)
-            .unwrap_or_else(|| panic!("{id} not registered"))
-    };
-    let domain = find(crate::security::skill_script::snapshot_cache::SNAPSHOT_CACHE_DOMAIN_ID);
-    let location = format!(
-        "<local_app_dir>/{}/<account_key>",
-        crate::storage::data_root::SKILL_SNAPSHOT_DIR
-    );
-    assert_eq!(domain.location, location);
-    assert!(!domain.location.starts_with(USER_ROOT_TOKEN));
-    assert_eq!(domain.lifecycle, Lifecycle::Active);
-    let legacy = find("user.legacy_skill_snapshot_cache");
-    let actual = crate::security::skill_script::snapshot_cache::legacy_cache_root(
-        std::path::Path::new(USER_ROOT_TOKEN),
-    );
-    assert_eq!(legacy.location, actual.to_string_lossy().replace('\\', "/"));
-    assert_eq!(legacy.lifecycle, Lifecycle::Legacy);
-    for domain in [domain, legacy] {
-        assert_eq!(domain.adapter, AdapterKind::Directory);
-        assert!(domain.rebuildable);
-        assert!(domain.sensitive);
-    }
 }
 
 #[test]

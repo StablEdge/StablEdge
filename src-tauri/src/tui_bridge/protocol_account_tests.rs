@@ -21,7 +21,7 @@ const ALL_CODES: [&str; 10] = [
     codes::SECRET_ANSWER_REJECTED,
 ];
 
-const ALL_KEYS: [&str; 15] = [
+const ALL_KEYS: [&str; 16] = [
     keys::PASSWORD_CHANGE_REQUIRED,
     keys::PASSWORD_OLD_WRONG,
     keys::PASSWORD_FIELDS_REQUIRED,
@@ -37,6 +37,7 @@ const ALL_KEYS: [&str; 15] = [
     keys::FORGE_FAILED,
     keys::BAD_CURSOR,
     keys::LOCALE_SET_UNSUPPORTED,
+    keys::KEYRING_UNLOCK_UNSUPPORTED,
 ];
 
 #[test]
@@ -50,9 +51,20 @@ fn codes_are_bridge_codes_and_distinct() {
 
 #[test]
 fn every_key_is_written_in_both_hand_written_bundles() {
+    assert_in_bundles(&ALL_KEYS);
+}
+
+/// 只在 Linux 上有的键（在终端里解钥匙串）。
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_only_keys_are_written_too() {
+    assert_in_bundles(&[keys::KEYRING_UNLOCK_WRONG, keys::KEYRING_UNLOCK_FAILED]);
+}
+
+fn assert_in_bundles(keys: &[&str]) {
     for raw in [ZH_CN, EN_US] {
         let bundle: Value = serde_json::from_str(raw).unwrap();
-        for key in ALL_KEYS {
+        for &key in keys {
             let flat = key.strip_prefix(NAMESPACE_PREFIX).unwrap();
             let text = bundle.get(flat).and_then(Value::as_str);
             assert!(text.is_some_and(|t| !t.is_empty()), "{key}");
@@ -70,6 +82,7 @@ fn capability_literals_never_change() {
         "threads.messages.before"
     );
     assert_eq!(capabilities::UI_LOCALE_SET, "ui_locale.set");
+    assert_eq!(capabilities::AUTH_KEYRING_UNLOCK, "auth.keyring_unlock");
 }
 
 #[test]
@@ -80,6 +93,7 @@ fn methods_are_distinct() {
         methods::FORGE_TOKEN_URL,
         methods::FORGE_ACCOUNT_ADD,
         methods::UI_LOCALE_SET,
+        methods::AUTH_KEYRING_UNLOCK,
     ];
     let unique: HashSet<_> = all.iter().collect();
     assert_eq!(unique.len(), all.len());

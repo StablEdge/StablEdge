@@ -8,6 +8,23 @@ pub const SANDBOX_MAX_TIMEOUT_SECS: u64 =
 pub const SANDBOX_MAX_OUTPUT_BYTES: usize = 32_768;
 pub const SANDBOX_DEFAULT_MEMORY_BYTES: usize = 512 * 1024 * 1024;
 pub const SANDBOX_DEFAULT_CPU_PERCENT: u32 = 50;
+/// 一次调用（或一个长驻 Worker）里所有进程加起来最多用多少内存：每进程上限的这么多倍，再加
+/// [`SANDBOX_GROUP_MEMORY_HEADROOM_BYTES`]。只由 [`group_memory_bytes`] 用，各平台不各算各的。
+// 这一轮只有 Linux 后端调，别的平台上没人用；Windows 接上后去掉这三处 `cfg_attr`。
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub const SANDBOX_GROUP_MEMORY_MULTIPLIER: u64 = 4;
+/// 整组上限里再加的余量：沙箱自己的几个进程和页缓存的零头。
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub const SANDBOX_GROUP_MEMORY_HEADROOM_BYTES: u64 = 64 * 1024 * 1024;
+
+/// 整组内存上限（字节）：每进程上限 × 倍数 ＋ 余量。永远由每进程上限推出来，调用方不单独给，
+/// 所以不会出现「整组比单个还小」的组合。大到溢出时停在 `u64::MAX`，不 panic。
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn group_memory_bytes(per_process_bytes: u64) -> u64 {
+    per_process_bytes
+        .saturating_mul(SANDBOX_GROUP_MEMORY_MULTIPLIER)
+        .saturating_add(SANDBOX_GROUP_MEMORY_HEADROOM_BYTES)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeKind {
@@ -39,7 +56,7 @@ pub enum NetworkPolicy {
 }
 
 /// Windows 拿不到 WFP lease（服务未安装、助手版本过旧、调试构建未开前台助手）时怎么办。
-/// 其余 WFP 安装失败一律报错，不受此项影响。
+/// 其余 WFP 安装失败一律报错，不受此项影响。Linux 上每次都有网，不读这一项（`linux_args.rs`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LeaseUnavailable {
     /// Skill 声明过 network_hosts：明确要联网，断网跑只会悄悄失败，所以报错引导安装或修复。
@@ -118,3 +135,7 @@ impl SandboxPolicy {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "policy_tests.rs"]
+mod tests;

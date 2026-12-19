@@ -7,6 +7,7 @@ import {
   type SearchEngineId,
 } from "../../../../components/editor/constants";
 import { searchEngineLabel } from "../../../../components/editor/searchEngineDisplay";
+import { hostHasEntry, ISLAND_BROWSER_ENTRY } from "../../hostPages";
 import { SettingsSection, SettingsSelectRow, SettingsTabLayout } from "../../ui/SettingsRows";
 import { IslandBrowserSection } from "../island/IslandTab";
 import { BrowserFrequentSitesSection } from "./BrowserFrequentSitesSection";
@@ -58,12 +59,15 @@ export function BrowserIdentityPage() {
   );
 }
 
-/** 浏览器 › Agent 用浏览器：登录态策略、自有账号，以及岛里能用的浏览器。 */
+/**
+ * 浏览器 › Agent 用浏览器：登录态策略、自有账号，以及岛里能用的浏览器（本系统做不了时不画，
+ * 见 `hostPages.ts`）。
+ */
 export function BrowserAgentPage() {
   return (
     <SettingsTabLayout>
       <AgentBrowserSection part="main" />
-      <IslandBrowserSection />
+      {hostHasEntry(ISLAND_BROWSER_ENTRY) && <IslandBrowserSection />}
     </SettingsTabLayout>
   );
 }

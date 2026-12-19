@@ -10,8 +10,8 @@ import {
   SettingsControlRow,
   SettingsNumberRow,
   SettingsSection,
-  SettingsStatsGrid,
 } from "../../ui/SettingsRows";
+import { SettingsStatsGrid } from "../../ui/SettingsStatsGrid";
 import { SETTINGS_DANGER_SLOT_BUTTON_CLASS } from "../../ui/settingsStyles";
 import { SettingsLearnMore } from "../../ui/SettingsLearnMore";
 import { StorageBreakdown } from "./StorageBreakdown";

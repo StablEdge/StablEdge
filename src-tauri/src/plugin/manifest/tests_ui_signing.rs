@@ -26,7 +26,7 @@ fn js_signed_ui_manifests_verify_in_rust() {
         (V2_FIXTURE, 2, PluginUiTheme::Disabled),
         (V3_FIXTURE, 3, PluginUiTheme::Host),
     ] {
-        let manifest = PluginManifest::parse(fixture.as_bytes()).unwrap();
+        let manifest = super::tests_platforms::parse_repo_manifest(fixture.as_bytes());
         assert_eq!(manifest.schema_version, version);
         assert_eq!(manifest.ui.as_ref().and_then(|ui| ui.theme), Some(theme));
         manifest
@@ -38,7 +38,7 @@ fn js_signed_ui_manifests_verify_in_rust() {
 #[test]
 fn tampered_ui_theme_fails_verification() {
     for fixture in [V2_FIXTURE, V3_FIXTURE] {
-        let mut manifest = PluginManifest::parse(fixture.as_bytes()).unwrap();
+        let mut manifest = super::tests_platforms::parse_repo_manifest(fixture.as_bytes());
         let flipped = if manifest.uses_host_theme() {
             PluginUiTheme::Disabled
         } else {
@@ -58,7 +58,7 @@ fn tampered_ui_theme_fails_verification() {
 fn removing_ui_restores_unsigned_payload_shape() {
     // 不带 ui 时序列化里不出现该键（skip_serializing_if），旧包签名字节不受影响。
     for fixture in [V2_FIXTURE, V3_FIXTURE] {
-        let mut manifest = PluginManifest::parse(fixture.as_bytes()).unwrap();
+        let mut manifest = super::tests_platforms::parse_repo_manifest(fixture.as_bytes());
         manifest.ui = None;
         let payload = manifest.signing_payload().unwrap();
         let text = String::from_utf8_lossy(&payload);

@@ -10,7 +10,7 @@
 //! 应由 npm 管。所以非 Installer 时宿主不注册更新插件、拒绝后台下载、不登记退出时静默安装；
 //! 终端桥的更新提示带上 `install_source`，客户端据此给出对应的更新办法。
 //!
-//! 判定只在 Windows 上做：Linux 线有自己的包身份机制（`update_staging::host::package_identity`），
+//! 判定只在 Windows 上做：Linux 线有自己的包身份机制（`package_identity::package_identity`），
 //! 其他平台一律按 Installer，行为和加这个模块之前一样。
 //!
 //! 启动时（第一次取用时）算一次，之后缓存。
@@ -21,7 +21,7 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-/// 安装来源环境变量（npm 启动器设置）。`tui/src/bridge.rs` 拉起图形版宿主时会去掉它，
+/// 安装来源环境变量（npm 启动器设置）。`tui/src/bridge/spawn.rs` 拉起图形版宿主时会去掉它，
 /// 免得安装包装的图形版被误认成 npm 版。
 pub(crate) const INSTALL_SOURCE_ENV: &str = "STABLEDGE_INSTALL_SOURCE";
 /// [`INSTALL_SOURCE_ENV`] 的 npm 取值。

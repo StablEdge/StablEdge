@@ -8,6 +8,11 @@ const surfaceAnchors = vi.hoisted(() => ({ current: {} as Record<string, string>
 const modes = vi.hoisted(() => ({ current: {} as Record<string, string> }));
 const openWindows = vi.hoisted(() => ({ current: [] as unknown[] }));
 
+// 本文件测开放插件的系统：宿主平台固定成非 Linux，在哪种系统上跑结果都一样（Linux 见 `.host.test`）。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 vi.mock("./chatHelpers", () => ({ fetchSkillList }));
 vi.mock("../../features/plugin-workspace/pluginActivationStore", async (importOriginal) => ({
   ...(await importOriginal<

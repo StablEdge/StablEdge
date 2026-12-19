@@ -171,6 +171,8 @@
   ],
   "auth": [
     "error.badCredentials",
+    "error.keyringLocked",
+    "error.keyringMissing",
     "error.serverUnavailable",
     "logout.cleanupFailed"
   ],

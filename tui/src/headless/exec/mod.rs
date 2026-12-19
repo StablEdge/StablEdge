@@ -160,7 +160,10 @@ fn prepare_and_run<O: std::io::Write, E: std::io::Write>(
     package: Package,
     started: Instant,
 ) -> i32 {
-    if !session_ready(conn.auth()) {
+    // 不要登录的（Me）或已登录的直接进；否则等宿主恢复完上次的登录再判。
+    if !session_ready(conn.auth())
+        && !conn.wait_restore(parsed.timeout.map(|timeout| started + timeout))
+    {
         let message = t(login_hint(package));
         out.end(&End::failed(
             exit::NOT_LOGGED_IN_CODE,

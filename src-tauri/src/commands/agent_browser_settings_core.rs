@@ -93,6 +93,12 @@ pub async fn set_login_mode(
 ) -> CommandResult<AgentBrowserSnapshot> {
     let _scope_guard = account_write_guard(state, scope_token, OP_SET).await?;
     tracing::debug!(target: "stabledge::agent_browser", cmd = OP_SET, ?login_mode);
+    // 设置页在不提供这一档的系统上不画它；这里兜住绕过界面直接调命令（或终端桥）的情形。
+    if !login_mode.offered(settings::PER_SITE_ASK_OFFERED) {
+        return Err(SerializableError::validation(format!(
+            "{OP_SET}: this login mode is not offered on this system"
+        )));
+    }
     service::set_login_mode(&state.agent_browser, login_mode)
         .await
         .map_err(|error| failed(OP_SET, error))?;

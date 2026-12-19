@@ -80,9 +80,13 @@ pub fn classify(bridge: BridgeProbe, instance_running: bool) -> HostState {
 /// 现在的状态。桥连得上时不再去看锁；连不上时宿主锁和单实例互斥量有一样在就算在跑。
 pub fn probe() -> HostState {
     let bridge = probe_bridge();
-    let running = bridge == BridgeProbe::Unreachable
-        && (host_lock::lock_state(&host_lock::lock_path()).held() || same_app_running());
+    let running = bridge == BridgeProbe::Unreachable && (host_lock_held() || same_app_running());
     classify(bridge, running)
+}
+
+/// 宿主锁这会儿有没有人拿着（`--stop-host` 也用它等宿主退干净）。
+pub fn host_lock_held() -> bool {
+    host_lock::lock_state(&host_lock::lock_path()).held()
 }
 
 fn probe_bridge() -> BridgeProbe {

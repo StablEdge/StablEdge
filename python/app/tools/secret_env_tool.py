@@ -37,6 +37,7 @@ from app.tools.ask_user_tool import (
 )
 from app.tools.generated_secret_env_contract import SECRET_ENV_DESCRIPTION_MAX_CHARS, SECRET_ENV_GROUP_MAX
 from app.tools.secret_env_listing import expand_names, format_list, group_problem, saved_group_note
+from app.tools.secret_env_wording import local_reference, with_local_shell_wording
 
 logger = logging.getLogger(__name__)
 
@@ -173,11 +174,10 @@ async def _request(names: list[str], description: str, overwrite: bool = False, 
             "本对话第一次注入时会请用户确认一次。"
         )
     if status == SECRET_ENV_SAVED:
-        refs = "、".join(f"$env:{name}" for name in names)
         return (
             f"用户已保存 {', '.join(names)}{_existing_note(existing)}（值未经过你）。执行命令时传 "
-            f"terminal(action='execute', secret_env={names!r}, ...)，命令里用 {refs}（PowerShell）"
-            "或 %NAME%（CMD）引用；SSH 远端用 $NAME（sh）或 $env:NAME（Windows PowerShell），"
+            f"terminal(action='execute', secret_env={names!r}, ...)，{local_reference(names)}"
+            "SSH 远端用 $NAME（sh）或 $env:NAME（Windows PowerShell），"
             "每台主机第一次使用需用户确认；不要把值打印出来。"
         ) + await _saved_group(names)
     return f"用户拒绝录入 {', '.join(names)}{_existing_note(existing)}。不要再次索取，改用其它方式或向用户说明限制。"
@@ -289,4 +289,4 @@ async def secret_env(
     return f"不支持的 action：{action}"
 
 
-ALL_SECRET_ENV_TOOLS = [secret_env]
+ALL_SECRET_ENV_TOOLS = [with_local_shell_wording(secret_env)]

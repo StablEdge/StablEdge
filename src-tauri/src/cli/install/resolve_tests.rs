@@ -11,11 +11,18 @@ use super::tests::{preview_code, request, Fixture};
 use crate::mcp::constants_launch::PATH_LIST_SEPARATOR;
 use crate::runtime_bin::{npm_global_bin_dir, npm_global_dir, shell_path_prefix_dirs, DIR_NODE};
 use crate::runtime_path::is_within;
-use std::path::{Path, PathBuf};
+#[cfg(windows)]
+use std::path::Path;
+use std::path::PathBuf;
 
 /// 测试里伪造的、装在 prefix 里的 CLI；名字足够偏，不会被本机 PATH 上的真实程序抢先。
 const PROBE_TOOL: &str = "se-prefix-probe-tool";
-const PROBE_TOOL_FILE: &str = "se-prefix-probe-tool.cmd";
+/// npm 在 prefix 里给它生成的入口文件：Windows 上是 `<名字>.cmd`，其他系统没有扩展名。
+const PROBE_TOOL_FILE: &str = if cfg!(windows) {
+    "se-prefix-probe-tool.cmd"
+} else {
+    PROBE_TOOL
+};
 
 fn prefix_of(args: &[String]) -> PathBuf {
     let at = args

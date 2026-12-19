@@ -171,3 +171,67 @@ fn resolve_rg_prefers_bundled_binary() {
 
     assert_eq!(resolve_rg(res.path()).as_deref(), Some(rg.as_path()));
 }
+
+/// 在 `root` 下按 ffmpeg 的随包布局放一个假文件，返回它的路径。
+fn place_ffmpeg(root: &std::path::Path) -> PathBuf {
+    let exe = ffmpeg_exe(root);
+    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    std::fs::write(&exe, b"x").unwrap();
+    exe
+}
+
+#[test]
+fn resolve_ffmpeg_prefers_the_packaged_location() {
+    let res = tempdir().unwrap();
+    let packaged = place_ffmpeg(res.path());
+    place_ffmpeg(&res.path().join(DIR_LINUX_SOURCE));
+
+    assert_eq!(resolve_ffmpeg(res.path()), packaged);
+}
+
+#[test]
+fn resolve_ffmpeg_without_any_copy_stays_at_the_packaged_location() {
+    // 系统里装没装 ffmpeg 都一样：不查 PATH，调用方拿到的是包里的位置，按「不存在」处理。
+    let res = tempdir().unwrap();
+
+    assert_eq!(resolve_ffmpeg(res.path()), ffmpeg_exe(res.path()));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn resolve_ffmpeg_falls_back_to_the_repo_layout_on_linux() {
+    let res = tempdir().unwrap();
+    let source = place_ffmpeg(&res.path().join(DIR_LINUX_SOURCE));
+
+    assert_eq!(resolve_ffmpeg(res.path()), source);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn repo_layout_fallback_ignores_directories() {
+    let res = tempdir().unwrap();
+    let source = ffmpeg_exe(&res.path().join(DIR_LINUX_SOURCE));
+    std::fs::create_dir_all(&source).unwrap();
+
+    assert_eq!(resolve_ffmpeg(res.path()), ffmpeg_exe(res.path()));
+}
+
+#[test]
+#[cfg(not(target_os = "linux"))]
+fn resolve_ffmpeg_ignores_the_linux_layer_on_other_platforms() {
+    let res = tempdir().unwrap();
+    place_ffmpeg(&res.path().join(DIR_LINUX_SOURCE));
+
+    assert_eq!(resolve_ffmpeg(res.path()), ffmpeg_exe(res.path()));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn bash_exe_linux_resolves_usr_bin_bash_only() {
+    let expected = PathBuf::from(bash::LINUX_BASH_PATH);
+    if expected.is_file() {
+        assert_eq!(bash_exe(), Some(expected));
+    } else {
+        assert_eq!(bash_exe(), None);
+    }
+}

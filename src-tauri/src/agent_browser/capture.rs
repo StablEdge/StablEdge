@@ -5,9 +5,9 @@
 //! 直接渲染成 PNG 字节流——与窗口是否可见 / 被遮挡无关。
 //!
 //! 平台边界：
-//! - Windows：`CapturePreview(PNG, IStream, handler)`，本轮必须落地的主路径。
-//! - 其它平台（含 macOS）：返回明确的「不支持」结构化错误，由上层透传给 sidecar，
-//!   不静默降级、不阻塞 Windows 主路径。
+//! - Windows：`CapturePreview(PNG, IStream, handler)`，实现在本文件。
+//! - Linux：WebKitGTK `get_snapshot`，只截当前看得见的那一块，实现在 `webkit_gtk/`。
+//! - 其它平台（macOS 等）：返回明确的「不支持」结构化错误，由上层透传给 sidecar，不静默降级。
 
 use super::AgentBrowserError;
 use std::time::Duration;
@@ -84,10 +84,7 @@ fn capture(
     }
     #[cfg(not(windows))]
     {
-        let _ = (webview, require_visible);
-        Err(AgentBrowserError::Unsupported(
-            "内置浏览器原生快照当前仅支持 Windows（WebView2 CapturePreview）".to_string(),
-        ))
+        super::webkit_gtk::capture(webview, require_visible)
     }
 }
 

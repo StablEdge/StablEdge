@@ -1,12 +1,48 @@
 //! OS-enforced execution backend for Agent-controlled code.
 
+mod error;
+mod executor;
 pub(crate) mod network_proxy;
 mod policy;
 mod protected;
+mod script_limits;
 mod startup_dirs;
 
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+mod linux_apparmor_check;
+#[cfg(target_os = "linux")]
+mod linux_args;
+#[cfg(target_os = "linux")]
+mod linux_ca_bundle;
+#[cfg(all(test, target_os = "linux"))]
+mod linux_e2e_support;
+#[cfg(target_os = "linux")]
+mod linux_mask;
+#[cfg(target_os = "linux")]
+mod linux_mask_links;
+#[cfg(target_os = "linux")]
+mod linux_os_release;
+#[cfg(target_os = "linux")]
+mod linux_probe;
+#[cfg(target_os = "linux")]
+mod linux_protected;
+#[cfg(target_os = "linux")]
+mod linux_resolv_conf;
+#[cfg(target_os = "linux")]
+mod linux_status;
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod linux_test_support;
+#[cfg(target_os = "linux")]
+pub(crate) mod linux_unavailable_reason;
+#[cfg(target_os = "linux")]
+pub(crate) mod linux_worker;
+#[cfg(target_os = "linux")]
+mod linux_worker_roots;
 #[cfg(target_os = "macos")]
 mod macos;
+pub(crate) mod status;
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "windows")]
@@ -46,12 +82,18 @@ mod windows_run_grants;
 #[cfg(target_os = "windows")]
 mod windows_wfp;
 
+pub use error::SandboxError;
+pub use executor::SandboxExecutor;
+/// Linux：启动时调一次，登记框架自己用的几处目录，沙箱调用据此遮住它们。没登记时调用一律不执行。
+#[cfg(target_os = "linux")]
+pub(crate) use linux_protected::register_framework_dirs;
 pub use policy::{
     LeaseUnavailable, NetworkPolicy, RuntimeKind, SandboxPolicy, SANDBOX_DEFAULT_CPU_PERCENT,
     SANDBOX_DEFAULT_MEMORY_BYTES, SANDBOX_MAX_OUTPUT_BYTES, SANDBOX_MAX_TIMEOUT_SECS,
 };
 use protected::ContainedProtected;
 pub use protected::ProtectedRoots;
+pub(crate) use script_limits::scripts_cannot_listen;
 pub use startup_dirs::{all_identifier_dirs_registered, register_startup_dirs_from_host};
 
 pub async fn configure_windows_network_service(action: &str) -> Result<(), SandboxError> {
@@ -143,6 +185,19 @@ pub fn windows_network_service_installed() -> bool {
     }
 }
 
+/// 沙箱状态报告，给设置页和诊断用。只有 Linux 真的去查（每次都重新探测）；别的平台返回固定的
+/// 「不适用」。报告不是开关，见 `status.rs`。
+pub async fn status_query() -> status::SandboxStatus {
+    #[cfg(target_os = "linux")]
+    {
+        linux_status::query().await
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        status::SandboxStatus::not_applicable()
+    }
+}
+
 /// Windows 联网助手服务的健康状态（设置页据此显示「已就绪 / 需要修复 / 版本过旧」）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
@@ -166,9 +221,6 @@ pub async fn windows_network_service_health() -> NetworkServiceHealth {
 
 use std::ffi::OsString;
 use std::path::PathBuf;
-use std::time::Instant;
-
-use crate::security::exec::OneshotOutput;
 
 #[derive(Debug, Clone)]
 pub struct SandboxCommand {
@@ -185,97 +237,4 @@ pub struct SandboxOutput {
     pub exit_code: i32,
     pub truncated: bool,
     pub duration_ms: u64,
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum SandboxError {
-    #[error("{0}")]
-    Policy(&'static str),
-    /// 可写根等于或落在受保护目录里（应用数据 / 安装目录），见 [`ProtectedRoots`]；包住受保护目录
-    /// 时由后端遮挡，只有还不会遮挡的平台后端才仍按此拒绝。
-    #[error("SANDBOX_WORKSPACE_PROTECTED")]
-    WorkspaceProtected,
-    #[error("SANDBOX_UNAVAILABLE")]
-    Unavailable,
-    #[error("SANDBOX_NETWORK_SETUP_REQUIRED")]
-    NetworkSetupRequired,
-    /// 联网助手服务在跑但协议版本过旧（新宿主 + 老助手），需要到设置里修复。
-    #[error("SANDBOX_NETWORK_HELPER_OUTDATED")]
-    NetworkHelperOutdated,
-    #[error("SANDBOX_WFP_SETUP_FAILED at {stage}: {os_code}")]
-    WfpSetupFailed { stage: String, os_code: u32 },
-    #[error("SANDBOX_SETUP_FAILED")]
-    Setup,
-    #[error("SANDBOX_SPAWN_FAILED")]
-    Spawn,
-    #[error("SANDBOX_WAIT_FAILED")]
-    Wait,
-    #[error("SANDBOX_TIMEOUT")]
-    Timeout,
-    /// 遮挡结束后没能把受保护目录的继承恢复原样；残留标记已留，下次启动再恢复。
-    #[error("SANDBOX_ACL_RESTORE_FAILED")]
-    AclRestore,
-    /// 启动前核验遮挡没通过（受保护目录或其子项上仍有本次 SID 的越权允许），脚本没启动。
-    #[error("SANDBOX_MASK_INCOMPLETE")]
-    MaskIncomplete,
-    /// 工作区的持久授权还在后台铺（首次运行），`processed` 是已处理的对象数。
-    #[error("SANDBOX_PREPARING")]
-    Preparing { processed: u64 },
-    /// 上次铺到一半中断了（取消、进程被杀、断电），这次运行正接着铺；`processed` 同上。单独成码，
-    /// 免得用户和模型以为卡住了或重新从零开始。
-    #[error("SANDBOX_PREPARE_RESUMING")]
-    PrepareResuming { processed: u64 },
-    /// 同一工作区正有联网方式不同的运行（一个联网、一个断网），稍后重试。
-    #[error("SANDBOX_NETWORK_MODE_CONFLICT")]
-    NetworkModeConflict,
-}
-
-#[derive(Debug, Default)]
-pub struct SandboxExecutor;
-
-impl SandboxExecutor {
-    /// `protected` 由调用方构造：生产路径用 [`ProtectedRoots::detect`] 加宿主的豁免子树。
-    pub async fn execute(
-        &self,
-        command: SandboxCommand,
-        policy: SandboxPolicy,
-        protected: &ProtectedRoots,
-    ) -> Result<SandboxOutput, SandboxError> {
-        let masked = policy.validate(protected)?;
-        // 只有 Windows 后端会遮挡被包住的受保护目录；其他平台遇到包住仍按旧口径拒绝。
-        if !masked.is_empty() && !cfg!(target_os = "windows") {
-            return Err(SandboxError::WorkspaceProtected);
-        }
-        tracing::debug!(runtime = ?policy.runtime, "starting OS-sandboxed process");
-        let started = Instant::now();
-        let output = platform_execute(command, &policy, &masked).await?;
-        Ok(SandboxOutput {
-            stdout: output.stdout,
-            stderr: output.stderr,
-            exit_code: output.exit_code,
-            truncated: output.truncated,
-            duration_ms: started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64,
-        })
-    }
-}
-
-#[cfg_attr(not(target_os = "windows"), allow(unused_variables))]
-async fn platform_execute(
-    command: SandboxCommand,
-    policy: &SandboxPolicy,
-    masked: &[ContainedProtected],
-) -> Result<OneshotOutput, SandboxError> {
-    #[cfg(target_os = "windows")]
-    {
-        return windows::execute_masked(command, policy, masked).await;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        return macos::execute(command, policy).await;
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let _ = (command, policy);
-        Err(SandboxError::Unavailable)
-    }
 }

@@ -149,7 +149,8 @@ impl Vault {
         let _guard = lock();
         file_perms::ensure_private_dir(&self.root).map_err(io_error)?;
         file_perms::ensure_private_dir(&self.dir).map_err(io_error)?;
-        // 已有的条目文件也先过核对：权限不对或是符号链接就拒绝，不悄悄换掉。
+        // 已有的条目文件也先过核对：属主、权限不对或是符号链接就拒绝，不悄悄换掉（两平台同一套，
+        // 核对规则在各自的 `file_perms`）。
         let path = self.entry_path(key);
         match file_perms::open_for_read(&path) {
             Ok(_) => {}
@@ -215,7 +216,8 @@ fn read_entry(path: &Path) -> keyring::Result<Option<StoredEntry>> {
 }
 
 /// 卸载清理：删掉整个凭据目录（含全部服务子目录和临时文件）。目录不存在不算错。
-/// Windows 线加的（C1 的卸载随数据根删，没有这一项）。
+/// 只有 Windows 用（`--purge-credentials`）；Linux 卸载不删凭据。
+#[cfg(windows)]
 pub(crate) fn remove_all(root: &Path) -> std::io::Result<()> {
     let _guard = lock();
     match fs::remove_dir_all(root) {

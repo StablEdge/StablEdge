@@ -128,6 +128,7 @@ fn blank_registry_values_count_as_missing() {
     );
 }
 
+#[cfg(windows)]
 #[test]
 fn probe_install_reads_the_exe_dir_as_the_application_dir() {
     // new_msedge.exe 是文件系统证据，不依赖本机注册表现状，所以结果是确定的。
@@ -138,6 +139,17 @@ fn probe_install_reads_the_exe_dir_as_the_application_dir() {
     assert!(evidence.is_pending());
 
     assert_eq!(probe_install(Path::new("")), UpdateEvidence::default());
+}
+
+/// Linux 上没有 Edge 更新挂起：安装目录里摆着同样的证据也不算，启动失败只走换目录。
+#[cfg(target_os = "linux")]
+#[test]
+fn probe_install_never_reports_a_pending_update_on_linux() {
+    let app = app_dir();
+    fs::write(app.path().join(NEW_EXE_NAME), b"").unwrap();
+    let evidence = probe_install(&app.path().join(EXE_NAME));
+    assert_eq!(evidence, UpdateEvidence::default());
+    assert!(!evidence.is_pending());
 }
 
 #[test]

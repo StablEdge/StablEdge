@@ -27,6 +27,9 @@ pub const HIDDEN_CAPTURE_TIMEOUT: Duration = Duration::from_secs(5);
 const FRAME_WAIT_SCRIPT: &str = "new Promise((resolve) => { let done = false; \
 const finish = () => { if (!done) { done = true; resolve(true); } }; \
 requestAnimationFrame(() => requestAnimationFrame(finish)); setTimeout(finish, 1500); })";
+/// 不做屏幕外截图的系统（取值同 [`std::env::consts::OS`]）。Linux 上内嵌视图由 `commands::child_webview`
+/// 摆在叠放容器里，「挪出客户区再显示」这套做法没在那上面试过，首版直接报「标签不可见」。
+const NO_OFFSCREEN_OS: &[&str] = &["linux"];
 
 /// 截图期间收到的前端请求；`None` 表示期间没有收到该类请求。
 #[derive(Clone, Copy, Debug, Default)]
@@ -128,6 +131,11 @@ pub fn offscreen_rect(original: Rect, width: u32, height: u32) -> Rect {
     }
 }
 
+/// 纯函数：这个系统上做不做屏幕外截图。
+pub fn offscreen_capture_on(os: &str) -> bool {
+    !NO_OFFSCREEN_OS.contains(&os)
+}
+
 fn hidden_error(reason: impl std::fmt::Display) -> AgentBrowserError {
     AgentBrowserError::Unsupported(user_tab::codes::coded(
         user_tab::codes::BROWSER_USER_TAB_HIDDEN,
@@ -141,6 +149,9 @@ fn native(op: &str, e: tauri::Error) -> AgentBrowserError {
 
 /// 隐藏标签截图入口，失败一律返回 [`user_tab::codes::BROWSER_USER_TAB_HIDDEN`]（带原因）。
 pub async fn capture_hidden_tab(webview: tauri::Webview) -> Result<Vec<u8>, AgentBrowserError> {
+    if !offscreen_capture_on(std::env::consts::OS) {
+        return Err(hidden_error("这个系统上还不能给没显示的标签截图"));
+    }
     if webview.window().is_minimized().unwrap_or(false) {
         return Err(hidden_error("主窗口已最小化"));
     }

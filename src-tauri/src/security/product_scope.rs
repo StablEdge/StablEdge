@@ -26,6 +26,8 @@
 //! 判定口径与 [`crate::security::fs_guard`] 共用
 //! [`crate::security::path_norm`]，避免两处出现缝隙。
 
+mod app_data;
+
 use crate::security::path_norm::{is_filesystem_root, norm, path_starts_with, strip_unc_prefix};
 use std::path::{Path, PathBuf};
 
@@ -121,10 +123,8 @@ impl ProductScope {
             }
         }
 
-        // 数据根统一取自 `storage::data_root`；e2e 覆盖生效时正式数据根也照样保护。
-        for app_data in crate::storage::data_root::current().protected_app_data_roots() {
-            soft.push((norm(&app_data), ProductRootKind::AppData));
-        }
+        let data_root = crate::storage::data_root::current();
+        soft.extend(app_data::app_data_soft_roots(data_root));
 
         Self {
             hard,

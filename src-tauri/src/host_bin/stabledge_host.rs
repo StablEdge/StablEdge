@@ -16,6 +16,12 @@ const UNREGISTER_FLAG: &str = "--unregister";
 
 fn main() {
     match std::env::args().nth(1).as_deref() {
+        // 看门进程（Linux）：`process::host_job` 登记子进程时以 current_exe 带这个参数再起一次自己，
+        // 纯终端宿主的 current_exe 就是本程序，所以这里也要最先认它，不读配置、不起宿主。
+        #[cfg(target_os = "linux")]
+        Some(agent_desktop::HOST_WATCHDOG_ARG) => {
+            std::process::exit(agent_desktop::run_host_watchdog())
+        }
         Some("--version" | "-V") => {
             println!("{}", version_line());
             return;

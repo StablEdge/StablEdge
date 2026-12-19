@@ -40,6 +40,9 @@ use store::{mark_other_turns, persist};
 #[path = "turn_prepare.rs"]
 mod prepare;
 pub(super) use prepare::{prepare_turn, PreparedTurn};
+/// 发一轮前等 sidecar 就绪（冷启动时有端口、还没过 `/health` 的那几秒）。
+#[path = "turn_sidecar_ready.rs"]
+mod sidecar_ready;
 
 /// `turn.send`。`attachments`（GUI 壳协议 v1）与 `unattended`（命令行，1.9.0）先校验完，不过就什么都不写。
 /// 无人值守轮的生效档回显在应答的 `unattended_profile` 里。
@@ -89,6 +92,8 @@ pub(super) async fn send_with(
     let state = crate::host::app_state();
     // 先查登录：没登录时不管模式对不对都先报 NOT_READY。
     ensure_logged_in(state).await?;
+    // 写任何东西之前等 sidecar 能接请求：发流失败时用户消息已经落库，重发会多一条。
+    sidecar_ready::wait_sidecar_ready(state).await;
     // 再定模式：正在专注就跳过模式校验；否则被拒的一轮不建对话、不写用户消息（见 `turn_mode.rs`）。
     let focusing = super::focus::is_active(&thread_id);
     // 办公室对话（绑了团队）按团队模式发，模式与成员在这里同步校验（见 `team::office_turn`，

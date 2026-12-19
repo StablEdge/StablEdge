@@ -87,7 +87,7 @@ mod tests {
         entries[1].in_bundled_runtime = true;
         mark_bundled_runtime(&mut entries, Some(res));
         let flags: Vec<bool> = entries.iter().map(|e| e.in_bundled_runtime).collect();
-        assert_eq!(flags, vec![cfg!(windows), false, false, false, false]);
+        assert_eq!(flags, vec![true, false, false, false, false]);
         mark_bundled_runtime(&mut entries, None);
         assert!(entries.iter().all(|e| !e.in_bundled_runtime));
     }
