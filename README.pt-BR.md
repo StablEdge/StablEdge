@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  Escreva código, corrija bugs e rode testes com seus próprios modelos, e também cuide de arquivos, navegador e documentos do Office; tarefas grandes podem ser divididas entre uma equipe de sub-Agent, cada um abrindo sua própria branch e trabalhando em paralelo.<br/>
-  Sem conta, seus dados não passam pelos nossos servidores.
+  StablEdge Me é um assistente de IA que roda no seu computador. Conecte seus próprios modelos e peça para ele alterar código, rodar testes, operar o navegador ou organizar arquivos do Word, Excel e PowerPoint; tarefas grandes podem ser divididas entre sub-Agent para trabalharem em paralelo.<br/>
+  Não precisa criar conta no StablEdge: as solicitações ao modelo saem direto do seu computador para o provedor ou o modelo local que você escolher.
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 ## Por que usar o StablEdge Me
 
 **Seus modelos, seu computador.**
-Conecte OpenAI, Anthropic, DeepSeek, Qwen, Kimi e outros provedores, qualquer API compatível com OpenAI ou Anthropic, ou modelos locais via Ollama, vLLM e LM Studio. O núcleo do modelo inicia como um processo local junto com o aplicativo, e as solicitações vão direto para o provedor. As API Key ficam guardadas no armazenamento de credenciais do sistema e nunca entram no contexto do modelo; além disso, uma API Key só é enviada para o endereço em que você a salvou, e se o endereço mudar, você precisa confirmar.
+Conecte OpenAI, Anthropic, DeepSeek, Qwen, Kimi e outros provedores, qualquer API compatível com OpenAI ou Anthropic, ou modelos locais via Ollama, vLLM e LM Studio. O núcleo do modelo inicia como um processo local junto com o aplicativo, e as solicitações vão direto para o provedor. As API Key ficam guardadas por padrão no armazenamento de credenciais do sistema e nunca entram no contexto do modelo; além disso, uma API Key só é enviada para o endereço em que você a salvou, e se o endereço mudar, você precisa confirmar.
 
 **Escrever código como com um time de engenharia.**
 O Agent primeiro lê o repositório inteiro e depois começa: altera código, roda builds e testes, lê os erros e continua corrigindo até passar. Editor de código e terminal integrados; commits, branches e resolução de conflitos no Git também funcionam; cada conversa pode abrir seu próprio worktree sem mexer nas suas alterações em andamento. Se o GitHub Actions ou o GitLab CI falhar, ele lê os logs de falha, corrige e roda de novo. Também trabalha em servidores remotos via SSH. Coloque um arquivo de regras no projeto e ele escreve código seguindo as convenções do seu time.
@@ -135,7 +135,7 @@ Tokens e custos por dia, modelo e conversa. Você pode preencher os preços ou p
 ## Começar em três passos
 
 1. **Baixar e instalar**: baixe o pacote da sua plataforma em [Releases](https://github.com/stabledge/stabledge/releases/latest).
-2. **Conectar um modelo**: no assistente da primeira execução escolha um provedor, cole sua API Key e, depois que o teste passar, escolha um modelo padrão. Se usar modelo local, a API Key pode ficar em branco.
+2. **Conectar um modelo**: no assistente da primeira execução escolha um provedor, cole sua API Key e, depois que o teste passar, escolha um modelo padrão. Se usar modelo local, a API Key pode ficar em branco se o serviço local não tiver autenticação ativada. A versão para Windows pode não conseguir se conectar aos serviços locais no momento; as versões para Linux e macOS não têm esse problema.
 3. **Passe uma tarefa para ele**, por exemplo:
    - “Veja por que este projeto não compila, corrija e explique claramente o que você mudou”
    - “Resuma os PDFs de faturas desta pasta em um único Excel, com uma planilha por mês”
@@ -153,14 +153,16 @@ A versão oficial do StablEdge é operada por nós e **é só para clientes empr
 
 ## Plataformas compatíveis
 
-| Plataforma | Pacote de instalação | Versão disponível |
-| --- | --- | --- |
-| Windows 10 / 11 (x64) | `.exe` | 0.4.6 |
-| Linux (x64) | `.deb`, `.rpm` | 0.4.6 |
-| macOS (chip Apple, Intel) | `.pkg` | 0.4.6 |
-| Versão somente terminal (TUI) | nome do arquivo com `-tui` | versão futura |
+| Plataforma | Versão gráfica | Versão terminal (TUI) |
+| ------------------------------ | -------------- | ------------------------------- |
+| Windows 10 / 11 (x64) | `.exe` | arquivo com `-tui` no nome, em `.zip` |
+| Linux (x64) | `.deb`, `.rpm` | arquivo com `-tui` no nome, em `.deb` e `.rpm` |
+| macOS 12+ (chip Apple, Intel) | `.pkg` | ainda não lançado |
 
-A versão gráfica verifica atualizações automaticamente, e cada pacote de atualização tem verificação de assinatura. O diretório de dados e a entrada do chaveiro do Me ficam separados do StablEdge Team, então os dois podem ser instalados no mesmo computador.
+- A versão gráfica verifica atualizações automaticamente, e cada pacote de atualização tem verificação de assinatura. A versão de terminal ainda não se atualiza automaticamente; para atualizar, baixe a nova versão.
+- No Linux só dá para instalar uma das duas versões, a gráfica ou a de terminal. Instale com `sudo apt install ./<file>.deb` ou `sudo dnf install ./<file>.rpm`; as dependências são instaladas automaticamente.
+- O pacote do Windows ainda é a versão de lançamento da 0.4.6; os pacotes de Linux e macOS são mais novos e trazem algumas correções a mais, veja as [notas de versão](https://github.com/stabledge/stabledge/releases/tag/v0.4.6).
+- O diretório de dados e a entrada do chaveiro do Me ficam separados do StablEdge Team, então os dois podem ser instalados no mesmo computador.
 
 <a id="how-it-works"></a>
 
@@ -213,11 +215,11 @@ Nomes de protocolo e exemplos dos campos, prazo de retenção e como servidores 
 
 ## Roteiro
 
-- [x] Versão gráfica para Windows e Linux (0.4.6)
+- [x] Versão gráfica e versão de terminal para Windows e Linux (0.4.6)
 - [x] Versão gráfica para macOS (0.4.6)
+- [ ] Versão de terminal para macOS
 - [ ] Transcrição de voz, geração de imagens e vídeos, conectando seu próprio provedor (0.4.7)
-- [ ] Pequeno aplicativo de linha de comando `seme`
-- [ ] Versão somente terminal TUI
+- [ ] Pequeno aplicativo de linha de comando independente (não é a mesma coisa que a versão de terminal)
 - [ ] Aplicativo móvel complementar (no computador já dá para parear e conectar o celular, ativado por padrão; o app móvel ainda não foi publicado)
 
 Se quiser algum recurso, abra um [Issue](https://github.com/stabledge/stabledge/issues) e nos conte.
@@ -239,7 +241,7 @@ Não. O Me não tem sistema de contas; instale, conecte um modelo e use.
 Com modelos locais (Ollama, vLLM etc.), as conversas não precisam de internet. Só a verificação de atualizações precisa de internet; a 0.4.6 não envia estatísticas de uso, e a partir da próxima versão as estatísticas também serão enviadas quando estiver online.
 
 **As API Key são seguras?**
-As API Key ficam no armazenamento de credenciais do sistema operacional, não são gravadas em arquivos de configuração e não entram no contexto do modelo. Uma API Key só é enviada ao endereço que você confirmou ao salvá-la. Mas isso não é isolamento rígido: programas que rodam no seu computador com a sua identidade, inclusive os comandos executados pelo Agent, em teoria conseguem lê-las. Ao usar por SSH ou WinRM, as API Key voltam a ser gravadas em um arquivo de texto puro; veja [PRIVACY.md](PRIVACY.md).
+As API Key ficam por padrão no armazenamento de credenciais do sistema operacional, não são gravadas em arquivos de configuração e não entram no contexto do modelo. Uma API Key só é enviada ao endereço que você confirmou ao salvá-la. Mas isso não é isolamento rígido: programas que rodam no seu computador com a sua identidade, inclusive os comandos executados pelo Agent, em teoria conseguem lê-las. Se a versão de terminal do Linux (incluindo o modo sem janela) não encontrar um chaveiro disponível, ou se a sessão de logon do Windows não tiver um conjunto de credenciais (por exemplo, algumas sessões SSH ou WinRM), as API Key passam a ser gravadas em um arquivo local sem criptografia; a versão de terminal avisa você; veja [PRIVACY.md](PRIVACY.md).
 
 **Dá para instalar no mesmo computador que a versão Team?**
 Sim, os dados dos dois ficam totalmente separados.

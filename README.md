@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  Write code, fix bugs and run tests with your own models; it also handles files, browsers and Office documents. Big jobs go to a team of sub-Agents, each opening its own branch to work in parallel.<br/>
-  No account needed. Your data never goes through our servers.
+  StablEdge Me is an AI assistant that runs on your computer. Connect your own models and let it edit code, run tests, operate the browser, or organize Word, Excel and PowerPoint files; big tasks can be split among sub-Agents to run in parallel.<br/>
+  No StablEdge account needed. Model requests go straight from your computer to the provider or local model you choose.
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 ## Why StablEdge Me
 
 **Your models, your machine.**
-Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local Ollama, vLLM and LM Studio. The model core starts as a local process alongside the app and sends requests straight to the provider. API Keys live in your system's credential store and never enter the model's context; each API Key is only sent to the address you saved it for, and if the address changes, you are asked first.
+Connect OpenAI, Anthropic, DeepSeek, Qwen, Kimi and other providers, any OpenAI- or Anthropic-compatible API, or local Ollama, vLLM and LM Studio. The model core starts as a local process alongside the app and sends requests straight to the provider. API Keys live by default in your system's credential store and never enter the model's context; each API Key is only sent to the address you saved it for, and if the address changes, you are asked first.
 
 **Write code like you have an engineering team.**
 The Agent reads the whole repository before it starts: it changes code, runs builds and tests, reads errors and keeps fixing until they pass. Built-in code editor and terminal; it handles Git commits, branches and conflict resolution; each conversation can open its own worktree without touching your current changes. If GitHub Actions or GitLab CI goes down, it reads the failure logs, fixes the problem and reruns. It can also work on remote servers over SSH. Put a rules file in the project and it writes code to your team's conventions.
@@ -133,7 +133,7 @@ Tokens and cost by day, model and conversation. Enter prices yourself, or let th
 ## Get started in three steps
 
 1. **Download and install**: go to [Releases](https://github.com/stabledge/stabledge/releases/latest) and download the package for your platform.
-2. **Connect a model**: in the first-run wizard, pick a provider, paste your API Key, run the test and choose a default model. For local models, you can leave the Key blank.
+2. **Connect a model**: in the first-run wizard, pick a provider, paste your API Key, run the test and choose a default model. For local models, you can leave the Key blank when the local service has no authentication enabled. The Windows version may currently fail to connect to local services; Linux and macOS versions don't have this problem.
 3. **Give it a job**, for example:
    - "Find out why this project won't build, fix it, and explain clearly what you changed."
    - "Summarize the invoice PDFs in this folder into one Excel file, one sheet per month."
@@ -151,14 +151,16 @@ The official StablEdge edition is run by us and is **only for business customers
 
 ## Supported platforms
 
-| Platform | Package | Available from |
-| --- | --- | --- |
-| Windows 10 / 11 (x64) | `.exe` | 0.4.6 |
-| Linux (x64) | `.deb`, `.rpm` | 0.4.6 |
-| macOS (Apple silicon, Intel) | `.pkg` | 0.4.6 |
-| Terminal-only (TUI) | files with `-tui` in the name | a later release |
+| Platform | Desktop app | Terminal (TUI) |
+| ------------------------------ | -------------- | ------------------------------- |
+| Windows 10 / 11 (x64) | `.exe` | files with `-tui` in the name, packaged as `.zip` |
+| Linux (x64) | `.deb`, `.rpm` | files with `-tui` in the name, as `.deb` and `.rpm` |
+| macOS 12+ (Apple silicon, Intel) | `.pkg` | not released yet |
 
-The desktop app checks for updates automatically, and every update package is signature-verified. Me keeps its data directory and keychain entries separate from StablEdge Team, so both can be installed on the same computer.
+- The desktop app checks for updates automatically, and every update package is signature-verified. The terminal version doesn't update automatically yet; to upgrade, download the new version.
+- On Linux you can only install one of the desktop app and the terminal version. Install with `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm`; dependencies are installed automatically.
+- The Windows installer is still the 0.4.6 launch release; the Linux and macOS packages are newer and include a few extra fixes, see the [release notes](https://github.com/stabledge/stabledge/releases/tag/v0.4.6).
+- Me keeps its data directory and keychain entries separate from StablEdge Team, so both can be installed on the same computer.
 
 ## How it works
 
@@ -209,11 +211,11 @@ For protocol field names and examples, retention periods and how servers inside 
 
 ## Roadmap
 
-- [x] Windows and Linux desktop apps (0.4.6)
+- [x] Windows and Linux desktop apps and terminal version (0.4.6)
 - [x] macOS desktop app (0.4.6)
+- [ ] macOS terminal version
 - [ ] Speech-to-text, image and video generation with your own providers (0.4.7)
-- [ ] Small command-line tool `seme`
-- [ ] Terminal-only TUI
+- [ ] Separate command-line tool (not the same as the terminal version)
 - [ ] Mobile companion app (the desktop app can already pair and connect phones, on by default; the phone app is not publicly released yet)
 
 Want a feature? Open an [Issue](https://github.com/stabledge/stabledge/issues) and tell us.
@@ -233,7 +235,7 @@ No. Me has no account system; install it, connect a model, and you can use it.
 With local models (Ollama, vLLM, etc.), conversations don't need the internet. Only update checks need the internet; 0.4.6 does not send usage statistics, and from the next version statistics are also sent when online.
 
 **Are API Keys safe?**
-Keys are stored in your operating system's credential store, never written to config files, and never enter the model's context. Each Key is only sent to the address you confirmed when you saved it. But this is not hard isolation: programs running on your computer as you, including commands the Agent runs, can in theory read it. When using Me over SSH or WinRM, Keys fall back to plain-text files; see [PRIVACY.md](PRIVACY.md).
+Keys are stored by default in your operating system's credential store, never written to config files, and never enter the model's context. Each Key is only sent to the address you confirmed when you saved it. But this is not hard isolation: programs running on your computer as you, including commands the Agent runs, can in theory read it. If the Linux terminal version (including headless mode) cannot find an available keychain, or if the Windows logon session has no credential set (for example, some SSH or WinRM sessions), Keys are stored instead in an unencrypted local file; the terminal version will notify you; see [PRIVACY.md](PRIVACY.md).
 
 **Can I install it on the same computer as Team?**
 Yes. The two keep their data completely separate.

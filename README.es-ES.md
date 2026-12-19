@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  Escribe código, corrige bugs y ejecuta pruebas con tus propios modelos, y también maneja archivos, el navegador y documentos de Office; reparte las tareas grandes entre un equipo de sub-Agent que abren cada uno su rama y trabajan en paralelo.<br/>
-  Sin cuenta, tus datos no pasan por nuestros servidores.
+  StablEdge Me es un asistente de IA que se ejecuta en tu ordenador. Conecta tus propios modelos y pídele que cambie código, ejecute pruebas, maneje el navegador u organice archivos de Word, Excel y PowerPoint; las tareas grandes se pueden repartir entre sub-Agent para que trabajen en paralelo.<br/>
+  No hace falta crear una cuenta de StablEdge: las solicitudes al modelo salen directamente de tu ordenador hacia el proveedor o el modelo local que elijas.
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 ## Por qué usar StablEdge Me
 
 **Tus modelos, tu ordenador.**
-Conecta OpenAI, Anthropic, DeepSeek, Qwen, Kimi y otros proveedores, cualquier API compatible con OpenAI o Anthropic, o modelos locales mediante Ollama, vLLM y LM Studio. El núcleo del modelo arranca como proceso local junto a la aplicación, y las solicitudes se envían directamente al proveedor. Las API Key se guardan en el almacén de credenciales del sistema y nunca entran en el contexto del modelo; además, una API Key solo se envía a la dirección con la que la guardaste, y si la dirección cambia, te pedimos confirmación.
+Conecta OpenAI, Anthropic, DeepSeek, Qwen, Kimi y otros proveedores, cualquier API compatible con OpenAI o Anthropic, o modelos locales mediante Ollama, vLLM y LM Studio. El núcleo del modelo arranca como proceso local junto a la aplicación, y las solicitudes se envían directamente al proveedor. Las API Key se guardan por defecto en el almacén de credenciales del sistema y nunca entran en el contexto del modelo; además, una API Key solo se envía a la dirección con la que la guardaste, y si la dirección cambia, te pedimos confirmación.
 
 **Escribe código como con un equipo de ingeniería.**
 El Agent primero lee todo el repositorio y luego actúa: cambia código, ejecuta compilaciones y pruebas, lee los errores y sigue corrigiendo hasta que pasan. Editor de código y terminal integrados; también hace commits, ramas y resolución de conflictos en Git; cada conversación puede abrir su propio worktree sin tocar los cambios que tienes en marcha. Si fallan GitHub Actions o GitLab CI, lee los registros de fallo, lo corrige y lo vuelve a lanzar. También puede trabajar por SSH en servidores remotos. Pon un archivo de reglas en el proyecto y escribirá código según las convenciones de tu equipo.
@@ -135,7 +135,7 @@ Tokens y costes por día, modelo y conversación. Puedes rellenar los precios t�
 ## Empezar en tres pasos
 
 1. **Descargar e instalar**: descarga el paquete para tu plataforma desde [Releases](https://github.com/stabledge/stabledge/releases/latest).
-2. **Conectar un modelo**: en el asistente del primer arranque elige un proveedor, pega tu API Key y, cuando pase la prueba, elige un modelo predeterminado. Si usas un modelo local, la API Key puede quedar vacía.
+2. **Conectar un modelo**: en el asistente del primer arranque elige un proveedor, pega tu API Key y, cuando pase la prueba, elige un modelo predeterminado. Si usas un modelo local, la API Key puede quedar vacía si el servicio local no tiene autenticación activada. La versión de Windows puede que ahora mismo no consiga conectarse a los servicios locales; las versiones de Linux y macOS no tienen este problema.
 3. **Dale una tarea**, por ejemplo:
    - «Mira por qué este proyecto no compila, arréglalo y explica bien qué has cambiado»
    - «Resume los PDF de facturas de esta carpeta en un solo Excel, con una hoja por mes»
@@ -153,14 +153,16 @@ La versión oficial de StablEdge la operamos nosotros y **solo está dirigida a 
 
 ## Plataformas compatibles
 
-| Plataforma | Paquete de instalación | Versión disponible |
-| --- | --- | --- |
-| Windows 10 / 11 (x64) | `.exe` | 0.4.6 |
-| Linux (x64) | `.deb`, `.rpm` | 0.4.6 |
-| macOS (chip Apple, Intel) | `.pkg` | 0.4.6 |
-| Versión solo de terminal (TUI) | nombre de archivo con `-tui` | versión posterior |
+| Plataforma | Versión gráfica | Versión terminal (TUI) |
+| ------------------------------ | -------------- | ------------------------------- |
+| Windows 10 / 11 (x64) | `.exe` | archivo con `-tui` en el nombre, en `.zip` |
+| Linux (x64) | `.deb`, `.rpm` | archivo con `-tui` en el nombre, en `.deb` y `.rpm` |
+| macOS 12+ (chip Apple, Intel) | `.pkg` | aún no publicado |
 
-La versión gráfica comprueba las actualizaciones automáticamente y cada paquete de actualización lleva verificación de firma. El directorio de datos y la entrada del llavero de Me están separados de StablEdge Team, así que ambos pueden instalarse en el mismo ordenador.
+- La versión gráfica comprueba las actualizaciones automáticamente y cada paquete de actualización lleva verificación de firma. La versión de terminal todavía no se actualiza automáticamente; para actualizar, descarga la nueva versión.
+- En Linux solo se puede instalar una de las dos versiones, la gráfica o la de terminal. Instálala con `sudo apt install ./<file>.deb` o `sudo dnf install ./<file>.rpm`; las dependencias se instalan automáticamente.
+- El paquete de Windows sigue siendo la versión de lanzamiento de 0.4.6; los paquetes de Linux y macOS son más recientes y traen algunas correcciones más, consulta las [notas de versión](https://github.com/stabledge/stabledge/releases/tag/v0.4.6).
+- El directorio de datos y la entrada del llavero de Me están separados de StablEdge Team, así que ambos pueden instalarse en el mismo ordenador.
 
 <a id="how-it-works"></a>
 
@@ -213,11 +215,11 @@ Nombres de protocolo y ejemplos de los campos, periodo de conservación y cómo 
 
 ## Hoja de ruta
 
-- [x] Versión gráfica para Windows y Linux (0.4.6)
+- [x] Versión gráfica y versión de terminal para Windows y Linux (0.4.6)
 - [x] Versión gráfica para macOS (0.4.6)
+- [ ] Versión de terminal para macOS
 - [ ] Transcripción de voz, generación de imágenes y vídeos, conectando tu propio proveedor (0.4.7)
-- [ ] Pequeña aplicación de línea de comandos `seme`
-- [ ] Versión solo de terminal TUI
+- [ ] Pequeña aplicación de línea de comandos independiente (no es lo mismo que la versión de terminal)
 - [ ] App móvil complementaria (en el ordenador ya se puede emparejar y conectar el móvil y viene activada por defecto; la app móvil aún no se ha publicado)
 
 Si quieres alguna función, abre un [Issue](https://github.com/stabledge/stabledge/issues) y cuéntanoslo.
@@ -239,7 +241,7 @@ No. Me no tiene sistema de cuentas; lo instalas, conectas un modelo y ya puedes 
 Con modelos locales (Ollama, vLLM, etc.), las conversaciones no necesitan conexión. Solo hace falta conexión para comprobar actualizaciones; 0.4.6 no envía estadísticas de uso, y desde la próxima versión las estadísticas también se enviarán cuando haya conexión.
 
 **¿Son seguras las API Key?**
-Las API Key se guardan en el almacén de credenciales del sistema operativo, no se escriben en archivos de configuración y no entran en el contexto del modelo. Una API Key solo se envía a la dirección que confirmaste al guardarla. Pero esto no es un aislamiento fuerte: los programas que se ejecutan en tu equipo con tu identidad, incluidos los comandos que ejecuta el Agent, en teoría pueden leerlas. Al iniciar sesión por SSH o WinRM, las API Key se guardan en un archivo de texto plano; ver [PRIVACY.md](PRIVACY.md).
+Las API Key se guardan por defecto en el almacén de credenciales del sistema operativo, no se escriben en archivos de configuración y no entran en el contexto del modelo. Una API Key solo se envía a la dirección que confirmaste al guardarla. Pero esto no es un aislamiento fuerte: los programas que se ejecutan en tu equipo con tu identidad, incluidos los comandos que ejecuta el Agent, en teoría pueden leerlas. Si la versión de terminal de Linux (incluido el modo sin ventana) no encuentra un llavero disponible, o si la sesión de inicio de sesión de Windows no tiene un conjunto de credenciales (por ejemplo, algunas sesiones SSH o WinRM), las API Key se guardan en su lugar en un archivo local sin cifrar; la versión de terminal te lo avisa; ver [PRIVACY.md](PRIVACY.md).
 
 **¿Se puede instalar en el mismo ordenador que la versión Team?**
 Sí, los datos de ambas están completamente separados.

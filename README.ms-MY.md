@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  Guna model anda sendiri untuk menulis kod, membaiki pepijat dan menjalankan ujian, serta mengendalikan fail, pelayar dan dokumen Office; tugas besar boleh dipecahkan kepada satu pasukan sub-ejen, masing-masing membuka cabang sendiri dan bekerja serentak.<br/>
-  Tidak perlu akaun, dan data anda tidak melalui pelayan kami.
+  StablEdge Me ialah pembantu AI yang berjalan pada komputer anda. Sambungkan model anda sendiri dan biarkan ia mengubah kod, menjalankan ujian, mengendalikan pelayar atau menyusun fail Word, Excel dan PowerPoint; tugas besar boleh dipecahkan kepada sub-ejen untuk bekerja serentak.<br/>
+  Tidak perlu mendaftar akaun StablEdge, permintaan model dihantar terus dari komputer anda kepada penyedia atau model tempatan yang anda pilih.
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 ## Kenapa StablEdge Me
 
 **Model anda, komputer anda.**
-Sambungkan penyedia seperti OpenAI, Anthropic, DeepSeek, Qwen, Kimi dan lain-lain, mana-mana API yang serasi dengan OpenAI atau Anthropic, atau model tempatan Ollama, vLLM dan LM Studio. Teras model berjalan sebagai proses tempatan bersama aplikasi, dan permintaan dihantar terus kepada penyedia. API Key disimpan dalam stor kredensial sistem dan tidak akan masuk ke dalam konteks model; setiap Key hanya dihantar ke alamat yang anda sahkan semasa menyimpannya, dan jika alamat itu berubah, anda perlu mengesahkannya dahulu.
+Sambungkan penyedia seperti OpenAI, Anthropic, DeepSeek, Qwen, Kimi dan lain-lain, mana-mana API yang serasi dengan OpenAI atau Anthropic, atau model tempatan Ollama, vLLM dan LM Studio. Teras model berjalan sebagai proses tempatan bersama aplikasi, dan permintaan dihantar terus kepada penyedia. API Key disimpan secara lalai dalam stor kredensial sistem dan tidak akan masuk ke dalam konteks model; setiap Key hanya dihantar ke alamat yang anda sahkan semasa menyimpannya, dan jika alamat itu berubah, anda perlu mengesahkannya dahulu.
 
 **Menulis kod seperti bersama satu pasukan kejuruteraan.**
 Ejen membaca keseluruhan repositori dahulu sebelum bertindak: mengubah kod, menjalankan build dan ujian, membaca ralat dan terus membaiki sehingga lulus. Editor kod dan terminal terbina dalam; commit, cabang dan penyelesaian konflik Git semuanya boleh dilakukan; setiap perbualan boleh membuka worktree sendiri tanpa menyentuh perubahan yang sedang anda buat. Jika GitHub Actions atau GitLab CI gagal, ia boleh membaca log kegagalan, membaikinya dan menjalankan semula. Ia juga boleh bekerja di pelayan jauh melalui SSH. Letakkan fail peraturan dalam projek, dan ia akan menulis kod mengikut konvensyen pasukan anda.
@@ -135,7 +135,7 @@ Statistik token dan kos mengikut hari, model dan perbualan. Harga unit boleh and
 ## Mula dalam tiga langkah
 
 1. **Muat turun dan pasang**: muat turun pakej pemasangan untuk platform anda di [Releases](https://github.com/stabledge/stabledge/releases/latest).
-2. **Sambungkan satu model**: dalam wizard pelancaran pertama, pilih satu penyedia, tampal API Key, dan selepas ujian lulus pilih satu model lalai. Jika menggunakan model tempatan, Key boleh dikosongkan.
+2. **Sambungkan satu model**: dalam wizard pelancaran pertama, pilih satu penyedia, tampal API Key, dan selepas ujian lulus pilih satu model lalai. Jika menggunakan model tempatan, Key boleh dikosongkan jika perkhidmatan tempatan tidak mengaktifkan pengesahan. Versi Windows mungkin tidak dapat menyambung ke perkhidmatan tempatan buat masa ini; versi Linux dan macOS tidak mempunyai masalah ini.
 3. **Berikan ia satu tugas**, contohnya:
    - "Lihat kenapa projek ini gagal dikompil, betulkan dan jelaskan dengan jelas apa yang anda ubah"
    - "Ringkaskan invois PDF dalam folder ini menjadi satu Excel, satu helaian untuk setiap bulan"
@@ -153,14 +153,16 @@ Versi rasmi StablEdge dikendalikan oleh kami dan **hanya untuk pelanggan perusah
 
 ## Platform yang disokong
 
-| Platform | Pakej pemasangan | Versi tersedia |
-| --- | --- | --- |
-| Windows 10 / 11 (x64) | `.exe` | 0.4.6 |
-| Linux (x64) | `.deb`, `.rpm` | 0.4.6 |
-| macOS (cip Apple, Intel) | `.pkg` | 0.4.6 |
-| Versi terminal sahaja (TUI) | Nama fail mengandungi `-tui` | Versi akan datang |
+| Platform | Versi grafik | Versi terminal (TUI) |
+| ------------------------------ | -------------- | ------------------------------- |
+| Windows 10 / 11 (x64) | `.exe` | fail `.zip` dengan `-tui` dalam nama |
+| Linux (x64) | `.deb`, `.rpm` | fail `.deb`, `.rpm` dengan `-tui` dalam nama |
+| macOS 12+ (cip Apple, Intel) | `.pkg` | belum dikeluarkan |
 
-Versi grafik menyemak kemas kini secara automatik, dan setiap pakej kemas kini mempunyai pengesahan tandatangan. Direktori data dan entri keychain Me adalah berasingan daripada StablEdge Team, jadi kedua-duanya boleh dipasang pada komputer yang sama.
+- Versi grafik menyemak kemas kini secara automatik, dan setiap pakej kemas kini mempunyai pengesahan tandatangan. Versi terminal belum dikemas kini secara automatik; semasa naik taraf, muat turun versi baharu.
+- Di Linux, hanya satu daripada dua versi boleh dipasang: grafik atau terminal. Pasang dengan `sudo apt install ./<file>.deb` atau `sudo dnf install ./<file>.rpm`, dependensi akan dipasang secara automatik.
+- Pakej Windows masih lagi keluaran sulung 0.4.6; pakej Linux dan macOS lebih baharu dan mengandungi beberapa pembaikan tambahan, lihat [nota keluaran](https://github.com/stabledge/stabledge/releases/tag/v0.4.6).
+- Direktori data dan entri keychain Me adalah berasingan daripada StablEdge Team, jadi kedua-duanya boleh dipasang pada komputer yang sama.
 
 <a id="how-it-works"></a>
 
@@ -213,11 +215,11 @@ Nama protokol dan contoh medan, tempoh penyimpanan, dan cara pelayan di dalam da
 
 ## Pelan hala tuju
 
-- [x] Versi grafik Windows dan Linux (0.4.6)
+- [x] Versi grafik dan versi terminal untuk Windows dan Linux (0.4.6)
 - [x] Versi grafik macOS (0.4.6)
+- [ ] Versi terminal macOS
 - [ ] Transkripsi suara, penjanaan imej dan video, dengan penyedia anda sendiri (0.4.7)
-- [ ] Alat baris arahan kecil `seme`
-- [ ] Versi terminal sahaja TUI
+- [ ] Alat baris arahan berasingan (bukan sama dengan versi terminal)
 - [ ] Aplikasi telefon mudah alih (bahagian komputer sudah boleh memasangkan dan menyambung telefon, dihidupkan secara lalai; aplikasi telefon belum dikeluarkan kepada umum)
 
 Jika ada ciri yang anda mahu, selamat datang untuk membuka [Issue](https://github.com/stabledge/stabledge/issues) dan memberitahu kami.
@@ -239,7 +241,7 @@ Tidak perlu. Me tidak mempunyai sistem akaun; pasang, sambungkan model dan boleh
 Apabila menggunakan model tempatan (Ollama, vLLM dan lain-lain), perbualan tidak memerlukan internet. Hanya pemeriksaan kemas kini memerlukan internet; 0.4.6 tidak menghantar statistik penggunaan, mulai versi seterusnya statistik juga akan dihantar apabila dalam talian.
 
 **Adakah API Key selamat?**
-Key disimpan dalam stor kredensial sistem pengendalian, tidak ditulis ke fail konfigurasi, dan tidak akan masuk ke dalam konteks model. Satu Key hanya dihantar ke alamat yang anda sahkan semasa menyimpannya. Tetapi ini bukan pengasingan keras: program yang berjalan sebagai identiti anda pada mesin, termasuk arahan yang dijalankan oleh Ejen, secara teori boleh membacanya. Apabila menggunakan melalui SSH atau WinRM, Key akan kembali disimpan sebagai fail teks biasa, lihat [PRIVACY.md](PRIVACY.md).
+Key disimpan secara lalai dalam stor kredensial sistem pengendalian, tidak ditulis ke fail konfigurasi, dan tidak akan masuk ke dalam konteks model. Satu Key hanya dihantar ke alamat yang anda sahkan semasa menyimpannya. Tetapi ini bukan pengasingan keras: program yang berjalan sebagai identiti anda pada mesin, termasuk arahan yang dijalankan oleh Ejen, secara teori boleh membacanya. Jika versi terminal Linux (termasuk mod tanpa tetingkap) tidak menemui keychain yang tersedia, atau jika sesi log masuk Windows tiada set kredensial (contohnya sesetengah sesi SSH atau WinRM), Key akan disimpan sebaliknya dalam fail tempatan yang tidak disulitkan; versi terminal akan memberitahu anda, lihat [PRIVACY.md](PRIVACY.md).
 
 **Bolehkah dipasang pada komputer yang sama dengan versi Team?**
 Boleh, data kedua-duanya berasingan sepenuhnya.

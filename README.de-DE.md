@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  Schreibe mit deinen eigenen Modellen Code, behebe Bugs und führ Tests aus, oder kümmere dich um Dateien, Browser und Office-Dokumente; große Aufgaben verteilst du auf ein Team von Sub-Agenten, die jeweils einen eigenen Branch öffnen und parallel arbeiten.<br/>
-  Kein Konto nötig, deine Daten laufen nicht über unsere Server.
+  StablEdge Me ist ein KI-Assistent, der auf deinem Computer läuft. Verbinde deine eigenen Modelle und lass ihn Code ändern, Tests ausführen, den Browser bedienen oder Word-, Excel- und PowerPoint-Dateien aufräumen; große Aufgaben lassen sich auf Sub-Agenten aufteilen, die parallel arbeiten.<br/>
+  Kein StablEdge-Konto nötig: Modellanfragen gehen direkt von deinem Computer an den Anbieter oder das lokale Modell, das du wählst.
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 ## Warum StablEdge Me
 
 **Deine Modelle, dein Rechner.**
-Verbinde OpenAI, Anthropic, DeepSeek, Qwen, Kimi und andere Anbieter, jede OpenAI- oder Anthropic-kompatible Schnittstelle oder lokale Ollama-, vLLM- und LM Studio-Modelle. Der Modellkern startet als lokaler Prozess mit der App, und Anfragen gehen direkt an den Anbieter. API Key liegen im System-Schlüsselbund deines Systems und gelangen nie in den Kontext des Modells; außerdem geht ein API Key nur an die Adresse, unter der du ihn gespeichert hast. Ändert sich die Adresse, wirst du vorher gefragt.
+Verbinde OpenAI, Anthropic, DeepSeek, Qwen, Kimi und andere Anbieter, jede OpenAI- oder Anthropic-kompatible Schnittstelle oder lokale Ollama-, vLLM- und LM Studio-Modelle. Der Modellkern startet als lokaler Prozess mit der App, und Anfragen gehen direkt an den Anbieter. API Key liegen standardmäßig im System-Schlüsselbund deines Systems und gelangen nie in den Kontext des Modells; außerdem geht ein API Key nur an die Adresse, unter der du ihn gespeichert hast. Ändert sich die Adresse, wirst du vorher gefragt.
 
 **Code schreiben wie mit einem Engineering-Team.**
 Der Agent liest erst das gesamte Repository, bevor er loslegt: Er ändert Code, führt Builds und Tests aus, liest Fehlermeldungen und repariert weiter, bis alles passt. Code-Editor und Terminal sind eingebaut; Git-Commits, Branches und Konfliktlösung klappen auch; jede Unterhaltung kann ihren eigenen worktree öffnen, ohne deine aktuellen Änderungen anzufassen. Wenn GitHub Actions oder GitLab CI ausfallen, liest er die Fehlerprotokolle, behebt das Problem und startet neu. Über SSH arbeitet er auch auf entfernten Servern. Leg eine Regeldatei ins Projekt, und er schreibt Code nach den Konventionen deines Teams.
@@ -135,7 +135,7 @@ Token und Kosten nach Tag, Modell und Unterhaltung. Preise kannst du selbst eint
 ## In drei Schritten loslegen
 
 1. **Herunterladen und installieren**: Lade dir auf [Releases](https://github.com/stabledge/stabledge/releases/latest) das Paket für deine Plattform herunter.
-2. **Modell verbinden**: Wähle im Assistenten beim ersten Start einen Anbieter, füge deinen API Key ein, teste ihn und wähle ein Standardmodell. Bei lokalen Modellen kannst du den API Key leer lassen.
+2. **Modell verbinden**: Wähle im Assistenten beim ersten Start einen Anbieter, füge deinen API Key ein, teste ihn und wähle ein Standardmodell. Bei lokalen Modellen kannst du den API Key leer lassen, wenn beim lokalen Dienst keine Authentifizierung aktiviert ist. Die Windows-Version kann sich derzeit möglicherweise nicht mit lokalen Diensten verbinden; unter Linux und macOS tritt dieses Problem nicht auf.
 3. **Gib ihm eine Aufgabe**, zum Beispiel:
    - „Schau, warum dieses Projekt nicht kompiliert, repariere es und beschreibe klar, was du geändert hast“
    - „Fasse die Rechnungs-PDFs in diesem Ordner in einer Excel-Tabelle zusammen, mit einem Blatt pro Monat“
@@ -153,14 +153,16 @@ Die offizielle Version von StablEdge wird von uns betrieben und ist **nur für U
 
 ## Unterstützte Plattformen
 
-| Plattform | Installationspaket | Verfügbare Version |
-| --- | --- | --- |
-| Windows 10 / 11 (x64) | `.exe` | 0.4.6 |
-| Linux (x64) | `.deb`, `.rpm` | 0.4.6 |
-| macOS (Apple Silicon, Intel) | `.pkg` | 0.4.6 |
-| Reine Terminal-Version (TUI) | Dateiname enthält `-tui` | spätere Version |
+| Plattform | Desktop-Version | Terminal-Version (TUI) |
+| ------------------------------ | -------------- | ------------------------------- |
+| Windows 10 / 11 (x64) | `.exe` | Dateiname enthält `-tui`, als `.zip` |
+| Linux (x64) | `.deb`, `.rpm` | Dateiname enthält `-tui`, als `.deb` und `.rpm` |
+| macOS 12+ (Apple Silicon, Intel) | `.pkg` | noch nicht veröffentlicht |
 
-Die Desktop-Version prüft automatisch auf Updates, und jedes Update-Paket wird per Signatur überprüft. Das Datenverzeichnis und der Schlüsselbund-Eintrag von Me sind von StablEdge Team getrennt, sodass sich beide auf demselben Rechner installieren lassen.
+- Die Desktop-Version prüft automatisch auf Updates, und jedes Update-Paket wird per Signatur überprüft. Die Terminal-Version aktualisiert sich noch nicht automatisch; zum Upgrade lädst du die neue Version herunter.
+- Unter Linux kannst du nur entweder die Desktop- oder die Terminal-Version installieren. Installiere mit `sudo apt install ./<file>.deb` oder `sudo dnf install ./<file>.rpm`; Abhängigkeiten werden automatisch mitinstalliert.
+- Das Windows-Installationspaket ist noch die 0.4.6-Erstveröffentlichung; die Pakete für Linux und macOS sind neuer und enthalten ein paar zusätzliche Fixes, siehe [Versionshinweise](https://github.com/stabledge/stabledge/releases/tag/v0.4.6).
+- Das Datenverzeichnis und der Schlüsselbund-Eintrag von Me sind von StablEdge Team getrennt, sodass sich beide auf demselben Rechner installieren lassen.
 
 <a id="how-it-works"></a>
 
@@ -213,11 +215,11 @@ Protokollnamen und Beispiele der Felder, Aufbewahrungsfrist und wie Server inner
 
 ## Roadmap
 
-- [x] Desktop-App für Windows und Linux (0.4.6)
+- [x] Desktop-App und Terminal-Version für Windows und Linux (0.4.6)
 - [x] Desktop-App für macOS (0.4.6)
+- [ ] Terminal-Version für macOS
 - [ ] Sprachtranskription, Bilder- und Videoerzeugung mit deinem eigenen Anbieter (0.4.7)
-- [ ] Kommandozeilenprogramm `seme`
-- [ ] Reine Terminal-Version TUI
+- [ ] Eigenständiges Kommandozeilenprogramm (nicht dasselbe wie die Terminal-Version)
 - [ ] Mobile Begleit-App (Auf dem Computer lassen sich Handys schon koppeln und verbinden, standardmäßig aktiviert; die Handy-App ist noch nicht veröffentlicht)
 
 Wenn du eine Funktion vermisst, schreib uns gerne ein [Issue](https://github.com/stabledge/stabledge/issues).
@@ -239,7 +241,7 @@ Nein. Me hat kein Kontosystem; installieren, Modell verbinden und loslegen.
 Mit lokalen Modellen (Ollama, vLLM usw.) brauchen Unterhaltungen kein Internet. Nur Update-Prüfungen brauchen Internet; 0.4.6 sendet keine Nutzungsstatistiken, ab der nächsten Version werden Statistiken ebenfalls beim Online-Sein gesendet.
 
 **Sind API Key sicher?**
-API Key liegen im Schlüsselbund des Betriebssystems, nicht in Konfigurationsdateien und nicht im Kontext des Modells. Ein API Key wird nur an die Adresse gesendet, die du beim Speichern bestätigt hast. Das ist aber keine harte Isolierung: Programme, die auf deinem Rechner unter deiner Identität laufen, einschließlich der Befehle, die der Agent ausführt, könnten sie theoretisch lesen. Bei Anmeldung über SSH oder WinRM werden API Key als Klartextdatei abgelegt; siehe [PRIVACY.md](PRIVACY.md).
+API Key liegen standardmäßig im Schlüsselbund des Betriebssystems, nicht in Konfigurationsdateien und nicht im Kontext des Modells. Ein API Key wird nur an die Adresse gesendet, die du beim Speichern bestätigt hast. Das ist aber keine harte Isolierung: Programme, die auf deinem Rechner unter deiner Identität laufen, einschließlich der Befehle, die der Agent ausführt, könnten sie theoretisch lesen. Wenn die Linux-Terminal-Version (auch im Headless-Modus) keinen verfügbaren Schlüsselbund findet oder die Windows-Anmeldesitzung keinen Anmeldeinformationssatz hat (etwa bei manchen SSH- oder WinRM-Sitzungen), werden API Key stattdessen in einer unverschlüsselten lokalen Datei gespeichert; die Terminal-Version weist dich darauf hin; siehe [PRIVACY.md](PRIVACY.md).
 
 **Lässt es sich neben der Team-Version auf demselben Computer installieren?**
 Ja, die Daten beider Versionen sind vollständig getrennt.
