@@ -7,8 +7,6 @@ macro_rules! team_only {
 }
 
 pub mod agent;
-#[cfg(feature = "gui")]
-pub mod agent_browser_settings;
 pub mod agent_browser_settings_core;
 pub mod app_identity;
 pub mod app_info;
@@ -23,6 +21,7 @@ pub mod browser_credential_core;
 pub(crate) mod browser_profile_pending;
 pub mod browser_tab;
 gui_only! {
+    pub mod agent_browser_settings;
     pub mod autostart;
     pub mod browser_context_menu;
     pub mod browser_data_clear;
@@ -37,6 +36,7 @@ gui_only! {
     pub mod browser_theme;
     pub mod browser_webview_env;
     pub mod changelog;
+    pub(crate) mod child_webview;
 }
 /// 更新说明的读取主体（不门控，图形版 `changelog` 与终端桥共用）。
 pub(crate) mod changelog_core;
@@ -89,6 +89,7 @@ pub mod focus;
 gui_only! {
     pub mod focus_file;
     pub mod focus_pick;
+    pub mod focus_portal;
     pub mod focus_remote;
     pub mod focus_store;
     pub mod focus_terminal;
@@ -105,20 +106,18 @@ pub mod fs_read_head;
 pub mod fs_watch;
 pub mod git;
 pub mod git_core;
-#[cfg(feature = "gui")]
-pub mod git_merge;
-#[cfg(feature = "gui")]
-pub mod git_parallel;
 pub mod git_parallel_core;
 gui_only! {
+    pub mod git_merge;
+    pub mod git_parallel;
     pub mod git_publish;
     pub mod git_write;
+    pub mod graphics_capability;
     pub mod html_annotation;
     pub mod html_preview;
     pub mod invite_join;
+    pub mod issue_actor_names;
 }
-#[cfg(feature = "gui")]
-pub mod issue_actor_names;
 pub mod issue_colleague;
 team_only! {
     pub mod issue_colleague_dispatch;
@@ -131,22 +130,21 @@ team_only! {
     pub(crate) mod issue_colleague_task_core;
     pub(crate) mod issue_colleague_task_sync;
 }
-#[cfg(feature = "gui")]
-pub mod issue_delivery;
-#[cfg(feature = "gui")]
-pub mod issue_dispatch_records;
-#[cfg(feature = "gui")]
-pub mod issue_exec_cap;
+gui_only! {
+    pub mod issue_delivery;
+    pub mod issue_dispatch_records;
+    pub mod issue_exec_cap;
+}
 pub(crate) mod issue_exec_cap_core;
 #[cfg(feature = "gui")]
 pub mod issue_ext_audit;
 // 外部任务平台的审批决定与来源开关只属于团队版（Me 档 `issues::platform` 的接入面不编）。
-#[cfg(not(feature = "me"))]
-pub mod issue_ext_decide;
-#[cfg(all(feature = "gui", not(feature = "me")))]
-pub mod issue_ext_source;
-#[cfg(not(feature = "me"))]
-pub mod issue_ext_source_core;
+team_only! {
+    pub mod issue_ext_decide;
+    #[cfg(feature = "gui")]
+    pub mod issue_ext_source;
+    pub mod issue_ext_source_core;
+}
 #[cfg(feature = "gui")]
 pub mod issue_intake;
 mod issue_intake_connection;
@@ -164,12 +162,13 @@ mod issue_new_thread;
 pub mod issue_self_start;
 pub mod issue_store;
 // 任务双向同步与每任务同步路由只属于团队版（Me 档 `issues::sync` 不编）。
-#[cfg(all(feature = "gui", not(feature = "me")))]
-pub mod issue_sync;
-#[cfg(not(feature = "me"))]
-pub mod issue_sync_core;
-#[cfg(all(feature = "gui", not(feature = "me")))]
-pub mod issue_sync_route;
+team_only! {
+    #[cfg(feature = "gui")]
+    pub mod issue_sync;
+    pub mod issue_sync_core;
+    #[cfg(feature = "gui")]
+    pub mod issue_sync_route;
+}
 #[cfg(feature = "gui")]
 pub mod issue_todo;
 pub(crate) mod issue_todo_core;
@@ -177,28 +176,27 @@ pub(crate) mod issue_view_core;
 #[cfg(feature = "gui")]
 pub mod issue_writeback;
 pub(crate) mod issue_writeback_core;
-#[cfg(feature = "gui")]
-pub mod launch_integrity;
 pub mod mcp;
 pub mod mcp_tools;
 pub mod media;
 pub mod media_download;
-#[cfg(feature = "gui")]
-pub mod memory_admin;
-#[cfg(feature = "gui")]
-pub mod office;
+gui_only! {
+    pub mod launch_integrity;
+    pub mod memory_admin;
+    pub mod native_file_dialog;
+    pub mod office;
+}
 pub(crate) mod office_core;
 #[cfg(feature = "gui")]
 pub(crate) mod office_docx_copy;
 pub(crate) mod office_external;
-#[cfg(feature = "gui")]
-pub mod office_version;
-#[cfg(feature = "gui")]
-pub mod office_xlsx;
-#[cfg(feature = "gui")]
-pub mod peer_inbox;
-#[cfg(feature = "gui")]
-mod plugin_host_preview;
+gui_only! {
+    pub mod office_version;
+    pub mod office_xlsx;
+    pub mod peer_inbox;
+    mod plugin_host_net_blob;
+    mod plugin_host_preview;
+}
 pub mod plugins;
 pub mod power_pack;
 #[cfg(feature = "gui")]
@@ -209,6 +207,8 @@ pub mod remote;
 pub mod remote_core;
 #[cfg(feature = "gui")]
 pub mod sandbox_network;
+#[cfg(feature = "gui")]
+pub mod sandbox_status;
 pub mod scope_guard;
 // 输入框截图：框选窗口与全局快捷键，只有图形版有。
 #[cfg(feature = "gui")]
@@ -227,10 +227,12 @@ pub mod storage_reset_core;
 pub mod subagent_branches;
 pub mod subagent_branches_core;
 pub mod subagent_report_core;
-#[cfg(feature = "gui")]
-pub mod subagent_report_save;
-#[cfg(feature = "gui")]
-pub mod system_metrics;
+gui_only! {
+    pub mod subagent_report_save;
+    pub mod system_metrics;
+    #[cfg(target_os = "linux")]
+    mod system_metrics_linux;
+}
 pub mod tap_data;
 #[cfg(feature = "gui")]
 pub mod task_exec;
@@ -242,9 +244,8 @@ pub mod team_role_library;
 #[cfg(feature = "gui")]
 pub mod team_role_memory;
 pub mod team_store;
-#[cfg(feature = "gui")]
-pub mod team_task;
 gui_only! {
+    pub mod team_task;
     pub mod team_workspace;
     pub mod terminal;
     pub mod terminal_agent;
@@ -262,31 +263,31 @@ pub mod thread_safety;
 #[cfg(feature = "gui")]
 pub mod thread_schedule;
 pub mod thread_schedule_core;
-#[cfg(feature = "gui")]
-pub mod tray_exit;
-#[cfg(feature = "gui")]
-pub mod ui_font;
+gui_only! {
+    pub mod tray_exit;
+    pub(crate) mod tray_presence;
+    pub mod ui_font;
+}
 pub mod ui_preferences;
-#[cfg(feature = "gui")]
-pub mod ui_theme;
-#[cfg(feature = "gui")]
-pub mod update_exit_install;
-#[cfg(feature = "gui")]
-pub mod update_release_image;
-#[cfg(feature = "gui")]
-pub mod update_staging;
+gui_only! {
+    pub mod ui_theme;
+    pub mod update_exit_install;
+    pub mod update_release_image;
+    pub mod update_staging;
+}
 #[cfg(feature = "dictation")]
 pub mod voice_input;
-#[cfg(feature = "gui")]
-pub mod web_research;
 gui_only! {
+    pub mod web_research;
     pub mod window;
     pub(crate) mod window_backdrop;
     pub(crate) mod window_backdrop_style;
+    pub mod window_backdrop_wallpaper;
     pub(crate) mod window_close_policy;
     pub mod window_form;
     pub(crate) mod window_geometry;
     pub(crate) mod window_login_restore;
+    pub(crate) mod window_reshow;
     pub mod window_threads;
     pub mod window_workspace;
     pub mod workspace;

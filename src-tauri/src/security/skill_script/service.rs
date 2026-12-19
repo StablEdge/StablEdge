@@ -1,3 +1,4 @@
+use super::call_temp::CallTempHome;
 use super::error::{map_sandbox_error, sandbox_error_code, SkillScriptError};
 use super::grants::{BuiltinGrantStore, BUILTIN_GRANT_IDLE_TTL};
 use super::prepare::{
@@ -33,6 +34,8 @@ pub struct SkillScriptService {
     snapshots: Arc<SnapshotCache>,
     /// 快照基目录 `<本机应用目录>/ss`（Q-94，在 user_root 之外）；取不到时为 `None`，运行时 fail-closed。
     snapshot_base: Option<PathBuf>,
+    /// 每次调用的临时目录建在哪（Linux 在本机应用目录下，其他平台是系统临时目录）。
+    call_temp: Arc<CallTempHome>,
 }
 
 /// 一次沙盒运行的全部输入；本地 Skill 与 sealed Skill 两条路径在此汇合。
@@ -46,25 +49,20 @@ pub(super) struct SandboxRun<'a> {
 }
 
 impl SkillScriptService {
-    #[cfg(not(feature = "me"))]
-    pub fn new(vault: Arc<ScriptVault>, snapshot_base: Option<PathBuf>) -> Self {
+    /// `vault` 是 sealed 脚本仓，只有团队版传；Me 只有本地 Skill 脚本。
+    pub fn new(
+        #[cfg(not(feature = "me"))] vault: Arc<ScriptVault>,
+        snapshot_base: Option<PathBuf>,
+        call_temp: CallTempHome,
+    ) -> Self {
         Self {
             grants: BuiltinGrantStore::default(),
             executor: SandboxExecutor,
+            #[cfg(not(feature = "me"))]
             vault,
             snapshots: Arc::new(SnapshotCache::new()),
             snapshot_base,
-        }
-    }
-
-    /// Me：只有本地 Skill 脚本，没有 sealed 脚本仓。
-    #[cfg(feature = "me")]
-    pub fn new(snapshot_base: Option<PathBuf>) -> Self {
-        Self {
-            grants: BuiltinGrantStore::default(),
-            executor: SandboxExecutor,
-            snapshots: Arc::new(SnapshotCache::new()),
-            snapshot_base,
+            call_temp: Arc::new(call_temp),
         }
     }
 
@@ -221,11 +219,9 @@ impl SkillScriptService {
         if !workspace.is_dir() {
             return Err(SkillScriptError::WorkspaceUnavailable);
         }
-        let temp = tempfile::Builder::new()
-            .prefix("stabledge-skill-script-")
-            .tempdir()
-            .map_err(|_| SkillScriptError::Execution)?;
+        let temp = self.call_temp.create_off_thread(&workspace).await?;
         let mut runtime = resolve_command(resource_dir, &script, argv, &workspace, temp.path())?;
+        temp.check_roots(&skill_root, &runtime).await?;
         // 代理要活到脚本结束，所以绑定到具名变量而不是 `_`。
         let (_proxy, network) = attach_network(&mut runtime.command, network_hosts).await?;
         let mut readonly_roots = vec![skill_root, runtime.runtime_root];
@@ -243,18 +239,21 @@ impl SkillScriptService {
             cpu_percent: SANDBOX_DEFAULT_CPU_PERCENT,
         };
         let started = std::time::Instant::now();
-        let output = match self
+        let outcome = self
             .executor
             .execute(runtime.command, policy, protected)
-            .await
-        {
+            .await;
+        let duration_ms = started.elapsed().as_millis() as u64;
+        // 前面提前返回或本次调用被取消时，由守卫析构兜底。
+        temp.remove_off_thread().await;
+        let output = match outcome {
             Ok(output) => output,
             Err(error) => {
                 tracing::warn!(
                     script_fingerprint = %fingerprint,
                     runtime = ?runtime.kind,
                     sandbox_error = sandbox_error_code(&error),
-                    duration_ms = started.elapsed().as_millis() as u64,
+                    duration_ms,
                     "skill script sandbox failed"
                 );
                 return Err(map_sandbox_error(error));

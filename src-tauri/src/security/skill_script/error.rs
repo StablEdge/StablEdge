@@ -45,7 +45,12 @@ pub enum SkillScriptError {
     BuiltinGrantRequired,
     #[error("Script runtime is unsupported")]
     UnsupportedRuntime,
-    #[error("Git Bash was not found; install Git for Windows")]
+    /// Windows 上 `.sh` 靠 Git 自带的 bash 跑；其它平台用系统的 bash，没有可装的 Git for Windows。
+    #[cfg_attr(
+        target_os = "windows",
+        error("Git Bash was not found; install Git for Windows")
+    )]
+    #[cfg_attr(not(target_os = "windows"), error("bash was not found on this system"))]
     BashRuntimeNotFound,
     #[error("Network host is invalid")]
     NetworkHostInvalid,
@@ -67,8 +72,23 @@ pub enum SkillScriptError {
         "The Windows sandbox network helper is outdated; repair it in Settings > Agent > Windows Skill sandbox networking (needs administrator approval)"
     )]
     SandboxNetworkHelperOutdated,
+    /// Linux：调用临时目录所在的本机应用目录落在内存文件系统上（`call_temp`）。换个地方才能解决，重试无效。
+    #[error(
+        "The sandbox temporary directory is on a memory-backed filesystem (tmpfs, ramfs or hugetlbfs), where the files a script writes would use RAM without limit; start the app with XDG_DATA_HOME set to a directory on disk"
+    )]
+    SandboxTempOnMemoryFs,
+    /// 对话的工作区就是 Linux 上调用临时目录的基目录，或在它里面（`call_temp::keep_apart`）。工作区
+    /// 包住基目录的不报这个码：照常执行，基目录由执行层遮住。
+    #[error(
+        "The workspace of this conversation is, or lies inside, the app's own sandbox temporary directory, which holds the temporary files of other script runs; use a project folder outside the app's local data directory"
+    )]
+    WorkspaceOverlapsSandboxTemp,
     #[error("Skill script timed out")]
     Timeout,
+    /// 这次调用的所有进程加起来超了沙箱的整组内存上限，整组已被结束（`SandboxError::MemoryLimitExceeded`）。
+    /// 和超时一样不交回已产生的输出；原样重试结果相同，所以不可重试。不分平台：哪个平台的沙箱探到了就报这个。
+    #[error("Skill script was stopped because it used more memory than allowed")]
+    MemoryLimitExceeded,
     #[error("Skill script failed to start")]
     Execution,
     /// 遮挡结束后没能恢复受保护目录的继承（`SandboxError::AclRestore`）；下次启动会再恢复。
@@ -127,7 +147,10 @@ impl SkillScriptError {
             Self::SandboxUnavailable => "SKILL_SCRIPT_SANDBOX_UNAVAILABLE",
             Self::SandboxNetworkSetupRequired => "SKILL_SCRIPT_SANDBOX_NETWORK_SETUP_REQUIRED",
             Self::SandboxNetworkHelperOutdated => "SKILL_SCRIPT_SANDBOX_NETWORK_HELPER_OUTDATED",
+            Self::SandboxTempOnMemoryFs => "SKILL_SCRIPT_SANDBOX_TEMP_ON_MEMORY_FS",
+            Self::WorkspaceOverlapsSandboxTemp => "SKILL_SCRIPT_WORKSPACE_OVERLAPS_SANDBOX_TEMP",
             Self::Timeout => "SKILL_SCRIPT_TIMEOUT",
+            Self::MemoryLimitExceeded => "SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED",
             Self::Execution => "SKILL_SCRIPT_EXECUTION_FAILED",
             Self::SandboxRestoreFailed => "SKILL_SCRIPT_SANDBOX_RESTORE_FAILED",
             Self::SandboxMaskIncomplete => "SKILL_SCRIPT_SANDBOX_MASK_INCOMPLETE",
@@ -137,12 +160,16 @@ impl SkillScriptError {
         }
     }
 
-    /// 脚本可能已经启动过（或无法判断）的失败：恢复继承在脚本结束后才做，失败时脚本多半已跑完。
+    /// 脚本可能已经启动过（或无法判断）的失败：恢复继承在脚本结束后才做，失败时脚本多半已跑完；
+    /// 超出内存上限的脚本肯定跑过。
     #[cfg_attr(feature = "me", allow(dead_code))]
     pub fn may_have_started(&self) -> bool {
         matches!(
             self,
-            Self::Timeout | Self::Execution | Self::SandboxRestoreFailed
+            Self::Timeout
+                | Self::MemoryLimitExceeded
+                | Self::Execution
+                | Self::SandboxRestoreFailed
         )
     }
 
@@ -174,6 +201,7 @@ impl SkillScriptError {
             Self::SandboxUnavailable
             | Self::SandboxNetworkSetupRequired
             | Self::SandboxNetworkHelperOutdated
+            | Self::SandboxTempOnMemoryFs
             | Self::SandboxPreparing { .. }
             | Self::SandboxPrepareResuming { .. } => StatusCode::SERVICE_UNAVAILABLE,
             Self::SandboxNetworkBusy => StatusCode::CONFLICT,
@@ -181,6 +209,9 @@ impl SkillScriptError {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
             Self::WorkspaceProtected => StatusCode::UNPROCESSABLE_ENTITY,
+            // 请求本身没问题，但在现有限制下处理不了，重试无效（和快照超限同一类）。显式列出，
+            // 不靠下面的兜底：兜底哪天改了，这一种不该跟着变。
+            Self::MemoryLimitExceeded => StatusCode::UNPROCESSABLE_ENTITY,
             _ => StatusCode::UNPROCESSABLE_ENTITY,
         }
     }
@@ -190,6 +221,8 @@ impl SkillScriptError {
 pub(super) fn map_sandbox_error(error: SandboxError) -> SkillScriptError {
     match error {
         SandboxError::Timeout => SkillScriptError::Timeout,
+        // 必须显式列：漏了会落进最后的兜底，悄悄变成「启动失败」，编译器不会提醒。
+        SandboxError::MemoryLimitExceeded => SkillScriptError::MemoryLimitExceeded,
         SandboxError::NetworkSetupRequired => SkillScriptError::SandboxNetworkSetupRequired,
         SandboxError::NetworkHelperOutdated => SkillScriptError::SandboxNetworkHelperOutdated,
         SandboxError::WorkspaceProtected => SkillScriptError::WorkspaceProtected,
@@ -213,6 +246,7 @@ pub(super) fn sandbox_error_code(error: &SandboxError) -> &'static str {
         SandboxError::Policy(_) => "POLICY_REJECTED",
         SandboxError::WorkspaceProtected => "WORKSPACE_PROTECTED",
         SandboxError::Timeout => "TIMEOUT",
+        SandboxError::MemoryLimitExceeded => "MEMORY_LIMIT_EXCEEDED",
         SandboxError::Unavailable => "UNAVAILABLE",
         SandboxError::NetworkSetupRequired => "NETWORK_SETUP_REQUIRED",
         SandboxError::NetworkHelperOutdated => "NETWORK_HELPER_OUTDATED",

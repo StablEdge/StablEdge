@@ -5,6 +5,8 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 const SHEBANG_MAX_BYTES: usize = 256;
+/// Linux 上脚本找临时目录认的变量（`TMP`、`TEMP` 在 Linux 上只有少数程序认）。
+const ENV_TMPDIR: &str = "TMPDIR";
 
 // 代理环境变量只在 `attach_network` 这一处注入，三个平台共用。
 const ENV_HTTP_PROXY: &str = "HTTP_PROXY";
@@ -34,8 +36,7 @@ pub fn resolve_command(
     let (program, mut args, runtime_root) = match kind {
         RuntimeKind::Python => {
             let program = crate::runtime_bin::python_exe(resource_dir);
-            let root = program
-                .parent()
+            let root = interpreter_home(&program)
                 .ok_or(SkillScriptError::UnsupportedRuntime)?
                 .to_path_buf();
             (
@@ -51,8 +52,7 @@ pub fn resolve_command(
         }
         RuntimeKind::Node => {
             let program = crate::runtime_bin::node_exe(resource_dir);
-            let root = program
-                .parent()
+            let root = interpreter_home(&program)
                 .ok_or(SkillScriptError::UnsupportedRuntime)?
                 .to_path_buf();
             (
@@ -106,6 +106,13 @@ pub fn resolve_command(
             runtime_root.join("mingw64").join("bin"),
         ])
         .map_err(|_| SkillScriptError::UnsupportedRuntime)?
+    } else if cfg!(target_os = "linux") {
+        // Linux 上解释器在运行时目录的 `bin/` 下，`PATH` 取解释器所在的目录。
+        program
+            .parent()
+            .ok_or(SkillScriptError::UnsupportedRuntime)?
+            .as_os_str()
+            .to_owned()
     } else {
         runtime_root.as_os_str().to_owned()
     };
@@ -130,7 +137,16 @@ pub fn resolve_command(
             (OsString::from("MSYS_NO_PATHCONV"), OsString::from("1")),
         ]);
     }
+    if cfg!(target_os = "linux") {
+        env.push((OsString::from(ENV_TMPDIR), temp.as_os_str().to_owned()));
+    }
     let mut executable_roots = vec![runtime_root.clone()];
+    if kind == RuntimeKind::TypeScript && cfg!(target_os = "linux") {
+        // TypeScript 的根是 tsx 所在的目录，执行它的 Node 在另一个目录里；Linux 沙箱只绑定
+        // 点名的目录，Node 的目录要另外给。
+        let node_home = interpreter_home(&program).ok_or(SkillScriptError::UnsupportedRuntime)?;
+        executable_roots.push(node_home.to_path_buf());
+    }
     if kind == RuntimeKind::Bash && cfg!(target_os = "macos") {
         executable_roots.push(PathBuf::from("/usr/bin"));
     }
@@ -145,6 +161,19 @@ pub fn resolve_command(
         runtime_root,
         executable_roots,
     })
+}
+
+/// 内置解释器的安装根：`PYTHONHOME` 和沙箱里放行的运行时目录都取它。
+///
+/// Linux 上解释器在 `<安装根>/bin/` 下，标准库在 `<安装根>/lib/` 下，所以安装根是 `bin` 的
+/// 上一级：只给 `bin` 的话解释器找不到标准库。其他平台沿用原来的取法（解释器所在的目录）。
+fn interpreter_home(program: &Path) -> Option<&Path> {
+    let directory = program.parent()?;
+    if cfg!(target_os = "linux") {
+        directory.parent()
+    } else {
+        Some(directory)
+    }
 }
 
 /// 每次调用都启动本次专用的 CONNECT 代理并把代理环境变量写进命令，不再按声明决定断不断网。
@@ -234,6 +263,10 @@ fn runtime_from_shebang(script: &Path) -> Result<RuntimeKind, SkillScriptError> 
         _ => Err(SkillScriptError::UnsupportedRuntime),
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "runtime_linux_tests.rs"]
+mod linux_tests;
 
 #[cfg(test)]
 #[path = "runtime_tests.rs"]

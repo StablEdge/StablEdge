@@ -8,12 +8,13 @@ use crate::plugin::layout::STUDIO_PREVIEW_PLUGIN_ID;
 use crate::plugin::workspace::PreviewHostCall;
 use crate::state::AppState;
 
-use super::system_metrics::{net_blob_error, PluginHostServiceInvokeRequest};
+use super::plugin_host_net_blob::net_blob_error;
+use super::system_metrics::PluginHostServiceInvokeRequest;
 
 // 与正式路径同一组错误码，取值集中在 `plugin/codes.rs`。
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 use crate::plugin::codes::{PLUGIN_HOST_SERVICE_FAILED, SYSTEM_METRICS_SAMPLE_FAILED};
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 use crate::plugin::codes::{SYSTEM_METRICS_UNSUPPORTED, SYSTEM_METRICS_UNSUPPORTED_MESSAGE};
 
 /// 这次调用是否由预览分支处理（见 `PluginWorkspaceService::routes_to_studio_preview`）。
@@ -60,15 +61,15 @@ pub(super) async fn invoke(
     }
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 fn sample_json() -> CommandResult<String> {
-    let sample = super::system_metrics::sample_windows()
+    let sample = super::system_metrics::sample_host()
         .map_err(|message| SerializableError::retryable(SYSTEM_METRICS_SAMPLE_FAILED, message))?;
     serde_json::to_string(&sample)
         .map_err(|error| SerializableError::new(PLUGIN_HOST_SERVICE_FAILED, error.to_string()))
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 fn sample_json() -> CommandResult<String> {
     Err(SerializableError::new(
         SYSTEM_METRICS_UNSUPPORTED,

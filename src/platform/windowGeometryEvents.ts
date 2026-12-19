@@ -28,3 +28,23 @@ export async function subscribeMainWindowGeometryChanges(
     return () => {};
   }
 }
+
+/**
+ * 当前窗口是否处于展开态（最大化或全屏）。
+ *
+ * 查询失败返回 `null` 而不是 `false`：调用方据此保留上一次的判断，一次 IPC 失败
+ * 不该让窗口外观来回跳。
+ */
+export async function queryCurrentWindowExpanded(): Promise<boolean | null> {
+  try {
+    const appWindow = getCurrentWindow();
+    const [maximized, fullscreen] = await Promise.all([
+      appWindow.isMaximized(),
+      appWindow.isFullscreen(),
+    ]);
+    return maximized || fullscreen;
+  } catch (error) {
+    logger.warn(`查询窗口展开态失败: ${String(error)}`);
+    return null;
+  }
+}

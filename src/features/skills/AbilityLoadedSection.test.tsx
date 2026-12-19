@@ -10,6 +10,11 @@ vi.mock("../abilities/mcp/McpLoadedSection", () => ({
   McpLoadedSection: () => <div>mcp-loaded-section</div>,
 }));
 vi.mock("../abilities/cli/CliLoadedSection", () => ({ CliLoadedSection: () => null }));
+// 本文件测开放插件的系统：宿主平台固定成非 Linux，在哪种系统上跑结果都一样（Linux 见 `.host.test`）。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 // 能力合集区块自己读功力包清单；真实区块见 `PowerPackLoadedSection.test.tsx`。
 vi.mock("../abilities/power-pack/PowerPackLoadedSection", () => ({
   PowerPackLoadedSection: () => <div>power-pack-loaded-section</div>,

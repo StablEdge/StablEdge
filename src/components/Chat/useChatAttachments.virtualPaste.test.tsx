@@ -41,10 +41,10 @@ function render() {
   );
 }
 
-function paste(types: string[]) {
+function paste(types: string[], data: Record<string, string> = {}) {
   return {
     preventDefault: vi.fn(),
-    clipboardData: { getData: () => "", types, items: [] },
+    clipboardData: { getData: (mime: string) => data[mime] ?? "", types, items: [] },
   } as unknown as React.ClipboardEvent;
 }
 
@@ -151,6 +151,36 @@ describe("粘贴虚拟文件", () => {
     act(() => result.current.handlePaste(paste(["Files"])));
 
     await waitFor(() => expect(result.current.attachedFiles).toHaveLength(1));
+    expect(invokeCommand).not.toHaveBeenCalled();
+  });
+
+  it("只报读不出值的 text/uri-list（WebKitGTK 粘贴文件管理器复制的文件）：按文件问 Host 要路径", async () => {
+    invokeCmd.mockImplementation(async (command: string) => {
+      // 用非图片：图片会走 copyLocalAttachment 另一条命令，与这里要验的「问 Host 要路径」无关。
+      if (command === CMD.FS_CLIPBOARD_FILE_PATHS) return ["/home/me/Documents/notes.md"];
+      if (command === CMD.FS_STAT) return { size: 3, is_file: true };
+      throw new Error(`unexpected command ${command}`);
+    });
+    const { result } = render();
+
+    act(() => result.current.handlePaste(paste(["text/uri-list"])));
+
+    await waitFor(() => expect(result.current.attachedFiles).toHaveLength(1));
+    expect(invokeCmd).toHaveBeenCalledWith(CMD.FS_CLIPBOARD_FILE_PATHS);
+    expect(invokeCommand).not.toHaveBeenCalled();
+  });
+
+  it("浏览器复制的链接（uri-list 和纯文本都有值）照常按文本粘贴，不问 Host", () => {
+    const url = "https://example.com/a";
+    const { result } = render();
+
+    act(() =>
+      result.current.handlePaste(
+        paste(["text/uri-list", "text/plain"], { "text/uri-list": url, "text/plain": url }),
+      ),
+    );
+
+    expect(invokeCmd).not.toHaveBeenCalledWith(CMD.FS_CLIPBOARD_FILE_PATHS);
     expect(invokeCommand).not.toHaveBeenCalled();
   });
 });

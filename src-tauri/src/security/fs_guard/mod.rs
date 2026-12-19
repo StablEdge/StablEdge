@@ -12,6 +12,8 @@ use tokio::io::{AsyncReadExt, BufReader};
 /// 文件工具读写、只读通道与命令文本一律拒绝。升级前的 Skill 运行快照缓存
 /// `<user_root>/.stabledge/skill-snapshots`（Q-87）也在这里；Q-94 起新缓存挪到本机应用目录
 /// `ss`，由产品目录保护（`DataRoot::protected_app_data_roots`）拦截。
+/// 生产代码里只有 Windows 的旧缓存清理（`legacy_cache_root`）用它，别的系统只在单测里用。
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 pub const PRIVATE_DATA_DIR: &str = crate::product::PROJECT_DATA_DIR;
 /// 私有目录段与项目标记名。其他形态的名字也拦：同一项目可能被两个形态先后打开
 /// （与 `fs_watch::constants::APP_PRIVATE_DIRS` 同一份名单）。检索路由按它排除并兜底过滤。

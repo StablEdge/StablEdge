@@ -16,6 +16,11 @@ import { ExampleCardSettings } from "./ExampleCardSettings";
 
 const listPlugins = vi.hoisted(() => vi.fn<() => Promise<KnowledgePlugin[]>>());
 vi.mock("../../../knowledge-plugins/api", () => ({ listPlugins }));
+// 本文件测开放插件的系统：宿主平台固定成非 Linux，在哪种系统上跑结果都一样（Linux 见 `.host.test`）。
+vi.mock("../../../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 
 const SHOW = "显示示例卡";
 const MORE = "显示更多示例";

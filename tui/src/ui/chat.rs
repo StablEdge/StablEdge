@@ -32,7 +32,17 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let input_h = input.rows.len() as u16 + 2;
     let bar_h = focus::bar_height(app);
     let bottom = hint_h + input_h + 1 + bar_h;
-    let body = Rect::new(0, 1, area.width, area.height.saturating_sub(1 + bottom));
+    // Linux 纯文字控制台退成英文时，状态栏下面一到几行英文说明（平时为空、不占行）。
+    let notice = super::vt_notice::lines(&theme, area.width);
+    let notice_h = u16::try_from(notice.len()).unwrap_or(0);
+    if notice_h > 0 {
+        frame.render_widget(
+            Paragraph::new(notice),
+            Rect::new(0, 1, area.width, notice_h),
+        );
+    }
+    let top = 1 + notice_h;
+    let body = Rect::new(0, top, area.width, area.height.saturating_sub(top + bottom));
     // 专注条在运行状态行上面（输入框上方）。
     focus::bar(frame, app, Rect::new(0, body.bottom(), area.width, bar_h));
     let running = Rect::new(0, body.bottom() + bar_h, area.width, 1);
@@ -118,7 +128,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     match &app.overlay {
         Some(Overlay::Model(picker)) => overlays::model(frame, app, picker, over),
         Some(Overlay::Help) => help::draw(frame, app, over),
-        Some(Overlay::Mobile(panel)) => overlays::mobile_panel(frame, app, panel, over),
+        Some(Overlay::Mobile(panel)) => links = overlays::mobile_panel(frame, app, panel, over),
         Some(Overlay::OAuth(panel)) => links = overlays::oauth_panel(frame, &theme, panel, over),
         Some(Overlay::Manage(panel)) => overlays::manage_panel(frame, app, panel, over),
         Some(Overlay::Connect(panel)) => overlays::connect_panel(frame, app, panel, over),
@@ -135,8 +145,10 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         _ => {}
     }
     // 画完由主循环补写 OSC 8（`App::write_links`）。
-    if let Some(Overlay::OAuth(panel)) = &mut app.overlay {
-        panel.links = links;
+    match &mut app.overlay {
+        Some(Overlay::OAuth(panel)) => panel.links = links,
+        Some(Overlay::Mobile(panel)) => panel.links = links,
+        _ => {}
     }
 }
 

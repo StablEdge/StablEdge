@@ -49,6 +49,8 @@ pub(crate) use app_host::AppHost;
 pub(crate) use flow::{confirm, prepare, prepare_with, Decision, Reply};
 pub(crate) use frame::cards_in;
 pub(crate) use registry::{Card, Cards};
+/// 纯终端 / 渠道对话重建 history 也用这条前缀（`commands::storage::channel_history`）。
+pub(crate) use share_constants::SUMMARY_HANDOFF_PREFIX;
 #[cfg(all(test, not(feature = "me")))]
 pub(crate) use team_cards::ShareOutcome;
 #[cfg(not(feature = "me"))]

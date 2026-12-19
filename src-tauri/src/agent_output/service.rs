@@ -224,7 +224,7 @@ impl AgentOutputService {
     ) -> Result<AgentOutputRow, AgentOutputError> {
         validate_request(&request)?;
         let resolved = guard
-            .validate_path(&request.path)
+            .validate_path_for_thread(&request.path, Some(&request.thread_id))
             .map_err(|error| AgentOutputError::Validation(error.to_string()))?;
         let metadata = std::fs::metadata(&resolved).map_err(|error| {
             if error.kind() == std::io::ErrorKind::NotFound {

@@ -23,6 +23,7 @@
 
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
+// 只有 Windows 的 `start_dir`、`open` 用到（文件头的 allow(dead_code) 管不到 unused import）。
 #[cfg(windows)]
 use std::path::PathBuf;
 

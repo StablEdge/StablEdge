@@ -20,6 +20,9 @@ use super::protocol::methods;
 use super::{auth, auth_watch, logout as sign_out, password_change, quota_feed};
 #[cfg(not(feature = "me"))]
 use super::{services_dispatch, session_days, team};
+#[cfg(not(feature = "me"))]
+#[path = "keyring_unlock.rs"]
+mod keyring_unlock;
 
 /// 一条连接上挂着的待选企业登录（`auth.login` 回了多家企业时）；Me 没有登录，这个类型没有值。
 #[cfg(not(feature = "me"))]
@@ -114,6 +117,21 @@ pub(super) async fn change_password(conn: &Arc<Connection>, params: &Value) -> B
         let _ = (conn, params);
         Err(unknown(
             super::protocol::account::methods::AUTH_CHANGE_PASSWORD,
+        ))
+    }
+}
+
+/// `auth.keyring_unlock`（从 `account_dispatch` 转来，Q-323 甲）。Me 按未知方法回，解锁随 L9 另做。
+pub(super) async fn keyring_unlock(params: &Value) -> BridgeResult {
+    #[cfg(not(feature = "me"))]
+    {
+        keyring_unlock::unlock(params).await
+    }
+    #[cfg(feature = "me")]
+    {
+        let _ = params;
+        Err(unknown(
+            super::protocol::account::methods::AUTH_KEYRING_UNLOCK,
         ))
     }
 }

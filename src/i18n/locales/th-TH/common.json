@@ -107,6 +107,7 @@
   "toolName.team_task": "ตรวจรับงาน",
   "toolName.submit_task": "ส่งมอบงาน",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "ด้วยเหตุผลด้านความปลอดภัย ไฟล์ปฏิบัติการและสคริปต์จะเปิดด้วยโปรแกรมของระบบโดยตรงไม่ได้ แต่ดูได้ใน File Explorer",
+  "openWith.error.executableBlockedLinux": "ด้วยเหตุผลด้านความปลอดภัย ไฟล์ปฏิบัติการและสคริปต์จะเปิดด้วยโปรแกรมของระบบโดยตรงไม่ได้ แต่ดูได้ในตัวจัดการไฟล์",
   "openWith.toast.blockedTitle": "บล็อกการเปิด “{{name}}” แล้ว",
   "openWith.toast.clickToReveal": "คลิกที่นี่เพื่อแสดงในโฟลเดอร์",
   "openWith.toast.remoteUnsupportedTitle": "เปิดไฟล์ระยะไกล “{{name}}” ไม่ได้",

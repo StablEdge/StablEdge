@@ -9,14 +9,25 @@
 //! | cache | `dirs::cache_dir()/<id>` |
 //! | log | `dirs::data_local_dir()/<id>/logs` |
 //!
-//! 资源目录是可执行文件所在目录（纯终端 zip 把资源和 `stabledge-host` 放在一起）。
+//! 资源目录分两种布局（[`resource_dir_for`]）：
+//!
+//! - 装成 deb / rpm：宿主 `<包名>-host` 在 `/usr/bin`，资源在 `/usr/lib/<包名>`（包名见
+//!   [`crate::linux_package_layout::PACKAGE_NAME`]：官方版 `stabledge`，Me `stabledge-me`），认法是
+//!   `<程序目录>/../lib/<包名>/package-kind` 在（纯终端包的包型标记文件，见
+//!   `package_identity::PACKAGE_KIND_FILE`）；
+//! - 其余（纯终端 zip、Windows）：资源和 `stabledge-host` 放在一起，就是可执行文件所在目录。
 
 use super::super::constants::APP_IDENTIFIER;
 use super::super::paths::{HostPaths, IdentifierDirs};
+use crate::linux_package_layout::PACKAGE_NAME;
 use std::path::{Path, PathBuf};
 
 /// 日志子目录名（同 tauri `app_log_dir` 在 Windows / Linux 上的规则）。
 const LOG_DIR: &str = "logs";
+/// 装成 deb / rpm 时资源目录相对安装前缀的位置（`/usr` + `lib/<包名>`，同出包脚本的 `INSTALL_PREFIX`）。
+const PACKAGED_RESOURCE_SUBDIR: [&str; 2] = ["lib", PACKAGE_NAME];
+/// 包型标记文件名（出包脚本 `PACKAGE_KIND_FILE` 的文件名部分）。
+const PACKAGE_KIND_MARKER: &str = "package-kind";
 
 /// 纯终端宿主路径实现。
 #[derive(Debug, Clone)]
@@ -35,7 +46,7 @@ impl HeadlessPaths {
                 local_data: dirs::data_local_dir(),
                 cache: dirs::cache_dir(),
             },
-            exe_dir(),
+            resource_dir_for(exe_dir(), Path::is_file),
         )
     }
 
@@ -68,6 +79,21 @@ fn exe_dir() -> Option<PathBuf> {
     std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf))
+}
+
+/// 由程序所在目录定资源目录（纯函数，`is_file` 注入便于单测）：`<程序目录>/../lib/<包名>` 里有包型
+/// 标记文件时是装成 deb / rpm 的布局，用它；否则用程序所在目录。
+fn resource_dir_for(exe_dir: Option<PathBuf>, is_file: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let exe_dir = exe_dir?;
+    let packaged = exe_dir.parent().map(|prefix| {
+        PACKAGED_RESOURCE_SUBDIR
+            .iter()
+            .fold(prefix.to_path_buf(), |dir, part| dir.join(part))
+    });
+    match packaged {
+        Some(dir) if is_file(&dir.join(PACKAGE_KIND_MARKER)) => Some(dir),
+        _ => Some(exe_dir),
+    }
 }
 
 impl HostPaths for HeadlessPaths {
@@ -109,6 +135,32 @@ mod tests {
         );
         assert_eq!(paths.app_cache_dir(), dirs.cache);
         assert_eq!(paths.resource_dir(), Some(root.join("bin")));
+    }
+
+    #[test]
+    fn packaged_layout_uses_lib_package_name() {
+        let prefix = PathBuf::from("usr");
+        let resources = prefix.join("lib").join(PACKAGE_NAME);
+        let marker = resources.join(PACKAGE_KIND_MARKER);
+        let got = resource_dir_for(Some(prefix.join("bin")), |p| p == marker);
+        assert_eq!(got, Some(resources));
+    }
+
+    #[test]
+    fn zip_layout_keeps_the_exe_dir() {
+        let exe_dir = PathBuf::from("opt").join("stabledge-tui");
+        let got = resource_dir_for(Some(exe_dir.clone()), |_| false);
+        assert_eq!(got, Some(exe_dir));
+    }
+
+    #[test]
+    fn lib_dir_without_marker_keeps_the_exe_dir() {
+        let prefix = PathBuf::from("usr");
+        let exe_dir = prefix.join("bin");
+        let other = prefix.join("lib").join(PACKAGE_NAME).join("tap.json");
+        let got = resource_dir_for(Some(exe_dir.clone()), |p| p == other);
+        assert_eq!(got, Some(exe_dir));
+        assert_eq!(resource_dir_for(None, |_| true), None);
     }
 
     #[test]

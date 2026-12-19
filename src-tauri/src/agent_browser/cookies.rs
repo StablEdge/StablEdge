@@ -4,6 +4,9 @@
 //!   最后才用默认身份 `browser_identities/default`；主窗口 WebView 的 Profile 与标签互不共享，
 //!   不再读它（规则见 [`source`]）；
 //! - 读写：[`webview`]（`Network.getAllCookies` 优先，`CookieManager` 兜底 / 回写）；
+//!   Linux 上内嵌标签是 WebKitGTK，实现在 `webkit`：只认还开着的内嵌标签（身份 Profile 目录读写不了）；
+//!   只取会发给目标网址和站点根的 Cookie，兄弟子域的带不上；其它平台读写都是空操作；
+//!   只认开着的标签时的来源转换和「没有开着的标签」提示每个对话只带一次见 [`tab_only`]；
 //! - 与 CDP 结构的映射、按站点过滤：[`cdp`]（纯函数，可单测）；
 //! - 写进工具结果的提示：[`notes`]（只含条数与域名，不含值）。
 //!
@@ -20,6 +23,9 @@ mod host_probe;
 pub mod notes;
 pub mod snapshot;
 pub mod source;
+pub mod tab_only;
+#[cfg(all(target_os = "linux", feature = "gui"))]
+mod webkit;
 #[cfg(all(windows, feature = "gui"))]
 mod webview;
 #[cfg(all(windows, feature = "gui"))]
@@ -98,7 +104,12 @@ pub fn read_site_cookies(
         let all = webview::read_all(source, &fallback_urls(url, &host))?;
         Ok(cdp::filter_for_site(all, &host))
     }
-    #[cfg(not(all(windows, feature = "gui")))]
+    #[cfg(all(target_os = "linux", feature = "gui"))]
+    {
+        let all = webkit::read_for_urls(source, &fallback_urls(url, &host))?;
+        Ok(cdp::filter_for_site(all, &host))
+    }
+    #[cfg(not(all(any(windows, target_os = "linux"), feature = "gui")))]
     {
         let _ = (source, fallback_urls(url, &host));
         Ok(Vec::new())
@@ -142,7 +153,11 @@ pub fn write_cookies(
     {
         webview::write(source, records).map(|o| (o.written, o.failed))
     }
-    #[cfg(not(all(windows, feature = "gui")))]
+    #[cfg(all(target_os = "linux", feature = "gui"))]
+    {
+        webkit::write(source, records).map(|o| (o.written, o.failed))
+    }
+    #[cfg(not(all(any(windows, target_os = "linux"), feature = "gui")))]
     {
         let _ = source;
         Ok((0, 0))

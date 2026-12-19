@@ -35,6 +35,25 @@ fn old_host_asks_for_upgrade_and_other_errors_are_shown() {
     assert_eq!(other, t!("tui:cli.stopRequestFailed", error = "reset"));
 }
 
+/// 等退出分两段（先等进程或桥、再等锁放开），共用一个时限：第二段从剩下的时间里扣。
+#[test]
+fn wait_until_checks_first_and_stops_at_the_deadline() {
+    let past = Instant::now();
+    assert!(wait_until(past, || true), "已经满足就不等");
+    let mut calls = 0;
+    assert!(!wait_until(past, || {
+        calls += 1;
+        false
+    }));
+    assert_eq!(calls, 1, "到了时限只看一次就返回");
+    let mut left = 2;
+    let soon = Instant::now() + STOP_POLL_INTERVAL * 4;
+    assert!(wait_until(soon, || {
+        left -= 1;
+        left == 0
+    }));
+}
+
 #[test]
 fn bye_text_follows_the_host_kind() {
     assert_eq!(

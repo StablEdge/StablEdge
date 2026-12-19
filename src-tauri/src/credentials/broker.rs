@@ -110,7 +110,17 @@ impl CredentialBroker {
     /// 返回新的 `auth_context_id`。调用方在切账号 / 切企业时应当用**旧**上下文 ID
     /// 取消仍在运行的流——否则长任务的后续轮次会带着旧语境申请续租，被拒后以错误
     /// 收场，用户看到的是"任务莫名失败"而不是"任务已随切换停止"。
+    /// 只给不看落盘结果的测试用；产品代码走 [`Self::install_session_reporting_persist`]。
+    #[cfg(test)]
     pub async fn install_session(&self, init: SessionInit) -> String {
+        self.install_session_reporting_persist(init).await.0
+    }
+
+    /// 同上，另交回会话落盘的结果：Linux 上存不下来就拒绝登录（免得重启后悄悄掉回登录页）。
+    pub async fn install_session_reporting_persist(
+        &self,
+        init: SessionInit,
+    ) -> (String, Result<(), String>) {
         let auth_context_id = uuid::Uuid::new_v4().to_string();
         let generation = self.next_generation();
         let session = BrokerSession {
@@ -132,7 +142,8 @@ impl CredentialBroker {
             company_user_uuid: init.company_user_uuid,
             must_change_password: init.must_change_password,
         };
-        if let Err(error) = self.sink.persist(&session.persisted()) {
+        let persisted = self.sink.persist(&session.persisted());
+        if let Err(error) = &persisted {
             tracing::warn!("credential session persist failed on install: {error}");
         }
         tracing::info!(
@@ -152,7 +163,7 @@ impl CredentialBroker {
                 super::password_change_event::SOURCE_INSTALL,
             );
         }
-        auth_context_id
+        (auth_context_id, persisted)
     }
 
     /// 撤销当前会话。返回被撤销的 `auth_context_id`（本就未登录时为 `None`）。

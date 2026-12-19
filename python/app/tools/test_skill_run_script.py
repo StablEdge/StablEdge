@@ -118,6 +118,7 @@ def test_run_script_surfaces_workspace_unavailable_hint(monkeypatch, tmp_path: P
         ("SKILL_SCRIPT_SNAPSHOT_PREPARE_TIMEOUT", "快照准备超时", 504, True),
         ("SKILL_SCRIPT_WORKSPACE_PROTECTED", "更具体的子目录", 422, False),
         ("SKILL_SCRIPT_SANDBOX_RESTORE_FAILED", "下次启动", 500, False),
+        ("SKILL_SCRIPT_MEMORY_LIMIT_EXCEEDED", "输出没有保留", 422, False),
     ],
 )
 def test_run_script_surfaces_snapshot_limit_hints(
@@ -126,6 +127,7 @@ def test_run_script_surfaces_snapshot_limit_hints(
     """Q-87：快照超限的两种原因各有提示，体积与路径长度不混用；Q-94 的准备超时（504、可重试）另有提示。
 
     可写根与应用数据 / 安装目录重叠（422、不可重试）要引导用户换绑子目录，而不是让模型重试。
+    超出沙盒内存上限（422、不可重试）要说明输出没有保留、原样重试无效。
     """
     import httpx
 

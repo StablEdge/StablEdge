@@ -14,6 +14,12 @@ const lightboxMock = vi.hoisted(() => vi.fn());
 vi.mock("../../platform/invoke", () => ({ invokeCmd: invokeCmdMock }));
 vi.mock("../../stores/remoteWorkspacePath", () => ({ isRemoteWorkspacePath: () => false }));
 vi.mock("../../components/Chat/imageLightboxStore", () => ({ openImageLightbox: lightboxMock }));
+// 本文件讲的是开放插件的系统（插件包卡出「安装」）；门禁也在 Linux 上跑，固定成非 Linux。
+// 不开放插件时不出「安装」见 artifactRows / hostPlugins 的测试。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 
 import { resetArtifactPreviewStateForTests } from "./artifactPreviewCache";
 import { ArtifactPreviewCard } from "./ArtifactPreviewCard";

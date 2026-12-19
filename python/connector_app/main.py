@@ -33,6 +33,12 @@ dispatch in :mod:`connector_app.control_loop`, the packaging self-check in
 and the process entry points; ``emit_frame`` / ``emit_status`` stay importable from here.
 """
 
+# First thing, before any other import: on Linux the host overrode ``TMPDIR`` so the
+# PyInstaller bootloader unpacks under the local app dir; put the user's value back.
+from connector_app.onefile_tmpdir import restore_tmpdir
+
+restore_tmpdir()
+
 import asyncio
 import sys
 from collections.abc import Coroutine

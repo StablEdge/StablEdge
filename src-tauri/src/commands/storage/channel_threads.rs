@@ -7,8 +7,12 @@ use crate::state::{AccountScope, AppState};
 use crate::storage::db::user_db_pool::{self, PooledUserDb};
 use std::sync::Arc;
 
-pub(crate) use super::channel_segments::TurnSegment;
-use super::channel_segments::{history_from_segments, next_thread_id};
+use super::channel_segments::next_thread_id;
+pub(crate) use super::channel_segments::{SummaryCut, TurnSegment, SEG_SUMMARY};
+
+/// `thread_history`：发一轮要带的上下文；压缩后的缓存阶段随 `replace_turn` 落库。
+#[path = "channel_thread_history.rs"]
+mod history;
 use super::channel_turn_write;
 use super::thread_agent_create::META_MODEL_KEY;
 use super::thread_db;
@@ -127,8 +131,10 @@ impl<'a> ChannelThreads<'a> {
         segments: &[TurnSegment],
     ) -> Result<(), SerializableError> {
         let _guard = self.index_lock.lock().await;
-        self.borrow_db()?
-            .run(|conn| channel_turn_write::replace_turn(conn, thread_id, turn_id, segments))
+        self.borrow_db()?.run(|conn| {
+            channel_turn_write::replace_turn(conn, thread_id, turn_id, segments)?;
+            history::advance_cache_epoch(conn, thread_id, segments)
+        })
     }
 
     fn borrow_db(&self) -> Result<PooledUserDb, SerializableError> {
@@ -147,24 +153,6 @@ impl<'a> ChannelThreads<'a> {
         self.borrow_db()?.run(|conn| {
             channel_turn_write::append_segment(conn, thread_id, role, seg_type, content)
         })
-    }
-
-    /// 这条对话最近的若干轮，转成 sidecar 认识的 history 形状。
-    ///
-    /// 历史从库里读而不是从内存缓存读：渠道对话现在是真的落库了，再留一份内存副本只会
-    /// 制造"重启后明明有记录却忘了上文"这种分叉。
-    pub(crate) async fn thread_history(
-        &self,
-        thread_id: &str,
-        max_items: usize,
-        max_item_chars: usize,
-    ) -> Result<Vec<serde_json::Value>, SerializableError> {
-        let _guard = self.index_lock.lock().await;
-        let conn = self.open()?;
-        let raw = thread_db::load_messages(&conn, thread_id)
-            .map_err(|e| thread_err("channel_thread.load_messages", e))?;
-        let segments: Vec<serde_json::Value> = serde_json::from_str(&raw).unwrap_or_default();
-        Ok(history_from_segments(&segments, max_items, max_item_chars))
     }
 
     /// 这个渠道会话名下的对话，最近活跃的在最前。

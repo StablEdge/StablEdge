@@ -4,7 +4,8 @@
 鉴权失败等网关层错误仍是 4xx。传输与结构化 4xx 体的处理复用 :class:`app.mcp.gateway.McpGateway`
 （同一宿主地址与令牌）。宿主之外的失败（不可达、超时、返回体不认识）一律折成 ``LOCAL_CLI_INSTALL_FAILED``。
 
-commit 期间连接断开或等待超时时，安装器可能已经跑了一半：结果带 ``partial_install``。
+commit 期间连接断开或等待超时时，安装器可能已经跑了一半：结果带 ``partial_install``。commit 等多久由调用方按来源给
+（:func:`commit_timeout_seconds`）。
 
 Q359：弹卡前先 ``register_approval`` 登记宿主审批票据；commit 另带 ``turn_id`` / ``gate_thread_id``。
 票据核验被拒（403 ``GatewayError``）与执行封顶拒绝（``ISSUE_EXEC_CAP_DENIED``）原样保留错误码并标
@@ -22,6 +23,7 @@ from app.cli.errors import CLI_INSTALL_ERROR_CODES, LOCAL_CLI_INSTALL_FAILED
 from app.cli.install_constants import (
     CLI_INSTALL_APPROVAL_TIMEOUT_SECONDS,
     CLI_INSTALL_COMMIT_TIMEOUT_SECONDS,
+    CLI_INSTALL_COMMIT_TIMEOUT_SECONDS_BY_SOURCE,
     CLI_INSTALL_PREVIEW_TIMEOUT_SECONDS,
     INSTALL_STATUS_ERROR,
     INSTALL_STATUS_KEY,
@@ -82,6 +84,11 @@ def parse_install_result(data: Any) -> CliInstallResult:
             partial_install=data.get(PARTIAL_INSTALL_HINT_KEY) is True,
         )
     return CliInstallResult(ok=False, code=LOCAL_CLI_INSTALL_FAILED, message=_UNKNOWN_STATUS_MESSAGE)
+
+
+def commit_timeout_seconds(source: str) -> float:
+    """commit 请求等宿主多久：按来源查表，没列的来源用默认值。"""
+    return CLI_INSTALL_COMMIT_TIMEOUT_SECONDS_BY_SOURCE.get(source, CLI_INSTALL_COMMIT_TIMEOUT_SECONDS)
 
 
 def request_may_have_started(error: Exception) -> bool:
@@ -158,10 +165,16 @@ class CliInstallGateway:
         return CliInstallResult(ok=False, code=LOCAL_CLI_INSTALL_FAILED, message=message)
 
     async def commit(
-        self, thread_id: str, preview_token: str, approval_id: str, decision: str, turn_id: str = ""
+        self,
+        thread_id: str,
+        preview_token: str,
+        approval_id: str,
+        decision: str,
+        turn_id: str = "",
+        timeout: float = CLI_INSTALL_COMMIT_TIMEOUT_SECONDS,
     ) -> CliInstallResult:
         body = commit_body(thread_id, preview_token, approval_id, decision, turn_id)
-        return await self._send(ROUTE_CLI_INSTALL_COMMIT, body, CLI_INSTALL_COMMIT_TIMEOUT_SECONDS, commit=True)
+        return await self._send(ROUTE_CLI_INSTALL_COMMIT, body, timeout, commit=True)
 
 
 _override: CliInstallGateway | None = None

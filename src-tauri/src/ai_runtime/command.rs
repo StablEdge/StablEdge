@@ -10,6 +10,7 @@ use tokio::process::Command;
 use tokio::sync::{watch, Mutex};
 
 use super::progress::{InstallLog, StallWatch};
+use crate::process::host_job::{kill_adopted, spawn_adopted, KIND_AI_RUNTIME};
 
 /// 模型下载的停滞判定窗口。实测 `hf download` 会挂成僵尸态（进程存活、零 CPU、
 /// 零 TCP 连接、零磁盘写入），宿主此前会无限等下去。5 分钟无字节增长即认定挂死。
@@ -41,10 +42,8 @@ pub(super) async fn run_command(
         .stderr(Stdio::piped());
     crate::process::no_window::apply_tokio(command);
     log.lock().await.push(label, "$ start");
-    let mut child = command
-        .spawn()
+    let mut child = spawn_adopted(command, KIND_AI_RUNTIME)
         .map_err(|error| format!("AI_RUNTIME_COMMAND_FAILED:{label}:{error}"))?;
-    crate::process::host_job::adopt_tokio(&child, crate::process::host_job::KIND_AI_RUNTIME);
     let stdout_task = spawn_pump(child.stdout.take(), label, log, false);
     let stderr_task = spawn_pump(child.stderr.take(), label, log, true);
     let watchdog = async {
@@ -86,14 +85,14 @@ pub(super) async fn run_command(
             }
         }
         _ = cancel.changed() => {
-            let _ = child.kill().await;
+            let _ = kill_adopted(&mut child).await;
             stderr_task.abort();
             stdout_task.abort();
             log.lock().await.push(label, "$ cancelled");
             Err("AI_RUNTIME_JOB_CANCELLED".to_owned())
         }
         () = watchdog => {
-            let _ = child.kill().await;
+            let _ = kill_adopted(&mut child).await;
             stderr_task.abort();
             stdout_task.abort();
             let minutes = MODEL_STALL_LIMIT.as_secs() / 60;
@@ -272,3 +271,7 @@ mod tests {
         assert_eq!(error, "AI_RUNTIME_JOB_CANCELLED");
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "command_group_tests.rs"]
+mod group_tests;

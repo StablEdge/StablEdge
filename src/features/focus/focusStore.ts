@@ -26,8 +26,9 @@ import {
   targetKey,
   windowCandidate,
   type FocusCandidate,
-  type FocusTarget,
 } from "./focusTargets";
+import { fetchPreview } from "./focusPreview";
+import { releasePortal } from "./focusPortal";
 import { normalizeRegions, type FocusRegions } from "./focusRegions";
 import { moveFocusThread, recordFocusVersion, type FocusPromptVersion } from "./focusRecords";
 import {
@@ -52,7 +53,6 @@ export const MAX_CHANGE_LOG = 200;
 export const PREVIEW_REFRESH_MS = 2000;
 /** 与 sidecar `FOCUS_SYSTEM_PROMPT_MAX_CHARS` 一致。 */
 export const FOCUS_SYSTEM_PROMPT_MAX_CHARS = 8000;
-const PREVIEW_WIDTH = 360;
 
 export interface FocusChangeEntry {
   id: number;
@@ -158,25 +158,19 @@ export function reboundConfigs(
 let nextChangeId = 1;
 const lastPreviewAt = new Map<string, number>();
 
-async function fetchPreview(target: FocusTarget): Promise<string | null> {
-  try {
-    return await invokeCmd(CMD.FOCUS_PREVIEW, { target, maxWidth: PREVIEW_WIDTH });
-  } catch (error) {
-    logger.debug("focus preview unavailable:", error);
-    return null;
-  }
-}
-
+/** 停掉盯梢；系统弹框选的画面随后关流（桌面上的「正在共享屏幕」提示随之消失），
+ *  记住的选择留着，下次开始时宿主凭它重开。 */
 function stopWatches(watches: FocusWatch[]): Promise<unknown> {
   return Promise.all(
-    watches
-      .filter((w) => w.stopped === null)
-      .map((w) =>
-        invokeCmd(CMD.FOCUS_WATCH_STOP, { watchId: w.watchId }).catch((error) => {
+    watches.map(async (w) => {
+      if (w.stopped === null) {
+        await invokeCmd(CMD.FOCUS_WATCH_STOP, { watchId: w.watchId }).catch((error) => {
           logger.warn("focus watch stop failed:", error);
           return false;
-        }),
-      ),
+        });
+      }
+      await releasePortal(w.candidate, false);
+    }),
   );
 }
 

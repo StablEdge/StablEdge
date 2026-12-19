@@ -25,6 +25,13 @@ pub fn update_exit_install_set(window: Window, version: Option<String>) -> Comma
     if !is_main(window.label()) {
         return Err(guard::denied(COMMAND));
     }
+    // Linux 不做退出时静默安装：装包要弹系统授权框，用户已经在退出，不该再拦住他。
+    // 登记一律当作解除，界面那边也不会送版本号过来。
+    #[cfg(target_os = "linux")]
+    let version: Option<String> = {
+        let _ = version;
+        None
+    };
     // 不是安装包装的（npm、纯终端 zip）：退出时不静默安装，登记一律当解除。
     let version = version.filter(|_| crate::install_source::allows_in_app_update());
     GATE.set_armed(version.as_deref());

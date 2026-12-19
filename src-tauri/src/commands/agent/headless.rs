@@ -54,6 +54,8 @@ pub(crate) struct HeadlessTurn<'a> {
     pub system_origin: Option<super::request::SystemOrigin>,
     /// sidecar `HistoryItem` 列表；上下文只由调用方给，sidecar 不按 thread 查历史。
     pub history: Vec<serde_json::Value>,
+    /// 这条对话的缓存阶段：压缩换过前缀就不再是 1（同图形版请求的 `cache_epoch`）。
+    pub cache_epoch: u64,
     /// 这条对话明确选择的真实模型；缺失、空值或 `auto` 会拒绝本轮。
     pub model_key: Option<&'a str>,
     /// 这个渠道账号的权限档（sidecar `unattended_profile`）。
@@ -103,6 +105,7 @@ where
             "content": turn.message,
             "system_origin": turn.system_origin,
             "history": turn.history,
+            "cache_epoch": turn.cache_epoch.max(1),
             "model_key": model_key,
             "explicit_skills": [],
             "image_attachments": turn.images,

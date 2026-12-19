@@ -1,5 +1,5 @@
-//! 后端实现二：系统 Edge headless 进程 + CDP（默认后端）。
-//!
+//! 后端实现二：系统浏览器 headless 进程 + CDP（默认后端）。Windows 上是 Edge，Linux 上是
+//! Google Chrome（见 [`super::flavor`]）；类型名里的 Edge 是历史叫法。
 //! - 一个 thread 一个 [`EdgeProcess`]（独立 profile 目录），进程内每个标签是一个
 //!   CDP target，`tab_id` 即 CDP `targetId`；
 //! - 求值走 `Runtime.evaluate(returnByValue, awaitPromise)`，结果序列化为 JSON
@@ -74,7 +74,7 @@ pub struct EdgeSession {
 pub(super) type SharedSession = Arc<Mutex<EdgeSession>>;
 
 pub struct EdgeCdpBackend {
-    pub(super) exe: PathBuf,
+    pub(super) exe: super::exe_source::ExeSource,
     pub(super) profile_dir: ProfileDirProvider,
     pub(super) sessions: Mutex<HashMap<String, SharedSession>>,
     pub(super) idle_timeout: Duration,
@@ -101,16 +101,16 @@ impl EdgeCdpBackend {
     /// 唯一构造入口：必须显式给判定器，每个会话都会拿它挂 [`FileGuard`]。
     /// 同时启动空闲回收任务（需在 tokio 运行时内调用；无运行时则不回收）。
     pub fn with_file_judge(
-        exe: PathBuf,
+        exe: impl Into<super::exe_source::ExeSource>,
         profile_dir: ProfileDirProvider,
         file_judge: SharedFileJudge,
     ) -> Arc<Self> {
         let backend = Arc::new(Self {
-            exe,
+            exe: exe.into(),
             profile_dir,
             sessions: Mutex::new(HashMap::new()),
             idle_timeout: IDLE_TIMEOUT,
-            antibot: std::sync::Mutex::new(AntibotTracker::default()),
+            antibot: std::sync::Mutex::new(super::flavor::antibot_tracker()),
             profile_overrides: std::sync::Mutex::default(),
             file_judge,
         });
@@ -255,7 +255,7 @@ impl EdgeCdpBackend {
             mut process,
             cdp,
             version,
-        } = EdgeProcess::launch(&self.exe, profile, mode).await?;
+        } = EdgeProcess::launch(&self.exe.resolve().await?, profile, mode).await?;
         let file_guard = match FileGuard::start(cdp.clone(), thread_id, self.file_judge()).await {
             Ok(guard) => guard,
             Err(error) => {

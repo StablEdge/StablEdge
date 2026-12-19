@@ -12,6 +12,7 @@ import {
 import { getAppVersionInfo, type AppVersionInfo } from "../../../../api/appInfo";
 import { UPDATE_MODE } from "../../../../api/updatePolicyConstants";
 import { useUpdateStore } from "../../../updates/updateStore";
+import { carriesHelperDetail, hostUpdateErrorKey } from "../../../updates/hostUpdateErrors";
 import { formatDate, getLocale } from "../../../../i18n";
 import { logger } from "../../../../platform/log";
 import {
@@ -41,6 +42,10 @@ export function AboutTab() {
   const downloadAndInstall = useUpdateStore((state) => state.downloadAndInstall);
   const installAndRelaunch = useUpdateStore((state) => state.installAndRelaunch);
   const openDownloadPage = useUpdateStore((state) => state.openDownloadPage);
+  // Linux：安装包由宿主下载、更新安装小程序安装；没有下载进度，失败按错误码给文案并给「手动安装」。
+  const hostInstaller = useUpdateStore((state) => state.hostInstaller);
+  const updateErrorCode = useUpdateStore((state) => state.errorCode);
+  const openManualInstall = useUpdateStore((state) => state.openManualInstall);
   // 服务端把这一版设成只提示：不在应用内下载安装，按钮换成去下载页。
   const notifyOnly = useUpdateStore((state) => state.updateMode === UPDATE_MODE.NOTIFY);
   // 安装包已在后台下好，只差重启；以 readyVersion 为准，重新检查期间提示和按钮都不闪。
@@ -83,6 +88,19 @@ export function AboutTab() {
       ? `${currentVersion} · ${t(updateError === "updater-disabled" ? "about.updateUnavailable" : "about.updateFailed")}`
       : currentVersion;
 
+  const hostFailure =
+    status === "error" && updateErrorCode ? (
+      <>
+        {t("about.downloadFailed", {
+          error: t(hostUpdateErrorKey(updateErrorCode), { ns: "shell" }),
+        })}
+        {carriesHelperDetail(updateErrorCode) && updateError ? (
+          <span className="block whitespace-pre-wrap break-words">{updateError}</span>
+        ) : null}
+      </>
+    ) : null;
+  const showManualInstall = hostInstaller && status === "error" && !notifyOnly;
+
   const checkButtonLabel =
     status === "checking"
       ? t("about.checking")
@@ -99,9 +117,14 @@ export function AboutTab() {
       <RefreshCw size={14} className={status === "checking" ? "animate-spin" : ""} />
     );
 
-  // 有更新时这一行右边的按钮：下载进度 / 安装中 / 去下载页 / 重启以更新 / 下载并安装。
+  // 有更新时这一行右边的按钮：下载进度（Linux 宿主下载没有进度，转圈）/ 安装中 / 去下载页 / 重启以更新 / 下载并安装。
   const updateAction =
-    status === "downloading" ? (
+    status === "downloading" && hostInstaller ? (
+      <SettingsActionButton disabled>
+        <RefreshCw size={14} className="animate-spin" />
+        {t("updates.linux.downloading", { ns: "shell" })}
+      </SettingsActionButton>
+    ) : status === "downloading" ? (
       <div className="w-52 space-y-1.5" aria-live="polite">
         <div className="flex items-center justify-between text-caption text-fg-muted">
           <span>{t("about.downloading", { percent: progress?.percent ?? 0 })}</span>
@@ -147,11 +170,15 @@ export function AboutTab() {
             hasUpdate
               ? notifyOnly
                 ? t("about.notifyUpdateHint")
-                : status === "error" && updateError
-                  ? t("about.downloadFailed", { error: updateError })
-                  : updateReady
-                    ? undefined
-                    : (releaseNotes ?? undefined)
+                : hostFailure
+                  ? hostFailure
+                  : hostInstaller && status === "installing"
+                    ? t("updates.linux.authHint", { ns: "shell" })
+                    : status === "error" && updateError
+                      ? t("about.downloadFailed", { error: updateError })
+                      : updateReady
+                        ? undefined
+                        : (releaseNotes ?? undefined)
               : status === "error" && updateError && updateError !== "updater-disabled"
                 ? t("about.updateFailedReason", { error: updateError })
                 : undefined
@@ -174,6 +201,14 @@ export function AboutTab() {
             </SettingsActionButton>
           )}
         </SettingsControlRow>
+        {hasUpdate && showManualInstall ? (
+          <SettingsControlRow title={t("about.manualInstall")} hint={t("about.manualInstallHint")}>
+            <SettingsActionButton onClick={() => void openManualInstall()}>
+              <ExternalLink size={14} />
+              {t("about.openDownloadPage")}
+            </SettingsActionButton>
+          </SettingsControlRow>
+        ) : null}
         <SettingsInfoRow
           label={t("about.buildTime")}
           value={info ? formatBuildTime(info.build_unix) : pending}

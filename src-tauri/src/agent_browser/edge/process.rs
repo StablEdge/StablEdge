@@ -1,4 +1,6 @@
-//! 单个 Edge 子进程的生命周期：启动参数、管道握手、Job Object 兜底回收、屏外真实窗口模式。
+//! 单个浏览器子进程（Windows 上是 Edge，Linux 上是 Google Chrome 或 Chromium，见 `flavor.rs`；下文和类型名里的
+//! Edge 是历史叫法）的生命周期：管道握手、Job Object 兜底回收、屏外真实窗口模式。启动参数在 `launch_args.rs`，
+//! 起不来后怎么兜底在 `launch_plan.rs`，报错文案在 `codes.rs`（Linux 上在 `launch_failure.rs`）。
 //! 一个对话（thread）一个进程；进程内多个 target（标签）由 [`super::cdp`] 管理。
 //!
 //! CDP 只走 `--remote-debugging-pipe`（见 [`super::launcher`] / [`super::pipe`]），**不开任何
@@ -9,9 +11,11 @@ use super::super::AgentBrowserError;
 use super::cdp::CdpClient;
 use super::child::EdgeChild;
 use super::diagnosis::capture;
-use super::launch_plan::{
-    is_handoff_exit, launch_with_fallback, pipe_closed_message, LaunchFailure,
-};
+use super::flavor::{launch_env, BROWSER};
+use super::launch_args::build_args;
+use super::launch_failure::read_tail;
+use super::launch_plan::{is_handoff_exit, launch_with_fallback};
+use super::launch_plan::{pipe_closed_message, LaunchFailure};
 use super::launcher::{spawn_with_pipes, SpawnedEdge};
 use super::leftover::{JobLeftover, Leftover};
 use super::pending_update::probe_install;
@@ -27,24 +31,10 @@ const STARTUP_TIMEOUT: Duration = Duration::from_secs(10);
 const EXIT_CODE_GRACE: Duration = Duration::from_secs(2);
 /// `kill` 等进程真正退出的上限。
 const KILL_WAIT: Duration = Duration::from_secs(3);
-/// 管道模式开关：Chromium 从 CRT fd 3 读、往 fd 4 写，消息以 `\0` 结尾。
-pub const PIPE_SWITCH: &str = "--remote-debugging-pipe";
-/// 禁止 Chromium M138+ 的「以管理员启动就降权重启」：重启出的进程经 explorer 拉起，拿不到 fd 3/4。
-pub const NO_DE_ELEVATE_SWITCH: &str = "--do-not-de-elevate";
-/// 让 Chromium 把自身日志写到 stderr（即 [`STDERR_LOG`]），启动失败时才有线索可查。
-pub const LOGGING_SWITCH: &str = "--enable-logging=stderr";
-/// 日志级别：只要 INFO 及以上，不开 VLOG。
-pub const LOG_VERBOSITY_SWITCH: &str = "--v=0";
 /// Edge 自身输出的落盘位置（profile 目录内），启动失败时的唯一线索。
 const STDERR_LOG: &str = "edge-stderr.log";
-/// 失败时带进日志/错误里的 stderr 尾部长度。
-const STDERR_TAIL_BYTES: usize = 2000;
 /// 换目录重试时给 profile 目录加的后缀。
 const FALLBACK_SUFFIX: &str = ".retry";
-/// 屏外真实窗口的位置（Windows 虚拟桌面坐标范围之外）。
-pub const OFFSCREEN_POSITION: (i32, i32) = (-32000, -32000);
-/// 默认视口。
-pub const WINDOW_SIZE: (u32, u32) = (1280, 800);
 
 /// 进程运行模式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -54,6 +44,8 @@ pub enum EdgeMode {
     Headless,
     /// 真实窗口但摆在屏幕外（反爬回退路径）。
     WindowedOffscreen,
+    /// 用户看得见的普通窗口（Linux 上的专用 Chrome，见 `shared_chrome.rs`）。
+    Visible,
 }
 
 /// 一个受管的 Edge 进程。Drop 时终止整棵进程树。
@@ -62,7 +54,7 @@ pub struct EdgeProcess {
     pub profile_dir: PathBuf,
     pub pid: u32,
     child: EdgeChild,
-    _job: Option<crate::process::windows_job::KillOnDropJob>,
+    _job: Option<super::TreeGuard>,
 }
 
 impl std::fmt::Debug for EdgeProcess {
@@ -84,8 +76,7 @@ pub struct LaunchedEdge {
 }
 
 impl EdgeProcess {
-    /// 启动 Edge 并完成管道握手。失败后的兜底（Edge 更新挂起时直接起新版本目录里的 exe，
-    /// 否则换一个干净 profile 目录重试一次）见 [`super::launch_plan`]。
+    /// 启动 Edge 并完成管道握手。失败后的兜底（更新挂起→新版本目录 exe，否则换干净 profile）见 [`super::launch_plan`]。
     pub async fn launch(
         exe: &Path,
         profile_dir: &Path,
@@ -102,28 +93,40 @@ impl EdgeProcess {
         .await
     }
 
-    /// 在指定 profile 目录里启动一个 Edge（不重试）。
-    ///
+    /// 在指定 profile 目录里启动一个 Edge（不重试）；不能换目录的调用方（专用 Chrome）直接调这个。
     /// 就绪判据是管道上 `Browser.getVersion` 有应答。启动请求被移交给占着同一 profile 的实例时
     /// 进程退出、管道断开，那个实例不该也连不上，按「起不来」交给 [`Self::launch`] 兜底。
-    async fn launch_in(
+    pub(super) async fn launch_in(
         exe: &Path,
         profile_dir: &Path,
         mode: EdgeMode,
     ) -> Result<LaunchedEdge, LaunchFailure> {
-        std::fs::create_dir_all(profile_dir)
-            .map_err(|e| LaunchFailure::Other(format!("Create Edge profile dir failed: {e}")))?;
+        super::super::profile::ensure_private_dir(profile_dir).map_err(|e| {
+            LaunchFailure::Other(format!("Create {BROWSER} profile dir failed: {e}"))
+        })?;
         // stderr 用文件不用管道：headless Edge 平时就写 stderr，没人抽干的管道写满会堵死它。
         let stderr_log = profile_dir.join(STDERR_LOG);
         let stderr = std::fs::File::create(&stderr_log).ok();
         let args = build_args(profile_dir, mode);
+        let env = launch_env(profile_dir);
+        // Linux 上要说明登记给看门进程的类别；Windows 上进程直接进专属 Job，没有这个参数。
+        #[cfg(target_os = "linux")]
+        let spawned = spawn_with_pipes(exe, &args, stderr, super::launcher::watch_kind(mode), &env);
+        #[cfg(not(target_os = "linux"))]
+        let spawned = {
+            debug_assert!(
+                env.is_empty(),
+                "Windows 的启动器不传环境变量，要给这种浏览器配就先让它支持"
+            );
+            spawn_with_pipes(exe, &args, stderr)
+        };
         let SpawnedEdge {
             child,
             job,
             to_browser,
             from_browser,
-        } = spawn_with_pipes(exe, &args, stderr).map_err(|e| {
-            LaunchFailure::Other(format!("Spawn Edge failed ({}): {e}", exe.display()))
+        } = spawned.map_err(|e| {
+            LaunchFailure::Other(format!("Spawn {BROWSER} failed ({}): {e}", exe.display()))
         })?;
         let cdp = Arc::new(CdpClient::new(PipeTransport::new(from_browser, to_browser)));
         close_cdp_on_exit(&child, &cdp);
@@ -220,10 +223,16 @@ impl EdgeProcess {
         self.child.exit_signal()
     }
 
+    /// 在 `budget` 内等进程自己退出；到时还在返回 `false`。
+    pub async fn exited_within(&self, budget: Duration) -> bool {
+        self.child.wait_exit(budget).await.is_some()
+    }
+
     /// 终止进程（幂等）。整棵树由 Job 在本结构体 drop 时收尾。
     pub async fn kill(&mut self) {
         self.child.kill(KILL_WAIT).await;
     }
+    // 单测用的接管构造 `adopt_for_test`（仅 Linux）在 `process_tests.rs`。
 }
 
 /// 进程一退出就把 CDP 连接标记为断开，挂起命令立即失败，不必等管道 EOF。
@@ -239,38 +248,6 @@ fn close_cdp_on_exit(child: &EdgeChild, cdp: &Arc<CdpClient>) {
     });
 }
 
-/// 生成启动参数。
-pub fn build_args(profile_dir: &Path, mode: EdgeMode) -> Vec<String> {
-    let mut args = vec![
-        PIPE_SWITCH.to_string(),
-        NO_DE_ELEVATE_SWITCH.to_string(),
-        format!("--user-data-dir={}", profile_dir.display()),
-        "--no-first-run".to_string(),
-        "--no-default-browser-check".to_string(),
-        "--disable-sync".to_string(),
-        "--disable-extensions".to_string(),
-        "--disable-background-networking".to_string(),
-        "--disable-component-update".to_string(),
-        "--disable-features=msEdgeSidebarV2,msHubApps,msEdgeShoppingAssist".to_string(),
-        "--disable-blink-features=AutomationControlled".to_string(),
-        format!("--window-size={},{}", WINDOW_SIZE.0, WINDOW_SIZE.1),
-        LOGGING_SWITCH.to_string(),
-        LOG_VERBOSITY_SWITCH.to_string(),
-    ];
-    match mode {
-        EdgeMode::Headless => args.insert(0, "--headless=new".to_string()),
-        EdgeMode::WindowedOffscreen => {
-            args.push(format!(
-                "--window-position={},{}",
-                OFFSCREEN_POSITION.0, OFFSCREEN_POSITION.1
-            ));
-        }
-    }
-    // 初始页固定 about:blank：保证进程有一个存活 target，业务标签由 CDP 另建。
-    args.push("about:blank".to_string());
-    args
-}
-
 /// 换目录重试用的兄弟目录。先清空再返回：重试的前提就是「这次一定是干净的」。
 pub(super) fn fallback_profile_dir(profile_dir: &Path) -> PathBuf {
     let name = profile_dir
@@ -280,20 +257,6 @@ pub(super) fn fallback_profile_dir(profile_dir: &Path) -> PathBuf {
     let dir = profile_dir.with_file_name(format!("{name}{FALLBACK_SUFFIX}"));
     let _ = std::fs::remove_dir_all(&dir);
     dir
-}
-
-/// 读 stderr 日志末尾若干字节，压成单行方便进结构化日志。读不到返回空串。
-fn read_tail(path: &Path) -> String {
-    let Ok(bytes) = std::fs::read(path) else {
-        return String::new();
-    };
-    let start = bytes.len().saturating_sub(STDERR_TAIL_BYTES);
-    String::from_utf8_lossy(&bytes[start..])
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect::<Vec<_>>()
-        .join(" | ")
 }
 
 /// 把某进程的顶层窗口从任务栏 / Alt-Tab 里藏起来并保持不激活显示

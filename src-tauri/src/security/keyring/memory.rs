@@ -1,16 +1,36 @@
 //! 测试专用内存钥匙串：让依赖 [`ApiKeyStore`] 的单测不读写系统钥匙串。
+//!
+//! 可以注入一个「拒绝」：设了以后读、写、删和可用性检查都报这个错，用来模拟 Linux 上
+//! 钥匙串没有存处或锁着。
 use super::ApiKeyStore;
+use crate::security::error::SecurityError;
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+/// 造一个钥匙串错误；用函数指针是因为 [`SecurityError`] 不能克隆。
+pub(crate) type RefusalFactory = fn() -> SecurityError;
 
 #[derive(Clone, Default)]
-pub(crate) struct MemorySecrets(Arc<Mutex<BTreeMap<String, String>>>);
+pub(crate) struct MemorySecrets {
+    entries: Arc<Mutex<BTreeMap<String, String>>>,
+    refusal: Arc<Mutex<Option<RefusalFactory>>>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 impl MemorySecrets {
-    fn entries(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, String>> {
-        self.0
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    fn entries(&self) -> MutexGuard<'_, BTreeMap<String, String>> {
+        lock(&self.entries)
+    }
+
+    /// 注入了拒绝就报那个错，否则放行。
+    pub(super) fn ensure_usable(&self) -> Result<(), SecurityError> {
+        match *lock(&self.refusal) {
+            Some(refuse) => Err(refuse()),
+            None => Ok(()),
+        }
     }
 
     pub(super) fn get(&self, key: &str) -> Option<String> {
@@ -31,7 +51,22 @@ impl ApiKeyStore {
     pub(crate) fn in_memory() -> Self {
         Self {
             service_name: "stabledge-test-in-memory".to_owned(),
+            pending_deletes: None,
             memory: Some(MemorySecrets::default()),
+        }
+    }
+
+    /// 一开始就拒绝存取的内存钥匙串（模拟没有存处或锁着）。
+    pub(crate) fn in_memory_refusing(refusal: RefusalFactory) -> Self {
+        let store = Self::in_memory();
+        store.set_memory_refusal(Some(refusal));
+        store
+    }
+
+    /// 换掉或撤掉注入的拒绝；`None` 表示恢复正常。
+    pub(crate) fn set_memory_refusal(&self, refusal: Option<RefusalFactory>) {
+        if let Some(memory) = &self.memory {
+            *lock(&memory.refusal) = refusal;
         }
     }
 

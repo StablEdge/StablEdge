@@ -31,8 +31,20 @@ from app.cli.install_constants import (
     ROUTE_CLI_INSTALL_COMMIT,
     ROUTE_CLI_INSTALL_PREVIEW,
 )
-from app.cli.install_gateway import CliInstallGateway, parse_install_result, set_install_gateway_for_tests
-from app.install_approval.constants import APPROVAL_KIND_ABILITY_INSTALL, SOURCE_NPM, SUBJECT_CLI
+from app.cli.install_gateway import (
+    CliInstallGateway,
+    commit_timeout_seconds,
+    parse_install_result,
+    set_install_gateway_for_tests,
+)
+from app.install_approval.constants import (
+    APPROVAL_KIND_ABILITY_INSTALL,
+    CLI_RISKS,
+    RISK_NEEDS_ADMIN,
+    SOURCE_NPM,
+    SOURCE_SYSTEM,
+    SUBJECT_CLI,
+)
 from app.tools import cli_install
 from app.tools.cli_install import (
     ALL_CLI_INSTALL_TOOLS,
@@ -159,6 +171,23 @@ class CommitTests(_Base):
 
     def test_commit_timeout_covers_the_host_install_timeout(self) -> None:
         self.assertEqual(CLI_INSTALL_COMMIT_TIMEOUT_SECONDS, 630.0)
+        self.assertEqual(commit_timeout_seconds(SOURCE_NPM), CLI_INSTALL_COMMIT_TIMEOUT_SECONDS)
+        self.assertEqual(commit_timeout_seconds(""), CLI_INSTALL_COMMIT_TIMEOUT_SECONDS)
+
+    def test_system_source_waits_longer_and_passes_the_host_risks_through(self) -> None:
+        """系统包管理器：宿主最长等 1800 秒，请求等得比它久；卡片条目原样带宿主给的来源和风险码。"""
+        risks = sorted(CLI_RISKS)
+        preview_cache.clear()
+        self.host.responses[ROUTE_CLI_INSTALL_PREVIEW] = {**PREVIEW_OK, "source": SOURCE_SYSTEM, "risk": risks}
+        asyncio.run(run_preview(THREAD, "rg", SOURCE_SYSTEM, "ripgrep", None))
+        self.assertNotIn("npm_mode", self.host.calls[-1][1])
+        self.host.calls.clear()
+        _, ask = self.commit(ApprovalOutcome.APPROVED)
+        self.assertEqual(commit_timeout_seconds(SOURCE_SYSTEM), 1830.0)
+        self.assertEqual([call[2] for call in self.commit_calls()], [commit_timeout_seconds(SOURCE_SYSTEM)])
+        item = ask.await_args.kwargs["payload"]["items"][0]
+        self.assertEqual((item["source"], item["risk"]), (SOURCE_SYSTEM, risks))
+        self.assertIn(RISK_NEEDS_ADMIN, item["risk"])
 
     def test_not_located_install_tells_the_model_to_redetect(self) -> None:
         self.host.responses[ROUTE_CLI_INSTALL_COMMIT] = {"status": "ok", "installed": True, "path": None}

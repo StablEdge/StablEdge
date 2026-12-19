@@ -88,10 +88,8 @@ async fn never_retries_a_password_changed_401() {
 #[tokio::test]
 async fn unreachable_storage_maps_to_desktop_unavailable() {
     // 端口上没有服务：连接失败，没有任何响应。
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let base = format!("http://{}", listener.local_addr().unwrap());
-    drop(listener);
-    let kb = client(&base, true, &tokens(&["t1"]));
+    let dead = crate::test_support::dead_port::DeadPort::new();
+    let kb = client(&dead.http_base(), true, &tokens(&["t1"]));
     let body = json!({"parent_uuid": "p"});
     let error = kb.kb_read(KB_LIST, &body).await.unwrap_err();
     assert_eq!(error.code, ACK_DESKTOP_UNAVAILABLE);

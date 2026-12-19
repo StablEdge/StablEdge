@@ -7,6 +7,7 @@ use ratatui::Terminal;
 use super::{draw_pairing, CODE_ONLY_KEY, TOO_SMALL_KEY};
 use crate::i18n::tf;
 use crate::mobile::Pairing;
+use crate::term::hyperlink::Link;
 use crate::theme::{Depth, GlyphSet, RenderProfile, Theme};
 
 const THEME: Theme = Theme {
@@ -44,14 +45,20 @@ fn render(w: u16, h: u16) -> Buffer {
 
 /// 面板里面是 `inner(整屏)`；`full` 为假时不许整屏只画码（手机确认卡开着）。
 fn render_in(w: u16, h: u16, inner: impl Fn(Rect) -> Rect, full: bool) -> Buffer {
+    render_links(w, h, inner, full).0
+}
+
+/// 同上，连同配对链接画在哪。
+fn render_links(w: u16, h: u16, inner: impl Fn(Rect) -> Rect, full: bool) -> (Buffer, Vec<Link>) {
     let mut term = Terminal::new(TestBackend::new(w, h)).expect("测试终端");
     let pairing = pairing();
+    let mut links = Vec::new();
     term.draw(|frame| {
         let area = frame.area();
-        draw_pairing(frame, &THEME, &pairing, inner(area), full.then_some(area));
+        links = draw_pairing(frame, &THEME, &pairing, inner(area), full.then_some(area));
     })
     .expect("画得出来");
-    term.backend().buffer().clone()
+    (term.backend().buffer().clone(), links)
 }
 
 /// 面板外框、状态栏和输入框大约占掉的地方。
@@ -136,6 +143,30 @@ fn code_alone_takes_the_whole_screen_when_the_panel_is_too_small() {
     // 确认卡开着时不整屏画，只给提示。
     let buf = render_in(70, 36, panel, false);
     assert!(buf.content.iter().all(|c| c.bg != WHITE));
+}
+
+#[test]
+fn link_rows_sit_on_the_drawn_uri() {
+    // 第 1 档（右栏窄，链接折成几行）和第 4 档都返回链接的屏幕位置。
+    for (w, h) in [(100, 45), (80, 30)] {
+        let (buf, links) = render_links(w, h, |area| area, true);
+        assert!(!links.is_empty(), "{w}x{h}");
+        let joined: String = links.iter().map(|l| l.text.as_str()).collect();
+        assert_eq!(joined, URI, "{w}x{h}");
+        for link in &links {
+            assert_eq!(link.url, URI);
+            let drawn: String = (0..link.text.chars().count())
+                .map(|i| {
+                    buf[(link.x + u16::try_from(i).unwrap(), link.y)]
+                        .symbol()
+                        .to_owned()
+                })
+                .collect();
+            assert_eq!(drawn, link.text);
+        }
+    }
+    // 整屏只画码时没有链接。
+    assert!(render_links(100, 36, panel, true).1.is_empty());
 }
 
 #[test]

@@ -18,7 +18,9 @@ use crate::{commands, crash, observability};
 /// 冷启动的一步；执行体见 [`execute_live`]，用例换成只写临时目录的执行器。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum StartupStep {
-    /// 宿主日志，随后补记 e2e 数据根覆盖是否生效，再定凭据存放处（只探测、不落盘）。
+    /// 宿主日志，随后补记 e2e 数据根覆盖是否生效，再定凭据存放处（只探测、不落盘）。Unix 上
+    /// 建日志目录之前先把数据根建成 / 收紧到只有本人能进（`data_root::secure_root`），结果随
+    /// 覆盖情况一起记。
     InitHostLogging,
     /// 全局 panic hook。
     InstallPanicHook,
@@ -71,6 +73,8 @@ pub(super) fn run_setup_prelude() {
 fn execute_live(step: StartupStep) {
     match step {
         StartupStep::InitHostLogging => {
+            #[cfg(unix)]
+            crate::storage::data_root::secure_root();
             observability::init_host_logging();
             crate::tui_bridge::install_missing_key_log();
             crate::storage::data_root::log_resolution();

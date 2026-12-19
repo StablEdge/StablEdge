@@ -205,24 +205,18 @@ impl SnapshotCache {
     /// 放掉本进程在 `cache_root` 上持有的全部快照锁和缓存根句柄（账号切换、storage reset 清理之前，
     /// 经 [`Self::release_account`] / [`Self::purge_account`] 调用）。之后再用会重新绑定。还在运行的
     /// 租约各自持有句柄，用完即放。阻塞调用。
+    ///
+    /// 只有 Windows 有锁可放，调用方也都在 Windows 分支里；别的平台不编这个方法。
+    #[cfg(windows)]
     pub(crate) fn release_root(&self, cache_root: &Path) {
-        #[cfg(windows)]
         self.store.release_root(&long_path(cache_root));
-        #[cfg(not(windows))]
-        let _ = cache_root;
     }
 
-    /// （构建次数，全量校验次数）；测试用来证明命中时没有复制、没有扫哈希。
-    #[cfg(test)]
+    /// （构建次数，全量校验次数）；测试用来证明命中时没有复制、没有扫哈希。计数只有 Windows 的
+    /// 快照缓存有，读它的测试也只在 Windows 编。
+    #[cfg(all(test, windows))]
     pub(crate) fn stats(&self) -> (usize, usize) {
-        #[cfg(windows)]
-        {
-            self.store.stats()
-        }
-        #[cfg(not(windows))]
-        {
-            (0, 0)
-        }
+        self.store.stats()
     }
 }
 

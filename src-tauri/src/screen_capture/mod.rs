@@ -6,6 +6,9 @@
 //! 重新枚举显示器、为每块屏建设备 DC、再按设备名哈希回查，像素整帧复制四次（4K 屏约
 //! 90ms/帧，专注模式按帧循环调用）；Per-Monitor-V2 下它的 `scale_factor` 恒为 1。
 //! macOS 仍用 `screenshots`（CoreGraphics），行为不变。
+//! Linux 走专注模式的 X11 后端（`focus::capture::linux`），两处序号一致；Wayland 下应用不能
+//! 自己截屏（只能由用户在系统弹框里选），这里列不出显示器。那个后端要链 xcb，只在 `focus-screen` 下编；
+//! Linux 纯终端宿主走最后的空实现（列不出显示器，取帧报不支持）。
 //!
 //! 两种宿主都编（不再跟 `focus-screen` 走）：能不能截看 `host::capabilities::current()`，没有屏幕时
 //! `take_screenshot` 回 `SCREEN_NO_DISPLAY`，且不调本模块（纯终端宿主的 user32 / gdi32 是延迟加载的）。
@@ -56,7 +59,14 @@ pub fn capture(index: usize) -> Result<image::RgbaImage, ScreenCaptureError> {
     platform::capture(index)
 }
 
-#[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]
+#[cfg_attr(
+    not(any(
+        target_os = "windows",
+        target_os = "macos",
+        all(target_os = "linux", feature = "focus-screen")
+    )),
+    allow(dead_code)
+)]
 fn pick<T: Copy>(list: &[T], index: usize) -> Result<T, ScreenCaptureError> {
     list.get(index)
         .copied()
@@ -113,11 +123,42 @@ mod platform {
     }
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(all(target_os = "linux", feature = "focus-screen"))]
+mod platform {
+    use super::{pick, Monitor, ScreenCaptureError};
+    use crate::focus::capture::linux;
+
+    pub(super) fn monitors() -> Result<Vec<Monitor>, ScreenCaptureError> {
+        Ok(linux::list_displays()
+            .map_err(ScreenCaptureError::Failed)?
+            .into_iter()
+            .map(|display| Monitor {
+                x: display.x,
+                y: display.y,
+                width: display.width,
+                height: display.height,
+                scale_factor: display.scale_factor,
+                primary: display.primary,
+            })
+            .collect())
+    }
+
+    pub(super) fn capture(index: usize) -> Result<image::RgbaImage, ScreenCaptureError> {
+        pick(&monitors()?, index)?;
+        linux::capture_display(index as u32)
+            .map_err(|error| ScreenCaptureError::Failed(error.to_string()))
+    }
+}
+
+#[cfg(not(any(
+    target_os = "windows",
+    target_os = "macos",
+    all(target_os = "linux", feature = "focus-screen")
+)))]
 mod platform {
     use super::{Monitor, ScreenCaptureError};
 
-    const UNSUPPORTED: &str = "screen capture is only supported on Windows and macOS";
+    const UNSUPPORTED: &str = "screen capture is not available in this build";
 
     pub(super) fn monitors() -> Result<Vec<Monitor>, ScreenCaptureError> {
         Ok(Vec::new())

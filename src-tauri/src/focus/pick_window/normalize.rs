@@ -52,17 +52,17 @@ pub(crate) fn normalize_submission(
         }
         let window = match &target.target {
             FocusTarget::Window { hwnd } => windows.iter().find(|info| info.hwnd == *hwnd),
-            FocusTarget::Display { .. } => None,
+            FocusTarget::Display { .. } | FocusTarget::Portal { .. } => None,
         };
         let excluded_hwnd = match &target.target {
             FocusTarget::Window { hwnd } => exclude_hwnds.contains(hwnd),
-            FocusTarget::Display { .. } => false,
+            FocusTarget::Display { .. } | FocusTarget::Portal { .. } => false,
         };
         if excluded_hwnd || window.is_some_and(|info| exclude_pids.contains(&info.pid)) {
             continue;
         }
         let minimized = match (&target.target, window) {
-            (FocusTarget::Display { .. }, _) => false,
+            (FocusTarget::Display { .. } | FocusTarget::Portal { .. }, _) => false,
             (FocusTarget::Window { .. }, Some(info)) => info.minimized,
             // 列不出来（刚关掉）：照前端给的，丢失由 runner 判定。
             (FocusTarget::Window { .. }, None) => target.minimized,

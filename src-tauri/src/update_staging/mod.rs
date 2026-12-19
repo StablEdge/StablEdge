@@ -12,18 +12,38 @@
 //! 重新确认它验过签名要用到更新插件没有公开的函数，而磁盘上的任何记录都可能被改，不能当依据。
 //!
 //! 强制更新和更新窗口里的「下载并安装」不经过这里，仍然走更新插件自己的下载安装。
+//!
+//! Linux（deb、rpm）另走一条：检查、下载、安装全在宿主，安装交给更新安装小程序（pkexec 提权），
+//! 强制更新和「下载并安装」也走这一条，退出时静默安装不做。入口在 [`host`]，实现在 `*_linux.rs`。
 
 mod cache;
+#[cfg(target_os = "linux")]
+mod cache_linux;
 #[cfg(test)]
 mod cache_tests;
+#[cfg(target_os = "linux")]
+mod check_linux;
 pub mod codes;
 mod constants;
 mod error;
 mod fetch;
 #[cfg(test)]
 mod gate_tests;
+#[cfg(any(target_os = "linux", test))]
+mod helper_outcome;
+pub(crate) mod host;
 mod install;
+#[cfg(target_os = "linux")]
+mod install_linux;
+// 「重启并更新」启动 NSIS 安装包的参数；Linux 由安装小程序装，不编。
+#[cfg(not(target_os = "linux"))]
 mod launch;
+#[cfg(any(target_os = "linux", test))]
+mod linux_constants;
+#[cfg(any(target_os = "linux", test))]
+mod linux_package;
+#[cfg(target_os = "linux")]
+mod stage_linux;
 #[cfg(test)]
 mod tests;
 
@@ -55,6 +75,12 @@ pub(crate) struct StagedPackage {
     /// 落盘时算的 SHA-256（小写十六进制）；启动安装包之前拿它再核对一次文件。
     pub(crate) sha256: String,
     pub(crate) size_bytes: u64,
+    /// Linux：清单里的签名字符串原文，安装时交给小程序再验一次。
+    #[cfg(target_os = "linux")]
+    pub(crate) signature: Option<String>,
+    /// Linux：清单里的修订号；清单没带时为 `None`。
+    #[cfg(target_os = "linux")]
+    pub(crate) revision: Option<u32>,
 }
 
 /// 给界面看的那部分：路径和哈希不出宿主。
@@ -133,7 +159,8 @@ impl UpdateStaging {
 
     /// 后台下载 `expected_version` 的安装包并落盘。这个版本已经就绪且文件没变时直接返回。
     /// `target` 是界面传来的更新通道，原样交给更新插件替换清单地址里的 `{{target}}`。
-    #[cfg(feature = "gui")]
+    /// Linux 走 `stage_linux`（[`host::stage_on_host`] 分派），不编这一份。
+    #[cfg(all(feature = "gui", not(target_os = "linux")))]
     pub(crate) async fn stage(
         &self,
         app: &AppHandle,

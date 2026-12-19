@@ -1,7 +1,8 @@
 //! 启动时「恢复上次登录」走到哪了：`auth.status` 没登录时带的 `restore`，终端客户端据此决定
 //! 要不要等（以前只看 `logged_in`，分不清「正在恢复」和「没东西可恢复」，每次都等满上限）。
 //!
-//! 恢复由隐藏的前端做（见 [`super::auth`] 开头），宿主不参与，只在旁边记：
+//! 图形版（含无窗口模式）由前端恢复，纯终端宿主由宿主自己恢复（`session_resume.rs`），读会话、清会话走同一份
+//! 宿主函数，这里只在旁边记：
 //! - 本机没有当前身份（`system.db` 里没有 `active_identity`，从没登录过）→ [`NOTHING`]；
 //!   第一次查 `auth.status` 时看一次；
 //! - 前端读钥匙串里的会话（`auth_load_session`）：没有 → [`NOTHING`]；读失败（钥匙串没有、
@@ -11,6 +12,8 @@
 //! - 其余（前端还在选服务器、还没读）→ [`PENDING`]。
 //!
 //! 前端恢复到一半出错又没清会话（网络抖动等）时一直是 [`PENDING`]，客户端按原来的上限等。
+//! 纯终端宿主自己恢复时会把结果记实：服务器一直连不上 → [`FAILED`]（会话留着下次再试），
+//! 要重新登录的（会话失效、要改密码、企业选不定）→ [`NOTHING`]。取值仍只有这三个。
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -106,6 +109,21 @@ pub(crate) fn note_session_loaded<T, E>(result: &Result<Option<T>, E>) {
 #[cfg_attr(feature = "me", allow(dead_code))]
 pub(crate) fn note_session_cleared() {
     TRACKER.cleared();
+}
+
+/// 纯终端宿主开始恢复登录（起桥时，或终端里解开钥匙串后，回应答之前先记，客户端据此等结果）。
+pub(super) fn note_resume_started() {
+    TRACKER.set(State::Pending);
+}
+
+/// 纯终端宿主恢复登录时服务器一直连不上：这次恢复不了，会话留着。
+pub(super) fn note_resume_failed() {
+    TRACKER.set(State::Failed);
+}
+
+/// 纯终端宿主恢复登录时发现要用户重新登录（没有当前身份、会话要先改密码等）。
+pub(super) fn note_resume_nothing() {
+    TRACKER.set(State::Nothing);
 }
 
 /// `auth.status` 没登录时的 `restore`。读不了当前身份时按「有」算（宁可多等，不误判没东西可恢复）。

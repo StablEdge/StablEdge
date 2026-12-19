@@ -91,6 +91,9 @@ fn outside_and_private_paths_get_the_text_file_wording() {
     );
 }
 
+/// 大小写不分、`\\?\` 免解析前缀都是 Windows 的形态：别的系统上 `.STABLEDGE` 是另一个名字，
+/// 反斜杠开头的写法不是绝对路径（在 `device_namespace_and_unc_forms_are_rejected_before_judging` 里拒）。
+#[cfg(windows)]
 #[test]
 fn case_variants_and_verbatim_prefixes_do_not_bypass_the_private_rule() {
     let l = layout();
@@ -156,6 +159,27 @@ fn junctions_are_judged_by_their_real_target() {
         eprintln!("junctions_are_judged_by_their_real_target: mklink /J unavailable, skipping");
         return;
     }
+    assert_same_denial(&l.guard, &s(&to_outside.join("probe.txt")), OUTSIDE_WORDING);
+    assert_same_denial(
+        &l.guard,
+        &s(&to_private.join("config.json")),
+        PRIVATE_WORDING,
+    );
+}
+
+/// 没有联接的系统上对应的是符号链接：同样按它真正指向的地方判。
+#[cfg(unix)]
+#[test]
+fn symlinks_are_judged_by_their_real_target() {
+    use std::os::unix::fs::symlink;
+
+    let l = layout();
+    let to_outside = l.root.join("to-outside");
+    let to_private = l.root.join("to-private");
+    let outside_dir = l.outside_file.parent().unwrap();
+    let private_dir = l.root.join(PRIVATE_DATA_DIR);
+    symlink(outside_dir, &to_outside).unwrap();
+    symlink(&private_dir, &to_private).unwrap();
     assert_same_denial(&l.guard, &s(&to_outside.join("probe.txt")), OUTSIDE_WORDING);
     assert_same_denial(
         &l.guard,

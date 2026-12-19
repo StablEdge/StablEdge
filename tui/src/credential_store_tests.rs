@@ -47,11 +47,38 @@ fn file_notice_follows_account_login() {
 
 #[cfg(not(feature = "me"))]
 #[test]
+fn keyring_unlock_offer_is_read_and_can_be_dropped() {
+    let parse = |offer: Value| {
+        CredentialStore::parse(&json!({
+            "logged_in": false,
+            "credential_store": {"kind": "file", "path": DIR, "keyring_unlock": offer}
+        }))
+    };
+    assert_eq!(parse(json!("terminal")).unlock(), Some(Unlock::Terminal));
+    assert_eq!(
+        parse(json!("unsupported")).unlock(),
+        Some(Unlock::Unsupported)
+    );
+    assert_eq!(parse(json!("something-new")).unlock(), None);
+    assert_eq!(parse(Value::Null).unlock(), None);
+    let mut store = parse(json!("terminal"));
+    store.forget_unlock();
+    assert_eq!(store.unlock(), None);
+    assert_eq!(store.file_path(), Some(DIR));
+    assert_eq!(CredentialStore::System.unlock(), None);
+}
+
+#[test]
 fn unsaved_session_is_spelled_out() {
     let store = CredentialStore::parse(&json!({
         "logged_in": true,
         "credential_store": {"kind": "file", "path": DIR, "session_saved": false, "save_error": "no_space"}
     }));
+    // Me 没有账号登录，凭据文件没存上也不说（unsaved_warning 先看 flavor::account_login）。
+    if !crate::flavor::account_login() {
+        assert_eq!(store.unsaved_warning(), None);
+        return;
+    }
     let warning = store.unsaved_warning().unwrap();
     assert!(warning.contains(&t!("tui:credential.saveError.noSpace")));
 }

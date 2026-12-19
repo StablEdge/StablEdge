@@ -34,6 +34,7 @@ use lookup::Fetched;
 mod artifact;
 mod channel;
 mod dab_source;
+mod identity;
 mod lookup;
 mod source;
 mod static_source;

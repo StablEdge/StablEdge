@@ -8,10 +8,16 @@ import {
 } from "../shared/prefs/terminalPrefs";
 
 const invokeCmdMock = vi.hoisted(() => vi.fn());
+// 默认 shell 随宿主平台变：这里固定平台，用例在 Windows 和 Linux 上跑出来一样。
+const isLinuxHostMock = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock("../platform/invoke", () => ({
   invokeCmd: invokeCmdMock,
   CommandError: { is: () => false },
+}));
+vi.mock("../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../platform/hostPlatform")>()),
+  isLinuxHost: isLinuxHostMock,
 }));
 
 function session(shellId: string, owner: "agent" | "user" = "user"): TerminalSessionInfo {
@@ -32,6 +38,7 @@ function session(shellId: string, owner: "agent" | "user" = "user"): TerminalSes
 
 beforeEach(() => {
   vi.clearAllMocks();
+  isLinuxHostMock.mockReturnValue(false);
   useTerminalStore.setState({
     sessions: [],
     activeShellId: null,
@@ -82,6 +89,24 @@ describe("terminalStore mutations", () => {
     expect(invokeCmdMock).toHaveBeenCalledWith(CMD.TERMINAL_CREATE, {
       shell: "power_shell",
       shellCommandLine: DEFAULT_TERMINAL_POWERSHELL_COMMAND_LINE,
+      rows: 30,
+      cols: 120,
+    });
+  });
+
+  it("createUserTerminal asks for bash without a Windows command line on Linux", async () => {
+    isLinuxHostMock.mockReturnValue(true);
+    invokeCmdMock.mockImplementation(async (cmd: string) => {
+      if (cmd === CMD.TERMINAL_CREATE) return { ...session("term-sh"), shell: "bash" };
+      if (cmd === CMD.TERMINAL_LIST) return [{ ...session("term-sh"), shell: "bash" }];
+      return undefined;
+    });
+
+    const info = await useTerminalStore.getState().createUserTerminal();
+
+    expect(info?.shell).toBe("bash");
+    expect(invokeCmdMock).toHaveBeenCalledWith(CMD.TERMINAL_CREATE, {
+      shell: "bash",
       rows: 30,
       cols: 120,
     });

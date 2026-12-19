@@ -12,8 +12,12 @@
 //!   在那之前按系统语言环境猜，猜不出用 zh-CN。单测里固定从 zh-CN 起步，不受本机环境影响。
 //!
 //! 界面字符串不要在静态常量里存成品文字：存键，渲染时再 [`t`]，切换语言下一帧就生效。
+//!
+//! Linux 纯文字控制台的字体画不了当前语言时，本会话改用英文（[`display`]，终端客户端
+//! 调 [`enable_display_check`] 后才生效）。
 
 mod bundles;
+pub mod display;
 // 客户端（不开 host-i18n）语言包必须全量；宿主子集不跑这条。
 #[cfg(all(test, not(feature = "host-i18n")))]
 mod full_bundle_tests;
@@ -79,8 +83,16 @@ pub fn tf_in(locale: &str, key: &str, params: &[(&str, &str)]) -> String {
 
 /// 切换当前语言：收到宿主的 `ui_locale` 后调用。认不出的标签按 zh-CN（同图形版）。
 pub fn set_locale(tag: &str) {
-    let index = bundles::locale_index(resolve_locale(tag)).unwrap_or(0);
+    let locale = display::displayed(resolve_locale(tag));
+    let index = bundles::locale_index(locale).unwrap_or(0);
     CURRENT.store(index, Ordering::Relaxed);
+}
+
+/// 打开「当前控制台显示得了这个语言吗」的检查（终端客户端进界面前调一次）；已经定了语言的，
+/// 按检查结果重定一次。
+pub fn enable_display_check() {
+    display::enable();
+    set_locale(current_locale());
 }
 
 /// 当前语言（已映射到 15 种支持语言之一）。还没设过时按系统语言环境猜一次。
@@ -89,7 +101,7 @@ pub fn current_locale() -> &'static str {
     if index != UNSET {
         return bundles::locale_tag(index);
     }
-    let guessed = initial_locale();
+    let guessed = display::displayed(initial_locale());
     let index = bundles::locale_index(guessed).unwrap_or(0);
     // 别的线程可能刚 set_locale 过：只在还没定时写入。
     let _ = CURRENT.compare_exchange(UNSET, index, Ordering::Relaxed, Ordering::Relaxed);

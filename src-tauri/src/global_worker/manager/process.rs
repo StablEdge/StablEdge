@@ -76,7 +76,7 @@ impl WorkerProcess {
     pub(super) async fn terminate(&mut self) {
         match &mut self.controller {
             WorkerController::Plain(child) => {
-                let _ = child.kill().await;
+                let _ = crate::process::host_job::kill_adopted(child).await;
             }
             WorkerController::Sandbox(child) => child.terminate().await,
         }

@@ -224,15 +224,24 @@ impl PluginManifest {
     }
 
     pub(super) fn supports_current_platform(&self) -> bool {
-        let target = if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
-            "windows-x86_64"
-        } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-            "macos-aarch64"
-        } else if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
-            "macos-x86_64"
-        } else {
+        let Some(target) = current_platform() else {
             return false;
         };
         self.platforms.iter().any(|platform| platform == target)
+    }
+}
+
+/// 这次构建对应的插件平台标识（清单 `platforms` 里写的那个字符串）；不在支持范围内的目标没有标识。
+pub(crate) fn current_platform() -> Option<&'static str> {
+    if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+        Some("windows-x86_64")
+    } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        Some("macos-aarch64")
+    } else if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
+        Some("macos-x86_64")
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        Some("linux-x86_64")
+    } else {
+        None
     }
 }

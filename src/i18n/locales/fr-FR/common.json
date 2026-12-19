@@ -107,6 +107,7 @@
   "toolName.team_task": "Valider une tâche",
   "toolName.submit_task": "Livrer une tâche",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "Pour des raisons de sécurité, les exécutables et scripts ne s'ouvrent pas avec un programme du système ; vous pouvez les afficher dans l'explorateur.",
+  "openWith.error.executableBlockedLinux": "Pour des raisons de sécurité, les exécutables et scripts ne s'ouvrent pas directement avec un programme du système ; vous pouvez les afficher dans le gestionnaire de fichiers.",
   "openWith.toast.blockedTitle": "Ouverture de « {{name}} » bloquée",
   "openWith.toast.clickToReveal": "Cliquez ici pour l'afficher dans son dossier.",
   "openWith.toast.remoteUnsupportedTitle": "Impossible d'ouvrir le fichier distant « {{name}} »",

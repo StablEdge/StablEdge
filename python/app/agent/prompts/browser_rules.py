@@ -2,7 +2,14 @@
 
 标准流程（open → text → click/type → close）、target="user" 的 surface 字段、多标签、登录与凭据流程、
 反爬切换、CSS 选择器优先级都在 browser 工具 description 里（browser_description.py）。
+
+规则按 Windows 写；宿主是 Linux 时按 `app.linux_wording` 的 ``BROWSER_RULE_LINES`` 换掉四条：
+「直接操作用户的标签」换成只读的说法、「用户接手 / 停止」去掉（用户的网页标签只读），「只用我的浏览器」去掉
+（Linux 界面上没有这项设置），「登录」换成只有开着内嵌网页标签时才带得上的说法；其余行共用。
 """
+
+from app import linux_wording
+from app.host_platform import is_linux
 
 BROWSER_RULES_TAG = "browser_rules"
 
@@ -31,7 +38,11 @@ use the login and fill_generated_password actions, which go through the vault.
 </browser_rules>"""
 
 
-def get_browser_rules(*, supports_multimodal: bool = False) -> str:
-    return _BROWSER_RULES_TEMPLATE.format(
+def get_browser_rules(*, supports_multimodal: bool = False, platform: str | None = None) -> str:
+    """``platform`` 同 ``sys.platform``，不传按本机；Linux 上换掉对照表里的几行。"""
+    rules = _BROWSER_RULES_TEMPLATE.format(
         screenshot_rule=_SCREENSHOT_NATIVE_VISION if supports_multimodal else _SCREENSHOT_VISION_TOOL
     )
+    if is_linux(platform):
+        return linux_wording.replace_lines(rules, linux_wording.BROWSER_RULE_LINES)
+    return rules

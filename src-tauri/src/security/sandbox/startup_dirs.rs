@@ -3,6 +3,9 @@
 //!
 //! 登记规则不变（去重、只认第一次、没登记按空名单），只多一条：登记完名单还是空的就记 warn——
 //! 这些目录里有登录态，沙箱拦不住它们要让人看得见。
+//!
+//! Linux 上另登记框架自己用的几处目录（`linux_protected.rs`，同一份宿主路径），并在后台清一次上次留下的
+//! 整组资源上限 slice（`linux_cgroup_sweep.rs`），不等它、不挡启动。
 
 use std::path::PathBuf;
 
@@ -12,6 +15,8 @@ use crate::host::paths::HostPaths;
 /// 启动时一步登记：经进程级宿主上下文取路径。顺序约束：必须在 `host::gui::attach_at_startup`
 /// （装宿主上下文）之后调；上下文还没装时只记 warn、不登记。
 pub fn register_startup_dirs_from_host() {
+    #[cfg(target_os = "linux")]
+    drop(crate::runtime::spawn_background(super::linux::sweep_system()));
     match crate::host::context() {
         Ok(host) => register_startup_dirs(host.paths()),
         Err(error) => tracing::warn!(%error, "sandbox identifier dirs not registered"),
@@ -21,6 +26,8 @@ pub fn register_startup_dirs_from_host() {
 /// 从宿主路径取以应用标识命名的目录并登记。
 pub fn register_startup_dirs(paths: &dyn HostPaths) {
     register_app_identifier_dirs(startup_dirs(paths));
+    #[cfg(target_os = "linux")]
+    super::register_framework_dirs(paths);
     if app_identifier_dirs().is_none_or(<[PathBuf]>::is_empty) {
         tracing::warn!(
             "sandbox app identifier dirs are not registered; skills are not denied them"

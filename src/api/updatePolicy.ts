@@ -1,5 +1,6 @@
 import { apiClient } from "./client";
 import {
+  POLICY_REVISION_PARAM,
   ROLLOUT_PERCENT_FULL,
   ROLLOUT_PERCENT_NONE,
   UPDATE_DOWNLOAD_PAGE_URL,
@@ -74,13 +75,14 @@ export async function getUpdatePolicy(
   currentVersion: string,
   updateTarget: UpdateTarget,
 ): Promise<UpdatePolicy> {
-  const { target, arch, osVersion } = updateTarget;
+  const { target, arch, osVersion, revision } = updateTarget;
   const query = new URLSearchParams({
     current_version: currentVersion,
     target,
     arch,
   });
   if (osVersion) query.set("os_version", osVersion);
+  if (revision !== undefined) query.set(POLICY_REVISION_PARAM, String(revision));
 
   const policyPath = `/api/v1/desktop/updates/policy?${query.toString()}`;
   const configuredEndpoint = import.meta.env.VITE_STABLEDGE_UPDATE_POLICY_ENDPOINT?.trim();

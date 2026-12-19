@@ -57,7 +57,7 @@ impl SourceProbe for HostProbe {
 
 /// 按当前宿主状态解析来源（会触发 default 目录的创建，须在阻塞线程调用）。
 pub fn resolve(hints: &SourceHints) -> CookieSource {
-    select_source(hints, &HostProbe)
+    super::tab_only::for_platform(select_source(hints, &HostProbe))
 }
 
 #[cfg(test)]

@@ -306,6 +306,8 @@ impl App {
                         Ok(msg) => msg,
                         Err(RecvTimeoutError::Timeout) => {
                             self.run_due_sidebar_reload();
+                            #[cfg(not(feature = "me"))]
+                            self.run_due_keyring_restore();
                             self.dirty = true;
                             self.draw_if_due();
                             continue;

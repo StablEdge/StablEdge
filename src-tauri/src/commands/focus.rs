@@ -7,7 +7,11 @@
 use crate::commands::error::{CommandResult, SerializableError};
 use crate::commands::file_manager::chat_attachment::store_in_bytes;
 use crate::commands::file_manager::AttachmentRecord;
-use crate::focus::capture::{self, CaptureError, DisplayInfo, FocusTarget, WindowInfo};
+#[cfg(test)]
+use crate::focus::capture::SelectionMode;
+use crate::focus::capture::{
+    self, CaptureError, DisplayInfo, FocusSelection, FocusTarget, WindowInfo,
+};
 use crate::focus::region::{self, FocusRegions};
 #[cfg(feature = "gui")]
 use crate::focus::watch;
@@ -17,6 +21,13 @@ use crate::state::AppState;
 use base64::Engine;
 use serde::Serialize;
 use specta::Type;
+
+#[path = "focus_caps.rs"]
+mod caps;
+pub use caps::FocusCapabilities;
+use caps::{capabilities_from, REASON_CAPTURE_FAILED, SESSION_TYPE_ENV};
+#[cfg(test)]
+use caps::{FocusCaptureAvailability, REASON_NO_SOURCE_TYPES};
 #[cfg(feature = "gui")]
 use tauri::{AppHandle, State};
 
@@ -27,7 +38,6 @@ pub(crate) const FOCUS_TUI_ACTIVE: &str = "FOCUS_TUI_ACTIVE";
 const FOCUS_TUI_ACTIVE_KEY: &str = "tui:focus.error.tuiActive";
 const FOCUS_CAPTURE_FAILED: &str = "FOCUS_CAPTURE_FAILED";
 const FOCUS_INVALID_REGIONS: &str = "FOCUS_INVALID_REGIONS";
-
 /// 缩略图默认宽度（像素）。选目标的卡片上看得清是哪扇窗就够了。
 const PREVIEW_DEFAULT_WIDTH: u32 = 480;
 const PREVIEW_MAX_WIDTH: u32 = 1920;
@@ -56,6 +66,27 @@ pub async fn focus_list_targets() -> CommandResult<FocusTargetList> {
     })
     .await
     .map_err(|error| SerializableError::unavailable(FOCUS_LIST_FAILED, error.to_string()))?
+}
+
+/// 这台机器上能不能盯屏幕、窗口，以及怎么选。列表方式按实测（真截到一帧才算能），
+/// 与终端版 `hello.focus` 同一份探测和 30 秒缓存；系统弹框方式按 portal 报的来源类型
+/// （弹框前截不到画面，没法实测）。选择弹窗据此决定长什么样、盯不了时说明原因。
+#[tauri::command]
+#[specta::specta]
+pub async fn focus_capabilities() -> CommandResult<FocusCapabilities> {
+    let mode = tokio::task::spawn_blocking(capture::selection_mode)
+        .await
+        .map_err(|error| SerializableError::unavailable(FOCUS_CAPTURE_FAILED, error.to_string()))?;
+    // 只有列表方式用得上实测；其它方式下不去截。
+    let probe = match mode.selection {
+        Some(FocusSelection::List) => crate::tui_bridge::focus_capture_probe().await,
+        _ => (Err(REASON_CAPTURE_FAILED), Err(REASON_CAPTURE_FAILED)),
+    };
+    Ok(capabilities_from(
+        probe,
+        mode,
+        std::env::var(SESSION_TYPE_ENV).ok(),
+    ))
 }
 
 /// 目标当前画面的缩略图，JPEG data URL。
@@ -160,10 +191,13 @@ fn scaled_jpeg(
 ///
 /// `solid_wallpaper`：盯梢期间桌面壁纸换成纯色，所有要求纯色的盯梢都停了再换回。
 /// `regions`：只盯裁切框内、不看蒙版盖住的地方。
+///
+/// 系统弹框选的画面（`portal`）这一路还没开时先凭记住的选择重开，桌面可能再弹一次框；
+/// 用户取消报 `FOCUS_PORTAL_CANCELLED`。
 #[cfg(feature = "gui")]
 #[tauri::command]
 #[specta::specta]
-pub fn focus_watch_start(
+pub async fn focus_watch_start(
     app: AppHandle,
     target: FocusTarget,
     solid_wallpaper: Option<bool>,
@@ -172,6 +206,10 @@ pub fn focus_watch_start(
     ensure_tui_not_focusing()?;
     let regions = checked_regions(regions)?;
     let _ = app; // 1c：命令签名不动，app 不再使用，第 2 步删
+    if let FocusTarget::Portal { id } = &target {
+        let user_root = crate::host::app_state().user_root();
+        crate::commands::focus_portal::ensure_open(user_root, id.clone()).await?;
+    }
     Ok(watch::start(
         target,
         regions,
@@ -197,3 +235,7 @@ pub(crate) fn ensure_tui_not_focusing() -> CommandResult<()> {
 pub fn focus_watch_stop(watch_id: String) -> CommandResult<bool> {
     Ok(watch::stop(&watch_id))
 }
+
+#[cfg(test)]
+#[path = "focus_tests.rs"]
+mod tests;

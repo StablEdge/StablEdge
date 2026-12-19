@@ -13,6 +13,9 @@ pub enum GlyphSet {
     Basic,
     /// 最保守：Linux 文字控制台。字符和 basic 相同，单独留档便于以后再分开。
     Ascii,
+    /// 确认是 Linux 内核虚拟终端、读到了字体覆盖（`term::vt`）：符号表用 full，出帧前逐格
+    /// 查字体，画不了的按替代表换（`theme::substitutes`、`ui::vt_cells`）。不画像素 logo。
+    Console,
 }
 
 pub struct Glyphs {
@@ -154,15 +157,17 @@ const BASIC: Glyphs = Glyphs {
 impl GlyphSet {
     pub fn glyphs(self) -> &'static Glyphs {
         match self {
-            Self::Full => &FULL,
+            Self::Full | Self::Console => &FULL,
             Self::Basic | Self::Ascii => &BASIC,
         }
     }
 
-    /// 框线：full 圆角，basic / ascii 用 `+ - |`。
+    /// 框线：full 圆角，basic / ascii 用 `+ - |`；console 用直角 `┌ ┐ └ ┘`（控制台字体的圆角
+    /// 点阵又小又歪，像个 `r`），字体没有的角和线出帧前再换。
     pub fn border(self) -> (BorderType, Option<border::Set<'static>>) {
         match self {
             Self::Full => (BorderType::Rounded, None),
+            Self::Console => (BorderType::Plain, None),
             Self::Basic | Self::Ascii => (BorderType::Plain, Some(ASCII_BORDER)),
         }
     }
@@ -197,5 +202,6 @@ mod tests {
             }
         }
         assert!(GlyphSet::Full.border().1.is_none());
+        assert_eq!(GlyphSet::Console.border(), (BorderType::Plain, None));
     }
 }

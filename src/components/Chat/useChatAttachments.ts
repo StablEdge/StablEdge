@@ -22,6 +22,7 @@ import type { ContextReference } from "../../entities/chat";
 import { insertChipAtCaret, trackEditableCaret } from "./chatInput/caretInsert";
 import {
   handleEarlyPaste,
+  hasUnreadableUriList,
   pasteLinkChip,
   pasteStructuredRef,
   plainTextOf,
@@ -202,7 +203,8 @@ export function useChatAttachments({
         // 只收模型图片通道的格式：image/svg+xml 等按文本 / 文件处理。
         const imageFiles = modelImageFilesOf(items);
         // 资源管理器 / 微信 / Outlook 复制的文件：由 Host 读路径或虚拟文件，见 useClipboardFilePaste。
-        if (e.clipboardData?.types?.includes("Files")) {
+        // Linux 文件管理器复制的文件 WebKitGTK 只报一个读不出值的 text/uri-list，同样交给 Host。
+        if (e.clipboardData?.types?.includes("Files") || hasUnreadableUriList(e)) {
           e.preventDefault();
           fromClipboard.pasteHostFiles(items, imageFiles);
           return;

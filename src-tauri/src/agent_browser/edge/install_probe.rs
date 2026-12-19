@@ -1,22 +1,33 @@
 //! 读 Edge 安装现场：EdgeUpdate 在注册表里记的版本状态、可执行文件自带的文件版本。
 //! 只读，不改注册表也不碰 Edge 进程；读不到一律当「没有」处理，诊断不能让启动更脆。
+//!
+//! Linux 上没有 Edge 也没有注册表，只编 [`UpdateClientState`]（`pending_update` 的判定和单测要用它）。
 
+#[cfg(windows)]
 use std::path::Path;
 
 /// Edge 稳定版在 EdgeUpdate 里的应用 GUID。
+#[cfg(windows)]
 pub const EDGE_STABLE_APP_GUID: &str = "{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}";
 /// 系统级安装：EdgeUpdate 是 32 位程序，64 位宿主要显式走 `WOW6432Node` 才看得到它写的键。
+#[cfg(windows)]
 const CLIENTS_KEY_WOW64: &str = r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients";
 /// 原生视图与按用户安装（HKCU）用的路径。
+#[cfg(windows)]
 const CLIENTS_KEY: &str = r"SOFTWARE\Microsoft\EdgeUpdate\Clients";
 /// 当前（更新落地后将生效的）版本。
+#[cfg(windows)]
 pub const VALUE_PV: &str = "pv";
 /// 更新挂起期间仍在跑的旧版本；更新落地后 EdgeUpdate 会删掉它。
+#[cfg(windows)]
 pub const VALUE_OPV: &str = "opv";
 /// 挂起期间 EdgeUpdate 留下的「把 new_msedge.exe 换上去」命令行。
+#[cfg(windows)]
 pub const VALUE_CMD: &str = "cmd";
 
 /// EdgeUpdate `Clients\{GUID}` 下与更新挂起有关的三个值；值不存在为 `None`。
+// Linux 上生产里没人造它（读注册表只在 Windows 上有），只有判定函数的签名和单测用它。
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UpdateClientState {
     pub pv: Option<String>,
@@ -24,6 +35,7 @@ pub struct UpdateClientState {
     pub cmd: Option<String>,
 }
 
+#[cfg(windows)]
 impl UpdateClientState {
     fn is_empty(&self) -> bool {
         self.pv.is_none() && self.opv.is_none() && self.cmd.is_none()
@@ -31,6 +43,7 @@ impl UpdateClientState {
 }
 
 /// 依次查 HKLM 32 位视图、HKLM 原生视图、HKCU，取第一处有值的。
+#[cfg(windows)]
 pub fn read_update_client_state() -> UpdateClientState {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 
@@ -53,10 +66,12 @@ pub fn read_update_client_state() -> UpdateClientState {
 }
 
 /// 可执行文件资源里的文件版本（`a.b.c.d`）；没有版本资源或读失败为 `None`。
+#[cfg(windows)]
 pub fn exe_file_version(exe: &Path) -> Option<String> {
     win::file_version(exe)
 }
 
+#[cfg(windows)]
 mod win {
     use std::os::windows::ffi::OsStrExt;
     use std::path::Path;

@@ -58,6 +58,11 @@ export function isHotkeyProblem(state: ScreenshotHotkeyState | undefined): boole
   return state !== undefined && PROBLEM_STATES.has(state);
 }
 
+/** 本平台有没有全局快捷键（Linux 宿主报 `unsupported`）；没有时不显示快捷键设置、提示里不写快捷键。 */
+export function isHotkeyAvailable(state: ScreenshotHotkeyState | undefined): boolean {
+  return state !== "unsupported";
+}
+
 /** 同一个快捷键的同一种问题每次启动 / 切账号只提示一次；恢复正常后清掉，下次再出问题再提示。 */
 let notifiedProblem: string | null = null;
 

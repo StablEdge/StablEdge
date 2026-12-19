@@ -2,21 +2,8 @@
 
 use super::types::*;
 
-// v14（0.4.5 Skill 合集）：user.db 三张表；v15（0.4.5 W4a）：本地 CLI 登记表 `user.cli_tools`；
-// v16（0.4.5）：对话索引行号映射表 `user.conversation_visible_fts_key`；v17（0.4.5 对话定时，user.db v65）：
-//   `user.thread_schedule` / `user.thread_schedule_run`；v18（Q-87）：Skill 运行快照缓存 `user.skill_snapshot_cache`。
-// v19（Q-94）：快照缓存挪到 user_root 之外的 `<local_app_dir>/ss/<account_key>`，旧位置登记为 `user.legacy_skill_snapshot_cache`。
-// v20（0.4.5 密钥变量分组 Q-84，user.db v66）：`user.secret_env_group` / `user.secret_env_group_member`；
-//   v21（Q459，user.db v67）：插件发起 Agent 的审计表 `user.plugin_agent_run`。
-// v22（功力包，user.db v68）：`user.power_pack` / `user.power_pack_member`；v23（0.4.5 Excel Canvas）：`user.office_xlsx_tmp`。
-// v24（Windows 无凭据集会话）：凭据管理器报 1312 时代替它的凭据文件目录 `machine.keyring_file_vault`。
-//   与 Linux 线的 v24–v27 撒号：Linux 线的 v27 登记的是同名域（路径 `<config_dir>/credentials`），合并时以那边的编号为准，路径按平台分别写明。
-// v25（0.4.6 外部操作审计 P11，issues.db v12）：Agent 上下文包目录 `user.ext_audit_context`、设备密钥 `keyring.ext_audit_context_key`（同样可能与 Linux 线撞号，合并时顺延）。
-// v26（0.4.6 用户主题）：账号级 `user.ui_theme` 与设备级登录页主题 `machine.login_theme`，都只存本机。
-// v27（Q-286-3）：未发出消息 `user.thread_outbox`（开库幂等建表、不升 user.db 版本；含用户正文，敏感、不可重建，送达或删对话即删）。
-// v28（0.4.7 侧栏分组，纯终端线原为 v27，合入 046-2 时与 v27 撞号顺延）：`user.sidebar_folder` / `user.thread_folder`，
-//   开库幂等建表、不升 user.db 版本；用户整理的、不可重建，只有分组名与 id，不敏感。
-pub const STORAGE_DOMAIN_REGISTRY_VERSION: u32 = 28;
+// 版本号逐版记录见 `mod.rs`（v14 起）；新增或改域时在那里追加一行并把这里加一。
+pub const STORAGE_DOMAIN_REGISTRY_VERSION: u32 = 32;
 
 /// 域的生命周期与处置属性；凭据依赖默认为空，个别域用结构体更新语法补充。
 struct DomainTraits {
@@ -186,11 +173,19 @@ pub static STORAGE_DOMAINS: &[StorageDomainDefinition] = &[
     domain("machine.recovery_sessions", "host.recovery", Machine, MachineRouting, "<config_dir>/recovery_sessions", &[], traits(Active, false, true)),
     domain("machine.browser_profile_detection", "host.browser", Machine, JsonFile, "<config_dir>/browser-legacy-profile-detection-v1.json", &[], traits(Active, false, false)),
     domain("machine.browser_profile_pending", "host.browser", Machine, JsonFile, "<config_dir>/browser-profile-migration-v1.json", &["machine.browser_profile_detection"], traits(Active, false, true)),
-    // v24（Windows 无凭据集会话）：启动时探到 1312 才用，所有 keyring.* 域的条目都落在这里（一个条目一个 JSON，ACL 仅本人与 SYSTEM、不加密、不迁回）；丢了等于丢凭据，不可重建；敏感。
-    domain("machine.keyring_file_vault", "host.auth", Machine, Directory, "<local_app_dir>/credentials", &[], traits(Active, false, true)),
+    // v31（Linux 钥匙串，原 v26）：只记钥匙串条目名、不记凭据；丢了的话退出时没删掉的会话会重新读得出来，所以不可重建；条目名带账号哈希，按敏感处理。
+    domain("machine.keyring_pending_deletes", "host.auth", Machine, JsonFile, "<config_dir>/keyring-pending-deletes-v1.json", &["keyring.auth_session"], traits(Active, false, true)),
+    // v24（无钥匙串；Linux 线原 v27）：Linux 只有无窗口宿主（纯终端宿主或 --headless）启动时钥匙串不能用才用（SSH、纯控制台时锁着也算）（目录 0700、文件 0600、读前核对属主与权限、卸载不清）；Windows 启动时探到 1312 才用（放 %LOCALAPPDATA% 不随漫游，ACL 仅本人与 SYSTEM）。所有 keyring.* 域的条目都落在这里（服务名一个子目录、条目一个 JSON、不加密）；Linux 与系统钥匙串互相接（存钥匙串的进程读到这里有就抄进钥匙串，文件留到退出登录；存文件的进程在钥匙串能用时从钥匙串抄过来），Windows 不互相迁移；丢了等于丢凭据，不可重建；敏感。
+    domain("machine.keyring_file_vault", "host.auth", Machine, Directory, if cfg!(windows) { "<local_app_dir>/credentials" } else { "<config_dir>/credentials" }, &[], traits(Active, false, true)),
+    // v32（Linux 无钥匙串，原 v28）：凭据存文件时的待删账本，与 v31 那本分开（条目名相同，共用会被另一边误划）；其余同 v31。
+    domain("machine.keyring_file_pending_deletes", "host.auth", Machine, JsonFile, "<config_dir>/keyring-file-pending-deletes-v1.json", &["keyring.auth_session"], traits(Active, false, true)),
     // v13（0.4.5 S8）：本机日志与模型请求记录。
     domain("machine.logs", "host.observability", Machine, Directory, "<config_dir>/logs", &[], traits(Active, true, true)),
     domain("machine.llm_captures", "sidecar.llm_proxy", Machine, Directory, "<config_dir>/logs/llm-captures", &["machine.logs"], traits(Active, true, true)),
+    // v29（Linux 沙箱，原 v24）：Skill 脚本每次调用的临时目录（沙箱里的 HOME、TMPDIR、/dev/shm），执行完即删，残留在进程首次使用时清；只在 Linux 上有，不分账号；含脚本运行时写的任意内容，敏感。
+    domain("machine.sandbox_tmp", "host.skill_script", Machine, Directory, "<local_app_dir>/sandbox-tmp", &[], traits(Active, true, true)),
+    // v30（Linux，原 v25）：sidecar、渠道连接器每次启动的解包目录（PyInstaller 的 _MEI），进程退出后即删，残留在宿主启动时后台清；只在 Linux 上有，不分账号；只有安装包里的代码和资源，不含用户数据。
+    domain("machine.unpack_tmp", "host.sidecar", Machine, Directory, "<local_app_dir>/unpack-tmp", &[], traits(Active, true, false)),
     // v26：登录页与启动动画的设备级主题副本（自包含，从账号主题复制而来）；换账号不清，应用重置和卸载时清。仅本机。
     domain("machine.login_theme", "host.ui_preferences", Machine, Directory, "<config_dir>/login-theme", &[], traits(Active, false, false)),
     recoverable_domain("user.primary_db", "host.storage", Sqlite, "<user_root>/user.db", &[], true),

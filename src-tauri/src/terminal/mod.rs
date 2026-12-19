@@ -33,7 +33,7 @@ pub use types::{
 };
 
 #[cfg(test)]
-mod agent_grant_tests;
+pub(crate) mod agent_grant_tests;
 #[cfg(test)]
 mod bash_history_session_tests;
 #[cfg(all(test, target_os = "windows"))]
@@ -57,8 +57,8 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
-    fn manager(root: &Path) -> TerminalSessionManager {
-        TerminalSessionManager::new(root.to_path_buf(), scope("user-a", root.to_path_buf()))
+    fn manager(root: &Path) -> agent_grant_tests::TestManager {
+        agent_grant_tests::manager(root)
     }
 
     fn scope(user_id: &str, user_root: PathBuf) -> Arc<AccountScope> {
@@ -281,7 +281,7 @@ mod tests {
     async fn scope_change_hides_old_sessions_and_teardown_clears_them() {
         let dir = tempfile::tempdir().unwrap();
         let account_scope = scope("user-a", dir.path().join("a"));
-        let mgr = TerminalSessionManager::new(dir.path().to_path_buf(), Arc::clone(&account_scope));
+        let mgr = agent_grant_tests::manager_in(dir.path(), Arc::clone(&account_scope));
         let info = mgr
             .create(CreateParams {
                 owner: TerminalOwner::Agent,

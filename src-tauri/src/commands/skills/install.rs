@@ -120,18 +120,18 @@ async fn ensure_enterprise_action(
         .map_err(|e| SerializableError::new(codes::UNINSTALL_ENTERPRISE_FAILED, e.to_string()))?
     };
     if let Some(uuid) = client_skill_uuid.filter(|value| !value.trim().is_empty()) {
-        let published = inventory::published_registration(&state, &uuid)
+        let published = inventory::published_registration(state, &uuid)
             .await
             .map_err(SerializableError::from)?;
         if let Some(reg) = published {
             match request.enterprise_action.as_deref().map(str::trim) {
                 Some(ENTERPRISE_ACTION_DELETE) => {
-                    inventory::delete_registered(&state, &uuid)
+                    inventory::delete_registered(state, &uuid)
                         .await
                         .map_err(SerializableError::from)?;
                 }
                 Some(ENTERPRISE_ACTION_KEEP) => {
-                    inventory::detach_registration(&state, &uuid)
+                    inventory::detach_registration(state, &uuid)
                         .await
                         .map_err(SerializableError::from)?;
                 }

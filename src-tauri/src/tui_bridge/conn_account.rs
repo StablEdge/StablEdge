@@ -38,6 +38,14 @@ impl ConnAccount {
     }
 }
 
+/// 终端客户端握手通过算用户在场：推送被挤下线后的重连时机之一（`sync::push::replaced`）。
+/// 放在这里是为了 `connection.rs` 只多一行调用。
+pub(super) fn on_hello() {
+    if let Some(state) = crate::host::try_app_state() {
+        crate::team_sync::on_tui_hello(state.credential_broker.clone());
+    }
+}
+
 /// 连接断开：丢掉挂起的改密登录，收起密钥卡。
 pub(super) async fn on_disconnect(conn: &super::connection::Connection) {
     account_gate::forget_password_change(conn).await;

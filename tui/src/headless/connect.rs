@@ -16,6 +16,7 @@ use crate::bridge::bridge_file_path_named;
 use crate::handshake::{apply_ui_locale, flavor_mismatch, unsupported_me_host};
 use crate::headless::codes::FLAVOR_MISMATCH_CODE;
 use crate::protocol::methods;
+use crate::startup::{RESTORE_FAILED, RESTORE_FIELD, RESTORE_NOTHING, RESTORE_POLL, RESTORE_WAIT};
 
 /// 无界面前端说的桥协议版本：GUI 壳协议 v1 的核心集（桥协议 1.8.0 起）。
 pub const CLIENT_PROTOCOL_VERSION: &str = "1.8.0";
@@ -37,7 +38,7 @@ const PRINCIPAL_ENTERPRISE: &str = "enterprise";
 #[cfg(windows)]
 const GUI_PROGRAM: &str = crate::flavor::HOST_EXE_STEM;
 #[cfg(not(windows))]
-const GUI_PROGRAM: &str = "stabledge-desktop";
+const GUI_PROGRAM: &str = crate::flavor::PACKAGED_GUI_PROGRAM;
 /// 主程序相对小程序所在目录往上几级。
 const GUI_PROGRAM_LEVELS_UP: usize = if cfg!(windows) { 1 } else { 0 };
 const GUI_AUTOSTART_ARG: &str = "--autostart";
@@ -100,6 +101,33 @@ impl<T: Inbound> Connection<T> {
     pub fn auth(&self) -> &Value {
         &self.hello[AUTH_FIELD]
     }
+
+    /// 宿主没登录、又可能还在恢复上次登录时等它恢复完，口径同交互式启动（`crate::startup`）：
+    /// `restore` 是 `none` / `failed` 就不等，否则每 [`RESTORE_POLL`] 查一次 `auth.status`，最多
+    /// [`RESTORE_WAIT`]，不超过 `deadline`。冷启动的宿主要 2～3 秒才恢复完，不等就会误报「没登录」。
+    /// 查到的登录态写回 `hello.auth`；返回最后是不是已登录。
+    pub fn wait_restore(&mut self, deadline: Option<Instant>) -> bool {
+        let limit = Instant::now() + RESTORE_WAIT;
+        let limit = deadline.map_or(limit, |deadline| deadline.min(limit));
+        while !restore_settled(self.auth()) && Instant::now() < limit {
+            std::thread::sleep(RESTORE_POLL);
+            match self.call(methods::AUTH_STATUS, json!({}), Some(limit)) {
+                Ok(now) => self.hello[AUTH_FIELD] = now,
+                Err(_) => break,
+            }
+        }
+        logged_in(self.auth())
+    }
+}
+
+/// 不用再等登录恢复了：已登录，或宿主报了「没有可恢复的会话」/「恢复失败」。
+/// 老宿主不带 `restore`，按「可能还在恢复」等。
+fn restore_settled(auth: &Value) -> bool {
+    logged_in(auth)
+        || matches!(
+            auth.get(RESTORE_FIELD).and_then(Value::as_str),
+            Some(RESTORE_NOTHING | RESTORE_FAILED)
+        )
 }
 
 /// 登录态里是不是已登录（`auth.status` / `hello.auth` / `auth_changed` 同形）。

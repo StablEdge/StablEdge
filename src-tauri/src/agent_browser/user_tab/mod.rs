@@ -10,7 +10,8 @@
 //! - [`events`]：指示条事件发送与簿记 / 钩子接线。
 //!
 //! 岛形态下用户页面仍只读（`BROWSER_USER_TAB_READONLY_SURFACE`），读取见
-//! `service::user_page`。
+//! `service::user_page`。Linux 上两种形态都只读，同一个错误码，在解析标签、显示
+//! 「Agent 正在操作」之前就拒（[`target::ensure_writable`]）。
 //!
 //! 纯终端宿主（不带 `gui`）没有内嵌浏览器：只编 `codes` / `target`（外部会话判定）/
 //! `write`（入参形状），写动作由 `headless` 校验后回 `AGENT_BROWSER_USER_TAB_NEEDS_GUI`。

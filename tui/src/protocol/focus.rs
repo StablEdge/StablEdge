@@ -25,6 +25,8 @@ pub const LOST_CAPTURE: &str = "capture_failed";
 pub const REASON_NO_DISPLAY: &str = "no_display";
 pub const REASON_CAPTURE_FAILED: &str = "capture_failed";
 pub const REASON_WEBVIEW_UNAVAILABLE: &str = "webview_unavailable";
+/// 只能经系统弹框选屏幕和窗口（Linux Wayland 会话），宿主的选择小窗列不出来。
+pub const REASON_SYSTEM_DIALOG_ONLY: &str = "system_dialog_only";
 /// 客户端自己补的原因（宿主不发）：宿主的能力清单里没有屏幕 / 窗口（见 `host_info`）。
 pub const REASON_HOST_UNSUPPORTED: &str = "host_unsupported";
 pub const PICK_OK: &str = "ok";

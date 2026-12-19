@@ -4,6 +4,7 @@
  */
 import type { TFunction } from "i18next";
 import type { FocusFileSource } from "../../generated/commands";
+import { isLinuxHost } from "../../platform/hostPlatform";
 
 /** 与宿主 `file_watch::PATH_MAX_CHARS` 一致。 */
 export const MAX_FILE_PATH_CHARS = 1024;
@@ -20,6 +21,25 @@ export const TEE_COMMANDS = {
   powershell: ".\\deploy.ps1 2>&1 | Tee-Object -FilePath D:\\logs\\deploy.log -Append",
   bash: "./deploy.sh 2>&1 | tee -a ~/logs/deploy.log",
 } as const;
+
+/** 示例前面标的 shell 名字，原样显示，不翻译。 */
+export const TEE_SHELL_LABELS = {
+  powershell: "PowerShell",
+  bash: "bash",
+} as const;
+
+/** 一行示例：shell 名字和命令。 */
+export interface TeeCommandRow {
+  shell: string;
+  command: string;
+}
+
+/** 弹窗里列哪几行示例：Linux 上本地终端只有 Bash，只给 bash；其它系统 PowerShell、bash 各一行。 */
+export function teeCommandRows(linux: boolean = isLinuxHost()): TeeCommandRow[] {
+  const bash = { shell: TEE_SHELL_LABELS.bash, command: TEE_COMMANDS.bash };
+  if (linux) return [bash];
+  return [{ shell: TEE_SHELL_LABELS.powershell, command: TEE_COMMANDS.powershell }, bash];
+}
 
 export interface FocusFileTarget {
   source: FocusFileSource;

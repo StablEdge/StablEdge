@@ -47,6 +47,11 @@ pub(crate) mod text_encoding;
 pub(crate) mod text_encoding_stream;
 pub mod thread_scope;
 pub mod user_config;
+/// Linux 上给 Worker 包目录里要当程序执行的文件补执行位（别的平台不动文件权限）。
+#[cfg(target_os = "linux")]
+pub(crate) mod worker_exec;
+#[cfg(all(test, target_os = "linux"))]
+mod worker_exec_tests;
 
 pub use auth::AuthManager;
 pub use fs_guard::FileSecurityGuard;

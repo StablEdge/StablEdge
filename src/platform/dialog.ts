@@ -16,6 +16,8 @@
  *   导致调用方要手动 `Array.isArray()` 判别；
  * - `cancel` 统一为 `null`（与 Tauri 原生一致），调用方只需 `if (!result) return`。
  *
+ * Linux 上先走宿主自己的文件框（`linuxFileDialog.ts`，跟随窗口，补录 #14），宿主出错才退回插件。
+ *
  * 当前业务消费点均通过本文件访问系统对话框。`rg -l
  * 'from "@tauri-apps/plugin-dialog"' src/` 在业务代码目录下应当 0 命中，唯一
  * 直引点就是本文件。
@@ -27,6 +29,13 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from "@tauri-apps/plugin-dialog";
+import type { NativeFileDialogKind } from "../generated/commands";
+import {
+  FALLBACK,
+  pickWithLinuxDialog,
+  usesLinuxFileDialog,
+  type LinuxFileDialogOptions,
+} from "./linuxFileDialog";
 
 /** 文件 / 目录选择的扩展名过滤器（转发 Tauri 原生类型）。 */
 export type { DialogFilter };
@@ -46,6 +55,30 @@ async function trackNativeDialog<T>(show: () => Promise<T>): Promise<T> {
   } finally {
     openNativeDialogs -= 1;
   }
+}
+
+/**
+ * Linux 先试宿主文件框；其它平台或宿主出错时走 `viaPlugin`。返回统一成「路径列表或 `null`」。
+ */
+function pickPaths(
+  kind: NativeFileDialogKind,
+  options: LinuxFileDialogOptions,
+  viaPlugin: () => Promise<string | string[] | null>,
+): Promise<string[] | null> {
+  return trackNativeDialog(async () => {
+    if (usesLinuxFileDialog()) {
+      const picked = await pickWithLinuxDialog(kind, options);
+      if (picked !== FALLBACK) return picked;
+    }
+    const result = await viaPlugin();
+    if (result === null) return null;
+    return Array.isArray(result) ? result : [result];
+  });
+}
+
+/** 单选入口只要第一项。 */
+function firstPath(paths: string[] | null): string | null {
+  return paths?.[0] ?? null;
 }
 
 /** `pickFilePath` / `pickFilePaths` 的通用参数（`multiple` / `directory` 由入口函数决定，不暴露给调用方）。 */
@@ -92,9 +125,7 @@ export async function pickFilePath(options: PickFileOptions = {}): Promise<strin
     multiple: false,
     directory: false,
   };
-  const result = await trackNativeDialog(() => tauriOpen(opts));
-  // `multiple: false + directory: false` 下 Tauri 返回 `string | null`。
-  return (result as string | null) ?? null;
+  return firstPath(await pickPaths("openFile", options, () => tauriOpen(opts)));
 }
 
 /**
@@ -111,8 +142,7 @@ export async function pickFilePaths(options: PickFileOptions = {}): Promise<stri
     multiple: true,
     directory: false,
   };
-  const result = await trackNativeDialog(() => tauriOpen(opts));
-  return (result as string[] | null) ?? null;
+  return pickPaths("openFiles", options, () => tauriOpen(opts));
 }
 
 /**
@@ -130,8 +160,7 @@ export async function pickDirectoryPath(
     multiple: false,
     directory: true,
   };
-  const result = await trackNativeDialog(() => tauriOpen(opts));
-  return (result as string | null) ?? null;
+  return firstPath(await pickPaths("openDirectory", options, () => tauriOpen(opts)));
 }
 
 /**
@@ -149,8 +178,7 @@ export async function pickDirectoryPaths(
     multiple: true,
     directory: true,
   };
-  const result = await trackNativeDialog(() => tauriOpen(opts));
-  return (result as string[] | null) ?? null;
+  return pickPaths("openDirectories", options, () => tauriOpen(opts));
 }
 
 /**
@@ -164,7 +192,7 @@ export async function pickSaveFilePath(options: PickSaveOptions = {}): Promise<s
     defaultPath: options.defaultPath,
     filters: options.filters,
   };
-  return (await trackNativeDialog(() => tauriSave(opts))) ?? null;
+  return firstPath(await pickPaths("save", options, async () => (await tauriSave(opts)) ?? null));
 }
 
 /** 知识库相对子路径段：所有用户选定的根目录下统一补全此结构。 */

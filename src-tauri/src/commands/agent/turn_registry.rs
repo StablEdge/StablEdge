@@ -125,6 +125,7 @@ mod tests {
             message: "",
             system_origin: None,
             history: Vec::new(),
+            cache_epoch: 1,
             model_key: None,
             permission,
             images: Vec::new(),

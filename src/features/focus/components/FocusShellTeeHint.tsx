@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, Copy, Info } from "../../../shared/ui/icons";
 import { useTranslation } from "react-i18next";
 import { copyText } from "../../../components/Chat/messageText";
-import { TEE_COMMANDS } from "../focusFiles";
+import { teeCommandRows } from "../focusFiles";
 
 /** 选择弹窗「日志文件」组下：系统里自己开的终端读不到，让它把输出写进文件再盯文件。 */
 export function FocusShellTeeHint() {
@@ -20,10 +20,7 @@ export function FocusShellTeeHint() {
           <span className="font-medium text-fg">{t("focus.file.teeTitle")}</span>
           {t("focus.file.teeHint")}
         </p>
-        {[
-          ["PowerShell", TEE_COMMANDS.powershell],
-          ["bash", TEE_COMMANDS.bash],
-        ].map(([shell, command]) => (
+        {teeCommandRows().map(({ shell, command }) => (
           <div key={shell} className="flex items-center gap-2">
             <span className="w-20 shrink-0 text-fg-muted">{shell}</span>
             <code className="min-w-0 flex-1 truncate rounded bg-surface-active px-1.5 py-0.5 font-mono text-micro text-fg">

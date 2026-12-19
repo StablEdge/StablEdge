@@ -33,15 +33,22 @@ impl AgentBrowserState {
     /// 账号作用域与「登录态共享」开关动态解析。
     /// 页面内的 `file://` 请求交给 `fs_guard` 判定，与 text_file 读文件走同一入口
     /// （见 [`super::file_access`]），不另立规则；传 `None` 时全部拒绝（见 [`file_judge_for`]）。
+    /// Linux 上另外接上用户看得见的专用 Chrome，资料目录同样随账号作用域现取。
     pub fn for_account<'a>(
         scope: Arc<crate::state::AccountScope>,
         fs_guard: impl Into<Option<&'a Arc<RwLock<FileSecurityGuard>>>>,
     ) -> Self {
         let user_root = scope.user_root();
+        let chrome_scope = Arc::clone(&scope);
+        let shared_chrome = edge::select_shared_chrome(Arc::new(move || {
+            profile::shared_chrome_profile_dir(&chrome_scope.user_root())
+        }));
         let backend = edge::select_backend(
             Arc::new(move || profile::edge_profile_root(&scope.user_root())),
             file_judge_for(fs_guard.into()),
         );
-        Self::with_backend(backend).with_user_root(user_root)
+        Self::with_backend(backend)
+            .with_user_root(user_root)
+            .with_shared_chrome(shared_chrome)
     }
 }

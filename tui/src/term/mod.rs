@@ -1,15 +1,16 @@
 //! 终端装卸（设计稿 §12.1 term/）：raw 模式、备用屏、粘贴、panic 时恢复；
 //! 一条线程读键盘 / 粘贴 / 改窗口大小，送进主循环的通道。
 //! 子模块：`console_kind` 判断是不是老式控制台，`wt_handoff` 双击时转到 Windows Terminal，
-//! `mouse` 开关鼠标上报（滚轮），`from_gui` 图形版拉起时转到 WT 或新控制台，
-//! `wt_profile` 写 WT 标签页的 profile（logo、标题），`launch_log` 记转交失败，
-//! `glyph_probe` 实测一个字形画几列。
+//! `mouse` 开关鼠标上报（滚轮），`vt` 识别 Linux 纯文字控制台并读字体覆盖，`from_gui` 图形版
+//! 拉起时转到 WT 或新控制台，`wt_profile` 写 WT 标签页的 profile（logo、标题），`launch_log`
+//! 记转交失败，`glyph_probe` 实测一个字形画几列。
 //!
 //! 窗口大小由这里统一取（[`window_size`]）：取失败或报出离谱的值时沿用上一次的；画布用固定
 //! 视口（[`Viewport::Fixed`]），大小只在主循环收到 Resize 时按取到的值改（[`fit`]），
 //! ratatui 画每一帧时不再自己去问终端，所以窗口拖动中途取尺寸出错也不会丢帧、更不会退出。
 //! 改大小后的整屏清空重画走 [`force_full_redraw`]（由 `App::redraw_all` 请求）。
 
+pub mod clipboard;
 pub mod console_kind;
 pub mod from_gui;
 pub mod glyph_probe;
@@ -17,6 +18,9 @@ pub mod hyperlink;
 mod launch_log;
 pub mod mouse;
 pub mod suspend;
+pub mod vt;
+#[cfg(target_os = "linux")]
+mod vt_linux;
 #[cfg(windows)]
 mod win_probe;
 pub mod wt_handoff;

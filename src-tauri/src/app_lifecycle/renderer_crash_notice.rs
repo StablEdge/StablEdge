@@ -6,8 +6,8 @@
 //! - 「退出」，或直接关掉提示框：按用户退出处理。
 //!
 //! 文案按界面语言取值，解析规则与网页窗口标题相同（`plugin::window::web::title_i18n`）。
-// Linux 薄层接上之前，非 Windows 构建里只有测试在用这些项。
-#![cfg_attr(not(windows), allow(dead_code))]
+// Windows、Linux 各有薄层在用；别的平台只有测试在用这些项。
+#![cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

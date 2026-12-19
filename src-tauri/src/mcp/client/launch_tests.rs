@@ -44,6 +44,27 @@ fn inherited_env_is_allowlisted_and_drops_app_vars() {
 }
 
 #[test]
+fn inherited_env_adds_the_platform_names_only_on_their_platform() {
+    let host = [
+        "LANG",
+        "XDG_RUNTIME_DIR",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "LD_PRELOAD",
+    ]
+    .map(|name| (name.to_owned(), "v".to_owned()));
+    let kept: Vec<String> = inherited_env(host.into_iter())
+        .into_iter()
+        .map(|(k, _)| k)
+        .collect();
+    let expected: &[&str] = if cfg!(target_os = "linux") {
+        &["LANG", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"]
+    } else {
+        &[]
+    };
+    assert_eq!(kept, expected);
+}
+
+#[test]
 fn env_file_parsing() {
     let parsed = parse_env_file("# c\nA=1\n B = \"two\" \n\nbad\nC='3'\n=x");
     assert_eq!(

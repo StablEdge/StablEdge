@@ -77,8 +77,8 @@ pub async fn run_rg_capture(
     timeout: Duration,
 ) -> Result<RgOutput, RgRunError> {
     let mut cmd = build_command(rg_path, cwd, &args);
-    let child = cmd.spawn().map_err(|e| RgRunError::Spawn(e.to_string()))?;
-    host_job::adopt_tokio(&child, host_job::KIND_SEARCH);
+    let child = host_job::spawn_adopted(&mut cmd, host_job::KIND_SEARCH)
+        .map_err(|e| RgRunError::Spawn(e.to_string()))?;
     let output = tokio::time::timeout(timeout, child.wait_with_output())
         .await
         .map_err(|_| RgRunError::Timeout(timeout.as_secs()))?
@@ -126,8 +126,8 @@ where
     use super::constants::{STATUS_CANCELLED, STATUS_OK, STATUS_TRUNCATED};
 
     let mut cmd = build_command(rg_path, cwd, &args);
-    let mut child = cmd.spawn().map_err(|e| RgRunError::Spawn(e.to_string()))?;
-    host_job::adopt_tokio(&child, host_job::KIND_SEARCH);
+    let mut child = host_job::spawn_adopted(&mut cmd, host_job::KIND_SEARCH)
+        .map_err(|e| RgRunError::Spawn(e.to_string()))?;
     let stdout = child
         .stdout
         .take()
@@ -193,6 +193,53 @@ mod tests {
     #[test]
     fn decode_process_output_roundtrips_ascii() {
         assert_eq!(decode_process_output(b"hello"), "hello");
+    }
+
+    /// Linux 上两条启动路径都要让 rg 自立进程组。拿 `sh` 当 rg，让它报告自己的进程组。
+    #[cfg(target_os = "linux")]
+    mod process_group {
+        use super::super::*;
+        use crate::process::host_job::group_probe;
+
+        const SHELL: &str = "/bin/sh";
+        const TIMEOUT: Duration = Duration::from_secs(20);
+
+        fn probe_args() -> Vec<String> {
+            vec!["-c".to_owned(), group_probe::SCRIPT.to_owned()]
+        }
+
+        #[tokio::test]
+        async fn capture_path_runs_in_its_own_process_group() {
+            let cwd = tempfile::tempdir().unwrap();
+            let output = run_rg_capture(Path::new(SHELL), cwd.path(), probe_args(), TIMEOUT)
+                .await
+                .expect("run");
+            assert!(group_probe::output_shows_group_leader(&output.stdout));
+        }
+
+        // 流式读行（stream_rg_lines、LineAction、watch）只在图形版编，纯终端宿主的单测里不编这一条。
+        #[cfg(feature = "gui")]
+        #[tokio::test]
+        async fn stream_path_runs_in_its_own_process_group() {
+            let cwd = tempfile::tempdir().unwrap();
+            let (_cancel_tx, cancel_rx) = watch::channel(false);
+            let mut seen = String::new();
+            stream_rg_lines(
+                Path::new(SHELL),
+                cwd.path(),
+                probe_args(),
+                cancel_rx,
+                TIMEOUT,
+                |line| {
+                    seen.push_str(line);
+                    seen.push('\n');
+                    LineAction::Continue
+                },
+            )
+            .await
+            .expect("run");
+            assert!(group_probe::output_shows_group_leader(&seen));
+        }
     }
 
     #[test]

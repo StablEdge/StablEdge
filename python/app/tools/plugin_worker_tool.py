@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 import uuid
 from typing import Any, Literal
 
@@ -18,6 +19,7 @@ from app.runtime.context import (
     resolve_plugin_binding,
 )
 from app.security_proxy import RustSecurityProxy
+from app.tools.linux_sandbox_guidance import worker_sandbox_unavailable_hint
 from app.tools.plugin_activation_card import request_plugin_activation
 from app.tools.plugin_tool_guides import PLUGIN_WORKER_RULES
 from app.tools.plugin_worker_constants import (
@@ -128,6 +130,10 @@ async def _plugin_worker(
         output = error.to_tool_output()
         if error.code == PLUGIN_WORKER_HOST_ONLY_METHOD:
             output = f"{output}\n{HOST_ONLY_METHOD_HINT}"
+        # Linux 上沙箱不可用：告诉模型这是本机环境的问题、到哪一页看、修复不归它做；别的平台和别的码不加。
+        sandbox_hint = worker_sandbox_unavailable_hint(sys.platform, error.code)
+        if sandbox_hint:
+            output = f"{output}\n{sandbox_hint}"
         return output
     return json.dumps(result, ensure_ascii=False)
 

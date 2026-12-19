@@ -13,7 +13,6 @@
 //! 这样"谁持有最新 token"只有一个答案。旧设计里前端、宿主、Sidecar 各持一份副本
 //! 并靠异步推送对齐，那个对齐窗口就是流式 401 的来源。
 
-#[cfg(feature = "gui")]
 use crate::commands::error::CommandResult;
 use crate::commands::error::SerializableError;
 #[cfg(feature = "gui")]
@@ -23,6 +22,10 @@ use crate::state::AppState;
 #[cfg(feature = "gui")]
 use tauri::State;
 
+#[path = "credentials_install.rs"]
+mod install;
+#[path = "credentials_keyring.rs"]
+pub(crate) mod session_keyring;
 #[path = "credentials_views.rs"]
 mod views;
 pub use views::{CredentialSessionPayload, CredentialSessionView, CredentialTokenView};
@@ -43,6 +46,11 @@ mod codes {
 ///
 /// 返回新的 `authContextId`。前端应把它随长任务一起带着，后续申请凭据时回填，以
 /// 便宿主在用户中途登出或切账号时明确拒绝，而不是让任务静默落到新身份下继续跑。
+///
+/// Linux 上会话必须存进系统钥匙串：存不了（没有存处、锁着、写了读不回）就拒绝这次登录，
+/// 报 `AUTH_KEYRING_UNAVAILABLE` / `AUTH_KEYRING_LOCKED`，不改存到别处。终端版存文件的宿主例外：
+/// 写不进文件时 `KeyringSessionSink::persist` 不报错（见 `security::keyring::unsaved_session`），
+/// 本次登录留在内存里，`auth.status` 明说没存下。
 #[cfg(feature = "gui")]
 #[tauri::command]
 #[specta::specta]
@@ -51,6 +59,22 @@ pub async fn credential_session_install(
     payload: CredentialSessionPayload,
 ) -> CommandResult<CredentialSessionView> {
     credential_session_install_inner(&state, payload).await
+}
+
+/// 会话装上了却没存进钥匙串：不留这份会话，本地撤掉并通知服务端作废，用户留在登录页看到
+/// 原因。不走 `revoke_and_abort`：这不是用户主动登出，不清企业脚本密钥。
+async fn reject_unpersisted(state: &AppState, detail: String) -> SerializableError {
+    let reason = install::REVOKE_NOT_PERSISTED;
+    if state.credential_broker.revoke(reason, true).await.is_some() {
+        abort_active_streams(state, reason).await;
+    }
+    install::not_persisted_error(detail)
+}
+
+/// 发账号密码之前问一句钥匙串存得了会话吗（终端版桥登录用）：同 [`credential_session_install`]
+/// 里的只读探测，不弹解锁框；不要求会话落盘的平台直接 `Ok`。
+pub(crate) async fn ensure_session_storable(state: &AppState) -> CommandResult<()> {
+    install::ensure_storable(state.keyring.clone()).await
 }
 
 /// 撤销当前会话（登出、切账号）。

@@ -38,7 +38,7 @@ pub fn purge_credentials() -> i32 {
 /// 文件凭据目录：只报删没删掉，不输出路径（路径里有用户名）。
 #[cfg(windows)]
 fn purge_credential_files() -> i32 {
-    match crate::security::keyring::remove_credential_files(&DataRoot::system()) {
+    match crate::security::keyring::backend::remove_credential_files(&DataRoot::system()) {
         Ok(_) => EXIT_OK,
         Err(error) => {
             println!("credential files: removal failed: {}", error.kind());

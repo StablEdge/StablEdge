@@ -1,6 +1,6 @@
 //! 输入框截图（0.4.6）：全局快捷键或输入框按钮触发，每块显示器一个框选窗口，选区 PNG
-//! 暂存后只送给目标窗口。只有 Windows 图形版有；其他平台的命令一律返回
-//! `SCREENSHOT_UNSUPPORTED`，命令签名照样生成。
+//! 暂存后只送给目标窗口。Windows 与 Linux 图形版有（Linux 的框选交给系统 portal、没有快捷键，
+//! 见 `linux`）；其他平台的命令一律返回 `SCREENSHOT_UNSUPPORTED`，命令签名照样生成。
 //!
 //! 取帧沿用 [`crate::screen_capture`]（`monitors()` / `capture(index)`），不另起一套。
 
@@ -18,9 +18,14 @@ mod win;
 #[cfg(target_os = "windows")]
 use win as imp;
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux as imp;
+
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 mod unsupported;
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 use unsupported as imp;
 
 /// 只给 codegen 登记类型用。

@@ -34,6 +34,8 @@ resources:
     role: reference
   - path: references/settings-system-advanced.md
     role: reference
+  - path: references/settings-linux.md
+    role: reference
   - path: references/capabilities-workspace.md
     role: reference
   - path: references/capabilities-modules.md
@@ -45,6 +47,8 @@ resources:
   - path: references/troubleshooting-tools-sandbox.md
     role: reference
   - path: references/troubleshooting-connect-extensions.md
+    role: reference
+  - path: references/troubleshooting-linux.md
     role: reference
 ---
 
@@ -58,6 +62,7 @@ resources:
 - 本手册没写到的内容就说没写到，不要编造；需要细节时先读对应分册，再回答：
   `skill(action='read_file', skill_name='stabledge', path='references/<分册>.md', action_name='读取 StablEdge 手册')`。
 - 回答先给结论（推荐什么、问题出在哪），再给步骤；错误码原样引用，方便用户反馈给技术支持。
+- 先看用户用的是什么系统：Linux 上先读 `settings-linux`、`troubleshooting-linux` 两册，和其他分册说法不一致时以 Linux 分册为准。
 
 ## 模式总览 {#overview}
 
@@ -145,6 +150,10 @@ resources:
 
 默认终端、打开方式、插件、诊断、Skill 脚本沙箱联网、插件开发、检查更新；分册：`references/settings-system-advanced.md`。
 
+## Linux 上的设置差异 {#settings-linux}
+
+Linux 的数据目录、不显示的设置页、插件（标准包与预览包）、关窗与托盘、默认终端、低图形模式、Google Chrome 与网页标签、清除浏览数据、沙箱状态页、钥匙串、自动更新；分册：`references/settings-linux.md`。
+
 ## 工作区与输入框 {#capabilities-workspace}
 
 三栏工作区、输入框（`/` 技能、`@` 同事）、编辑器分屏、快捷键、安全档菜单、帮助菜单（整体导览 / 本页导览）；分册：`references/capabilities-workspace.md`。
@@ -168,3 +177,7 @@ resources:
 ## 排障：连接与扩展 {#troubleshooting-connect-extensions}
 
 远端控制各渠道、手机、MCP、Skill 安装、插件窗口、代码托管与 CI、派任务进来与任务同步；分册：`references/troubleshooting-connect-extensions.md`。
+
+## 排障：Linux 专有问题 {#troubleshooting-linux}
+
+支持的系统、安装卸载、应用内更新与报错码、关窗后找不到窗口、登录与钥匙串、Skill 脚本沙箱与 AppArmor、工作区落在应用数据目录里、Google Chrome 和专用 Chrome 窗口、Agent 操作不了用户正在看的网页、清除浏览数据失败；分册：`references/troubleshooting-linux.md`。

@@ -10,6 +10,8 @@ fn plugin_windows_only_reach_the_allowlist() {
     assert!(allows(label, "window_start_dragging"));
     assert!(!allows(label, "window_set_backdrop"));
     assert!(allows(label, "ui_font_load"));
+    assert!(allows(label, "graphics_capability_probe"));
+    assert!(allows(label, "native_file_dialog_pick"));
     assert!(allows(label, "auth_get_active_identity"));
     assert!(allows(label, "plugin_surface_post_message"));
     assert!(allows(label, "plugin_window_reveal"));
@@ -40,6 +42,19 @@ fn plugin_web_views_reach_no_command_at_all() {
 fn other_windows_are_not_restricted() {
     assert!(allows("main", "fs_read_file"));
     assert!(allows("workspace-1-2", "plugin_window_list"));
+}
+
+/// 壁纸垫底只给主窗口 / 工作区窗口用；插件窗口与插件 Web 视图都拿不到，避免外观被改。
+#[test]
+fn backdrop_wallpaper_stays_out_of_plugin_windows() {
+    let command = "window_backdrop_wallpaper";
+    assert!(!PLUGIN_WINDOW_SHELL_COMMANDS.contains(&command));
+    for label in ["plugin-window-1-1", "plugin-web-1-1", "browser-tab-g1-x"] {
+        assert!(!allows(label, command), "{label}");
+    }
+    for label in ["main", "workspace-1-2"] {
+        assert!(allows(label, command), "{label}");
+    }
 }
 
 const UNTRUSTED_CHILD_LABELS: &[&str] = &[

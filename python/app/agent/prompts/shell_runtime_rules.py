@@ -5,8 +5,13 @@
 
 `remote_workspace=True`(激活 SSH 远程工作区)时返回远端执行版本:
 命令经 SSH 落远端服务器,内置 Python/Node/Git 运行时不适用。
+
+本机规则按 Windows 的 PowerShell / CMD 写；宿主是 Linux 时把其中 Windows 专属的几行换成
+`app.linux_wording` 里的 bash 写法，其余行共用。
 """
 
+from app import linux_wording
+from app.host_platform import is_linux
 from app.runtime.sac import sac_blocks_new_modules
 from app.tools.schedule_constants import SCHEDULE_CREATE_TOOL_NAME, schedule_tools_enabled
 from app.tools.shell_schema import SHELL_EXECUTE_MAX_TIMEOUT_SECONDS
@@ -67,8 +72,15 @@ _REMOTE_RULES = f"""\
 </{TERMINAL_RULES_TAG}>"""
 
 
+def _local_rules() -> str:
+    """本机规则：宿主是 Linux 时换掉 Windows 专属的几行，其它平台就是 ``_LOCAL_RULES`` 原文。"""
+    if is_linux():
+        return linux_wording.replace_lines(_LOCAL_RULES, linux_wording.TERMINAL_RULE_LINES)
+    return _LOCAL_RULES
+
+
 def get_shell_runtime_rules(remote_workspace: bool = False) -> str:
-    rules = _REMOTE_RULES if remote_workspace else _LOCAL_RULES
+    rules = _REMOTE_RULES if remote_workspace else _local_rules()
     if not remote_workspace and sac_blocks_new_modules():
         rules = rules.replace(_PIP_RULE, _SAC_PACKAGE_RULE, 1)
     if not schedule_tools_enabled():

@@ -186,6 +186,7 @@ fn keyring_line_reports_unavailable_store_and_file_fallback() {
     let file = CredentialStore::File {
         path: "/creds".to_owned(),
         unsaved: None,
+        unlock: None,
     };
     assert_eq!(
         keyring_line(None, &file, false),
@@ -198,6 +199,7 @@ fn reply_keyring_line_prefers_the_reply_then_the_login_state() {
     let file = CredentialStore::File {
         path: "/creds".to_owned(),
         unsaved: None,
+        unlock: None,
     };
     let fresh = json!({"credential_store": {"kind": "system"}, "system_store": "available"});
     assert_eq!(reply_keyring_line(&fresh, &file, false), None);

@@ -4,12 +4,12 @@
  * 两级结构：分组下是二级页，左栏全部展开、分组名只做小标题；只有一页的分组（关于）整行是入口。
  * 设置页内搜索和顶部全局搜索都从这棵树派生索引，导航改了索引自动跟着变。
  *
- * - `search`：页上能搜到的词条（i18n 键；不在 settings 命名空间的写 `ns:key`）。只登记
- *   小节 / 行标题，按钮、占位符、报错这类文案命中了也没有可去的位置。
+ * - `search`：页上能搜到的词条（i18n 键；不在 settings 命名空间的写 `ns:key`）。只登记小节 / 行标题，按钮、占位符、报错这类文案命中了也没有可去的位置。
  * - `legacy`：改版前的一级 tab key，旧深链按它落页；旧页签名 `nav.<key>` 兼作搜索别名（搜「岛」仍能找到）。
  * - `teamOnly`：只对团队有意义的页，`isTeamOnlyHidden()` 打开时整页隐藏。
  * - `danger`：导航上带红点的页（不可恢复的操作）。
  */
+import { hostHasPage } from "./hostPages";
 import { AGENT_SAFETY_SEARCH } from "./navigationAgentSafetySearch";
 import { GENERAL_CHAT_SEARCH } from "./navigationChatSearch";
 import { CONNECT_SETTINGS_PAGES } from "./navigationConnectPages";
@@ -157,6 +157,7 @@ export const SETTINGS_GROUPS = [
     pages: [
       { id: "advanced.diagnostics", search: DIAGNOSTICS_SEARCH },
       { id: "advanced.sandboxNetwork", search: ["agent.sandboxNetwork.title"] },
+      { id: "advanced.sandboxStatus", search: ["agent.sandboxStatus.title"] },
       {
         id: "advanced.pluginDev",
         search: [
@@ -279,12 +280,11 @@ export function settingsPageInfo(id: SettingsPageId): SettingsPageInfo {
   return info;
 }
 
-/** 可见的分组：隐藏团队页后变空的分组整组去掉。 */
+/** 可见的分组：去掉团队页（按开关）和本系统做不了的页（`hostPages.ts`），变空的分组整组去掉。 */
 export function visibleSettingsGroups(hideTeamOnly: boolean): readonly SettingsGroupInfo[] {
-  if (!hideTeamOnly) return GROUP_INFOS;
   return GROUP_INFOS.map((group) => ({
     ...group,
-    pages: group.pages.filter((page) => !page.teamOnly),
+    pages: group.pages.filter((page) => !(hideTeamOnly && page.teamOnly) && hostHasPage(page.id)),
   })).filter((group) => group.pages.length > 0);
 }
 

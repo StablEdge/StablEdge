@@ -222,6 +222,8 @@ async fn a_failed_retry_carries_both_reasons_and_a_next_step() {
     assert!(message.contains("退出码 0"), "{message}");
     assert!(message.contains("boom"));
     assert!(message.contains(&f.profile.display().to_string()));
+    // 下一步建议写的是退出 Edge，只有 Windows 版带；Linux 版句子见 `launch_failure.rs` 的单测。
+    #[cfg(windows)]
     assert!(message.ends_with(codes::LAUNCH_NEXT_STEP));
     assert!(!message.contains(codes::PLACEHOLDER_FIRST));
 }
@@ -239,6 +241,8 @@ fn handoff_means_pipe_closed_with_a_handoff_exit_code() {
     assert!(is_handoff_exit(Some(0)) && !is_handoff_exit(None));
 }
 
+// Linux 上的 `ProcessSnapshot` 只有这一个字段，`..default()` 在那边是多余的；这里保持两边同一份写法。
+#[cfg_attr(target_os = "linux", allow(clippy::needless_update))]
 #[test]
 fn the_snapshot_travels_with_the_failure_for_the_diagnosis_line() {
     assert_eq!(closed_without_snapshot().snapshot(), None);
@@ -280,6 +284,8 @@ async fn only_a_deleting_dir_keeps_the_retry() {
     );
 }
 
+// Windows 版报错句（写 Edge）；Linux 版在 `launch_failure.rs` 里测。
+#[cfg(windows)]
 #[test]
 fn pipe_closed_message_explains_the_code_and_appends_stderr() {
     let message = pipe_closed_message(Some(0), "tail line");

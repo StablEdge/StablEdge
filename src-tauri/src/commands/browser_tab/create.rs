@@ -9,7 +9,9 @@ use super::preview_nav::{
 use super::reload::{navigate_if_diverged, navigate_or_reload};
 use super::{nav_cdp, nav_log, BrowserTabBounds};
 use crate::agent_browser::offscreen_capture;
-use crate::commands::{browser_webview_env::with_browser_profile, error::CommandResult};
+use crate::commands::{
+    browser_webview_env::with_browser_profile, child_webview, error::CommandResult,
+};
 use crate::ipc::constants::{events, windows as win_labels};
 use crate::ipc::payloads::{
     BrowserTabDownloadedPayload, BrowserTabNavigatedPayload, BrowserTabOpenRequestedPayload,
@@ -75,9 +77,7 @@ pub async fn browser_tab_create(
         // 正在屏幕外截图时只记下位置和「要显示」，截完由恢复步骤落实。
         let deferred = offscreen_capture::defer_show(&label, rect);
         if !deferred {
-            webview
-                .set_bounds(rect)
-                .map_err(|e| op_err(OP, e.to_string()))?;
+            child_webview::set_bounds(&webview, rect).map_err(|e| op_err(OP, e.to_string()))?;
         }
         let reloaded = navigate_or_reload(OP, &webview, &parsed)?;
         if !deferred {
@@ -283,7 +283,7 @@ pub async fn browser_tab_create(
     // 后到者在此撞上同名 label 时改按复用处理，不把竞态暴露成"页面加载失败"。
     // 先到者可能带着另一个 URL，这里重定位 + 显示，并在当前 URL 与目标不同时导航过去。
     mark_host_navigation(&label, &parsed);
-    if let Err(e) = window.add_child(builder, phys_pos, phys_size) {
+    if let Err(e) = child_webview::add_child(&window, builder, phys_pos, phys_size) {
         let Some(webview) = app.get_webview(&label) else {
             return Err(op_err(OP, e.to_string()));
         };
@@ -293,9 +293,7 @@ pub async fn browser_tab_create(
         };
         let deferred = offscreen_capture::defer_show(&label, rect);
         if !deferred {
-            webview
-                .set_bounds(rect)
-                .map_err(|e| op_err(OP, e.to_string()))?;
+            child_webview::set_bounds(&webview, rect).map_err(|e| op_err(OP, e.to_string()))?;
         }
         let navigated = navigate_if_diverged(OP, &webview, &parsed)?;
         if !deferred {

@@ -5,12 +5,14 @@
 
 #[cfg(feature = "gui")]
 use tauri::AppHandle;
-#[cfg(feature = "gui")]
+#[cfg(all(feature = "gui", not(target_os = "linux")))]
 use tauri_plugin_updater::UpdaterExt;
 
-// 下面三项都走更新插件（只在图形版里注册），只在图形版里编。
+// 下面几项走更新插件（只在图形版里注册），只在图形版里编；Linux 的查询下载另走 `check_linux`。
 #[cfg(feature = "gui")]
-use super::constants::{CHECK_TIMEOUT, DOWNLOAD_TIMEOUT, UPDATER_PLUGIN_KEY};
+use super::constants::UPDATER_PLUGIN_KEY;
+#[cfg(all(feature = "gui", not(target_os = "linux")))]
+use super::constants::{CHECK_TIMEOUT, DOWNLOAD_TIMEOUT};
 #[cfg(feature = "gui")]
 use super::error::StagingError;
 
@@ -28,7 +30,8 @@ pub(super) fn updater_configured(app: &AppHandle) -> bool {
 ///
 /// `target` 必须设：清单地址是 `…/manifest/{{target}}/…`，不设时插件填默认的系统名
 /// （`windows`），更新服务器认不出来。值和界面 `check()` 用的是同一个。
-#[cfg(feature = "gui")]
+/// Linux 的查询下载在 `check_linux`（要带修订号和包类型），不编这一份。
+#[cfg(all(feature = "gui", not(target_os = "linux")))]
 pub(super) async fn download_verified(
     app: &AppHandle,
     expected_version: &str,
@@ -58,6 +61,6 @@ pub(super) async fn download_verified(
 }
 
 #[cfg(feature = "gui")]
-fn download_error(error: tauri_plugin_updater::Error) -> StagingError {
+pub(super) fn download_error(error: tauri_plugin_updater::Error) -> StagingError {
     StagingError::Download(error.to_string())
 }

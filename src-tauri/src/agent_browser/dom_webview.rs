@@ -4,7 +4,8 @@
 //! `{ ok, value | error }` 信封对象，WebView2 把它序列化成 JSON 经完成回调回传，不触发
 //! 任何页面导航。信封的生成与解析是后端无关的，留在 [`super::dom`]。
 //!
-//! 平台边界：带返回值求值当前仅 Windows 落地；其它平台返回明确「不支持」错误，不静默吞掉。
+//! 平台边界：带返回值求值 Windows 的实现在本文件，Linux（WebKitGTK）的在 `webkit_gtk/`；
+//! 不静默吞掉求值失败。
 
 use super::dom::js_string;
 use super::{AgentBrowserError, DOM_RESULT_MAX_CHARS};
@@ -66,9 +67,9 @@ pub async fn evaluate_async(
     super::capture::run_blocking("webview evaluate", move || evaluate(&webview, script)).await
 }
 
-/// 在目标 WebView 上同步求值脚本，返回 `ExecuteScript` 的原始 JSON 结果字符串
-/// （WebView2 后端专用；CDP 后端有自己的求值路径）。会阻塞调用线程，async 上下文改用
-/// [`evaluate_async`]。
+/// 在目标 WebView 上同步求值脚本，返回结果的原始 JSON 字符串（内嵌视图专用：Windows 上是
+/// `ExecuteScript`，Linux 上见 `webkit_gtk/`；CDP 后端有自己的求值路径）。会阻塞调用线程，
+/// async 上下文改用 [`evaluate_async`]。
 pub fn evaluate(webview: &tauri::Webview, script: String) -> Result<String, AgentBrowserError> {
     #[cfg(windows)]
     {
@@ -76,10 +77,7 @@ pub fn evaluate(webview: &tauri::Webview, script: String) -> Result<String, Agen
     }
     #[cfg(not(windows))]
     {
-        let _ = (webview, script);
-        Err(AgentBrowserError::Unsupported(
-            "内置浏览器原生 JS 求值当前仅支持 Windows（WebView2 ExecuteScript）".to_string(),
-        ))
+        super::webkit_gtk::evaluate(webview, script)
     }
 }
 

@@ -66,7 +66,51 @@ fn the_desktop_shell_stops_the_walk_and_is_not_collected() {
         (30, 20, "cmd.exe"),
         (20, 1, "EXPLORER.EXE"),
     ]);
-    assert_eq!(ancestor_chain(40, &t), vec![40, 30]);
+    assert_eq!(ancestor_chain_until(40, &t, &WINDOWS_STOPS), vec![40, 30]);
+}
+
+#[test]
+fn on_linux_the_user_service_manager_stops_the_walk() {
+    // 终端模拟器由 `systemd --user` 拉起：收到终端模拟器为止。
+    let t = table(&[
+        (40, 30, "stabledge-tui"),
+        (30, 20, "bash"),
+        (20, 900, "gnome-terminal-"),
+        (900, 1, "systemd"),
+        (1, 0, "systemd"),
+    ]);
+    assert_eq!(ancestor_chain_until(40, &t, &LINUX_STOPS), vec![40, 30, 20]);
+}
+
+#[test]
+fn on_linux_pid_1_stops_the_walk_whatever_its_name() {
+    let t = table(&[
+        (40, 30, "stabledge-tui"),
+        (30, 20, "sh"),
+        (20, 1, "xterm"),
+        (1, 0, "init"),
+    ]);
+    assert_eq!(ancestor_chain_until(40, &t, &LINUX_STOPS), vec![40, 30, 20]);
+    // Windows 的名单里没有 pid 1，行为不变。
+    assert_eq!(
+        ancestor_chain_until(40, &t, &WINDOWS_STOPS),
+        vec![40, 30, 20, 1]
+    );
+}
+
+#[test]
+fn on_linux_the_terminal_window_falls_back_to_excluding_its_process() {
+    // X11 上拿不到所有者链根窗口：终端窗口按窗口排除，它的进程（终端模拟器）按进程排除。
+    let terminal = ConsoleWindow {
+        hwnd: WINDOW_A,
+        pid: HOST,
+        root_hwnd: 0,
+        root_pid: 0,
+    };
+    let exclusion = exclusion_from(&[CLIENT, SHELL], Some(terminal));
+    assert_eq!(exclusion.hwnds, HashSet::from([WINDOW_A]));
+    assert_eq!(exclusion.pids, HashSet::from([CLIENT, SHELL, HOST]));
+    assert!(exclusion.excludes(&window(WINDOW_B, HOST)));
 }
 
 #[test]

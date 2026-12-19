@@ -8,16 +8,19 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{ChildStderr, Command};
 
 use super::lifecycle::CHANNEL_CONNECTOR_START_FAILED;
+use crate::sidecar::bin_names;
 
 /// 打包后的连接器可执行文件名候选。
 ///
 /// 与 `sidecar::binary::find_sidecar_path` 同口径：Tauri `externalBin` 把二进制放到
 /// **主程序同目录**（不是 resource dir），并且可能保留平台三元组后缀，所以两种名字
 /// 和 `binaries/` 子目录都要探一遍。只认 resource dir 会在生产环境直接找不到文件、
-/// 退化去跑不存在的 dev 源码路径。
-fn connector_binary_names() -> [String; 2] {
-    let (plain, triple) = crate::product::bundled_binary_names(crate::product::CONNECTOR_BIN_STEM);
-    [plain, triple]
+/// 退化去跑不存在的 dev 源码路径。名字组见 `sidecar::bin_names`（Linux 正式包新名字在前）。
+fn connector_binary_names() -> Vec<&'static str> {
+    bin_names::current_names(&bin_names::CONNECTOR)
+        .into_iter()
+        .flat_map(|names| [names.plain, names.triple])
+        .collect()
 }
 
 pub(super) fn connector_command(resource_dir: &Path) -> Result<Command, &'static str> {
@@ -158,8 +161,19 @@ fn connector_log_level(line: &str) -> tracing::Level {
 
 #[cfg(test)]
 mod tests {
-    use super::connector_log_level;
+    use super::{bin_names, connector_binary_names, connector_log_level};
     use tracing::Level;
+
+    #[test]
+    fn connector_names_keep_plain_before_triple_within_each_name_set() {
+        let expected: Vec<&str> = bin_names::current_names(&bin_names::CONNECTOR)
+            .into_iter()
+            .flat_map(|names| [names.plain, names.triple])
+            .collect();
+        let names = connector_binary_names();
+        assert_eq!(names, expected);
+        assert!(!names.is_empty());
+    }
 
     #[test]
     fn sdk_lines_keep_the_level_they_were_logged_at() {

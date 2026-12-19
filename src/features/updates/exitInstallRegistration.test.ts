@@ -256,6 +256,21 @@ describe("startExitInstallRegistration", () => {
     expect(mocks.preferenceListeners.size).toBe(0);
   });
 
+  it("Linux（宿主安装）：条件全满足也只送解除，装包要弹系统授权框", async () => {
+    // 不是字面量：多出的 hostInstaller 不触发多余属性检查，现有用例的状态形状不用改。
+    const linuxReady = { readyVersion: READY_VERSION, hostInstaller: true };
+    mocks.setState(linuxReady);
+
+    const stop = startExitInstallRegistration();
+    mocks.setState({});
+    await Promise.resolve();
+
+    expect(mocks.invokeCommand).toHaveBeenCalledExactlyOnceWith(CMD.UPDATE_EXIT_INSTALL_SET, {
+      version: null,
+    });
+    stop();
+  });
+
   it("其它对话窗口不登记也不订阅：安装包只在主窗口手里", () => {
     mocks.mainWindow = false;
     mocks.setState({ readyVersion: READY_VERSION });

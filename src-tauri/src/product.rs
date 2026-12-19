@@ -7,21 +7,26 @@
 
 // me 分支：取值按形态来自 `flavor.rs`（团队版档与 domode 相同），业务代码仍只引用 `product::`。
 pub use crate::flavor::{
-    ALL_PROJECT_PRIVATE_ENTRIES, CONNECTOR_BIN_STEM, DEEP_LINK_SCHEME, DISPLAY_NAME,
-    KEYRING_SERVICE, PLUGIN_OAUTH_CALLBACK_URI, PRODUCT_DIR, PROJECT_DATA_DIR,
-    SHARE_DEEPLINK_PREFIX, SIDECAR_BIN_STEM, WORKSPACE_MARKER_FILE,
+    ALL_PROJECT_PRIVATE_ENTRIES, DEEP_LINK_SCHEME, DISPLAY_NAME, KEYRING_SERVICE,
+    PLUGIN_OAUTH_CALLBACK_URI, PRODUCT_DIR, PROJECT_DATA_DIR, SHARE_DEEPLINK_PREFIX,
+    WORKSPACE_MARKER_FILE,
 };
+// 辅助程序的落盘名运行时由 `sidecar::bin_names` 按平台推出，这两个词干只给单测对照用。
+#[cfg(test)]
+pub use crate::flavor::{CONNECTOR_BIN_STEM, SIDECAR_BIN_STEM};
 
-#[cfg(target_os = "windows")]
+// 运行时按 `sidecar::bin_names` 取名（Linux 包里另有前缀）；下面两项留作单测对照 externalBin 落盘名。
+#[cfg(all(test, target_os = "windows"))]
 const TARGET_TRIPLE: &str = "x86_64-pc-windows-msvc";
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
 const TARGET_TRIPLE: &str = "aarch64-apple-darwin";
-#[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
+#[cfg(all(test, target_os = "macos", not(target_arch = "aarch64")))]
 const TARGET_TRIPLE: &str = "x86_64-apple-darwin";
-#[cfg(target_os = "linux")]
+#[cfg(all(test, target_os = "linux"))]
 const TARGET_TRIPLE: &str = "x86_64-unknown-linux-gnu";
 
 /// `externalBin` 的两种落盘名：`(去掉三元组的名字, 带三元组后缀的名字)`。
+#[cfg(test)]
 pub fn bundled_binary_names(stem: &str) -> (String, String) {
     let ext = std::env::consts::EXE_SUFFIX;
     (

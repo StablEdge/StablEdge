@@ -75,7 +75,7 @@ const FORBIDDEN_RUST = [
   { re: /\.(title|tooltip)\("StablEdge/, why: "窗口标题 / 托盘提示请用 product::DISPLAY_NAME" },
   {
     re: /"(agent-sidecar|channel-connector)([-.][^"]*)?"/,
-    why: "随包程序名请用 product::bundled_binary_names(SIDECAR_BIN_STEM / CONNECTOR_BIN_STEM)",
+    why: "随包程序名请用 sidecar::bin_names，编译期拼名用 flavor 的 helper_base! / flavor_literal!",
   },
   { re: /"\.sd(-me)?"/, why: "项目标记文件请用 product::WORKSPACE_MARKER_FILE", legacy: true },
   { re: /"\.stabledge(-me)?"/, why: "项目私有目录请用 product::PROJECT_DATA_DIR", legacy: true },

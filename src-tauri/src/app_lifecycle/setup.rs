@@ -31,7 +31,10 @@ pub(crate) fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::
         let dark = matches!(main_window.theme(), Ok(tauri::Theme::Dark));
         let _ = commands::window::apply_window_backdrop(&main_window, dark);
         // 配置中先保持隐藏：毛玻璃就绪并完成居中后再显示，避免原生窗口
-        // 先在 (0, 0) 闪现或卡住。启动流程不消费历史窗口坐标。
+        // 先在 (0, 0) 闪现或卡住。启动流程不消费历史窗口坐标。Wayland 下 center() 无效，
+        // 第一次启动先按登录页尺寸摆好，由合成器居中（F-05，见 `linux_first_map`）。
+        #[cfg(target_os = "linux")]
+        super::linux_first_map::size_main_window_before_first_map(app, &main_window);
         if let Err(error) = main_window.center() {
             tracing::warn!(%error, "failed to center main window before reveal");
         }
@@ -47,6 +50,9 @@ pub(crate) fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::
     // 常驻托盘：进程启动即挂上（登录前 / 启动失败页均可右键退出）；
     // 前端壳层稍后按 UI 语言刷新菜单文案，绝不移除图标。
     commands::window::install_resident_tray(app.handle());
+    // Linux：注销、关机、按 PID 停宿主发来的 TERM（和 INT、HUP）走和点叉同一条退出路，不然收尾不跑。
+    #[cfg(target_os = "linux")]
+    crate::process::exit_signals::install(app.handle());
     // 上次专注时崩溃、壁纸还是纯色：按备份换回。换壁纸会广播设置变更，不挡启动。
     std::thread::spawn(crate::focus::wallpaper::restore_now);
     // **P4-5：启动期资源存在性检查。** 必须发生在 `AppState::initialize`
@@ -132,6 +138,8 @@ fn initialize_and_wire(app_handle: &tauri::AppHandle) {
             crate::host::on_deep_link(url.as_str());
         }
     });
+    // 冷启动带的链接：deep-link 插件在 Builder 构建时就发过事件了，那时上面还没挂上，这里重交一次。
+    crate::launch_args::replay_launch_links(app_handle);
     // 依赖 `AppState` 的后台任务：与纯终端宿主共用同一份（顺序与各步说明见 `host::startup`）。
     crate::host::startup::spawn_background_services();
 }

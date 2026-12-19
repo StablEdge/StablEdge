@@ -5,6 +5,9 @@ use super::{
 };
 use crate::bridge::Fallback;
 
+// `plan` / `should_spawn` 是纯函数，各平台都测。方案 C 起 Linux 纯终端包自带独立宿主，
+// 断线后和其他平台一样按 `plan` 决定要不要拉起，不再单分 Linux。
+
 #[test]
 fn only_external_hosts_without_no_spawn_are_respawned() {
     assert_eq!(plan(Fallback::Spawn, true, true), Plan::Spawn);

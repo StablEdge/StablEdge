@@ -23,7 +23,7 @@ pub struct AgentBrowserSettings {
     pub login_mode: LoginMode,
     /// `ask` 模式下已记住选择的站点数。
     pub remembered_sites: u32,
-    /// 当前生效后端：`edge_cdp`（系统 Edge headless）或 `webview2`（回落）。
+    /// 当前生效后端：`edge_cdp`（系统 Edge headless）、`chrome_cdp`（Linux 上的 Google Chrome）或 `webview2`（回落）。
     pub backend: BackendKind,
     /// 当前 profile 根目录（随模式切换）。
     pub profile_dir: String,

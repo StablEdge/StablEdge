@@ -142,11 +142,12 @@ impl std::fmt::Display for PickError {
 
 impl std::error::Error for PickError {}
 
-/// 目标的稳定 key：`display:<index>` / `window:<hwnd>`。
+/// 目标的稳定 key：`display:<index>` / `window:<hwnd>` / `portal:<id>`。
 pub fn target_key(target: &FocusTarget) -> String {
     match target {
         FocusTarget::Display { index } => format!("{DISPLAY_KEY_PREFIX}{index}"),
         FocusTarget::Window { hwnd } => format!("{WINDOW_KEY_PREFIX}{hwnd}"),
+        FocusTarget::Portal { id } => format!("portal:{id}"),
     }
 }
 

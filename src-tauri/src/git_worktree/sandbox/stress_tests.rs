@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -18,6 +19,39 @@ use crate::storage::db::subagent_sandbox::{self as store, STATE_FREE};
 const WORK_HOLD: Duration = Duration::from_millis(300);
 const DEPS_MARK: &str = "deps/warm.bin";
 const ROUNDS: usize = 2;
+/// 所有持有者到齐同步点的上限：有一个在到达前失败时，主流程不再永远等。
+const READY_DEADLINE: Duration = Duration::from_secs(300);
+/// 整条压测的上限；超时点名并结束测试进程，免得 test:rust 挂几小时没有输出。
+const TEST_DEADLINE: Duration = Duration::from_secs(900);
+const WATCHDOG_TICK: Duration = Duration::from_secs(1);
+
+/// 看门狗：测试结束（含 panic）时 drop 解除；卡在同步调用里时 tokio 的超时未必触发，所以用独立线程。
+struct Watchdog(Arc<AtomicBool>);
+
+impl Watchdog {
+    fn arm(name: &'static str) -> Self {
+        let done = Arc::new(AtomicBool::new(false));
+        let flag = done.clone();
+        std::thread::spawn(move || {
+            let started = Instant::now();
+            while started.elapsed() < TEST_DEADLINE {
+                if flag.load(Ordering::Relaxed) {
+                    return;
+                }
+                std::thread::sleep(WATCHDOG_TICK);
+            }
+            eprintln!("[5a-stress] {name} still running after {TEST_DEADLINE:?}; aborting the test process");
+            std::process::abort();
+        });
+        Self(done)
+    }
+}
+
+impl Drop for Watchdog {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
 
 struct Run {
     slot: u32,
@@ -133,7 +167,16 @@ async fn round(user_root: &Path, repo: &Path, index: usize) -> (Vec<Run>, u32, u
             ))
         })
         .collect();
-    ready.wait().await;
+    if tokio::time::timeout(READY_DEADLINE, ready.wait())
+        .await
+        .is_err()
+    {
+        for task in tasks.into_iter().filter(|task| task.is_finished()) {
+            task.await
+                .expect("worker failed before reaching the barrier");
+        }
+        panic!("workers did not all reach the barrier within {READY_DEADLINE:?} (round {index})");
+    }
     // 先让多出的一个排上队并开始等，再放行所有持有者。
     let ticket = queue_overflow(user_root, repo).await;
     let waiter = {
@@ -167,6 +210,7 @@ async fn full_pool_of_operators_share_the_pool_without_conflicts() {
     if !git_available() {
         return;
     }
+    let _watchdog = Watchdog::arm("full_pool_of_operators_share_the_pool_without_conflicts");
     let (user_root, repo) = (tempdir().unwrap(), tempdir().unwrap());
     init_repo(repo.path());
     let mut first_slots = HashSet::new();

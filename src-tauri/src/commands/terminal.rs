@@ -103,8 +103,8 @@ pub async fn terminal_create(
             CreateParams {
                 owner: TerminalOwner::User,
                 kind,
-                shell: shell.unwrap_or_else(TerminalShellKind::default_for_platform),
-                shell_command_line,
+                shell: TerminalShellKind::for_user(shell),
+                shell_command_line: TerminalShellKind::user_cmdline(shell, shell_command_line),
                 command: command.unwrap_or_default(),
                 cwd: resolved_cwd,
                 remote,

@@ -101,6 +101,13 @@ fn concurrent_capture_of_same_tab_is_rejected_with_hidden_code() {
 }
 
 #[test]
+fn only_linux_skips_offscreen_capture() {
+    assert!(!offscreen_capture_on("linux"));
+    assert!(offscreen_capture_on("windows"));
+    assert!(offscreen_capture_on("macos"));
+}
+
+#[test]
 fn hidden_error_carries_reason() {
     let err = hidden_error("主窗口已最小化");
     assert!(

@@ -3,7 +3,7 @@
 每条按「现象 → 原因 → Agent 自查 → 引导用户」写。总原则：
 
 - 任何情况下都不要建议用户删除、移动或手动替换 StablEdge 的数据目录或其中的数据库文件。
-- Agent 只能只读查看 `%APPDATA%\StablEdge`，不能改。
+- Agent 只能只读查看 `%APPDATA%\StablEdge`，不能改（Linux 的数据目录和安装、更新见 `references/troubleshooting-linux.md`）。
 - 要给技术支持的信息，用启动失败页的「复制技术详情」或「设置 › 高级与诊断 › 诊断 › 打包日志」。
 
 ## 启动失败页

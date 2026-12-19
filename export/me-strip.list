@@ -287,6 +287,13 @@ src-tauri/src/tui_bridge/quota_feed.rs
 src-tauri/src/tui_bridge/servers.rs
 src-tauri/src/tui_bridge/services_dispatch.rs
 src-tauri/src/tui_bridge/session_days.rs
+# Linux 纯终端宿主的登录恢复与钥匙串解锁（Q-323 甲）：auth.rs / logout.rs 经 #[path] 挂的子模块，
+# keyring_unlock 经登记点 account_gate 挂；终端客户端的解锁页由 login.rs 挂。
+src-tauri/src/tui_bridge/keyring_unlock.rs
+src-tauri/src/tui_bridge/logout_fence.rs
+src-tauri/src/tui_bridge/session_resume.rs
+src-tauri/src/tui_bridge/session_resume_rules.rs
+tui/src/login_keyring.rs
 src-tauri/src/tui_bridge/team/
 # 开发过程留下的本机草稿和演示页（开源前清点第 4 条）
 .scratch-review/

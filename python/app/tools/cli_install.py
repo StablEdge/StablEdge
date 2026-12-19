@@ -1,11 +1,15 @@
 """Agent 安装本地 CLI（两段式：先 preview，再 commit；W4b）。
 
 - 所有副作用都在宿主：preview 只校验、定位安装器、发一次性票据；commit 才执行安装并登记（登记后默认不启用）。
-- 来源只有 winget、npm（``npm_mode`` 为 ``global`` 全局安装，或 ``npx`` 只登记按需下载）、pip。
+- 来源只有 winget、npm（``npm_mode`` 为 ``global`` 全局安装，或 ``npx`` 只登记按需下载）、pip、系统包管理器（``system``：
+  以管理员身份装系统软件包，密码框由系统弹在电脑屏幕上）；这台机器上能用其中哪几种由宿主给出
+  （:mod:`app.cli.install_sources`），工具说明和 ``source`` 的取值按清单生成（:func:`build_tools`），清单为空时不提供本工具。
 - 审批卡由本工具在 commit 时弹（kind=``ability_install``，subject=``cli``，每次 1 个条目），只有「批准一次 / 拒绝」；
   拒绝与超时也要把 ``deny`` 告诉宿主，让票据立即作废。
 - 无人值守一律拒绝，且不发任何请求。
 - 安装被中断（宿主超时回收安装器，或等待宿主时连接中断）时，结果带 ``partial_install_hint: true``。
+- commit 等宿主多久按来源定（:func:`app.cli.install_gateway.commit_timeout_seconds`）：系统包管理器要等用户输管理员密码，
+  而且开始安装后宿主不会结束它，等得比别的来源久。
 - Q359：弹卡前先登记宿主审批票据，登记失败不弹卡；commit 带 ``turn_id`` / ``gate_thread_id`` 给宿主核销；
   票据被拒、执行封顶拒绝原样回给模型并附「不要重试」（:mod:`app.install_approval.ticket`）。
 """
@@ -15,13 +19,14 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import platform
 import time
 from collections import OrderedDict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.agent.services.ability_visibility import FOCUS_CLI_INSTALL_MESSAGE, focus_mode_active, mode_blocked_text
 from app.agent.services.tool_permissions import ApprovalOutcome
@@ -46,7 +51,8 @@ from app.cli.install_constants import (
     RESULT_NPX_KEY,
     RESULT_PATH_KEY,
 )
-from app.cli.install_gateway import CliInstallResult, install_gateway
+from app.cli.install_gateway import CliInstallResult, commit_timeout_seconds, install_gateway
+from app.cli.install_sources import available_sources, tool_description
 from app.install_approval.ask import approval_id_for, ask_install_approval
 from app.install_approval.constants import KEY_ARGS, KEY_COMMAND, KEY_RISK, KEY_SOURCE, SUBJECT_CLI
 from app.install_approval.payload import build_item, build_payload
@@ -55,6 +61,7 @@ from app.install_approval.ticket import install_thread_id, install_turn_id
 from app.primitives.config import ensure_config
 from app.primitives.tools import BaseTool
 from app.runtime.context import current_tool_call_id
+from app.tools.cli_install_schema import CliInstallToolInput, input_model
 
 logger = logging.getLogger(__name__)
 
@@ -77,32 +84,6 @@ NOT_LOCATED_NOTE = (
     "Re-detect in Abilities › CLI, then enable it."
 )
 _NPX_NOTE = "Registered as an on-demand npx CLI (nothing was installed), disabled until the user enables it."
-
-
-class CliInstallToolInput(BaseModel):
-    action_name: str = Field(
-        description="Short label shown to the user, in the user's language, up to 15 Chinese characters or 10 English words.",
-    )
-    action: Literal["preview", "commit"] = Field(
-        description="preview first; commit with the returned preview_token (the user is asked to approve on commit).",
-    )
-    name: str | None = Field(
-        default=None,
-        description="For preview: the command name to register, e.g. 'gh' or 'tsc' ([A-Za-z0-9][A-Za-z0-9._-]*).",
-    )
-    source: Literal["winget", "npm", "pip"] | None = Field(default=None, description="For preview: the installer.")
-    package: str | None = Field(
-        default=None,
-        description=(
-            "For preview: the registry package id, e.g. 'GitHub.cli' (winget), 'typescript' or '@scope/tool@1.2.3' "
-            "(npm), 'httpie' (pip). For npm_mode='npx' it must be '<package>@<x.y.z>'. No paths, URLs or user/repo."
-        ),
-    )
-    npm_mode: Literal["global", "npx"] | None = Field(
-        default=None,
-        description="Only for source='npm': 'global' (default) installs globally; 'npx' registers an on-demand npx CLI.",
-    )
-    preview_token: str | None = Field(default=None, description="One-time token returned by preview, used by commit.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,12 +172,13 @@ def _note_for(data: Mapping[str, Any]) -> str:
 
 
 async def _commit_on_host(
-    thread_id: str, preview_token: str, approval_id: str, decision: str, turn_id: str
+    thread_id: str, preview_token: str, approval_id: str, decision: str, turn_id: str, timeout: float
 ) -> CliInstallResult:
     try:
-        return await install_gateway().commit(thread_id, preview_token, approval_id, decision, turn_id)
+        return await install_gateway().commit(thread_id, preview_token, approval_id, decision, turn_id, timeout)
     except asyncio.CancelledError:
-        # 取消时工具结果多半回不到模型；宿主侧安装器随连接断开被结束，可能留下没装完的文件。
+        # 取消时工具结果多半回不到模型；宿主侧安装器随连接断开被结束，可能留下没装完的文件
+        # （系统包管理器来源例外：已经开始装的不会被结束，只是结果不再登记）。
         if decision == INSTALL_DECISION_ONCE:
             logger.warning("cli_install cancelled during commit; the install may be partial")
         raise
@@ -230,14 +212,15 @@ async def run_commit(
         timeout_seconds=timeout_seconds,
     )
     decision = INSTALL_DECISION_ONCE if outcome is ApprovalOutcome.APPROVED else INSTALL_DECISION_DENY
-    result = await _commit_on_host(thread_id, preview_token, approval_id, decision, install_turn_id(metadata))
+    timeout = commit_timeout_seconds(str(preview.item.get(KEY_SOURCE) or ""))
+    result = await _commit_on_host(thread_id, preview_token, approval_id, decision, install_turn_id(metadata), timeout)
     if not result.ok:
         return failure_text(result)
     return json.dumps({**result.data, RESULT_NOTE_KEY: _note_for(result.data)}, ensure_ascii=False)
 
 
 class CliInstallTool(BaseTool):
-    """经宿主两段式安装本地 CLI（winget / npm / pip），装好后登记进能力页的 CLI 清单。
+    """经宿主两段式安装本地 CLI（winget / npm / pip / 系统包管理器），装好后登记进能力页的 CLI 清单。
 
     用途：用户要用某个命令行工具而本机没有时，安装并登记它；登记后默认不启用，由用户在能力页打开。
     参数：``action`` 为 ``preview``（带 ``name`` / ``source`` / ``package``，npm 可带 ``npm_mode``；只校验不执行，
@@ -246,18 +229,15 @@ class CliInstallTool(BaseTool):
     返回：成功时 JSON（preview 为 ``preview_token`` 与条目；commit 为 ``installed`` / ``version`` / ``path`` /
     ``npx`` 与 ``note``）；失败时 ``Error: LOCAL_CLI_INSTALL_*: 说明``，安装被中断时末尾另有
     ``partial_install_hint: true`` 一行。
-    边界：只支持 Windows；包名不能是路径、URL 或 user/repo；npm 全局与 pip 可能执行包的安装脚本（审批卡标出）；
+    边界：只能用宿主给出的来源（各平台不同）；包名不能是路径、URL 或 user/repo；npm 全局与 pip 可能执行包的安装脚本（审批卡标出）；
+    系统包管理器要有人在电脑前输管理员密码，开始安装后不能取消（审批卡标出）；
     票据单次有效、只认本对话；无人值守任务一律拒绝；审批卡只能单次批准，不进「本轮全部允许」；
     同时只能跑一个安装；装好后若提示找不到可执行文件，请用户重启应用后在能力页重新检测。
     """
 
     name: str = CLI_INSTALL_TOOL_NAME
-    description: str = (
-        "Install a command-line tool on this Windows computer with winget, npm (global, or register an npx "
-        "on-demand CLI) or pip, and register it in Abilities › CLI. Always call action='preview' first with "
-        "name, source and package; then call action='commit' with the returned preview_token, which asks the "
-        "user to approve. Registered CLIs start disabled until the user enables them."
-    )
+    #: 说明随可用来源和操作系统名生成，由 :func:`build_tools` 传入，类上不留默认值。
+    description: str
     args_schema: type[BaseModel] = CliInstallToolInput
 
     def _run(self, *args: Any, **kwargs: Any) -> str:
@@ -295,4 +275,11 @@ class CliInstallTool(BaseTool):
         return f"Error: unknown cli_install action '{action}'."
 
 
-ALL_CLI_INSTALL_TOOLS = [CliInstallTool()]
+def build_tools(sources: Sequence[str], system_name: str) -> list[BaseTool]:
+    """按可用来源生成工具；一个来源都没有时不提供。"""
+    if not sources:
+        return []
+    return [CliInstallTool(description=tool_description(sources, system_name), args_schema=input_model(sources))]
+
+
+ALL_CLI_INSTALL_TOOLS = build_tools(available_sources(), platform.system())

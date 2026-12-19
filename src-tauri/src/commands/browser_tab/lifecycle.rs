@@ -5,6 +5,7 @@ use super::helpers::{
 use super::preview_nav::{history_step, prepare_tab_url};
 use super::BrowserTabBounds;
 use crate::agent_browser::offscreen_capture;
+use crate::commands::child_webview;
 use crate::commands::error::CommandResult;
 use crate::ipc::constants::windows as win_labels;
 use crate::state::AppState;
@@ -37,9 +38,7 @@ pub async fn browser_tab_set_bounds(
         if offscreen_capture::defer_bounds(&label, rect) {
             return Ok(());
         }
-        webview
-            .set_bounds(rect)
-            .map_err(|e| op_err(OP, e.to_string()))?;
+        child_webview::set_bounds(&webview, rect).map_err(|e| op_err(OP, e.to_string()))?;
     }
     Ok(())
 }
@@ -82,8 +81,7 @@ pub async fn browser_tab_set_zoom(
     Ok(())
 }
 
-/// 显示 / 隐藏内嵌浏览器标签 WebView（标签切换保活：隐藏不销毁实例）。
-/// WebView 不存在时幂等成功。
+/// 显示 / 隐藏内嵌浏览器标签 WebView（标签切换保活：隐藏不销毁实例）。WebView 不存在时幂等成功。
 #[tauri::command]
 #[specta::specta]
 pub async fn browser_tab_set_visible(
@@ -139,9 +137,13 @@ pub async fn browser_tab_capture_preview(
         return Ok(None);
     };
     let data_url = crate::runtime::spawn_blocking(move || -> Result<Option<String>, String> {
-        let Some(png) = crate::agent_browser::capture::capture_png_if_visible(&webview)
-            .map_err(|e| format!("capture preview failed: {e}"))?
-        else {
+        let captured = match crate::agent_browser::capture::capture_png_if_visible(&webview) {
+            Ok(png) => png,
+            // 非 Windows 无原生快照：返回 None，前端用加载兜底；每几秒取一次，报错刷满日志。
+            Err(crate::agent_browser::AgentBrowserError::Unsupported(_)) => None,
+            Err(e) => return Err(format!("capture preview failed: {e}")),
+        };
+        let Some(png) = captured else {
             return Ok(None);
         };
         let image = image::load_from_memory_with_format(&png, image::ImageFormat::Png)
@@ -161,8 +163,7 @@ pub async fn browser_tab_capture_preview(
 
 /// 把内嵌浏览器标签 WebView 导航到新 URL（地址栏跳转 / 刷新）。
 /// 请求 URL 与当前页完全相同（前端刷新 / 自动重载）时改为忽略缓存的强制刷新，
-/// 见 [`super::reload::navigate_or_reload`]。
-/// WebView 不存在时幂等成功。
+/// 见 [`super::reload::navigate_or_reload`]。WebView 不存在时幂等成功。
 #[tauri::command]
 #[specta::specta]
 pub async fn browser_tab_navigate(
@@ -261,8 +262,7 @@ pub async fn browser_tab_set_theme(
     Ok(())
 }
 
-/// 销毁内嵌浏览器标签 WebView（关闭标签 / LRU 回收降级到 warm/cold）。
-/// WebView 不存在时幂等成功。
+/// 销毁内嵌浏览器标签 WebView（关闭标签 / LRU 回收降级到 warm/cold）。WebView 不存在时幂等成功。
 #[tauri::command]
 #[specta::specta]
 pub async fn browser_tab_close(

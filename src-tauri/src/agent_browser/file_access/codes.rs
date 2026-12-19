@@ -39,12 +39,15 @@ pub const GUARD_READY_TIMEOUT: Duration = Duration::from_secs(10);
 pub const DOWNLOAD_BEHAVIOR_DENY: &str = "deny";
 
 /// Windows 保留设备名：路径段（去掉扩展名后）命中即拒绝，防止打开设备而非文件。
+/// 只有 Windows 那份路径形态（`local_form/drive.rs`）用。
+#[cfg(windows)]
 pub const RESERVED_DEVICE_NAMES: &[&str] = &[
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9", "CONIN$",
     "CONOUT$",
 ];
-/// 文件名里 Windows 不允许、却可能被当作通配或流语法解释的字符。
+/// 文件名里 Windows 不允许、却可能被当作通配或流语法解释的字符。同样只有 Windows 那份用。
+#[cfg(windows)]
 pub const FORBIDDEN_PATH_CHARS: &[char] = &['*', '?', '"', '<', '>', '|', ':'];
 /// 解码前就要拒绝的编码序列：编码后的路径分隔符与 NUL（小写比较）。
 pub const FORBIDDEN_ENCODED_SEQUENCES: &[&str] = &["%5c", "%2f", "%00"];

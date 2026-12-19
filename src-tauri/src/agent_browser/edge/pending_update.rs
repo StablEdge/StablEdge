@@ -12,7 +12,9 @@
 
 use super::super::cookies::notes::tagged;
 use super::codes;
-use super::install_probe::{self, UpdateClientState};
+#[cfg(windows)]
+use super::install_probe;
+use super::install_probe::UpdateClientState;
 use super::locate::is_version_dir_name;
 use std::path::{Path, PathBuf};
 
@@ -35,6 +37,8 @@ pub struct UpdateEvidence {
     pub new_exe_present: bool,
     pub cmd_has_rename: bool,
     /// 只作诊断：更新落地后也可能残留很久，单凭它不算挂起。
+    // 只有 Windows 的诊断行读它；Linux 上不写诊断行。
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
     pub deleting_dir_present: bool,
     /// `<Application>\<pv>\msedge.exe`；`pv` 不是合法版本号或文件不存在时为 `None`。
     pub versioned_exe: Option<PathBuf>,
@@ -67,6 +71,8 @@ impl UpdateEvidence {
 
 /// 汇总 `app_dir`（`...\Edge\Application`）与注册表值里的全部证据；注册表值由调用方给
 /// （生产见 [`probe_install`]，单测注入）。
+// Linux 上的 `probe_install` 不探测，这里只剩单测在用。
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub fn inspect_update(app_dir: &Path, state: &UpdateClientState) -> UpdateEvidence {
     let pv = non_empty(state.pv.as_deref());
     let versioned_exe = pv
@@ -88,10 +94,18 @@ pub fn inspect_update(app_dir: &Path, state: &UpdateClientState) -> UpdateEviden
 }
 
 /// 生产入口：以 `exe` 所在目录为 `Application` 目录，读真实注册表。
+#[cfg(windows)]
 pub fn probe_install(exe: &Path) -> UpdateEvidence {
     exe.parent()
         .map(|app_dir| inspect_update(app_dir, &install_probe::read_update_client_state()))
         .unwrap_or_default()
+}
+
+/// Linux 上驱动的是 Google Chrome，没有 Edge 那种更新挂起：一律报「没挂起」，启动失败只走换目录那一支。
+/// 不看安装目录：就算那里碰巧有同名文件也不该改变 Linux 上的启动路径。
+#[cfg(target_os = "linux")]
+pub fn probe_install(_exe: &Path) -> UpdateEvidence {
+    UpdateEvidence::default()
 }
 
 impl PendingUpdate {

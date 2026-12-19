@@ -1,4 +1,5 @@
 use super::*;
+use crate::term::vt::UniPair;
 use crate::theme::{GlyphSet, RenderProfile};
 
 fn theme(depth: Depth, glyph_set: GlyphSet) -> Theme {
@@ -217,6 +218,50 @@ fn code_cells_are_recognised_for_the_ascii_fold() {
         .set_fg(INDEXED_DARK)
         .set_bg(INDEXED_LIGHT);
     assert!(!is_code_cell(&other, Depth::Ansi256));
+}
+
+/// Linux 纯文字控制台的字体覆盖（只列出的字符算有）。
+fn font_of(chars: &str) -> FontCoverage {
+    let pairs: Vec<UniPair> = chars
+        .chars()
+        .filter_map(|c| u16::try_from(u32::from(c)).ok())
+        .map(|unicode| UniPair {
+            unicode,
+            _fontpos: 0,
+        })
+        .collect();
+    FontCoverage::from_pairs(&pairs)
+}
+
+#[test]
+fn console_paints_half_blocks_only_when_the_font_has_lower_half() {
+    assert_eq!(console_paint(Some(&font_of("▄"))), Paint::HalfBlock);
+    // 只要 ▄ 一个字形；▀ █ 有没有都不看。
+    assert_eq!(console_paint(Some(&font_of("█▀"))), Paint::Cells);
+    assert_eq!(console_paint(Some(&font_of(""))), Paint::Cells);
+    // 读不到字体：色块不依赖任何字形。
+    assert_eq!(console_paint(None), Paint::Cells);
+}
+
+#[test]
+fn console_uses_standard_white_and_is_still_recognised() {
+    let area = Rect::new(0, 0, 9, 5);
+    let mut buf = Buffer::empty(area);
+    let modules = vec![vec![true]];
+    QrCode {
+        modules: &modules,
+        theme: theme(Depth::Ansi16, GlyphSet::Console),
+        shape: HALF,
+    }
+    .render(area, &mut buf);
+    assert!(buf
+        .content
+        .iter()
+        .all(|c| c.fg != Color::White && c.bg != Color::White));
+    assert_eq!(buf[(0, 0)].bg, CONSOLE_LIGHT);
+    // 出帧后处理（读不到字体时的 ascii_fold）照样跳过这些格。
+    assert!(buf.content.iter().all(|c| is_code_cell(c, Depth::Ansi16)));
+    assert!(buf.content.iter().all(|c| is_code_cell(c, Depth::Mono)));
 }
 
 #[test]

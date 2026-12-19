@@ -133,15 +133,13 @@ fn create_hidden(
         .map_err(|e| AgentBrowserError::Internal(format!("parse blank URL: {e}")))?;
     let builder =
         hidden_utility_builder(&label, WebviewUrl::External(blank), data_dir.to_path_buf());
-    let webview = window
-        .add_child(
-            builder,
-            PhysicalPosition::new(0, 0),
-            PhysicalSize::new(1, 1),
-        )
-        .map_err(|e| AgentBrowserError::Internal(format!("create cookie webview: {e}")))?;
-    let _ = webview.hide();
-    Ok(webview)
+    crate::commands::child_webview::add_hidden_child(
+        &window,
+        builder,
+        PhysicalPosition::new(0, 0),
+        PhysicalSize::new(1, 1),
+    )
+    .map_err(|e| AgentBrowserError::Internal(format!("create cookie webview: {e}")))
 }
 
 /// 在 `webview` 的 UI 线程上运行 `start`，调用线程超时等待它经 `tx` 送回的结果。

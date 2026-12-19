@@ -12,11 +12,12 @@ import {
   PAGE_HEADER_SMALL_ICON_SIZE,
 } from "../../shared/ui/pageHeaderStyles";
 import { BUILD_CAPS } from "../../platform/buildFlavor";
+import { type AbilityDomain, hostHasAbilityDomain } from "./abilityDomains";
 
 /** 顶级分段：已装载（首屏）/ 能力中心（公共发现）/ 企业（企业范围能力）。 */
 export type AbilitySection = "loaded" | "center" | "enterprise";
-/** 两个分段共用的能力域过滤。 */
-export type AbilityDomain = "all" | "packs" | "skills" | "mcp" | "cli" | "plugins";
+// 能力域类型放在 `abilityDomains.ts`（它不能反过来依赖本组件，否则成环）；原有引用处照旧从这里取。
+export type { AbilityDomain };
 export type SkillTab = "all" | "marketplace" | "thirdparty";
 
 const ALL_SECTION_LABEL_KEYS = [
@@ -53,7 +54,8 @@ const SKILL_SOURCE_LABEL_KEYS = ALL_SKILL_SOURCE_LABEL_KEYS.filter(
  * 能力页顶部：子页切「已装载 / 能力中心 / 企业」，能力域与技能来源降为第二行的筛选。
  *
  * `domain` 由调用方按当前分段喂入（已装载喂 `loadedFilter`，能力中心喂
- * `centerTab`），本组件不持有分段状态，只负责呈现与回调。
+ * `centerTab`），本组件不持有分段状态，只负责呈现与回调。本系统没有的能力域
+ * （`abilityDomains.ts`）不出筛选项。
  */
 export function AbilityCenterNavigation({
   section,
@@ -83,6 +85,7 @@ export function AbilityCenterNavigation({
 }) {
   const { t } = useTranslation(["skills", "shell", "usage-intro"]);
   const showDomains = section !== "enterprise";
+  const domainKeys = DOMAIN_LABEL_KEYS.filter(([id]) => hostHasAbilityDomain(id));
   const showSources = section === "center" && domain === "skills";
   const canSync = domain === "all" || domain === "skills";
   // MCP 还没有安装链路；「全部」域此前也没有按钮，于是首屏（已装载 → 全部）
@@ -125,7 +128,7 @@ export function AbilityCenterNavigation({
         showDomains ? (
           <>
             <PageFilterChips
-              items={DOMAIN_LABEL_KEYS.map(([id, key]) => ({ id, label: t(key) }))}
+              items={domainKeys.map(([id, key]) => ({ id, label: t(key) }))}
               value={domain}
               onChange={onDomainChange}
             />

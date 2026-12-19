@@ -4,6 +4,11 @@ use stabledge_tui_client::app_server::GUI_ARG as APP_SERVER_ARG;
 
 fn main() {
     match std::env::args().nth(1).as_deref() {
+        // 看门进程：排在最前，不读配置、不碰用户数据、不建应用，宿主一没就把它登记的进程带走。
+        #[cfg(target_os = "linux")]
+        Some(agent_desktop::HOST_WATCHDOG_ARG) => {
+            std::process::exit(agent_desktop::run_host_watchdog())
+        }
         // 版本参数最先认：打印后直接退出，不初始化任何东西（没有显示的 Linux 上原先会照常启动、崩溃退出 101）。
         Some("--version" | "-V") => print_version(),
         // GUI 壳的 stdio 转发器：同样在初始化任何日志、托盘、Tauri 之前分走（stdout 只放协议帧）。

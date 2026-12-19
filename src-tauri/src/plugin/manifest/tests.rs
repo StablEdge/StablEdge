@@ -25,7 +25,7 @@ fn v2_ui_only_legacy_agent_manifest_remains_compatible() {
             "allowed_placements": ["replace_editor", "replace_both"],
             "default_placement": "replace_editor"
         }],
-        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else { "macos-x86_64" }],
+        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else if cfg!(target_os = "linux") { "linux-x86_64" } else { "macos-x86_64" }],
         "files": {"payload/ui/index.html": "a".repeat(64)},
         "publisher": "Test",
         "signature": "x".repeat(40)
@@ -48,7 +48,7 @@ fn v1_serialization_does_not_gain_v2_fields() {
         "minimum_app_version": "0.3.6",
         "capabilities": ["knowledge_provider", "fs.read_source"],
         "resource_limits": {"memory_mb": 256, "cpu_percent": 25},
-        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else { "macos-x86_64" }],
+        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else if cfg!(target_os = "linux") { "linux-x86_64" } else { "macos-x86_64" }],
         "files": {"payload/provider.py": "a".repeat(64)},
         "publisher": "Test",
         "signature": "x".repeat(40)
@@ -86,7 +86,7 @@ fn agent_context_requires_fixed_skill_entrypoint() {
             "default_placement": "replace_editor"
         }],
         "agent_integration": {"skill_entrypoint": "payload/agent/SKILL.md"},
-        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else { "macos-x86_64" }],
+        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else if cfg!(target_os = "linux") { "linux-x86_64" } else { "macos-x86_64" }],
         "files": {
             "payload/ui/index.html": "a".repeat(64),
             "payload/agent/SKILL.md": "b".repeat(64)
@@ -161,7 +161,7 @@ pub(super) fn v3_manifest() -> serde_json::Value {
             "version": ">=1.2, <2.0",
             "worker": "main"
         }],
-        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else { "macos-x86_64" }],
+        "platforms": [if cfg!(target_os = "windows") { "windows-x86_64" } else if cfg!(target_arch = "aarch64") { "macos-aarch64" } else if cfg!(target_os = "linux") { "linux-x86_64" } else { "macos-x86_64" }],
         "files": {
             "payload/worker/main.py": "a".repeat(64),
             "payload/ui/index.html": "b".repeat(64),
@@ -484,7 +484,7 @@ fn v3_static_topbar_needs_no_workspace_worker_or_payload() {
 fn perf_monitor_uses_the_generic_sandbox_surface_contract() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../plugin/com.stabledge.perf-monitor/plugin.json");
-    let manifest = PluginManifest::parse(&std::fs::read(path).unwrap()).unwrap();
+    let manifest = super::tests_platforms::parse_repo_manifest(&std::fs::read(path).unwrap());
     let contributions = manifest.contributions.unwrap();
     assert!(manifest.workers.is_empty());
     assert!(!manifest.files.is_empty());

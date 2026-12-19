@@ -49,3 +49,22 @@ fn stale_tmp_is_replaced_not_reused() {
     assert_eq!(std::fs::read(dir.path().join(BRIDGE_FILE)).unwrap(), BODY);
     assert!(!stale.exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn bridge_file_is_private_even_over_a_stale_tmp() {
+    use std::os::unix::fs::PermissionsExt;
+    const MODE_BITS: u32 = 0o777;
+    const LOOSE_MODE: u32 = 0o664;
+    let dir = tempfile::tempdir().unwrap();
+    // 上次留下的临时文件权限宽：要删掉重建，不能沿用。
+    let stale = dir.path().join(BRIDGE_FILE_TMP);
+    std::fs::write(&stale, b"old").unwrap();
+    std::fs::set_permissions(&stale, std::fs::Permissions::from_mode(LOOSE_MODE)).unwrap();
+    write_in(dir.path(), BODY).unwrap();
+    let mode = std::fs::metadata(dir.path().join(BRIDGE_FILE))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(mode & MODE_BITS, BRIDGE_FILE_MODE);
+}

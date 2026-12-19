@@ -9,6 +9,8 @@ import {
   MAX_FOCUS_FILES,
   MAX_HITS_PER_TURN,
   parseFileTargets,
+  TEE_COMMANDS,
+  teeCommandRows,
   type FocusFileHit,
   type FocusFileTarget,
 } from "./focusFiles";
@@ -83,6 +85,19 @@ describe("focus files", () => {
     expect(sections[MAX_HITS_PER_TURN]).toContain('focus.file.moreHits {"count":2}');
     const alerts = fileAlertLines([[watch(remote), [hit(9)]]], t);
     expect(alerts[0].endsWith("\nERROR kind 9")).toBe(true);
+  });
+
+  it("shows only the bash tee example on Linux, PowerShell and bash elsewhere", () => {
+    const linux = teeCommandRows(true);
+    expect(linux.map((row) => row.command)).toEqual([TEE_COMMANDS.bash]);
+    for (const row of linux) {
+      expect(`${row.shell} ${row.command}`).not.toMatch(/PowerShell|Tee-Object|CMD|[A-Z]:\\/);
+    }
+    expect(teeCommandRows(false).map((row) => row.command)).toEqual([
+      TEE_COMMANDS.powershell,
+      TEE_COMMANDS.bash,
+    ]);
+    expect(teeCommandRows(false).map((row) => row.shell)).toEqual(["PowerShell", "bash"]);
   });
 
   it("formats skipped sizes", () => {

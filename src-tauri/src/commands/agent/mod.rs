@@ -52,6 +52,7 @@ pub(crate) mod task_turn;
 pub(crate) mod workers;
 
 mod abort_grace;
+mod headless_compact;
 mod headless_midround;
 mod helpers;
 mod hitl_install;

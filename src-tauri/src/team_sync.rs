@@ -49,10 +49,12 @@ pub(crate) fn on_user_turn(broker: Arc<CredentialBroker>) {
     drop(broker);
 }
 
-/// 终端握手：同上，报一声用户在场。
-pub(crate) fn on_tui_hello() {
+/// 终端握手：同上，报一声用户在场（`tui_bridge::conn_account::on_hello`）。
+pub(crate) fn on_tui_hello(broker: Arc<CredentialBroker>) {
     #[cfg(not(feature = "me"))]
-    sync::push::on_tui_hello();
+    sync::push::on_user_presence(broker, sync::push::TRIGGER_TUI_HELLO);
+    #[cfg(feature = "me")]
+    drop(broker);
 }
 
 /// 宿主自己消费的流的收尾帧版本号提示。
@@ -136,6 +138,84 @@ pub(crate) fn content_audit_notice(state: &AppState) -> Option<Value> {
     {
         let _ = state;
         None
+    }
+}
+
+/// 存着的登录会话：纯终端宿主的启动恢复（`tui_bridge::session_resume`）和终端退出登录
+/// （`tui_bridge::logout`）经这里读写当前身份槽位，实现在 `commands::auth`。Me 没有账号登录：
+/// 读回来都是没有会话，写和清都不做事。
+pub(crate) mod stored_login {
+    use crate::commands::error::CommandResult;
+    use crate::security::AuthSession;
+    use crate::state::AppState;
+
+    /// 读会话并记给终端版（同 `auth_load_session`）。
+    pub(crate) async fn load(state: &AppState) -> CommandResult<Option<AuthSession>> {
+        #[cfg(not(feature = "me"))]
+        {
+            crate::commands::auth::load_stored_session(state).await
+        }
+        #[cfg(feature = "me")]
+        {
+            let _ = state;
+            Ok(None)
+        }
+    }
+
+    /// 读会话但不记给终端版（退出登录前取 refresh token 用）。
+    pub(crate) async fn peek(state: &AppState) -> CommandResult<Option<AuthSession>> {
+        #[cfg(not(feature = "me"))]
+        {
+            crate::commands::auth::peek_stored_session(state).await
+        }
+        #[cfg(feature = "me")]
+        {
+            let _ = state;
+            Ok(None)
+        }
+    }
+
+    /// 把续期后的会话写回当前身份的槽位。
+    pub(crate) async fn save(state: &AppState, session: AuthSession) -> CommandResult<()> {
+        #[cfg(not(feature = "me"))]
+        {
+            crate::commands::auth::save_stored_session(state, session).await
+        }
+        #[cfg(feature = "me")]
+        {
+            let _ = (state, session);
+            Ok(())
+        }
+    }
+
+    /// 删存着的会话（同 `auth_clear_session`）。
+    pub(crate) async fn clear(state: &AppState) -> CommandResult<()> {
+        #[cfg(not(feature = "me"))]
+        {
+            crate::commands::auth::sign_out::clear_stored_session(state)
+                .await
+                .map(drop)
+        }
+        #[cfg(feature = "me")]
+        {
+            let _ = state;
+            Ok(())
+        }
+    }
+
+    /// 清当前身份、切回设备作用域（同 `auth_clear_active_identity`）。
+    pub(crate) async fn clear_identity(state: &AppState, source_window: &str) -> CommandResult<()> {
+        #[cfg(not(feature = "me"))]
+        {
+            crate::commands::auth::sign_out::clear_identity(state, source_window)
+                .await
+                .map(drop)
+        }
+        #[cfg(feature = "me")]
+        {
+            let _ = (state, source_window);
+            Ok(())
+        }
     }
 }
 

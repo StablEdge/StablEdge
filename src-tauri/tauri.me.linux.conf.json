@@ -1,0 +1,53 @@
+{
+  "productName": "stabledge-me",
+  "mainBinaryName": "stabledge-me-desktop",
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "license": "FSL-1.1-ALv2",
+    "homepage": "https://github.com/stabledge/stabledge",
+    "shortDescription": "StablEdge Me personal AI agent",
+    "longDescription": "StablEdge Me is the personal edition of the StablEdge desktop AI agent. It\nconnects to model APIs directly from your computer, without a StablEdge\naccount or server.",
+    "fileAssociations": [],
+    "externalBin": [
+      "binaries/stabledge-me-agent-sidecar",
+      "binaries/stabledge-me-channel-connector"
+    ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/me/stabledge-me.desktop.hbs",
+        "files": {
+          "/usr/share/stabledge/apparmor/stabledge-sandbox": null,
+          "/usr/share/mime/packages/stabledge-seplugin.xml": null,
+          "/usr/bin/stabledge-sandbox": null,
+          "/usr/bin/stabledge": null,
+          "/usr/bin/stabledge-me-sandbox": "binaries/stabledge-me-sandbox",
+          "/usr/share/stabledge-me/apparmor/stabledge-me-sandbox": "linux/me/stabledge-me-sandbox",
+          "/usr/share/doc/stabledge-me/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES.md",
+          "/usr/share/doc/stabledge-me/THIRD_PARTY_LICENSES": "resources/me-licenses/THIRD_PARTY_LICENSES",
+          "/usr/share/doc/stabledge-me/LICENSE": "../export/me-root/LICENSE",
+          "/usr/share/doc/stabledge-me/NOTICE": "../export/me-root/NOTICE",
+          "/usr/share/doc/stabledge-me/PRIVACY.md": "../export/me-root/PRIVACY.md",
+          "/usr/share/doc/stabledge-me/copyright": "../export/me-root/LICENSE"
+        },
+        "postInstallScript": "linux/me/deb-postinst.sh",
+        "postRemoveScript": "linux/me/deb-postrm.sh"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/me/stabledge-me.desktop.hbs",
+        "files": {
+          "/usr/share/mime/packages/stabledge-seplugin.xml": null,
+          "/usr/bin/stabledge-sandbox": null,
+          "/usr/bin/stabledge": null,
+          "/usr/bin/stabledge-me-sandbox": "binaries/stabledge-me-sandbox",
+          "/usr/share/doc/stabledge-me/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES.md",
+          "/usr/share/doc/stabledge-me/THIRD_PARTY_LICENSES": "resources/me-licenses/THIRD_PARTY_LICENSES",
+          "/usr/share/doc/stabledge-me/LICENSE": "../export/me-root/LICENSE",
+          "/usr/share/doc/stabledge-me/NOTICE": "../export/me-root/NOTICE",
+          "/usr/share/doc/stabledge-me/PRIVACY.md": "../export/me-root/PRIVACY.md",
+          "/usr/share/doc/stabledge-me/copyright": "../export/me-root/LICENSE"
+        },
+        "postRemoveScript": "linux/me/rpm-postun.sh"
+      }
+    }
+  }
+}

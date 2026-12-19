@@ -479,7 +479,7 @@ fn io_error(error: std::io::Error) -> String {
 /// setuptools 构建发生在缓存目录内，嵌套实测可达 290+ 字符，超过 Windows MAX_PATH(260) 后
 /// 写文件直接报 "No such file or directory"。取不到系统缓存目录时回落 runtime 根内
 /// （仅理论路径，桌面平台 `dirs::cache_dir` 恒有值）。
-pub(super) fn short_uv_cache_dir(root: &Path) -> PathBuf {
+pub(crate) fn short_uv_cache_dir(root: &Path) -> PathBuf {
     dirs::cache_dir()
         .map(|dir| dir.join(PRODUCT_DIR).join("Cache").join("ai-uv"))
         .unwrap_or_else(|| root.join(".cache").join("uv"))

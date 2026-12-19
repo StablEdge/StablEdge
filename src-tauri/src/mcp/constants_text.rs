@@ -3,6 +3,7 @@
 //! 数值上限见 [`super::constants`]；错误码见 [`super::codes`]。
 
 /// 子进程只继承这些宿主环境变量（§8.2），比较时忽略大小写。
+/// 各平台另有的一段见 [`super::constants_launch::ENV_ALLOWLIST_PLATFORM`]。
 pub const ENV_ALLOWLIST: &[&str] = &[
     "SystemRoot",
     "SystemDrive",

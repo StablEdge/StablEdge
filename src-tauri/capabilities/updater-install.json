@@ -1,0 +1,11 @@
+{
+  "identifier": "updater-install",
+  "description": "Updater download / install from the UI. Windows and macOS only: Linux installs through the host and the update helper, so its webviews never get the plugin's own download or install.",
+  "webviews": ["main", "workspace-*"],
+  "platforms": ["windows", "macOS"],
+  "permissions": [
+    "updater:allow-download",
+    "updater:allow-install",
+    "updater:allow-download-and-install"
+  ]
+}

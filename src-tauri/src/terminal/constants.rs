@@ -88,15 +88,15 @@ pub const HISTORY_PRELOAD_LIMIT: u32 = 50;
 pub const BASH_INTEGRATION_RELATIVE_PATH: &str = "terminal/bash-integration.sh";
 /// 仅供 Bash 启动脚本读取并随即清除的脱敏历史载荷。
 pub const ENV_TERMINAL_HISTORY: &str = "STABLEDGE_TERMINAL_HISTORY_B64";
-/// Git Bash / MSYS2 的 /etc/profile 认这个变量：设了就留在启动目录，不在登录时 `cd "$HOME"`。
-/// 其它 bash 不认，设了也无影响。
-pub const ENV_CHERE_INVOKING: &str = "CHERE_INVOKING";
-pub const CHERE_INVOKING_KEEP_CWD: &str = "1";
 /// 非空时 Bash 启动脚本去掉 `HISTFILE`：这个终端不读也不写用户的历史文件；同时去掉用户启动文件里
 /// 让部分命令不进历史的设置，保证每条命令跑完都报结束。脚本读完随即清除。
 pub const ENV_TERMINAL_HISTORY_FILE_OFF: &str = "STABLEDGE_TERMINAL_HISTORY_FILE_OFF";
 /// [`ENV_TERMINAL_HISTORY_FILE_OFF`] 的取值（脚本只看是否非空）。
 pub const TERMINAL_HISTORY_FILE_OFF_VALUE: &str = "1";
+/// Git Bash / MSYS2 的 /etc/profile 认这个变量：设了就留在启动目录，不在登录时 `cd "$HOME"`。
+/// 其它 bash 不认，设了也无影响。
+pub const ENV_CHERE_INVOKING: &str = "CHERE_INVOKING";
+pub const CHERE_INVOKING_KEEP_CWD: &str = "1";
 /// 普通 wait 循环单次通知等待片段。
 pub const WAIT_NOTIFY_SLICE_MS: u64 = 250;
 /// Session 列表中的初始命令预览上限。

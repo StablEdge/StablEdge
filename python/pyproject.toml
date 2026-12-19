@@ -54,6 +54,8 @@ ignore = [
 # main.py 启动期需要先 `install_logging_redaction()` 再 import 业务模块，
 # 这是日志脱敏不变量（P3-2），不能让 E402 把它打回"全部 import 顶置"。
 "app/main.py" = ["E402"]
+# 连接器入口同理：先恢复宿主为 PyInstaller 解包改过的 `TMPDIR`，再 import 别的（connector_app/onefile_tmpdir.py）。
+"connector_app/main.py" = ["E402"]
 # 测试模块允许使用 `assert` 与重复 fixture import；F401 / E402 对测试代码
 # 几乎只产生噪音。
 "app/test_*.py" = ["F401", "E402"]

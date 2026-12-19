@@ -6,6 +6,8 @@ pub mod glyphs;
 pub mod logo;
 mod palette;
 mod profile;
+pub mod substitutes;
+mod vt;
 
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::Block;
@@ -51,8 +53,12 @@ pub struct Theme {
 }
 
 impl Theme {
+    /// 读环境变量；确认是 Linux 纯文字控制台时再按 [`Theme::with_vt`] 收紧。
     pub fn detect() -> Self {
-        Self::from_env(|key| std::env::var(key).ok(), cfg!(windows))
+        let var = |key: &str| std::env::var(key).ok();
+        let glyphs_forced = var(GLYPHS_ENV).is_some_and(|v| !v.is_empty());
+        let vt = crate::term::vt::font().is_some();
+        Self::from_env(var, cfg!(windows)).with_vt(vt, glyphs_forced)
     }
 
     fn from_env(var: impl Fn(&str) -> Option<String>, windows: bool) -> Self {
@@ -149,7 +155,7 @@ impl Theme {
                 spec.i_dark
             })),
             Depth::Ansi16 if self.light => spec.c16_light,
-            Depth::Ansi16 => spec.c16_dark,
+            Depth::Ansi16 => self.vt_bright(spec.c16_dark),
         }
     }
 

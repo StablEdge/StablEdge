@@ -3,6 +3,12 @@ import { render, screen } from "@testing-library/react";
 import { initI18n } from "../../i18n";
 import { AbilityCenterNavigation } from "./AbilityCenterNavigation";
 
+// 本文件测开放插件的系统：宿主平台固定成非 Linux，在哪种系统上跑结果都一样（Linux 见 `abilityDomains.test`）。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
+
 const noop = vi.fn();
 
 const baseProps = {

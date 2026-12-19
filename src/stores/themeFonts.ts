@@ -2,6 +2,7 @@
  * 界面字号档位与界面字体预设：常量、校验与持久化迁移。
  * 从 `themeStore.ts` 按职责拆出，`themeStore` 原样 re-export，import 路径不变。
  */
+import { isLinuxHost } from "../platform/hostPlatform";
 import { FONT_SANS_VAR_REF } from "../shared/theme/harmonyFont";
 
 export const FONT_SIZE_OPTIONS = [
@@ -46,6 +47,25 @@ export const FONT_FAMILY_OPTIONS = [
 ] as const;
 
 export type FontFamilyKey = (typeof FONT_FAMILY_OPTIONS)[number]["key"];
+type FontFamilyOption = (typeof FONT_FAMILY_OPTIONS)[number];
+
+/** Linux 上不列的预设：微软雅黑是 Windows 自带字体，Linux 上选了也只会退回系统无衬线。 */
+const LINUX_UNLISTED_FONT_FAMILIES: readonly FontFamilyKey[] = ["yahei"];
+
+/**
+ * 字体下拉里列哪些预设；`linux` 不传按本机判定。只管列不列，不改存着的值：
+ * Linux 上存的正好是不列的那一项（比如从 Windows 带过来的）时照旧列出它，
+ * 下拉显示它的名字而不是裸 key；用户改选别的以后它就不再出现。
+ */
+export function fontFamilyOptionsForHost(
+  current: string,
+  linux: boolean = isLinuxHost(),
+): readonly FontFamilyOption[] {
+  if (!linux) return FONT_FAMILY_OPTIONS;
+  return FONT_FAMILY_OPTIONS.filter(
+    (option) => option.key === current || !LINUX_UNLISTED_FONT_FAMILIES.includes(option.key),
+  );
+}
 
 export function getFontSizePx(key: FontSizeKey): number {
   return FONT_SIZE_OPTIONS.find((o) => o.key === key)?.px ?? 15;

@@ -224,10 +224,10 @@ pub(crate) use thread_sync::{
 };
 pub(crate) use turn_sink::TurnEnd;
 
-/// 终端版专注 runner 有没有活动会话：有就拒绝图形版开盯梢（`commands::focus`）。
-pub(crate) fn focus_runner_active() -> bool {
-    focus::any_active()
-}
+/// 图形版专注命令（`commands::focus`）用：终端版 runner 有没有活动会话、能不能截屏幕和窗口。
+pub(crate) use focus::any_active as focus_runner_active;
+#[cfg(feature = "focus-screen")]
+pub(crate) use focus::capture_probe as focus_capture_probe;
 
 /// 按宿主当前界面语言渲染一条 `tui` 文案（给桥外的宿主命令用，实现在 `text`）。
 pub(crate) fn render_text(key: &str, params: &[(&str, &str)]) -> String {

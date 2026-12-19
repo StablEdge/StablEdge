@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   FONT_DEFAULT_REVISION,
   FONT_DEFAULT_REVISION_KEY,
+  FONT_FAMILY_OPTIONS,
+  fontFamilyOptionsForHost,
   getLegacyDefaultFontFamily,
 } from "./themeFonts";
 import {
@@ -50,6 +52,28 @@ describe("字体偏好", () => {
 
   it("预设字体原样保留", () => {
     expect(normalizePersistedFont({ fontFamily: "yahei" }, WIN).fontFamily).toBe("yahei");
+  });
+});
+
+describe("字体下拉按宿主系统列预设", () => {
+  const keysOf = (current: string, linux: boolean) =>
+    fontFamilyOptionsForHost(current, linux).map((option) => option.key);
+  const allKeys = FONT_FAMILY_OPTIONS.map((option) => option.key);
+
+  it("非 Linux：全部预设原样列出，含微软雅黑", () => {
+    expect(keysOf("harmony", false)).toEqual(allKeys);
+    expect(keysOf("yahei", false)).toEqual(allKeys);
+  });
+
+  it("Linux：不列微软雅黑，其它预设和顺序不变", () => {
+    expect(keysOf("harmony", true)).toEqual(allKeys.filter((key) => key !== "yahei"));
+  });
+
+  it("Linux：存着的正是微软雅黑时照列，下拉能显示它的名字；存的值仍是合法预设", () => {
+    expect(keysOf("yahei", true)).toEqual(allKeys);
+    expect(normalizePersistedFont({ fontFamily: "yahei" }, "Linux x86_64").fontFamily).toBe(
+      "yahei",
+    );
   });
 });
 

@@ -15,10 +15,17 @@
 //!     放掉首次启动的 Job（系统异步结束它）
 //!     attempt(exe, profile.retry)       失败 → 汇总两次原因 + 下一步建议
 //! ```
+//!
+//! Linux 上驱动的是 Google Chrome：没有 Edge 更新挂起（探测恒为「没挂起」），只走换目录那一支；
+//! 报错句换成写 Chrome 名字的那一版（见 [`super::launch_failure`]），不带 Edge 的下一步建议。
 
 use super::super::AgentBrowserError;
 use super::codes;
 use super::diagnosis::{log_launch_failure, ProcessSnapshot};
+#[cfg(target_os = "linux")]
+use super::launch_failure::launch_failed_message;
+#[cfg(target_os = "linux")]
+pub(super) use super::launch_failure::pipe_closed_message;
 use super::leftover::{reap, Leftover, REAP_TIMEOUT};
 use super::pending_update::{PendingUpdate, UpdateEvidence};
 use super::process::fallback_profile_dir;
@@ -75,6 +82,8 @@ impl LaunchFailure {
         is_handoff_exit(self.exit_code())
     }
 
+    // 只有诊断日志读现场；Linux 上不拍现场、不记诊断行，生产里没人读它。
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
     pub fn snapshot(&self) -> Option<&ProcessSnapshot> {
         match self {
             LaunchFailure::PipeClosed { snapshot, .. } => snapshot.as_ref(),
@@ -103,6 +112,7 @@ impl std::fmt::Display for LaunchFailure {
 }
 
 /// 管道断开时的报错句：退出码 + 已知释义 + stderr 尾部。
+#[cfg(windows)]
 pub fn pipe_closed_message(exit_code: Option<u32>, stderr_tail: &str) -> String {
     let code = exit_code.map_or_else(|| codes::EXIT_CODE_UNKNOWN.to_string(), |c| c.to_string());
     let why = exit_code
@@ -256,6 +266,7 @@ where
 }
 
 /// 两次都失败的汇总报错，末尾总带下一步建议。
+#[cfg(windows)]
 fn launch_failed_message(
     profile_dir: &Path,
     fallback: &Path,

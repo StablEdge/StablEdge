@@ -43,7 +43,7 @@ import {
 } from "../../../features/app-open/appIcons";
 import { MenuEntryIcon } from "../../../features/app-open/MenuEntryIcon";
 import { useFileTreeOpenWithEntries } from "../../../features/open-with/useFileTreeOpenWithEntries";
-import { parentDir } from "./fileActions";
+import { parentDir, revealMenuLabelKey, supportsSystemFileClipboard } from "./fileActions";
 import type { FileMenuHandlers } from "./fileMenuHandlers";
 import { shortcutLabel, type FileTreeShortcut } from "./fileTreeShortcuts";
 import type { FileMenuState } from "./useFileContextMenu";
@@ -126,6 +126,7 @@ export function FileContextMenu({
   const explorerIcon = useSystemAppIcon(SYSTEM_APP_ICON_KIND.EXPLORER);
   const terminalIcon = useSystemAppIcon(SYSTEM_APP_ICON_KIND.TERMINAL);
   const isEntry = !isEmpty;
+  const canSystemCopy = isEntry && !remote && supportsSystemFileClipboard();
   const containerDir = target.kind === "file" ? parentDir(target.path) : target.path;
   const paths =
     isEntry && selectedPaths.length > 1 && selectedPaths.includes(target.path)
@@ -235,15 +236,14 @@ export function FileContextMenu({
             },
           !multi && {
             id: "reveal",
-            label: t("files.menu.reveal"),
+            label: t(revealMenuLabelKey()),
             iconSrc: explorerIcon ?? undefined,
             run: () => handlers.onReveal(target.path),
           },
         ],
     openWith,
     [
-      !remote &&
-        isEntry &&
+      canSystemCopy &&
         !multi && {
           id: "copyToSystemClipboard",
           label: t("files.menu.copyToSystemClipboard"),

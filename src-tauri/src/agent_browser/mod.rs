@@ -38,18 +38,22 @@ pub mod scroll;
 pub mod service;
 mod session;
 pub mod settings;
+mod shutdown;
 mod startup;
 #[cfg(feature = "gui")]
 pub mod system_browser;
 pub mod system_edge;
 pub mod tab_memory;
 pub mod user_tab;
+#[cfg(all(feature = "gui", not(windows)))]
+mod webkit_gtk;
 
 pub use error::AgentBrowserError;
 #[cfg(any(feature = "gui", test))]
 pub use ids::agent_browser_tab_id;
 pub use ids::validate_thread_id;
 pub use session::{AgentBrowserSession, TabInfo};
+pub use shutdown::{shutdown_all, shutdown_all_on_exit};
 
 use backend::BrowserBackend;
 use std::collections::HashMap;
@@ -77,22 +81,6 @@ pub fn backend_probe() -> bool {
     edge::locate::locate_edge().is_some()
 }
 
-/// 关停全部 agent 浏览器实例并清空会话登记。
-///
-/// 宿主退出、退出登录、切换账号都必须经过这里。宿主进程消失时 Edge 有 Job Object 与
-/// 「调试管道断开即自行关闭」两条兜底，但退出登录、切换账号时宿主还活着，只能靠这里收。
-pub async fn shutdown_all(state: &tokio::sync::RwLock<AgentBrowserState>) {
-    let backend = state.read().await.backend();
-    if let Err(error) = backend.shutdown_all().await {
-        tracing::warn!(
-            target: "stabledge::agent_browser",
-            %error,
-            "agent browser shutdown_all failed; job object / pipe closure will reap leftovers"
-        );
-    }
-    state.write().await.clear_sessions();
-}
-
 /// 进程内共享的 agent 浏览器状态。
 ///
 /// 由 Security Gateway 路由（经服务层）与 `browser_tab_*` 命令共享：
@@ -100,9 +88,11 @@ pub async fn shutdown_all(state: &tokio::sync::RwLock<AgentBrowserState>) {
 /// - `sessions_by_thread`：thread → agent 会话（`browser_open` 建立）。
 /// - `embedded_tabs`：Host 记录的内嵌浏览器标签状态（当前可见 / 最近一次使用，见
 ///   [`tab_memory`]）；agent 动作**不会**隐式回退到它们。
+/// - `shared_chrome`：Linux 上用户看得见的专用 Chrome（见 [`edge::shared_chrome`]）；别的平台没有。
 #[derive(Debug)]
 pub struct AgentBrowserState {
     backend: Arc<dyn BrowserBackend>,
+    shared_chrome: Option<Arc<edge::shared_chrome::SharedChrome>>,
     sessions_by_thread: HashMap<String, AgentBrowserSession>,
     embedded_tabs: tab_memory::EmbeddedTabMemory,
     /// 当前账号的用户根目录（读设置 / 保管箱用）；单测与早期启动可为 `None`。
@@ -125,6 +115,7 @@ impl AgentBrowserState {
     pub fn with_backend(backend: Arc<dyn BrowserBackend>) -> Self {
         Self {
             backend,
+            shared_chrome: None,
             sessions_by_thread: HashMap::new(),
             embedded_tabs: tab_memory::EmbeddedTabMemory::default(),
             user_root: None,
@@ -177,6 +168,7 @@ impl AgentBrowserState {
     pub fn backend(&self) -> Arc<dyn BrowserBackend> {
         self.backend.clone()
     }
+    // 专用 Chrome 的接线和取用（`with_shared_chrome` / `shared_chrome`）在 `shutdown.rs`。
 
     /// 记录某 thread 打开 / 导航了一个标签：不存在则追加，存在则更新 URL；该标签
     /// 成为活动标签。返回会话快照。
@@ -276,12 +268,7 @@ impl AgentBrowserState {
     pub fn session_threads(&self) -> Vec<String> {
         self.sessions_by_thread.keys().cloned().collect()
     }
-
-    /// 清空全部会话簿记（后端进程已由调用方关停）。
-    pub fn clear_sessions(&mut self) {
-        self.sessions_by_thread.clear();
-        self.redactions.clear();
-    }
+    // 清空全部会话簿记的 `clear_sessions`（关停收尾的最后一步）在 `shutdown.rs`。
     // 内嵌浏览器标签记录（active / 最近使用）的方法在 `tab_memory.rs`。
 }
 

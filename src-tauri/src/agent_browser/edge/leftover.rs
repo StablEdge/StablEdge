@@ -1,7 +1,11 @@
 //! 启动失败后留下的进程：首次启动的 Job 里可能还有旧壳拉起的新版进程，占着同一个 profile。
 //! 用原 profile 兜底启动之前，必须先把它们结束并等它们真正退出，否则新进程会撞上
 //! ProcessSingleton，被当成「同 profile 已有实例」移交退出。
+//!
+//! Linux 上没有 Job（整个进程组由 `child` 结束），[`JobLeftover`] 包的是造不出值的占位类型，
+//! 永远不会有残留进程交到这里；留着同名类型是为了让 `process.rs` 不分平台。
 
+#[cfg(windows)]
 use crate::process::windows_job::KillOnDropJob;
 use std::time::{Duration, Instant};
 
@@ -10,6 +14,7 @@ pub const REAP_TIMEOUT: Duration = Duration::from_secs(2);
 /// 轮询残留进程是否退完的间隔。
 const REAP_POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// 结束残留进程时给的退出码，与 Chromium 自己的退出码区分开。
+#[cfg(windows)]
 const LEFTOVER_EXIT_CODE: u32 = 1;
 
 /// 一次失败启动留下、还没回收的进程。
@@ -24,14 +29,17 @@ pub trait Leftover: Send + Sync + std::fmt::Debug {
 }
 
 /// 首次启动的 Kill-on-close Job。drop 时关句柄，系统随后异步结束里面的进程。
+#[cfg(windows)]
 pub struct JobLeftover(pub KillOnDropJob);
 
+#[cfg(windows)]
 impl std::fmt::Debug for JobLeftover {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_tuple("JobLeftover").finish()
     }
 }
 
+#[cfg(windows)]
 impl Leftover for JobLeftover {
     fn terminate(&self) {
         if let Err(error) = self.0.terminate(LEFTOVER_EXIT_CODE) {
@@ -45,6 +53,28 @@ impl Leftover for JobLeftover {
 
     fn is_drained(&self) -> bool {
         !matches!(self.0.active_processes(), Ok(active) if active > 0)
+    }
+}
+
+/// Linux 版：包着造不出值的 [`super::TreeGuard`]，所以自己也造不出来，下面的方法都走不到。
+#[cfg(target_os = "linux")]
+pub struct JobLeftover(pub super::TreeGuard);
+
+#[cfg(target_os = "linux")]
+impl std::fmt::Debug for JobLeftover {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("JobLeftover").finish()
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Leftover for JobLeftover {
+    fn terminate(&self) {
+        match self.0 {}
+    }
+
+    fn is_drained(&self) -> bool {
+        match self.0 {}
     }
 }
 
@@ -73,6 +103,7 @@ pub async fn reap(leftover: Option<Box<dyn Leftover>>, budget: Duration) -> bool
 mod tests {
     use super::*;
 
+    #[cfg(windows)]
     #[tokio::test]
     async fn an_empty_job_is_drained_at_once() {
         let job = KillOnDropJob::create(0).expect("create job");

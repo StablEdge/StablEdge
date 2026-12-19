@@ -1,7 +1,7 @@
 //! [`EdgeCdpBackend`] 的 [`BrowserBackend`] 实现：把七个页面动作 + 按键 + Cookie 同步
 //! 映射到 CDP 命令。会话 / 标签生命周期在 [`super::backend`]。
 
-use super::antibot::{blocked_notice, challenge_probe_script, is_challenge_page, Verdict};
+use super::antibot::{challenge_probe_script, is_challenge_page, Verdict};
 use super::backend::{EdgeCdpBackend, TabState};
 use super::cdp::CdpClient;
 use super::codes::BROWSER_KEY_UNSUPPORTED;
@@ -88,7 +88,7 @@ impl EdgeCdpBackend {
 
 impl BrowserBackend for EdgeCdpBackend {
     fn kind(&self) -> BackendKind {
-        BackendKind::EdgeCdp
+        super::flavor::CURRENT.kind
     }
 
     fn open<'a>(
@@ -122,7 +122,7 @@ impl BrowserBackend for EdgeCdpBackend {
                 Verdict::Clear => Ok(OpenOutcome::tab(target_id)),
                 Verdict::Blocked { hits } => Ok(OpenOutcome {
                     tab_id: target_id,
-                    notice: Some(blocked_notice(&host, hits, mode)),
+                    notice: Some(super::flavor::blocked_notice(&host, hits, mode)),
                     session_restarted: false,
                 }),
                 Verdict::Escalate { .. } => self.escalate_to_window(thread_id, url, &host).await,

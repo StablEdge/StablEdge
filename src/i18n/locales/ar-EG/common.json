@@ -107,6 +107,7 @@
   "toolName.team_task": "قبول المهمة",
   "toolName.submit_task": "تسليم المهمة",
   "openWith.error.FS_OPEN_EXECUTABLE_BLOCKED": "لأسباب أمنية لا يمكن فتح الملفات التنفيذية والسكربتات مباشرةً ببرامج النظام، ويمكنك عرضها في مستكشف الملفات.",
+  "openWith.error.executableBlockedLinux": "لأسباب أمنية لا يمكن فتح الملفات التنفيذية والسكربتات مباشرةً ببرامج النظام، ويمكنك عرضها في مدير الملفات.",
   "openWith.toast.blockedTitle": "تم منع فتح «{{name}}»",
   "openWith.toast.clickToReveal": "انقر هنا لإظهاره في المجلد.",
   "openWith.toast.remoteUnsupportedTitle": "تعذّر فتح الملف البعيد «{{name}}»",

@@ -20,6 +20,15 @@ pub(crate) const STAGING_CACHE_DIR_MISSING: &str = "app cache directory unavaila
 pub(crate) const INSTALLER_FILE_PREFIX: &str = "update-";
 pub(crate) const INSTALLER_FILE_SUFFIX: &str = "-setup.exe";
 
+/// 只在某个平台上落盘的安装包后缀（同样带 [`INSTALLER_FILE_PREFIX`] 前缀）。清理目录时也认它们。
+#[cfg(target_os = "linux")]
+pub(crate) const PLATFORM_PACKAGE_SUFFIXES: [&str; 2] = [
+    super::linux_constants::DEB_EXTENSION,
+    super::linux_constants::RPM_EXTENSION,
+];
+#[cfg(not(target_os = "linux"))]
+pub(crate) const PLATFORM_PACKAGE_SUFFIXES: [&str; 0] = [];
+
 /// 写入中的文件先带这个后缀，写完再改名，写了一半的文件不会被当成安装包。
 pub(crate) const PARTIAL_FILE_SUFFIX: &str = ".part";
 
@@ -27,7 +36,8 @@ pub(crate) const PARTIAL_FILE_SUFFIX: &str = ".part";
 pub(crate) const VERSION_PUNCTUATION: [char; 3] = ['.', '-', '+'];
 
 /// Windows 可执行文件开头的两个字节。本模块只落盘 NSIS 安装包（单个 exe），
-/// 压缩包或 MSI 形态的更新包不处理，交回前台的「下载并安装」。
+/// 压缩包或 MSI 形态的更新包不处理，交回前台的「下载并安装」。Linux 落盘的是 deb / rpm，不编（测试里仍编）。
+#[cfg(any(not(target_os = "linux"), test))]
 pub(crate) const EXECUTABLE_MAGIC: [u8; 2] = *b"MZ";
 
 /// 向更新服务器查询版本的时限，和界面检查更新用的时限一致。
@@ -38,5 +48,6 @@ pub(crate) const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
 /// 「重启并更新」传给内核（NSIS 安装包）的参数：`/P` 只显示进度窗，`/UPDATE` 按更新处理
-/// （不动快捷方式、不装 WebView2），`/R` 装完把应用重新打开。
+/// （不动快捷方式、不装 WebView2），`/R` 装完把应用重新打开。Linux 由安装小程序装，不编。
+#[cfg(not(target_os = "linux"))]
 pub(crate) const RESTART_INSTALL_ARGS: [&str; 3] = ["/P", "/UPDATE", "/R"];

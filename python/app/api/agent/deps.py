@@ -32,6 +32,7 @@ from app.agent.team.task_tool import create_team_tools
 from app.config import config
 from app.flavor import is_me_build
 from app.llm.engine import LLMEngine
+from app.plugins.availability import plugins_open
 from app.security_proxy import RustSecurityProxy
 from app.skills.registry import get_shared_registry, on_registry_reload
 from app.tools.action_restricted_tool import restrict_tool_actions
@@ -119,6 +120,13 @@ def _media_tools() -> list:
     return [*ALL_CREATIVE_IMAGE_TOOLS, *ALL_TRANSCRIBE_MEDIA_TOOLS]
 
 
+def _plugin_tools() -> list:
+    """插件的三个工具；这台机器不开放插件时一个都不注册（开不开放由宿主告知，见 `app.plugins.availability`）。"""
+    if not plugins_open():
+        return []
+    return ALL_PLUGIN_WORKSPACE_TOOLS + ALL_PLUGIN_WORKER_TOOLS + ALL_PLUGIN_PACK_TOOLS
+
+
 def _get_base_tools():
     """Tools available to all agents including sub-agents (no delegate)."""
     return (
@@ -147,9 +155,7 @@ def _get_base_tools():
         + ALL_KNOWLEDGE_TOOLS
         + ALL_CONVERSATION_TOOLS
         + ALL_ARTIFACT_TOOLS
-        + ALL_PLUGIN_WORKSPACE_TOOLS
-        + ALL_PLUGIN_WORKER_TOOLS
-        + ALL_PLUGIN_PACK_TOOLS
+        + _plugin_tools()
         + ALL_THEME_TOOLS
         + ALL_TASK_GRAPH_TOOLS
         + ALL_SKILL_INSTALL_TOOLS

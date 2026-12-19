@@ -1,5 +1,5 @@
-//! 启动屏错误卡片：长说明按宽度折行、卡片跟着加高，整句都看得见（原来卡片写死 4 行，
-//! 说明只显示两行、后半截被截掉）。
+//! 启动屏错误卡片：长说明按宽度折行、卡片跟着加高，110 列里整句都看得见（Linux 实测
+//! 缺 xvfb-run 时说明只显示两行、后半截被截掉）。
 
 use std::sync::mpsc;
 use std::time::Instant;
@@ -25,10 +25,11 @@ const THEME: Theme = Theme {
         wide_ambiguous: false,
     },
 };
+/// 实测时的终端大小（tmux 110×36）。
 const COLS: u16 = 110;
 const ROWS: u16 = 36;
-/// 中英混排、带换行的长说明（拉起宿主失败时系统给的错误往往这么长）。
-const LONG_REASON: &str = "启动宿主失败：系统找不到指定的文件。 (os error 2)，请确认图形版已经安装，或者用 STABLEDGE_TUI_HOST 指定宿主程序的完整路径。\n路径：C:\\Program Files\\StablEdge\\agent-desktop.exe\n最后一行 tail-marker";
+/// 中英混排、带换行的长说明，长度和当年缺 xvfb-run 时的那句相当（瘦身-10 以后不再套 xvfb-run，例文换成找不到宿主的口吻）。
+const LONG_REASON: &str = "没找到能拉起的宿主：同目录下没有 stabledge-host，也没设 STABLEDGE_TUI_HOST。纯终端版请装 stabledge-tui 包再试：\nDebian/Ubuntu：sudo apt install ./stabledge-tui.deb\nFedora：sudo dnf install ./stabledge-tui.rpm";
 
 #[test]
 fn lines_fit_inside_the_card_and_keep_every_char() {
@@ -43,8 +44,8 @@ fn lines_fit_inside_the_card_and_keep_every_char() {
 #[test]
 fn explicit_line_breaks_start_new_lines() {
     let lines = card_lines(LONG_REASON, CARD_WIDTH);
-    assert!(lines.iter().any(|line| line.starts_with("路径")));
-    assert!(lines.iter().any(|line| line.starts_with("最后一行")));
+    assert!(lines.iter().any(|line| line.starts_with("Debian/Ubuntu")));
+    assert!(lines.iter().any(|line| line.starts_with("Fedora")));
 }
 
 #[test]
@@ -71,6 +72,13 @@ fn whole_reason_is_drawn_at_110_columns() {
         .map(|(x, y)| buf[(x, y)].symbol().to_owned())
         .collect::<String>()
         .replace(' ', "");
-    // 最后一行也画出来了，说明没被截掉。
-    assert!(screen.contains("tail-marker"), "{screen}");
+    // 最后一行（Fedora 的安装命令）也画出来了，说明没被截掉。
+    assert!(
+        screen.contains("sudodnfinstall./stabledge-tui.rpm"),
+        "{screen}"
+    );
+    assert!(
+        screen.contains("sudoaptinstall./stabledge-tui.deb"),
+        "{screen}"
+    );
 }

@@ -158,6 +158,7 @@ fn e2e_override_derives_every_path_under_temp_base() {
         crate::storage::paths_ext::projects_home_under(&home),
         root.local_app_dir().unwrap(),
         root.skill_snapshot_base().unwrap(),
+        root.sandbox_tmp_base().unwrap(),
     ];
     for path in derived {
         assert!(path.starts_with(base), "{} 不在临时目录下", path.display());
@@ -178,7 +179,12 @@ fn e2e_override_still_protects_the_real_app_data_root() {
     let mut expected = vec![stabledge_storage_locator::default_config_dir()];
     expected.extend(system.skill_snapshot_base());
     expected.extend(system.credentials_dir());
+    if cfg!(target_os = "linux") {
+        expected.extend(system.sandbox_tmp_base());
+    }
     assert_eq!(system.protected_app_data_roots(), expected);
+    // 覆盖生效时，正式的那几处一项不少地跟在覆盖目录自己的后面。
+    assert!(roots.ends_with(&expected), "{roots:?}");
 }
 
 /// Skill 快照基目录（Q-94）：在本机应用目录下、不在数据根（因而不在任何 user_root）下，目录名随
@@ -197,11 +203,46 @@ fn skill_snapshot_base_is_local_and_outside_the_data_root() {
     assert!(roots.contains(&base));
     // 文件凭据库（SSH / WinRM 登录时的明文凭据）也在产品目录保护里（隐私审查 P1-1）。
     let credentials = root.credentials_dir().unwrap();
-    assert_eq!(credentials, local.join(CREDENTIALS_DIR));
+    assert_eq!(credentials, local.join(protected_roots::CREDENTIALS_DIR));
     assert!(roots.contains(&credentials));
     let system = DataRoot::system();
     if let Some(local) = dirs::data_local_dir() {
         assert_eq!(system.local_app_dir(), Some(local.join(DATA_DIR_NAME)));
+    }
+}
+
+/// Linux 上 Skill 脚本调用的临时目录：在本机应用目录下，与快照基目录并列，不在数据根下，所以要单独列进
+/// 产品目录保护（数据根和快照基目录都盖不到它）。
+#[test]
+fn sandbox_tmp_base_is_local_and_covered_by_no_other_root() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = DataRoot::e2e(tmp.path());
+    let base = root.sandbox_tmp_base().unwrap();
+    assert_eq!(base, root.local_app_dir().unwrap().join(SANDBOX_TMP_DIR));
+    assert_ne!(Some(&base), root.skill_snapshot_base().as_ref());
+    assert!(!base.starts_with(&root.config_dir));
+    for other in root.protected_app_data_roots() {
+        assert!(
+            other == base || !base.starts_with(&other),
+            "{}",
+            other.display()
+        );
+    }
+}
+
+/// 调用临时目录的基目录只在 Linux 上进产品目录保护，排在数据根之后（第一项必须还是数据根）；别的平台
+/// 不用这个目录，名单不变。
+#[test]
+fn sandbox_tmp_base_is_a_protected_root_on_linux_only() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = DataRoot::e2e(tmp.path());
+    let base = root.sandbox_tmp_base().unwrap();
+    let roots = root.protected_app_data_roots();
+    assert_eq!(roots.first(), Some(&root.config_dir));
+    assert_eq!(roots.contains(&base), cfg!(target_os = "linux"));
+    let system_base = DataRoot::system().sandbox_tmp_base();
+    if let Some(system_base) = system_base {
+        assert_eq!(roots.contains(&system_base), cfg!(target_os = "linux"));
     }
 }
 

@@ -100,6 +100,8 @@ pub(crate) fn spawn_background_services() {
     // 更新安装包后台下载：清掉上个进程留在缓存目录里的安装包（记录只在内存，旧包已用不上）。
     #[cfg(feature = "gui")]
     super::gui::startup::sweep_update_packages();
+    // Linux 上 sidecar、渠道连接器的解包目录：清掉上个宿主进程被强杀时留下的（后台线程，只删没人锁着的）。
+    crate::sidecar::unpack_tmp::sweep_on_startup();
     // Skill 沙箱：上次被强杀或恢复失败留下的受保护目录断开继承，后台线程恢复。
     crate::security::sandbox::spawn_detach_recovery();
 }

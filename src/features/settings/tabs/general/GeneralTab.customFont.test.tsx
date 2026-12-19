@@ -8,6 +8,13 @@ import { useCustomFontStore } from "../../../../stores/customFontStore";
 import { useThemeStore } from "../../../../stores/themeStore";
 import { GeneralAppearancePage as GeneralTab } from "./GeneralTab";
 
+// 字体列表按宿主系统取（Linux 上不列微软雅黑），这里显式切换，在哪个系统上跑都查同一份。
+const host = vi.hoisted(() => ({ linux: false }));
+vi.mock("../../../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../platform/hostPlatform")>()),
+  isLinuxHost: () => host.linux,
+}));
+
 vi.mock("../../../../platform/dialog", () => ({
   pickFilePaths: vi.fn(),
 }));
@@ -19,6 +26,7 @@ vi.mock("../../../../shared/theme/customFont", () => ({
 
 describe("通用设置里的自定义字体家族", () => {
   beforeEach(async () => {
+    host.linux = false;
     await initI18n("zh-CN");
     vi.mocked(pickFilePaths).mockReset();
     vi.mocked(importCustomFontFile).mockReset();
@@ -67,5 +75,22 @@ describe("通用设置里的自定义字体家族", () => {
     await user.click(screen.getByRole("button", { name: "微软雅黑" }));
     await user.click(screen.getByRole("option", { name: "霞鹜文楷自定义" }));
     expect(useCustomFontStore.getState().active).toBe(true);
+  });
+
+  it("Linux：列表里没有微软雅黑；存着微软雅黑时下拉照旧显示它的名字，改选后就不再列", async () => {
+    host.linux = true;
+    const user = userEvent.setup();
+    const { unmount } = render(<GeneralTab />);
+    await user.click(screen.getByRole("button", { name: "系统默认" }));
+    expect(screen.queryByRole("option", { name: "微软雅黑" })).toBeNull();
+    unmount();
+
+    useThemeStore.setState({ fontFamily: "yahei" });
+    render(<GeneralTab />);
+    await user.click(screen.getByRole("button", { name: "微软雅黑" }));
+    await user.click(screen.getByRole("option", { name: "系统默认" }));
+    expect(useThemeStore.getState().fontFamily).toBe("system");
+    await user.click(screen.getByRole("button", { name: "系统默认" }));
+    expect(screen.queryByRole("option", { name: "微软雅黑" })).toBeNull();
   });
 });

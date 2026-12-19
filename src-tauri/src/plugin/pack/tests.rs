@@ -45,14 +45,9 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
+/// 清单里写当前平台，打出来的包本机才装得上。
 fn platform() -> &'static str {
-    if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
-        "windows-x86_64"
-    } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        "macos-aarch64"
-    } else {
-        "macos-x86_64"
-    }
+    crate::plugin::manifest::current_platform().expect("supported build target")
 }
 
 fn source() -> tempfile::TempDir {

@@ -12,7 +12,7 @@
 #[path = "mobile_settings.rs"]
 mod settings;
 
-use crossterm::event::KeyEvent;
+use crossterm::event::{KeyCode, KeyEvent};
 use serde_json::{json, Value};
 
 use super::{App, Overlay};
@@ -32,6 +32,8 @@ const BETA_TURNED_ON: &str = "tui:mobile.beta.turnedOn";
 const BETA_TURNED_OFF: &str = "tui:mobile.beta.turnedOff";
 /// 参数名。
 const PARAM_ENABLED: &str = "enabled";
+/// 配对链接已发给终端的剪贴板。
+const LINK_COPIED: &str = "tui:mobile.qr.copied";
 
 impl App {
     /// `/mobile`、`/手机`：先拉一次最新状态再开面板。
@@ -89,6 +91,10 @@ impl App {
 
     /// 面板开着时的按键（面板已从 `overlay` 里取出，留着就放回去）。
     pub(super) fn mobile_key(&mut self, mut panel: MobilePanel, key: KeyEvent) {
+        if self.copy_pairing_link(&panel, key.code) {
+            self.overlay = Some(Overlay::Mobile(panel));
+            return;
+        }
         match panel.key(key.code, &self.mobile) {
             PanelAction::Stay => {}
             PanelAction::Close => return,
@@ -158,6 +164,26 @@ impl App {
         // 出码会把开关打开、起监听：同步一下开关那一行。
         self.refresh_mobile();
         pairing
+    }
+
+    /// 二维码开着、终端认 OSC 52 时按 `c`：把配对链接发给终端的剪贴板（SSH 进来时就是手边那台
+    /// 电脑），再转到手机上打开。返回键有没有被吃掉。
+    fn copy_pairing_link(&mut self, panel: &MobilePanel, code: KeyCode) -> bool {
+        let hit = match code {
+            KeyCode::Char(c) => mobile::COPY_LINK_KEY.eq_ignore_ascii_case(&c.to_string()),
+            _ => false,
+        };
+        let Some(pairing) = panel.pairing.as_ref().filter(|_| hit && self.osc_ok()) else {
+            return false;
+        };
+        let Some(term) = self.term.as_mut() else {
+            return true;
+        };
+        match crate::term::clipboard::copy(term.backend_mut(), &pairing.uri) {
+            Ok(()) => self.flash(t(LINK_COPIED)),
+            Err(error) => self.flash(error.to_string()),
+        }
+        true
     }
 
     /// 收起二维码：宿主作废令牌（没有已配对设备就连监听一起停）。失败无妨，不提示。

@@ -1,6 +1,6 @@
 //! 预览（`POST /secure/cli/install/preview`）：校验、定位安装器、套模板、评估风险，签发一次性票据。
 //!
-//! 顺序：无人值守兜底拒绝 → thread_id → 安装方式 → 安装计划（含非 Windows 拒绝）→ 同名条目规则 →
+//! 顺序：无人值守兜底拒绝 → thread_id → 安装方式 → 安装计划（含这台机器上没有的来源拒绝）→ 同名条目规则 →
 //! 风险码 → 签票。预览不执行任何安装器、不写登记表。
 //!
 //! 同名条目（用户已确认，Q250）：
@@ -86,6 +86,7 @@ fn source_of(mode: InstallMode) -> InstallSource {
         InstallMode::Winget => InstallSource::Winget,
         InstallMode::NpmGlobal | InstallMode::Npx => InstallSource::Npm,
         InstallMode::Pip => InstallSource::Pip,
+        InstallMode::System => InstallSource::System,
     }
 }
 

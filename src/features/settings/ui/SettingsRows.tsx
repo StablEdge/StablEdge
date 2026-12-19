@@ -265,6 +265,7 @@ export function SettingsActionButton({
 export function SettingsToggleRow({
   title,
   description,
+  hint,
   checked,
   onChange,
   disabled,
@@ -272,6 +273,8 @@ export function SettingsToggleRow({
 }: {
   title: ReactNode;
   description?: ReactNode;
+  /** 写在说明下方的补充提示（如开关为何不可操作）。 */
+  hint?: ReactNode;
   checked: boolean;
   onChange: (next: boolean) => void;
   disabled?: boolean;
@@ -279,7 +282,7 @@ export function SettingsToggleRow({
 }) {
   return (
     <SettingsRowShell>
-      <SettingsRowLabel title={title} description={description} />
+      <SettingsRowLabel title={title} description={description} hint={hint} />
       <SettingsControlSlot>
         <div className="flex justify-end">
           <Switch
@@ -404,25 +407,5 @@ export function SettingsInfoRow({ label, value }: { label: ReactNode; value: Rea
         {value}
       </span>
     </SettingsRowShell>
-  );
-}
-
-export function SettingsStatsGrid({
-  items,
-}: {
-  items: Array<{ value: ReactNode; label: ReactNode }>;
-}) {
-  return (
-    <div className="grid grid-cols-3 gap-3 border-b border-chat-divider px-4 py-3.5">
-      {items.map((item, index) => (
-        <div
-          key={index}
-          className="rounded-chat-control bg-chat-inset px-3 py-2.5 text-center transition-colors duration-300"
-        >
-          <div className="text-subtitle font-semibold text-fg">{item.value}</div>
-          <div className="text-caption text-fg-muted">{item.label}</div>
-        </div>
-      ))}
-    </div>
   );
 }

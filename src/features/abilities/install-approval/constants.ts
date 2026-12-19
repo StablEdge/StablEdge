@@ -14,8 +14,8 @@ export const SUBJECT_CLI = "cli";
 export const INSTALL_SUBJECTS = [SUBJECT_MCP, SUBJECT_CLI] as const;
 export type InstallSubject = (typeof INSTALL_SUBJECTS)[number];
 
-/** 条目来源：MCP 固定 `config`；CLI 是安装器名。 */
-export const INSTALL_SOURCES = ["config", "winget", "npm", "pip"] as const;
+/** 条目来源：MCP 固定 `config`；CLI 是安装器名（`system` 是系统包管理器）。 */
+export const INSTALL_SOURCES = ["config", "winget", "npm", "pip", "system"] as const;
 export type InstallSource = (typeof INSTALL_SOURCES)[number];
 
 /** 载荷键名。 */
@@ -37,6 +37,12 @@ export const RISK_HAS_ENV_SECRETS = "has_env_secrets";
 export const RISK_RUNS_INSTALL_SCRIPTS = "runs_install_scripts";
 /** CLI（W4b）：已登记同名条目，安装后不改动原登记。 */
 export const RISK_EXISTING_ENTRY_KEPT = "existing_entry_kept";
+/** CLI（系统包管理器）：以管理员身份安装，密码框弹在这台电脑的屏幕上，要有人在电脑前输入。 */
+export const RISK_NEEDS_ADMIN = "needs_admin";
+/** CLI（系统包管理器）：装的是系统软件包，留在系统里，卸载应用时不会移除。 */
+export const RISK_STAYS_IN_SYSTEM = "stays_in_system";
+/** CLI（系统包管理器）：开始安装后不能取消。 */
+export const RISK_CANNOT_BE_CANCELLED = "cannot_be_cancelled";
 /** CLI（pip / npm）与 MCP（uvx / npx）：智能应用控制开着，现装的扩展模块会被拦（宿主 `sac/mod.rs`）。 */
 export const RISK_SAC_BLOCKS_NEW_MODULES = "sac_blocks_new_modules";
 export const KNOWN_RISKS = [
@@ -45,6 +51,9 @@ export const KNOWN_RISKS = [
   RISK_HAS_ENV_SECRETS,
   RISK_RUNS_INSTALL_SCRIPTS,
   RISK_EXISTING_ENTRY_KEPT,
+  RISK_NEEDS_ADMIN,
+  RISK_STAYS_IN_SYSTEM,
+  RISK_CANNOT_BE_CANCELLED,
   RISK_SAC_BLOCKS_NEW_MODULES,
 ] as const;
 

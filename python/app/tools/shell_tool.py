@@ -40,7 +40,7 @@ from app.tools.shell_schema import (
 )
 from app.tools.shell_script import SCRIPT_COMMAND_LABEL, script_command
 from app.tools.shell_timeout import execute_error, kill_error, wait_error
-from app.tools.terminal_description import TERMINAL_TOOL_DESCRIPTION
+from app.tools.terminal_description import build_terminal_description
 
 # shell_wait 的默认 from_cursor：每个 shell_id 记住最近一次返回 cursor，
 # 让重复调用真正等待下一段输出，而不是每次从 0 开始立即返回旧内容。
@@ -322,7 +322,7 @@ class TerminalTool(BaseTool):
     """Execute commands and control persistent terminal sessions."""
 
     name: str = "terminal"
-    description: str = TERMINAL_TOOL_DESCRIPTION
+    description: str = build_terminal_description()
     args_schema: type[BaseModel] = TerminalInput
 
     @property

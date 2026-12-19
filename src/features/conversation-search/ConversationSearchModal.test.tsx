@@ -20,6 +20,11 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+// 本文件测开放插件的系统：宿主平台固定成非 Linux，在哪种系统上跑结果都一样。
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => false,
+}));
 vi.mock("../../stores/browserOverlaySuspend", () => ({
   useSuspendBrowserViewsForOverlay: vi.fn(),
 }));

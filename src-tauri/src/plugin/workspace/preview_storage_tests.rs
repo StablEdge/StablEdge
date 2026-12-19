@@ -32,6 +32,8 @@ fn manifest() -> PluginManifest {
         "windows-x86_64"
     } else if cfg!(target_arch = "aarch64") {
         "macos-aarch64"
+    } else if cfg!(target_os = "linux") {
+        "linux-x86_64"
     } else {
         "macos-x86_64"
     };

@@ -254,6 +254,8 @@ pub fn run(fallback: Fallback) -> i32 {
     }));
     let (tx, rx) = mpsc::channel();
     term::spawn_input(tx.clone());
+    // Linux 纯文字控制台字体画不了当前语言时，本会话改用英文（其他终端、其他平台不变）。
+    i18n::enable_display_check();
     let theme = theme::Theme::detect().with_console(console());
     let mut app = app::App::new(Some(term), theme, (tx, rx), fallback);
     app.mouse = mouse::is_on();

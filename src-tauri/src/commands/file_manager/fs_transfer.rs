@@ -15,8 +15,6 @@ use std::collections::HashSet;
 use std::time::{Duration, Instant};
 #[cfg(feature = "gui")]
 use tauri::{AppHandle, Emitter, State};
-#[cfg(feature = "gui")]
-use tauri_plugin_dialog::DialogExt;
 
 const OP: &str = "fs_transfer_paths";
 const PROGRESS_EVENT: &str = crate::ipc::constants::events::FILE_TRANSFER_PROGRESS;
@@ -148,19 +146,13 @@ pub async fn fs_download_remote(
         }
     }
 
-    let dialog_app = app.clone();
-    let picked =
-        crate::runtime::spawn_blocking(move || dialog_app.dialog().file().blocking_pick_folder())
-            .await
-            .map_err(|e| {
-                SerializableError::validation(format!("{DOWNLOAD_OP}: 选择目录失败: {e}"))
-            })?;
-    let Some(picked) = picked else {
+    // Linux 上走宿主自己的文件框（跟随窗口，补录 #14），其它平台照旧走对话框插件。
+    let picked = crate::commands::native_file_dialog::pick_folder_for_app(&app)
+        .await
+        .map_err(|e| SerializableError::validation(format!("{DOWNLOAD_OP}: 选择目录失败: {e}")))?;
+    let Some(local_dir) = picked else {
         return Ok(None);
     };
-    let local_dir = picked
-        .into_path()
-        .map_err(|e| SerializableError::validation(format!("{DOWNLOAD_OP}: 目录无效: {e}")))?;
     let local_dir = local_dir.canonicalize().unwrap_or(local_dir);
 
     run_transfer(

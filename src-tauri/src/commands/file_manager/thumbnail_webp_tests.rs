@@ -1,0 +1,54 @@
+//! 缩略图：内容是 webp 的文件不进解码器（扩展名写成 png / jpg 也一样），画布和码流对不上的不 panic。
+
+use super::tests::write;
+use super::*;
+
+/// 8×8 无损 webp（单个 VP8L chunk，本机 Pillow 13.0.0 生成）：合法、开了 webp feature 后 image
+/// 能解，用来证明在解码前就被拦下。
+const WEBP_LOSSLESS_8X8: &[u8] = &[
+    0x52, 0x49, 0x46, 0x46, 0x1e, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c,
+    0x11, 0x00, 0x00, 0x00, 0x2f, 0x07, 0xc0, 0x01, 0x00, 0x07, 0x50, 0x9e, 0x22, 0x97, 0xa2, 0xff,
+    0x81, 0x88, 0xe8, 0x7f, 0x00, 0x00,
+];
+
+/// VP8X 声明 8×8 画布（不带 alpha），后面接 Pillow 生成的 16×8 有损 VP8 码流。image 0.24
+/// 按画布分配 192 字节缓冲区，再 `copy_from_slice` 384 字节的码流像素，长度不等会 panic。
+const WEBP_CANVAS_SMALLER_THAN_BITSTREAM: &[u8] = &[
+    0x52, 0x49, 0x46, 0x46, 0x4a, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58,
+    0x0a, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x07, 0x00, 0x00, 0x56, 0x50,
+    0x38, 0x20, 0x2c, 0x00, 0x00, 0x00, 0xd0, 0x01, 0x00, 0x9d, 0x01, 0x2a, 0x10, 0x00, 0x08, 0x00,
+    0x01, 0x40, 0x26, 0x25, 0xa0, 0x02, 0x74, 0xba, 0x01, 0xf8, 0x00, 0x03, 0xb0, 0x00, 0xfe, 0xf1,
+    0xdc, 0x8f, 0xfc, 0xe2, 0x58, 0xea, 0x77, 0x74, 0x1f, 0xff, 0xc8, 0x2f, 0x56, 0xf9, 0xb6, 0x34,
+    0x00, 0x00,
+];
+
+#[test]
+fn webp_content_behind_png_extension_is_not_decoded() {
+    match decode_limited(WEBP_LOSSLESS_8X8) {
+        Err(image::ImageError::Unsupported(err)) => assert_eq!(
+            err.format_hint(),
+            image::error::ImageFormatHint::Exact(image::ImageFormat::WebP)
+        ),
+        Err(err) => panic!("expected unsupported webp, got {err:?}"),
+        Ok(image) => panic!("webp decoded: {}x{}", image.width(), image.height()),
+    }
+    assert!(encode_thumbnail(WEBP_LOSSLESS_8X8).is_none());
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = write(dir.path(), "disguised.png", WEBP_LOSSLESS_8X8);
+    assert_eq!(make_thumbnail_data_url(&path, "disguised.png"), "");
+}
+
+#[test]
+fn webp_with_mismatched_canvas_returns_none_without_panic() {
+    let webp = WEBP_CANVAS_SMALLER_THAN_BITSTREAM;
+    assert!(matches!(
+        decode_limited(webp),
+        Err(image::ImageError::Unsupported(_))
+    ));
+    assert!(encode_thumbnail(webp).is_none());
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = write(dir.path(), "mismatch.jpg", webp);
+    assert_eq!(make_thumbnail_data_url(&path, "mismatch.jpg"), "");
+}

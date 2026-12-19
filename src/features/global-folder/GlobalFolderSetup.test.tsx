@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { initI18n } from "../../i18n";
+import { CommandError } from "../../platform/invoke";
 import { createMockStore, type MockStoreHook } from "../../test/zustandMock";
 
 interface WorkspaceState {
@@ -21,10 +22,17 @@ vi.mock("../../platform/dialog", () => ({
   pickDirectoryPath: (options?: unknown) => pickDirectoryPath(options),
 }));
 
+const host = vi.hoisted(() => ({ linux: false }));
+vi.mock("../../platform/hostPlatform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform/hostPlatform")>()),
+  isLinuxHost: () => host.linux,
+}));
+
 import { GlobalFolderSetup } from "./GlobalFolderSetup";
 
 beforeEach(async () => {
   await initI18n("zh-CN");
+  host.linux = false;
   setHome.mockClear();
   pickDirectoryPath.mockClear();
   workspaceStore = createMockStore<WorkspaceState>({
@@ -47,6 +55,43 @@ describe("GlobalFolderSetup", () => {
     await user.click(confirm);
 
     expect(setHome).toHaveBeenCalledWith("D:\\Projects\\Account-A");
+  });
+
+  it("目录要求：Windows 说磁盘根目录，Linux 说根目录 / 和主目录", () => {
+    const { unmount } = render(<GlobalFolderSetup settingsMode />);
+    expect(screen.getByText(/磁盘根目录/)).toBeInTheDocument();
+    unmount();
+
+    host.linux = true;
+    render(<GlobalFolderSetup settingsMode />);
+    expect(screen.getByText(/根目录 \/、你的主目录/)).toBeInTheDocument();
+    expect(screen.queryByText(/磁盘/)).not.toBeInTheDocument();
+  });
+
+  it("系统根目录报错：Windows 说磁盘根目录，Linux 说根目录 / 或系统目录", async () => {
+    const user = userEvent.setup();
+    const rootDenied = () =>
+      new CommandError({
+        code: "GLOBAL_HOME_SYSTEM_ROOT_DENIED",
+        message: "GLOBAL_HOME_SYSTEM_ROOT_DENIED",
+        retryable: false,
+      });
+    const submitRootDenied = async () => {
+      setHome.mockRejectedValueOnce(rootDenied());
+      await user.click(screen.getByRole("button", { name: "选择目录" }));
+      await user.click(screen.getByRole("button", { name: "确认并继续" }));
+    };
+
+    const { unmount } = render(<GlobalFolderSetup settingsMode />);
+    await submitRootDenied();
+    expect(await screen.findByText("不能使用磁盘或系统根目录。")).toBeInTheDocument();
+    unmount();
+
+    host.linux = true;
+    render(<GlobalFolderSetup settingsMode />);
+    await submitRootDenied();
+    const linuxError = await screen.findByText("不能使用根目录 / 或系统目录。");
+    expect(linuxError.textContent).not.toContain("磁盘");
   });
 
   it("独立页面自带标题栏窗口按钮（可最大化，0007）；设置页内嵌时不带", () => {
