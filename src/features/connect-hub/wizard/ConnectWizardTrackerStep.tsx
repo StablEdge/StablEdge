@@ -14,11 +14,20 @@ import type { ConnectPlatformId, IssueSyncPlatformInfo } from "../../../generate
 import { IssueSyncCredentialForm } from "../../issues/sync/IssueSyncCredentialForm";
 import { hasCredential } from "../../issues/sync/issueSyncLogic";
 import { HUB_I18N_NAMESPACES, platformNameKey } from "../connectHubModel";
+import { isMacOS } from "../../../platform/os";
 
 const STATUS_ICON_SIZE = 14;
 /** 存过的字段变了就重建表单，清掉占位提示的旧状态（与任务同步设置页同一做法）。 */
 const STORED_FIELDS_SEPARATOR = ",";
 const INTRO_KEY_PREFIX = "connectHub.wizard.trackerIntro";
+/** 说明里提到「系统凭据管理器」的平台：macOS 改取 `<平台>Mac`（钥匙串），Windows 原文不变。 */
+const INTRO_MAC_OVERRIDES: ReadonlySet<string> = new Set(["feishu_project"]);
+
+/** 开头说明的词条，按平台取。 */
+function trackerIntroKey(platform: string, mac: boolean = isMacOS()): string {
+  const base = `${INTRO_KEY_PREFIX}.${platform}`;
+  return mac && INTRO_MAC_OVERRIDES.has(platform) ? `${base}Mac` : base;
+}
 
 export function ConnectWizardTrackerStep({
   platform,
@@ -46,7 +55,7 @@ export function ConnectWizardTrackerStep({
   const connected = hasCredential(info);
   return (
     <div data-testid="connect-wizard-tracker" className="space-y-4">
-      <p className="text-body text-fg-secondary">{t(`${INTRO_KEY_PREFIX}.${info.platform}`)}</p>
+      <p className="text-body text-fg-secondary">{t(trackerIntroKey(info.platform))}</p>
       {connected ? (
         <div
           data-testid="connect-wizard-tracker-connected"

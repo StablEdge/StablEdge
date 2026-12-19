@@ -256,6 +256,21 @@ describe("message.send attachments", () => {
     expect(sent).toMatch(/^<conversation:\[".*","t1"\]>\n接着做$/);
     const missing = { ...quote, client_msg_id: "c-q2", quote_conversation_id: "nope" };
     expect(await inbound("message.send", missing)).toMatchObject({ code: "not_found" });
+    // 一次引用多个对话：quote_conversation_ids 去重、最多 3 个，标记连成一行；回执带 quotes 个数（旧电脑没有这个字段）
+    chat.state.threads = [...chat.state.threads, thread("t2")];
+    const multi = {
+      ...base,
+      client_msg_id: "c-q3",
+      text: "对照一下",
+      quote_conversation_ids: ["t1", "t2", "t1"],
+    };
+    expect(await inbound("message.send", multi)).toMatchObject({ ok: true, body: { quotes: 2 } });
+    expect(chat.state.sendMessage.mock.calls.at(-1)[0].content).toMatch(
+      /^<conversation:\[".*","t1"\]> <conversation:\[".*","t2"\]>\n对照一下$/,
+    );
+    const gone = { ...multi, client_msg_id: "c-q4", quote_conversation_ids: ["t1", "nope"] };
+    expect(await inbound("message.send", gone)).toMatchObject({ code: "not_found" });
+    chat.state.threads = chat.state.threads.filter((t: { id: string }) => t.id !== "t2");
   });
 });
 
@@ -482,5 +497,34 @@ describe("turn.stop and sync", () => {
     ]);
     expect(snapshot?.body.needs.map((need: { id: string }) => need.id)).toEqual(["a:ap1", "q:q1"]);
     expect(snapshot?.body.conversations[0]).toMatchObject({ id: "t1", waiting: true });
+  });
+
+  it("closes a timed card as expired at its deadline even if the turn is still running", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(5_000_000);
+      resetMobileBridgeForTest(["dev1"]);
+      chat.state.segmentsByThread.t1 = [
+        {
+          ...secretQuestion(),
+          createdAt: 5_000_000,
+          metadata: { questionId: "q9", question: "清理旧分支？", timeoutSeconds: 30 },
+        },
+      ];
+      chat.state.streamingByThread = { t1: true };
+      expect(await inbound("sync", {})).toEqual({ ok: true });
+      const snapshot = pushed.find((frame) => frame.kind === "snapshot");
+      expect(snapshot?.body.needs).toMatchObject([{ id: "q:q9", expires_at: 5_030_000 }]);
+      pushed.length = 0;
+
+      vi.advanceTimersByTime(29_000);
+      expect(pushed.filter((frame) => frame.kind === "need.closed")).toEqual([]);
+      vi.advanceTimersByTime(3_000);
+      expect(pushed.filter((frame) => frame.kind === "need.closed")).toMatchObject([
+        { deviceId: null, body: { need_id: "q:q9", resolution: "expired", by: "timeout" } },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -109,6 +109,14 @@ export const STORAGE_KEY = {
    */
   SE_MAC_ALERT_GUIDE_DISMISSED_V1: "se_mac_alert_guide_dismissed_v1",
   /**
+   * macOS 全量授权向导：用户点过「授权文件夹访问」（值 `"1"`）。之后打开向导时据此复查
+   * 文件夹状态——已作答的不会再弹系统框；没点过时不主动探测，避免一打开向导就弹框。
+   * 写入者：`features/mac-permissions`。
+   */
+  SE_MAC_PERMISSIONS_FILES_REQUESTED_V1: "se_mac_permissions_files_requested_v1",
+  /** 同上，iCloud 云盘（值 `"1"`）。写入者：`features/mac-permissions`。 */
+  SE_MAC_PERMISSIONS_ICLOUD_REQUESTED_V1: "se_mac_permissions_icloud_requested_v1",
+  /**
    * 知识库页「旧整机共享知识库已停用」一次性说明已被关闭（"1"）；0.4.5 起知识库按账号存放。
    * 写入者：`components/KnowledgeBase/LegacySharedKbNotice`，经 `scopedLocalStorage` 按账号隔离。
    */

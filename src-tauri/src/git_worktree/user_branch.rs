@@ -19,8 +19,8 @@ use crate::git_status::member_scope::same_canonical_dir;
 use super::ops::{self, BranchSource};
 use super::session::sessions;
 use super::{
-    strip_root, worktrees_root, WorktreeError, WorktreeOverlay, ERROR_GIT_FAILED, ERROR_NOT_FOUND,
-    ID_LEN,
+    strip_root, under_root, worktrees_root, WorktreeError, WorktreeOverlay, ERROR_GIT_FAILED,
+    ERROR_NOT_FOUND, ID_LEN,
 };
 
 /// 记录目录（相对 `<user_root>/worktrees`）。
@@ -179,7 +179,7 @@ pub(super) fn roots_within(roots: &[PathBuf]) -> Vec<PathBuf> {
         .filter(|r| {
             roots
                 .iter()
-                .any(|root| strip_root(&r.overlay.origin_root, root).is_some())
+                .any(|root| under_root(&r.overlay.origin_root, root))
         })
         .map(|r| r.overlay.project_root.clone())
         .collect()

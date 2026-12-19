@@ -3,6 +3,9 @@
  * 比例按文件只记本机（zoomMemory，定版 Q2）。监听挂在网格根元素上（XlsxGridApi.rootElement，A.8「11-19 16:2x」）：
  * - wheel 用 passive: false，只在 ctrlKey 时 preventDefault，其余滚动交给网格；
  * - keydown 只认上面两个组合，其余一律不碰（原生监听先于批 2 的 editKeymap 触发，不能吞别的键）。
+ * macOS（保护清单：Office ⌘ 适配）：⌘+滚轮也缩放表格；焦点在网格里时 ⌘= / ⌘- 缩放、⌘0 回到 100%（同 Mac 版
+ * Excel 的习惯，也和全局「⌘= 缩放整个应用」是同一组键），⌃⌥= / ⌃⌥- 照旧可用；根元素标 data-app-zoom="local"，
+ * 全局缩放在网格内让路。Windows 口径不变（只认 Ctrl+滚轮与 Ctrl+Alt+= / -）。
  * 滚动补偿：算好逻辑像素的新滚动位置先存着，zoom prop 生效的那次提交里（layout effect）调 api.scrollTo，
  * 批 1 保证它和新 zoom 在同一帧生效。
  * 挂监听（11-23 ⑧）：gridApiRef 是网格在自己的 effect 里填的，改它不会触发本 hook 的 effect。原来只在
@@ -13,8 +16,11 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
+import { isMacOS } from "../../../platform/os";
+import { APP_ZOOM_OWNER } from "../../../shared/appZoomOwner";
+import { claimLocalZoomOnMac, isZoomWheel } from "../../../shared/localZoomInput";
 import type { XlsxGridApi } from "../ui/gridTypes";
-import { XLSX_ZOOM_IN_KEY_CODES, XLSX_ZOOM_OUT_KEY_CODES } from "./constants";
+import { XLSX_ZOOM_DEFAULT, XLSX_ZOOM_IN_KEY_CODES, XLSX_ZOOM_OUT_KEY_CODES } from "./constants";
 import { loadZoom, saveZoom } from "./zoomMemory";
 import {
   accumulateWheel,
@@ -57,14 +63,32 @@ function pointerPivot(root: HTMLElement, api: XlsxGridApi, e: MouseEvent): XlsxZ
   };
 }
 
-/** 只认 Ctrl+Alt+= / Ctrl+Alt+-（不带 Shift、Meta）；返回方向，不是缩放键返回 0。 */
-export function zoomKeyDirection(
-  e: Pick<KeyboardEvent, "ctrlKey" | "altKey" | "shiftKey" | "metaKey" | "code">,
-): XlsxZoomDirection | 0 {
+type ZoomKeyEvent = Pick<KeyboardEvent, "ctrlKey" | "altKey" | "shiftKey" | "metaKey" | "code"> &
+  Partial<Pick<KeyboardEvent, "key">>;
+
+/** macOS 的 ⌘=/⌘-/⌘0：和全局 appZoomKeyAction 同口径（按 key 认，⌘ 或 ⌃、不带 ⌥）。 */
+function isMacModZoomKey(e: ZoomKeyEvent, mac: boolean): boolean {
+  return mac && (e.metaKey || e.ctrlKey) && !e.altKey;
+}
+
+/**
+ * Ctrl+Alt+= / Ctrl+Alt+-（不带 Shift、Meta）；macOS 上再认 ⌘= / ⌘-（含 ⌘+ 即 ⇧⌘=、⌘_）。
+ * 返回方向，不是缩放键返回 0。
+ */
+export function zoomKeyDirection(e: ZoomKeyEvent, mac: boolean = isMacOS()): XlsxZoomDirection | 0 {
+  if (isMacModZoomKey(e, mac)) {
+    if (e.key === "=" || e.key === "+") return 1;
+    if (e.key === "-" || e.key === "_") return -1;
+  }
   if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return 0;
   if (XLSX_ZOOM_IN_KEY_CODES.has(e.code)) return 1;
   if (XLSX_ZOOM_OUT_KEY_CODES.has(e.code)) return -1;
   return 0;
+}
+
+/** macOS 的 ⌘0：表格回到 100%（网格里标了本地缩放，全局的「⌘0 复位应用」在这里让路）。Windows 恒为 false。 */
+export function isZoomResetKey(e: ZoomKeyEvent, mac: boolean = isMacOS()): boolean {
+  return isMacModZoomKey(e, mac) && !e.shiftKey && e.key === "0";
 }
 
 export function useXlsxZoom(
@@ -142,7 +166,7 @@ export function useXlsxZoom(
 
   function bindZoomInput(root: HTMLElement): () => void {
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
+      if (!isZoomWheel(e)) return;
       e.preventDefault();
       const { steps, pending } = accumulateWheel(wheelPendingRef.current, e.deltaY, e.deltaMode);
       wheelPendingRef.current = pending;
@@ -152,6 +176,11 @@ export function useXlsxZoom(
       setZoomRef.current(stepZoomBy(zoomRef.current, steps), pivot);
     };
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.isComposing && isZoomResetKey(e)) {
+        e.preventDefault();
+        setZoomRef.current(XLSX_ZOOM_DEFAULT);
+        return;
+      }
       const dir = zoomKeyDirection(e);
       if (dir === 0 || e.isComposing) return;
       e.preventDefault();
@@ -159,9 +188,11 @@ export function useXlsxZoom(
     };
     root.addEventListener("wheel", onWheel, { passive: false });
     root.addEventListener("keydown", onKeyDown);
+    const release = claimLocalZoomOnMac(root, APP_ZOOM_OWNER.LOCAL);
     return () => {
       root.removeEventListener("wheel", onWheel);
       root.removeEventListener("keydown", onKeyDown);
+      release();
     };
   }
 

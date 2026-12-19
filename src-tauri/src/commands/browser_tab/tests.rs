@@ -280,3 +280,14 @@ fn sniff_image_mime_detects_known_formats_and_rejects_html() {
         None
     );
 }
+
+// 回归保护：macOS UA 必须保留完整 Safari 标记，否则百度/B 站等风控会判为
+// 未知客户端并返回空白页/验证码（见常量注释）。
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_user_agent_carries_full_safari_tokens() {
+    use super::constants::MACOS_BROWSER_USER_AGENT;
+    assert!(MACOS_BROWSER_USER_AGENT.contains("AppleWebKit/605.1.15"));
+    assert!(MACOS_BROWSER_USER_AGENT.contains("Version/"));
+    assert!(MACOS_BROWSER_USER_AGENT.ends_with("Safari/605.1.15"));
+}

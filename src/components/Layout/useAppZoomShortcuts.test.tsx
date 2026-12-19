@@ -126,4 +126,25 @@ describe("useAppZoomShortcuts", () => {
     press("=", { ctrlKey: true }, outside);
     expect(fontSize()).toBe("lg");
   });
+
+  it("local 标记区域内的 Ctrl+= 也让出", () => {
+    renderHook(() => useAppZoomShortcuts());
+    const { getByTestId } = render(
+      <div data-testid="grid" tabIndex={-1} {...{ [APP_ZOOM_ATTR]: APP_ZOOM_OWNER.LOCAL }} />,
+    );
+    press("=", { ctrlKey: true }, getByTestId("grid"));
+    expect(fontSize()).toBe(DEFAULT_FONT_SIZE);
+  });
+
+  it("wheel 标记（macOS Word 文档区）只让出滚轮，⌘= 仍缩放整个应用", () => {
+    renderHook(() => useAppZoomShortcuts());
+    const { getByTestId } = render(
+      <div data-testid="doc" tabIndex={-1} {...{ [APP_ZOOM_ATTR]: APP_ZOOM_OWNER.WHEEL }} />,
+    );
+    const doc = getByTestId("doc");
+    wheel(-APP_ZOOM_WHEEL_PX, { metaKey: true }, doc);
+    expect(fontSize()).toBe(DEFAULT_FONT_SIZE);
+    press("=", { metaKey: true }, doc);
+    expect(fontSize()).toBe("lg");
+  });
 });

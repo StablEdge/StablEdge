@@ -21,6 +21,9 @@ fn main() {
         }
         Some("--codegen-ipc") => agent_desktop::codegen_ipc::export_ipc_constants()
             .expect("IPC constants export should succeed"),
+        Some(agent_desktop::SCREEN_CAPTURE_PROBE_ARG) => {
+            std::process::exit(agent_desktop::screen_capture_probe_exit_code())
+        }
         // 卸载程序清凭据：在建 Tauri 应用之前返回，不起窗口、托盘或 sidecar。
         Some(agent_desktop::uninstall::PURGE_CREDENTIALS_ARG) => {
             std::process::exit(agent_desktop::uninstall::purge_credentials())
@@ -28,8 +31,20 @@ fn main() {
         Some(agent_desktop::uninstall::CLEANUP_SANDBOX_GRANTS_ARG) => {
             std::process::exit(agent_desktop::uninstall::cleanup_sandbox_grants())
         }
+        // macOS 子进程守望（保护清单 §89）：宿主结束后结束它登记过的辅助子进程。
+        #[cfg(target_os = "macos")]
+        Some(agent_desktop::CHILD_REAPER_ARG) => {
+            std::process::exit(agent_desktop::run_child_reaper())
+        }
         // 其余（含终端版自检的 `--tui-self-check <隔离根>`）交给库里分辨。
-        _ => agent_desktop::run_from_args(),
+        _ => {
+            // macOS 12 / 13：用 Safari 升级带来的新版 WebKit（保护清单 §41），14+ 不受影响。
+            #[cfg(target_os = "macos")]
+            agent_desktop::reexec_with_staged_webkit_if_needed();
+            #[cfg(target_os = "macos")]
+            agent_desktop::enable_child_reaper();
+            agent_desktop::run_from_args()
+        }
     }
 }
 

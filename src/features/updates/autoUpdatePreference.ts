@@ -8,12 +8,22 @@
  * 存在 localStorage 而不是按账号的 UI 偏好里：更新检查在登录前就会跑，
  * 而且这是「这台电脑要不要自己下载更新」，不该随账号切换而变。
  */
+import { isMacOS } from "../../platform/os";
 import { STORAGE_KEY } from "../../platform/storage";
 
 const AUTO_UPDATE_ON = "1";
 const AUTO_UPDATE_OFF = "0";
 
 const listeners = new Set<() => void>();
+
+/**
+ * 这台机器支不支持「后台下载 + 退出时静默安装」。宿主的 `update_staging::stage` 只在 Windows 上实现，
+ * macOS 调用会返回 `UnsupportedPackage`：mac 上不显示「自动更新」开关、调度器按手动模式弹更新窗口、
+ * 也不登记退出安装；手动「下载并安装」（tauri updater）不受影响。Windows 始终返回 true。
+ */
+export function isBackgroundUpdateSupported(mac: boolean = isMacOS()): boolean {
+  return !mac;
+}
 
 /** 没写过按开；存储读不到时无法确认用户的选择，按关处理（不擅自下载）。 */
 export function isAutoUpdateEnabled(): boolean {

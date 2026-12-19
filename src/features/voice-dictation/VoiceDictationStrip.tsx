@@ -5,7 +5,9 @@ import { VOICE_END_CODE } from "../../platform/voiceErrorCodes";
 import { COMPOSER_ICON_BUTTON_CLASS } from "../chat/composer/composerClasses";
 import { VOICE_LEVEL_HISTORY } from "./constants";
 import { dictationErrorKey, pendingCount, type DictationState } from "./dictationState";
+import { MicPermissionSettingsButton } from "./MicPermissionSettingsButton";
 import type { VoiceDictationController } from "./useVoiceDictation";
+import { DISPLAY_NAME } from "../../platform/buildFlavor";
 
 const MS_PER_SECOND = 1_000;
 const SECONDS_PER_MINUTE = 60;
@@ -97,7 +99,10 @@ export function VoiceDictationStrip({ dictation }: { dictation: VoiceDictationCo
         className="mb-2 flex items-center gap-2 text-caption text-danger"
         title={state.errorDetail || undefined}
       >
-        <span className="min-w-0 flex-1 truncate">{t(dictationErrorKey(state.errorCode))}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {t(dictationErrorKey(state.errorCode), { brand: DISPLAY_NAME })}
+        </span>
+        <MicPermissionSettingsButton errorCode={state.errorCode} />
         {iconButton(dictation.dismissError, t("voiceInput.dismiss"), <X size={14} />)}
       </div>
     );

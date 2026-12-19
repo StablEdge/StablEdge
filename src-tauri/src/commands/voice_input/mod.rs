@@ -7,6 +7,9 @@ pub mod codes;
 mod contracts;
 mod dab_transcriber;
 mod engine;
+/// macOS 麦克风授权（TCC）：开麦前查 / 请求、全零帧兜底（mac 分支专属，单测在所有平台跑）。
+#[cfg(any(target_os = "macos", test))]
+pub(crate) mod mic_permission;
 mod pcm;
 mod runtime;
 #[cfg(test)]

@@ -8,7 +8,8 @@ mod ext_sources;
 mod postprocess;
 
 /// 已注册到生成链的 command 总数。后处理用此验证所有 command 都被成功提取。
-/// [`crate::command_registry::specta_commands`] 与 `generate_handler!` 共用命令清单；增删命令时须独立手工核数。
+/// 命令清单不在这里写：取自 `command_registry` 的同一条领域宏链（[`crate::command_registry::specta_commands`]），
+/// 与运行时 `generate_handler!` 只有一份名单；本常量是独立的手工核数，新增或删除命令时照改。
 ///
 /// 分布（Phase 4 结束态 + P2-4）：
 /// - auth         : 9 条（Phase 1: 4 + P2-4 session: 3 + 账号隔离: 2）
@@ -243,7 +244,13 @@ mod postprocess;
 /// + 2（0.4.6 插件包裹跨窗口拖拽 `plugin_chip_drag_poll` / `plugin_chip_drag_signal`）= 781；+ 3（终端版专注选择小窗 `focus_pick_bootstrap` / `_submit` / `_cancel`）= 784；+ 1（GUI 打开终端版 `tui_launch`）= 785；+ 3（0.4.7 归档 `workspace_set_archived` / `thread_set_archived` / `thread_purge`）= 788；+ 1（0.4.7 项目重定位 `workspace_relocate_preview`）= 789；+ 5 − 3（0.4.7 对话归窗口：新增 `window_threads` 5 条，下线 `window_open_workspace` / `window_workspace_claims` / `window_handoff_thread`）= 791；+ 5（0.4.7 P2 推荐目录 `cli_catalog_list` / `_plan` / `_install` / `_status` / `_login`）= 796；+ 3（0.4.7 P2b 远程 MCP OAuth `mcp_oauth_login` / `_logout` / `_status`）= 799；+ 2（0.4.7 P6/P11 外部审批 `issue_ext_decide`、审计待传 `issue_ext_audit_pending_count`）= 801；+ 6（0.4.7 P8 宿主 `issue_ext_sources_status` / `issue_ext_source_set_enabled` / `issue_ext_source_refresh` / `issue_intake_voided_list` / `issue_ext_item_get` / `cli_catalog_login_cancel`）= 807。
 /// + 17（0.4.6 用户主题 `ui_theme_inspect` / `_import` / `_import_cancel` / `_list` / `_load` / `_asset_read` / `_apply` / `_revert` / `_reset` / `_export` / `_delete` / `_window_icon_apply`，登录页主题 `ui_login_theme_get` / `_asset_read` / `_set` / `_reset` / `_state`）= 824；+ 2（0.4.6 示例卡查看浮层 `plugin_starter_view_open` / `_close`）= 826；+ 11（0.4.6 输入框截图 `screenshot_settings_get` / `_settings_set` / `_hotkey_suspend` / `_start` / `_result_take` / `_overlay_bootstrap` / `_frame` / `_ready` / `_claim` / `_commit` / `_cancel`，清单在 `ext_sources`）= 837；+ 2（启动失败页自救 `diagnostics_data_dir_open` / `diagnostics_ui_prefs_reset`，不依赖 AppState，清单在 `ext_sources`）= 839；+ 4（Q-286-3 对话未发出消息 `chat_outbox_put` / `_list` / `_mark_failed` / `_delete`，清单在 `ext_sources`）= 843；合入 rel/046-c 纯终端版：+ 1（支5c 登录页「输入邀请码」入口 `credential_invite_op`，Q-266 甲）；+ 2（方案 C 支8 兜底模型链 `agent_fallback_models_get` / `_set`，登记在 `codegen/ext_sources.rs`）；+ 7（0.4.7 侧栏分组 `folders_list` / `_create` / `_update` / `_delete` / `_reorder` / `_move_thread` / `_import`，清单在 `codegen/ext_sources.rs`）；+ 1（齐5 图形版宿主投影 `mobile_bridge_input`，在 `ext_sources.rs`）= 854；+ 1（Q-286-6 删除确认框的子代理对话计数 `thread_subagent_child_count`，清单在 `ext_sources`）= 855；− 1（Q-296 图形版不再带终端版，下线 `tui_launch`）= 854；+ 1（0.4.6 系统通知 R10 `desktop_notify_open_os_settings`，清单在 `ext_sources`）= 855；+ 1（R9 企业通知上限 `notify_policy_get`，清单在 `ext_sources`）= 856；+ 4（Q-314 关键词命中提醒 `notifications_context` / `notifications_act` / `content_audit_notice_get` / `_ack`，清单在 `ext_sources`）= 860；+ 5（Me 本地模型核心 `me_core_status` / `_restart` / `_key_set` / `_key_delete` / `_config_request`，D3b，两个形态都注册）= 865；+ 3（Me 组件化后宿主管 Key 来源信任 `me_key_origins_list` / `_trust` / `_untrust`，两个形态都注册）= 868；− 1（0.4.7 管道 4c 删 `sidecar_port_get`，sidecar 不再监听端口）= 867。
 /// + 3（长对话分块读取与定位 `thread_messages_load_chunk`、`thread_find_page`、`thread_anchor_window`，登记在 `command_registry/storage.rs`）= 870。
-const REGISTERED_COMMAND_COUNT: usize = 870;
+/// + 6（mac 分支专属，保护清单 §36：`desktop_notification_authorization` / `_request_authorization` /
+///   `_open_settings`、`system_privacy_status` / `_request` / `_open_settings`）= 876。
+/// + 4（mac 分支专属，保护清单 §47：`lid_awake_status` / `_set` / `_open_login_items` / `_uninstall`）= 880。
+/// + 1（mac 分支专属，保护清单 §61：右键「复制图片」经宿主写剪贴板 `clipboard_write_image`）= 881。
+/// + 3（me-mac：Me 的绑定名单与 handler 同一条链、不再有只进 handler 的弱类型命令，
+///   `window_macos_ensure_tray` / `window_macos_tray_lid` / `window_macos_set_appearance` 补 `#[specta::specta]`）= 884。
+const REGISTERED_COMMAND_COUNT: usize = 884;
 
 pub fn export_command_bindings() -> Result<(), Box<dyn std::error::Error>> {
     let output_path =

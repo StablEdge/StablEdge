@@ -56,12 +56,16 @@ export function appZoomKeyAction(
   return null;
 }
 
+/** 只让出滚轮、不让出按键的标记（见 `shared/appZoomOwner` 的 `wheel`）。 */
+const KEY_OWNER_SELECTOR = `[${APP_ZOOM_ATTR}]:not([${APP_ZOOM_ATTR}="${APP_ZOOM_OWNER.WHEEL}"])`;
+
 /** 本次事件是否应让给别的组件。 */
 function yieldsToOwner(event: Event): boolean {
   if (event.defaultPrevented) return true;
   if (document.querySelector(`[${APP_ZOOM_ATTR}="${APP_ZOOM_OWNER.MODAL}"]`)) return true;
   const target = event.target;
-  return target instanceof Element && target.closest(`[${APP_ZOOM_ATTR}]`) !== null;
+  const selector = event.type === "wheel" ? `[${APP_ZOOM_ATTR}]` : KEY_OWNER_SELECTOR;
+  return target instanceof Element && target.closest(selector) !== null;
 }
 
 function wheelPixels(event: WheelEvent): number {

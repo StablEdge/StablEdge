@@ -15,6 +15,14 @@
 //! 平台实现在 [`windows`]（仅 Windows）；其它平台返回 `Unsupported`。纯函数（进程名 →
 //! 浏览器名、URL 补 scheme、标题去后缀、截断）留在本文件便于单测。
 
+// pub(crate)：授权向导按 `DIALECTS` 询问浏览器的自动化授权（commands/system_privacy，保护清单 §36）。
+#[cfg(target_os = "macos")]
+pub(crate) mod macos;
+#[cfg(target_os = "macos")]
+mod macos_capture;
+// Firefox 没有 AppleScript 字典，走辅助功能 AX API（§92）。
+#[cfg(target_os = "macos")]
+mod macos_firefox;
 #[cfg(target_os = "windows")]
 mod windows;
 
@@ -156,18 +164,21 @@ pub fn tidy_text(raw: &str, max_chars: usize) -> String {
     out.trim_end().to_string()
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn unsupported() -> AgentBrowserError {
     AgentBrowserError::Unsupported(
-        "读取用户系统浏览器当前仅支持 Windows（UI Automation）".to_string(),
+        "读取用户系统浏览器当前仅支持 Windows（UI Automation）与 macOS（AppleScript）".to_string(),
     )
 }
 
 /// 读取用户系统浏览器当前页：URL、标题、可见文本（≤ `max_chars`）。
 pub async fn read_page(max_chars: usize) -> Result<SystemPage, AgentBrowserError> {
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     {
+        #[cfg(target_os = "windows")]
         let fut = tokio::task::spawn_blocking(move || windows::read_page(max_chars));
+        #[cfg(target_os = "macos")]
+        let fut = tokio::task::spawn_blocking(move || macos::read_page(max_chars));
         match tokio::time::timeout(std::time::Duration::from_secs(READ_TIMEOUT_SECS), fut).await {
             Ok(joined) => joined.map_err(|e| {
                 AgentBrowserError::Internal(format!("system browser read join: {e}"))
@@ -175,7 +186,7 @@ pub async fn read_page(max_chars: usize) -> Result<SystemPage, AgentBrowserError
             Err(_) => Err(AgentBrowserError::Timeout(READ_TIMEOUT_SECS)),
         }
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = max_chars;
         Err(unsupported())
@@ -193,7 +204,13 @@ pub async fn capture_png() -> Result<(BrowserWindow, Vec<u8>), AgentBrowserError
         )
         .await
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        tokio::task::spawn_blocking(macos_capture::capture_png)
+            .await
+            .map_err(|e| AgentBrowserError::Internal(format!("system browser capture join: {e}")))?
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Err(unsupported())
     }

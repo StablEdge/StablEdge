@@ -47,8 +47,8 @@ export const barePathExtension: MarkedExtension = {
   name: MARKDOWN_LINK_TOKEN.BARE_PATH,
   level: "inline",
   start(src: string) {
-    const index = src.search(WINDOWS_DRIVE_START_RE);
-    return index < 0 ? undefined : index;
+    const match = WINDOWS_DRIVE_START_RE.exec(src);
+    return match ? match.index + match[1].length : undefined;
   },
   tokenizer: barePathTokenizer,
   renderer(token) {

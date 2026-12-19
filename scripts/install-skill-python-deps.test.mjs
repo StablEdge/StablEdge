@@ -11,6 +11,7 @@ import {
   collectSkillRequirementFiles,
   installSkillPythonDeps,
   pipInstallArgs,
+  withPlatformPipArgs,
 } from "./install-skill-python-deps.mjs";
 
 const ROOT = path.join(path.sep, "repo");
@@ -91,6 +92,18 @@ test("没有任何声明时跳过安装", () => {
   const { spawn, calls } = fakeSpawn();
   assert.equal(installSkillPythonDeps({ platform: WIN, root: ROOT, spawn, ...io }).ok, true);
   assert.equal(calls.length, 0);
+});
+
+test("mac 分支：darwin 加 --break-system-packages（紧跟 install），Windows 不变", () => {
+  const args = pipInstallArgs([req("pdf")], path.join(ROOT, SKILL_CONSTRAINTS_REL));
+  assert.deepEqual(withPlatformPipArgs(WIN, args), args);
+  const mac = withPlatformPipArgs("darwin", args);
+  assert.equal(mac.length, args.length + 1);
+  assert.equal(mac[mac.indexOf("install") + 1], "--break-system-packages");
+  assert.deepEqual(
+    mac.filter((arg) => arg !== "--break-system-packages"),
+    args,
+  );
 });
 
 test("pip 失败或起不来都算失败", () => {

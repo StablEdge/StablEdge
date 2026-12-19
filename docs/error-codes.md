@@ -168,9 +168,9 @@ P5 评审要求给出明确结论而不是悬而未决的"评估边界"。
 
 | code | tier | 通道 | 说明 |
 | --- | --- | --- | --- |
-| `AUTOSTART_READ_FAILED` | warn | Tauri command | 读 HKCU `Run` / `StartupApproved\Run` 失败或取不到当前 exe 路径；设置页不展示开关。 |
-| `AUTOSTART_WRITE_FAILED` | warn | Tauri command | 写入 / 删除开机启动项失败（如被安全软件拦截）。 |
-| `AUTOSTART_UNSUPPORTED` | warn | Tauri command | 当前平台暂不支持（macOS）；`app_autostart_get` 返回 `supported=false`，前端已隐藏开关，正常不会触发。 |
+| `AUTOSTART_READ_FAILED` | warn | Tauri command | 读 HKCU `Run` / `StartupApproved\Run`（macOS：`~/Library/LaunchAgents/<bundle id>.autostart.plist`）失败或取不到当前 exe 路径；设置页不展示开关。 |
+| `AUTOSTART_WRITE_FAILED` | warn | Tauri command | 写入 / 删除开机启动项失败（如被安全软件拦截；macOS 从「下载」直接运行、被路径随机化时也会拒绝开启）。 |
+| `AUTOSTART_UNSUPPORTED` | warn | Tauri command | 当前平台暂不支持（Windows / macOS 以外）；`app_autostart_get` 返回 `supported=false`，前端已隐藏开关，正常不会触发。 |
 
 ### 7.2 更新安装包后台下载（update_staging）
 
@@ -1992,7 +1992,7 @@ UB 新增「首次登录强制改密」门禁，由 UB 配置开关控制，默�
 | `VOICE_INPUT_THREAD_START_FAILED` | 会话线程起不来。 |
 | `VOICE_INPUT_FAILED` | 引擎错误没带码时的兜底。 |
 | `VOICE_INPUT_NO_SPEECH` | 整个听写会话都没有检测到说话声（开麦后一直没开口，空闲 60 秒退出或用户停止）。没有提交任何识别（转写服务对纯静音会直接失败）。 |
-| `VOICE_INPUT_NO_AUDIO` | 开麦后 `NO_AUDIO_ALERT_MS`（5 s）内一帧音频都没收到（设备被占用、驱动不出声等），与「没人说话」区分开。 |
+| `VOICE_INPUT_NO_AUDIO` | 开麦后 `NO_AUDIO_ALERT_MS`（5 s）内一帧音频都没收到（设备被占用、驱动不出声等），与「没人说话」区分开。macOS 上开头连续 3 秒全是精确 0 的帧且麦克风已授权（硬件静音、被占用）也报这个码。 |
 | `VOICE_INPUT_DEVICE_MISSING` | 系统没有默认麦克风。 |
 | `VOICE_INPUT_DEVICE_CONFIG_FAILED` | 读取麦克风默认格式失败。 |
 | `VOICE_INPUT_DEVICE_START_FAILED` | 打开或启动麦克风流失败，包括系统隐私设置禁止应用使用麦克风。 |
@@ -2000,6 +2000,7 @@ UB 新增「首次登录强制改密」门禁，由 UB 配置开关控制，默�
 | `VOICE_INPUT_DEVICE_CLOSED` | 麦克风输入通道意外关闭。 |
 | `VOICE_INPUT_SAMPLE_FORMAT_UNSUPPORTED` | 麦克风采样格式不是 f32 / i16 / u16。 |
 | `VOICE_INPUT_BUFFER_OVERFLOW` | 处理跟不上采集，为免上传一段中间缺音的录音已停止。 |
+| `VOICE_INPUT_PERMISSION_DENIED` | 只在 macOS：系统没有允许本应用使用麦克风。开麦前查 `AVCaptureDevice` 授权，拒绝 / 受限直接报；未决定时先弹系统授权框，被拒或 60 秒没作答也报这个码。开麦后开头连续 3 秒全是精确 0 的帧、且授权不在时同样报它（授权在则报 `VOICE_INPUT_NO_AUDIO`）。前端提示去「系统设置 › 隐私与安全性 › 麦克风」，并给「打开系统设置」。点发送时不会像 `VOICE_INPUT_NO_SPEECH` 那样被吞掉。 |
 | `VOICE_ASR_AUDIO_ENCODE_FAILED` | 录音编码成上传格式（16 kHz 单声道 WAV）失败。 |
 
 `voice_input_event` 中以下 `code` 不是错误码：

@@ -7,6 +7,7 @@ import { invokeCmd } from "../../platform/invoke";
 import { logger } from "../../platform/log";
 import { TEAM_SKILLS } from "../../flavor/teamSkills";
 import { listPlugins } from "../knowledge-plugins/api";
+import { hideShortcutText } from "../../components/chrome/hideShortcut";
 import {
   searchPlugins,
   searchSettings,
@@ -33,6 +34,7 @@ async function loadSkills(): Promise<SkillInfo[]> {
  */
 export function useCapabilitySearch(isOpen: boolean, query: string): CapabilitySearchResult {
   const { t: tSettings, i18n } = useTranslation("settings");
+  const { t: tShell } = useTranslation("shell");
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [plugins, setPlugins] = useState<KnowledgePlugin[]>([]);
   const [loading, setLoading] = useState(false);
@@ -59,10 +61,11 @@ export function useCapabilitySearch(isOpen: boolean, query: string): CapabilityS
     };
   }, [isOpen]);
 
-  const settings = useMemo(
-    () => searchSettings(query, (key) => tSettings(key)),
-    [query, tSettings],
-  );
+  const settings = useMemo(() => {
+    // 分区标题里的 `{{shortcut}}`（隐藏快捷键）按平台填真实组合键，mac 上搜「⌃⌘H」也能命中。
+    const shortcut = hideShortcutText(tShell);
+    return searchSettings(query, (key) => tSettings(key, { shortcut }));
+  }, [query, tSettings, tShell]);
   const pluginHits = useMemo(
     () => searchPlugins(query, plugins, i18n.language),
     [i18n.language, plugins, query],

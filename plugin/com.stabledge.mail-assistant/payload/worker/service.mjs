@@ -6,7 +6,9 @@ import { ImapClient } from "./imap.mjs";
 import { detectProvider, findProvider } from "./providers.mjs";
 import { isAddress } from "./rules.mjs";
 import { sendMail, verifySmtp } from "./smtp.mjs";
-import { protectSecret, readJson, removePath, revealSecret, writeJson } from "./store.mjs";
+import {
+  forgetSecret, migrateLegacySecrets, protectSecret, readJson, removePath, revealSecret, writeJson
+} from "./store.mjs";
 
 export const CACHE_LIMIT = 200;
 
@@ -26,6 +28,8 @@ export async function loadConfig() {
   config.accounts ??= [];
   config.keyword_rules ??= [];
   config.blocklist ??= [];
+  // macOS：旧版 `b64:` 授权码搬进钥匙串（§82）；其它平台恒为 false。
+  if (await migrateLegacySecrets(config.accounts)) await writeJson("config.json", config);
   return config;
 }
 
@@ -120,8 +124,11 @@ export async function buildAccount(input, existing) {
 }
 
 export async function sealSecret(account, secret) {
-  account.auth_sealed = await protectSecret(secret);
+  account.auth_sealed = await protectSecret(secret, account.id);
 }
+
+// 删除账号时一并清掉钥匙串里的授权码（只有 macOS 有，其它平台无事可做）。
+export const forgetAccountSecret = (account) => forgetSecret(account?.auth_sealed);
 
 async function credentials(account, override) {
   return { username: account.username, secret: override || (await revealSecret(account.auth_sealed)) };

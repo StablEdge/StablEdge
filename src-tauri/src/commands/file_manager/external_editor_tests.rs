@@ -67,3 +67,31 @@ fn office_apps_only_apply_to_their_document_types() {
     assert!(!applies_to(spec("wps"), dir.path()));
     assert!(applies_to(spec("vscode"), &code));
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_office_apps_launch_through_launch_services() {
+    let word = Path::new("/Applications/Microsoft Word.app/Contents/MacOS/Microsoft Word");
+    let cmd = launch_command(GotoStyle::Plain, word, Path::new("/tmp/a.docx"), Some(3));
+    assert_eq!(cmd.get_program(), "open");
+    let args: Vec<_> = cmd.get_args().collect();
+    assert_eq!(
+        args,
+        ["-a", "/Applications/Microsoft Word.app", "/tmp/a.docx"]
+    );
+
+    let wps = Path::new("/Applications/wpsoffice.app/Contents/MacOS/wpsoffice");
+    let cmd = launch_command(GotoStyle::Wps, wps, Path::new("/tmp/a.xlsx"), None);
+    let args: Vec<_> = cmd.get_args().collect();
+    assert_eq!(args, ["-a", "/Applications/wpsoffice.app", "/tmp/a.xlsx"]);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_editor_cli_entrypoints_keep_their_goto_args() {
+    let code = Path::new("/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code");
+    let cmd = launch_command(GotoStyle::VsCode, code, Path::new("/tmp/a.rs"), Some(7));
+    assert_eq!(cmd.get_program(), code.as_os_str());
+    let args: Vec<_> = cmd.get_args().collect();
+    assert_eq!(args, ["--goto", "/tmp/a.rs:7"]);
+}

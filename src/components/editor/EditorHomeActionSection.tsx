@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AppWindow, FilePlus2 } from "../../shared/ui/icons";
+import { localizeModKeyText } from "../../i18n/modKey";
 
 export function HomeActionSection({
   onCreateFile,
@@ -28,7 +29,7 @@ export function HomeActionSection({
           <span className="min-w-0 flex-1">
             <span className="block text-body font-medium text-fg">{t("home.createFileTitle")}</span>
             <span className="block mt-0.5 text-micro text-fg-muted">
-              {t("home.createFileDesc")}
+              {localizeModKeyText(t("home.createFileDesc"))}
             </span>
           </span>
         </button>

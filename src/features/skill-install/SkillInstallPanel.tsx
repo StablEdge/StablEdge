@@ -93,10 +93,28 @@ export function SkillInstallPanel({
     onInitialZipHandled?.();
   }, [initialZipPath, runPreview, onInitialZipHandled]);
 
+  /**
+   * 唤起系统对话框，把它自己的失败也摊到界面上。
+   *
+   * 不接这层的话，dialog 插件抛错（宿主侧原生面板起不来等）只会让按钮"点了没反应"，
+   * 用户与日志两头都拿不到线索。取消选择仍然返回 `null`，不算错误。
+   */
+  const choosePath = async (pick: () => Promise<string | null>) => {
+    try {
+      return await pick();
+    } catch (cause) {
+      logger.error("skill install file dialog failed", cause);
+      setError(toSkillInstallError(cause));
+      return null;
+    }
+  };
+
   const chooseDirectory = async (legacy = false) => {
-    const path = await pickDirectoryPath({
-      title: t(legacy ? "install.legacyDialogTitle" : "install.directoryDialogTitle"),
-    });
+    const path = await choosePath(() =>
+      pickDirectoryPath({
+        title: t(legacy ? "install.legacyDialogTitle" : "install.directoryDialogTitle"),
+      }),
+    );
     if (path) {
       await runPreview({
         source: { type: SOURCE_TYPE.localDirectory, path },
@@ -105,10 +123,12 @@ export function SkillInstallPanel({
   };
 
   const chooseZip = async () => {
-    const path = await pickFilePath({
-      title: t("install.zipDialogTitle"),
-      filters: ZIP_FILTER,
-    });
+    const path = await choosePath(() =>
+      pickFilePath({
+        title: t("install.zipDialogTitle"),
+        filters: ZIP_FILTER,
+      }),
+    );
     if (path) await runPreview({ source: { type: SOURCE_TYPE.localZip, path } });
   };
 

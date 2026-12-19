@@ -114,6 +114,8 @@ Provider 8、trigger 32、事件通道 16、凭据 16、每个 Worker 的 `host_
 Surface 通过 `stabledgePlugin.services.invoke("host.system_metrics", "sample")` 读取数据。静态 Topbar 只需 `id`、`side` 和 `label`，无需入口、权限或 Worker；但图标仍必填（200×200 PNG，见下文 icon 一节）。
 顶栏项的三种写法和全部字段见下文「topbar_items」。
 
+上面 `platforms` 只写 `windows-x86_64` 不是笔误：`host.system_metrics` 只有 Windows 实现，macOS 上该调用固定返回不可重试的 `SYSTEM_METRICS_UNSUPPORTED`。要在 macOS 上架的插件不要申请 `system.metrics.read`，也不要把这份 `platforms` 抄进跨平台包。
+
 ## Workspace + Worker 源码清单
 
 ```json
@@ -893,6 +895,12 @@ Agent 可以用它的工具或 Worker 按 `ref` 读细节。
   ```
 
 - 插件文案不得写入主应用 `src/i18n`。
+
+### platforms
+
+- 合法值只有 `windows-x86_64`、`macos-aarch64`、`macos-x86_64`。
+- 按插件实际能跑的平台逐个列出；Host 安装时拿当前平台比对，不在表内即 `UnsupportedPlatform` 拒装。
+- 纯 UI / 纯 JS 的插件三个都要写，别照抄 Topbar 示例只留 Windows。
 
 ### files
 

@@ -25,6 +25,8 @@ const PLUGIN_BROKER_TOKEN_ENV: &str = "AGENT_PLUGIN_BROKER_TOKEN";
 const LOG_DIR_ENV: &str = "STABLEDGE_LOG_DIR";
 /// 产品形态（与 Python `app/flavor.py` 读的变量一致）。
 const FLAVOR_ENV: &str = "STABLEDGE_FLAVOR";
+/// 与 Python 侧 `app/host_watch.py::HOST_PID_ENV` 一致（mac 分支）。
+const HOST_PID_ENV: &str = "STABLEDGE_HOST_PID";
 const SECURITY_PORT_ARG: &str = "--security-port";
 const PY_MODULE_ARGS: [&str; 2] = ["-m", "app.main"];
 const IMPORTTIME_ARGS: [&str; 2] = ["-X", "importtime"];
@@ -76,6 +78,9 @@ pub(super) fn build(launch: &Launch<'_>) -> Result<Command, SidecarStartError> {
     crate::sac::apply_to_command(&mut cmd); // SAC 开着时提示词不再引导现装扩展模块
     cmd.env(LOG_DIR_ENV, crate::observability::logs_dir());
     cmd.env(FLAVOR_ENV, crate::flavor::FLAVOR_NAME);
+    // 宿主崩溃 / 强退 / 跳过析构退出时 `Drop` 不会执行，sidecar 据此自行退出
+    // （onefile 下强杀只杀到 bootloader）。
+    cmd.env(HOST_PID_ENV, std::process::id().to_string());
     // 排查 prompt cache 前缀漂移用的取证开关：把发往模型的完整 JSON 请求落盘。
     //
     // 必须显式开启，不能跟着 `debug_assertions` 走。每次请求都写一份完整上下文

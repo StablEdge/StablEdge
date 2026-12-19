@@ -8,6 +8,14 @@
 //!
 //! 做法：用 WebView2 `GotFocus` 记下每个窗口最后获焦的 WebView；窗口获焦后若焦点仍停在顶层窗口
 //! 本身，就把焦点交还给它。WebView2 `MoveFocus` 会恢复页面里原先聚焦的元素（如聊天输入框）。
+//!
+//! macOS：同样启用多 WebView 后，窗口内容 WebView 也是 `addSubview` 加进去的子视图，
+//! wry 只对非子视图 `makeFirstResponder`，窗口的 `initialFirstResponder` 是 tao 自己的
+//! 内容视图；tao 改 `styleMask`（可缩放 / 装饰等）时也会把首响应者强行设回该视图，
+//! 浏览器标签隐藏时首响应者会退回 NSWindow。这些情况下按键同样进不了网页。AppKit 在
+//! Cmd+Tab 切回时保留原首响应者，所以只在「首响应者不在任何 WKWebView 内」时交还；
+//! `Webview::set_focus` 在 mac 上就是 `makeFirstResponder(WKWebView)`。mac 没有 GotFocus
+//! 回调，不记录最后获焦的 WebView，一律交还给窗口自己的内容 WebView。
 //! 交还流程结束后（不论是否真的交还）转给 `webview_position::after_focus_settled` 补发父窗口位置通知：
 //! `Focused(true)` 那次通知早于 `MoveFocus`，输入法锚点要在焦点落定之后再刷新一次。
 //! 另外 `GotFocus` 回调里对真正获焦的那个 WebView 当场补发一次（按事件，不猜时间）。
@@ -64,6 +72,8 @@ pub(crate) fn forget_window(window: &str) {
     }
 }
 
+/// 只有 Windows 的 GotFocus 回调会记录；macOS 不记录，见模块注释。
+#[cfg(any(windows, test))]
 fn note(window: &str, webview: &str) {
     if let Ok(mut map) = LAST_FOCUSED.lock() {
         map.insert(window.to_owned(), webview.to_owned());
@@ -142,7 +152,44 @@ fn focus_stranded_on<R: Runtime>(window: &Window<R>) -> bool {
     focused.0 == hwnd.0
 }
 
-#[cfg(not(windows))]
+/// macOS：首响应者是 NSWindow 本身、tao 内容视图等任何不在 WKWebView（含其子视图）
+/// 里的对象时，键盘事件到不了网页，视为焦点滞留。
+#[cfg(target_os = "macos")]
+fn focus_stranded_on<R: Runtime>(window: &Window<R>) -> bool {
+    use objc2::runtime::NSObjectProtocol;
+    use objc2::ClassType;
+    use objc2_app_kit::{NSView, NSWindow};
+    use objc2_web_kit::WKWebView;
+
+    let Ok(ptr) = window.ns_window() else {
+        return false;
+    };
+    if ptr.is_null() {
+        return false;
+    }
+    // SAFETY: `ns_window` 交出的是该 tauri 窗口存活的 NSWindow；本函数只在主线程调用（`restore`
+    // 经 `run_on_main_thread` 投递）。
+    let ns_window: &NSWindow = unsafe { &*ptr.cast::<NSWindow>() };
+    let Some(responder) = ns_window.firstResponder() else {
+        return true;
+    };
+    // 不是视图（通常就是 NSWindow 本身）：按键不会进网页。
+    let Ok(mut view) = responder.downcast::<NSView>() else {
+        return true;
+    };
+    loop {
+        if view.isKindOfClass(WKWebView::class()) {
+            return false;
+        }
+        // SAFETY: 返回值是 Retained，持有期间父视图存活；主线程访问。
+        match unsafe { view.superview() } {
+            Some(parent) => view = parent,
+            None => return true,
+        }
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn focus_stranded_on<R: Runtime>(_window: &Window<R>) -> bool {
     false
 }
@@ -184,6 +231,7 @@ fn track<R: Runtime>(webview: &Webview<R>) {
     }
 }
 
+/// macOS / 其它平台没有 WebView 级获焦回调，不记录；`restore_target` 回退到窗口内容 WebView。
 #[cfg(not(windows))]
 fn track<R: Runtime>(_webview: &Webview<R>) {}
 

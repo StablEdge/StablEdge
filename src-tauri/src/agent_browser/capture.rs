@@ -5,15 +5,15 @@
 //! 直接渲染成 PNG 字节流——与窗口是否可见 / 被遮挡无关。
 //!
 //! 平台边界：
-//! - Windows：`CapturePreview(PNG, IStream, handler)`，本轮必须落地的主路径。
-//! - 其它平台（含 macOS）：返回明确的「不支持」结构化错误，由上层透传给 sidecar，
-//!   不静默降级、不阻塞 Windows 主路径。
+//! - Windows：`CapturePreview(PNG, IStream, handler)`。
+//! - macOS：`WKWebView.takeSnapshotWithConfiguration` → `NSImage` → PNG bytes。
+//! - 其它平台：返回明确的「不支持」结构化错误，由上层透传给 sidecar，不静默降级。
 
 use super::AgentBrowserError;
 use std::time::Duration;
 
 /// 原生快照完成的等待上限（含 WebView2 渲染 + 回调）。
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// 在 tokio 阻塞线程池里跑同步等待，不占 async worker。
@@ -55,6 +55,9 @@ pub async fn capture_png_async(webview: tauri::Webview) -> Result<Vec<u8>, Agent
     run_blocking("webview capture", move || capture_png(&webview)).await
 }
 
+#[cfg(target_os = "macos")]
+type MacosSnapshotResultSlot = std::rc::Rc<std::cell::RefCell<Option<Result<Vec<u8>, String>>>>;
+
 /// 把目标 WebView 的当前页面内容捕获为 PNG 字节。
 ///
 /// 阻塞调用：内部经 `with_webview` 派发到 UI 线程发起捕获并等待原生回调完成，调用方应在
@@ -82,13 +85,140 @@ fn capture(
     {
         capture_png_windows(webview, require_visible)
     }
-    #[cfg(not(windows))]
+    // `require_visible` 只为 WebView2 而设（隐藏时不渲染、只会拖到超时）。WKWebView 的
+    // `takeSnapshot` 对隐藏窗口照常出图，agent 后台浏览器（`webkit_hidden`）正靠这一点。
+    #[cfg(target_os = "macos")]
+    {
+        let _ = require_visible;
+        capture_png_macos(webview).map(Some)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (webview, require_visible);
         Err(AgentBrowserError::Unsupported(
-            "内置浏览器原生快照当前仅支持 Windows（WebView2 CapturePreview）".to_string(),
+            "内置浏览器原生快照当前仅支持 Windows（WebView2 CapturePreview）与 macOS（WKWebView snapshot）".to_string(),
         ))
     }
+}
+
+#[cfg(target_os = "macos")]
+fn capture_png_macos(webview: &tauri::Webview) -> Result<Vec<u8>, AgentBrowserError> {
+    use std::sync::mpsc;
+
+    let (tx, rx) = mpsc::channel::<Result<Vec<u8>, String>>();
+    webview
+        .with_webview(move |platform| {
+            let result = unsafe { capture_macos_inner(&platform) };
+            let _ = tx.send(result);
+        })
+        .map_err(|e| AgentBrowserError::Internal(format!("with_webview failed: {e}")))?;
+
+    match rx.recv_timeout(CAPTURE_TIMEOUT) {
+        Ok(Ok(bytes)) if !bytes.is_empty() => Ok(bytes),
+        Ok(Ok(_)) => Err(AgentBrowserError::Internal(
+            "WKWebView snapshot produced empty PNG bytes".to_string(),
+        )),
+        Ok(Err(msg)) => Err(AgentBrowserError::Internal(format!(
+            "WKWebView snapshot failed: {msg}"
+        ))),
+        Err(_) => Err(AgentBrowserError::Timeout(CAPTURE_TIMEOUT.as_secs())),
+    }
+}
+
+/// # Safety
+/// 仅可在 `with_webview` 派发的主线程闭包内调用：`platform.inner()` 必须是当前
+/// WebView 对应的有效 `WKWebView*`，且本函数会泵当前主线程 run loop 驱动异步
+/// snapshot completion block 返回。
+#[cfg(target_os = "macos")]
+unsafe fn capture_macos_inner(
+    platform: &tauri::webview::PlatformWebview,
+) -> Result<Vec<u8>, String> {
+    use block2::RcBlock;
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::NSImage;
+    use objc2_foundation::{NSDate, NSDefaultRunLoopMode, NSError, NSRunLoop};
+    use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::time::{Duration, Instant};
+
+    let raw = platform.inner().cast::<WKWebView>();
+    let webview = raw
+        .as_ref()
+        .ok_or_else(|| "WKWebView pointer is null".to_string())?;
+    let mtm = MainThreadMarker::new()
+        .ok_or_else(|| "WKWebView snapshot must run on the main thread".to_string())?;
+    let configuration = WKSnapshotConfiguration::new(mtm);
+    let result_slot: MacosSnapshotResultSlot = Rc::new(RefCell::new(None));
+    let result_capture = result_slot.clone();
+
+    let handler = RcBlock::new(move |image: *mut NSImage, error: *mut NSError| {
+        let next = if let Some(error) = unsafe { error.as_ref() } {
+            Err(error.localizedDescription().to_string())
+        } else if let Some(image) = unsafe { image.as_ref() } {
+            nsimage_to_png_bytes(image)
+        } else {
+            Err("WKWebView snapshot returned nil image".to_string())
+        };
+        *result_capture.borrow_mut() = Some(next);
+    });
+
+    webview.takeSnapshotWithConfiguration_completionHandler(Some(&configuration), &handler);
+
+    let run_loop = NSRunLoop::currentRunLoop();
+    let deadline = Instant::now() + CAPTURE_TIMEOUT;
+    while result_slot.borrow().is_none() {
+        if Instant::now() >= deadline {
+            return Err(format!(
+                "WKWebView snapshot timed out after {}s",
+                CAPTURE_TIMEOUT.as_secs()
+            ));
+        }
+        let until = NSDate::dateWithTimeIntervalSinceNow(0.01);
+        run_loop.runMode_beforeDate(NSDefaultRunLoopMode, &until);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+
+    let result = result_slot
+        .borrow_mut()
+        .take()
+        .expect("result slot was checked above");
+    result
+}
+
+#[cfg(target_os = "macos")]
+fn nsimage_to_png_bytes(image: &objc2_app_kit::NSImage) -> Result<Vec<u8>, String> {
+    use objc2::runtime::AnyObject;
+    use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSBitmapImageRepPropertyKey};
+    use objc2_foundation::NSDictionary;
+
+    let tiff = image
+        .TIFFRepresentation()
+        .ok_or_else(|| "NSImage TIFFRepresentation returned nil".to_string())?;
+    let bitmap = NSBitmapImageRep::imageRepWithData(&tiff)
+        .ok_or_else(|| "NSBitmapImageRep could not decode TIFF data".to_string())?;
+    let properties = NSDictionary::<NSBitmapImageRepPropertyKey, AnyObject>::dictionary();
+    let png = unsafe {
+        bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &properties)
+    }
+    .ok_or_else(|| "NSBitmapImageRep PNG representation returned nil".to_string())?;
+    nsdata_to_vec(&png)
+}
+
+#[cfg(target_os = "macos")]
+fn nsdata_to_vec(data: &objc2_foundation::NSData) -> Result<Vec<u8>, String> {
+    use core::ffi::c_void;
+    use core::ptr::NonNull;
+
+    let len = data.length();
+    let mut bytes = vec![0u8; len];
+    if len == 0 {
+        return Ok(bytes);
+    }
+    let ptr = NonNull::new(bytes.as_mut_ptr().cast::<c_void>())
+        .ok_or_else(|| "NSData output buffer pointer is null".to_string())?;
+    unsafe { data.getBytes_length(ptr, data.length()) };
+    Ok(bytes)
 }
 
 #[cfg(windows)]

@@ -21,12 +21,13 @@
  * 主题（`topic`）决定设置里哪个开关管它；不传时宿主按 `kind` 推（等处理→action，信息→conversation）。
  * 要知道宿主到底弹没弹的调用方用 `sendDesktopNotificationOutcome` / `sendUnlessWatching`。
  */
+import type { NotificationAuthorization } from "../generated/commands";
 import { CMD } from "./commands";
 import type { DesktopNotifyKind, DesktopNotifyTarget, NotifyTopic } from "../generated/commands";
 import { invokeCmd } from "./invoke";
 import { logger } from "./log";
 
-export type { DesktopNotifyKind, DesktopNotifyTarget };
+export type { DesktopNotifyKind, DesktopNotifyTarget, NotificationAuthorization };
 
 /** 通知分类；值与宿主 `DesktopNotifyKind`（serde snake_case）一致。 */
 export const DESKTOP_NOTIFY_KIND = {
@@ -151,6 +152,47 @@ export async function sendDesktopNotificationOutcome(
     logger.warn("desktop_notify failed:", e);
     return NOTIFY_OUTCOME.FAILED;
   }
+}
+
+/**
+ * 查询系统通知授权状态。不会弹出系统授权框，可安全用于渲染引导入口。
+ *
+ * 查询失败按 `unsupported` 处理：宁可不提示，也不要因为查不到状态就误导用户去
+ * 开一个其实已经开着的开关。
+ */
+export async function getNotificationAuthorization(): Promise<NotificationAuthorization> {
+  try {
+    return await invokeCmd(CMD.DESKTOP_NOTIFICATION_AUTHORIZATION, {});
+  } catch (e) {
+    logger.warn("desktop_notification_authorization failed:", e);
+    return "unsupported";
+  }
+}
+
+/**
+ * 请求系统通知授权，resolve 时用户已在系统框上作出选择。
+ *
+ * macOS 的系统授权框一辈子只弹一次，所以只在状态为 `not_determined` 时调用才有
+ * 意义；已经 `denied` 的会原样返回，此时应改为引导用户去系统设置。
+ */
+export async function requestNotificationAuthorization(): Promise<NotificationAuthorization> {
+  try {
+    return await invokeCmd(CMD.DESKTOP_NOTIFICATION_REQUEST_AUTHORIZATION, {});
+  } catch (e) {
+    logger.warn("desktop_notification_request_authorization failed:", e);
+    return "unsupported";
+  }
+}
+
+/**
+ * 打开系统的通知设置面板。
+ *
+ * 走宿主命令而不是 `shell.ts` 的 `openExternal`：`tauri-plugin-shell` 对 JS 侧调用
+ * 有默认的 URL 校验（只放行 http(s)/mailto/tel），`x-apple.systempreferences:` 与
+ * `ms-settings:` 都会被它直接拒掉。
+ */
+export async function openNotificationSettings(): Promise<void> {
+  await invokeCmd(CMD.DESKTOP_NOTIFICATION_OPEN_SETTINGS, {});
 }
 
 /** 本窗口此刻是否正看着这个对话（窗口有焦点且展示着它）。 */

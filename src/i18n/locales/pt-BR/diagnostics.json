@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "Encerramento normal",
   "lastExit.reason.user_exit": "Encerrado pelo usuário",
   "lastExit.reason.tray_exit": "Encerrado pelo menu da bandeja",
+  "lastExit.reason.tray_exitMac": "Encerrado pelo ícone da barra de menus",
   "lastExit.reason.relaunch": "Aplicativo reiniciado",
   "lastExit.reason.update_restart": "Reiniciado após instalar atualização",
   "lastExit.reason.panic": "Travamento do programa",

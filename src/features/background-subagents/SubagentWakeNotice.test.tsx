@@ -54,3 +54,11 @@ describe("SubagentWakeNotice", () => {
     expect(notice.textContent).toContain("查价");
   });
 });
+
+describe("SubagentWakeNotice（macOS 兜底，保护清单 §29）", () => {
+  it("解析不出条目时渲染原文，不留空提示条", () => {
+    const text = "【后台子代理结论送达】以下是结论\n\n无法识别的段落";
+    render(<SubagentWakeNotice text={text} />);
+    expect(screen.getByTestId("subagent-wake-raw").textContent).toBe(text);
+  });
+});

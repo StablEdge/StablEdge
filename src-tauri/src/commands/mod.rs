@@ -31,6 +31,7 @@ gui_only! {
     pub mod browser_history_menu;
     pub mod browser_identity;
     pub mod browser_login_detect;
+    pub mod browser_menu_spec;
     pub mod browser_native_menu;
     pub mod browser_open;
     pub mod browser_profile;
@@ -74,6 +75,9 @@ pub mod diagnostics;
 #[cfg(feature = "gui")]
 pub mod dispatch_allowlist;
 pub(crate) mod dispatch_allowlist_core;
+/// mac 分支专属（保护清单 §36）：系统隐私授权向导。
+#[cfg(feature = "gui")]
+pub mod system_privacy;
 #[cfg(feature = "gui")]
 pub mod edit_changes;
 #[cfg(feature = "gui")]
@@ -81,6 +85,12 @@ pub mod edit_session;
 pub mod error;
 pub mod file_manager;
 pub mod file_open;
+/// mac 分支专属（保护清单 §47）：合盖继续工作。
+#[cfg(feature = "gui")]
+pub mod lid_awake;
+/// mac 分支专属（保护清单 §61）：复制图片经宿主 NSPasteboard 写入。
+#[cfg(feature = "gui")]
+pub mod clipboard_image;
 #[cfg(feature = "gui")]
 pub mod flow_http;
 pub mod flow_http_core;
@@ -231,6 +241,8 @@ pub mod subagent_report_core;
 pub mod subagent_report_save;
 #[cfg(feature = "gui")]
 pub mod system_metrics;
+#[cfg(all(feature = "gui", target_os = "macos"))]
+pub mod system_metrics_macos;
 pub mod tap_data;
 #[cfg(feature = "gui")]
 pub mod task_exec;
@@ -281,7 +293,15 @@ pub mod voice_input;
 pub mod web_research;
 gui_only! {
     pub mod window;
+    /// mac 分支专属：App 主题写入 NSWindow / NSApp 外观（保护清单）。
+    pub mod window_appearance;
     pub(crate) mod window_backdrop;
+    /// macOS 26+ 液态玻璃背板（`NSGlassEffectView`），mac 专属。
+    #[cfg(target_os = "macos")]
+    pub(crate) mod window_glass;
+    /// macOS：隐藏前先退出全屏，mac 专属（保护清单 §67）。
+    #[cfg(target_os = "macos")]
+    pub(crate) mod window_hide_macos;
     pub(crate) mod window_backdrop_style;
     pub(crate) mod window_close_policy;
     pub mod window_form;

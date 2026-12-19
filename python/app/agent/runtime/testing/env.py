@@ -142,6 +142,35 @@ def _parity_time(_now: Any = None) -> str:
     return PARITY_TIME
 
 
+#: 黄金文件录制机的系统（运行时行写成 ``Windows 11``）。
+_GOLDEN_SYSTEM: Final = ("Windows", "11")
+
+
+def _pin_windows_prompts(stack: ExitStack) -> None:
+    """mac 分支专属（保护清单 §98）：黄金文件是在 Windows 上录的，提示词里按平台分叉的几处
+    （运行时行、终端规则、CLI 用法、终端工具描述 / 参数说明）在非 Windows 上组装成 Windows 版，
+    引擎逻辑照旧在本机跑。Windows 上什么都不换。"""
+    import sys
+    from types import SimpleNamespace
+
+    if sys.platform == "win32":
+        return
+    from app.agent.prompts import cli_head, runtime_hint, shell_runtime_rules
+    from app.agent.services import cli_adapter
+    from app.tools import shell_tool, terminal_description
+
+    system, release = _GOLDEN_SYSTEM
+    fake_platform = SimpleNamespace(system=lambda: system, release=lambda: release)
+    stack.enter_context(patch.object(runtime_hint, "platform", fake_platform))
+    stack.enter_context(patch.object(shell_runtime_rules, "_LOCAL_RULES_POSIX", shell_runtime_rules._LOCAL_RULES))
+    stack.enter_context(patch.object(cli_head, "CLI_USAGE_NOTE", cli_head._usage_note_for("win32")))
+    stack.enter_context(patch.object(cli_adapter, "CLI_SEARCH_USAGE", cli_adapter._search_usage_for("win32")))
+    windows_doc = shell_tool._SHELL_EXECUTE_DOC_WINDOWS
+    stack.enter_context(patch.object(shell_tool._shell_execute, "__doc__", windows_doc))
+    field_ = shell_tool.TerminalTool.model_fields["description"]
+    stack.enter_context(patch.object(field_, "default", terminal_description.TERMINAL_TOOL_DESCRIPTION_WINDOWS))
+
+
 @contextmanager
 def parity_env(thread_id: str, *, stream_id: str | None = None, capability: bool = False) -> Iterator[HostStub]:
     """进入一次运行的公共现场；*capability* 打开缓存元数据能力（skill 结果重试、409 rebase 两个场景要）。"""
@@ -166,6 +195,7 @@ def parity_env(thread_id: str, *, stream_id: str | None = None, capability: bool
         for name in _CONFIG_DIRS:
             stack.enter_context(patch.object(config, name, root))
         stack.enter_context(patch.object(importlib.import_module(_TIME_VALUE_MODULE), "time_value", _parity_time))
+        _pin_windows_prompts(stack)
         for name in _HOST_METHODS:
             stack.enter_context(patch.object(RustSecurityProxy, name, new=AsyncMock(side_effect=getattr(host, name))))
         permission_manager.start_turn(thread_id)

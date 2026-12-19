@@ -42,7 +42,11 @@ pub fn list_available(user_root: &Path) -> CliResult<Vec<CliAvailableTool>> {
 /// `/secure/cli/index` 用：可用 CLI 的网关投影。
 pub fn index(user_root: &Path) -> CliResult<IndexResponse> {
     super::shim::sync_registered(user_root);
-    Ok(index_response(&store::load(user_root)?))
+    let response = index_response(&store::load(user_root)?);
+    // macOS（mac 分支）：该有 shim 却没写成（被用户文件占名、写盘失败）时，invocation 退回登记的绝对路径。
+    #[cfg(target_os = "macos")]
+    let response = super::shim_macos::index_with_path_fallback(user_root, response);
+    Ok(response)
 }
 
 /// 把一次检测写进条目；返回条目是否有变化（不计检测时间）。

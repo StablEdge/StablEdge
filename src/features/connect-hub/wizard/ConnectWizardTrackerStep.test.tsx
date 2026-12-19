@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CMD } from "../../../platform/commands";
+import { initI18n } from "../../../i18n";
 
-const mocks = vi.hoisted(() => ({ invokeCmd: vi.fn() }));
+const mocks = vi.hoisted(() => ({ invokeCmd: vi.fn(), mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => mocks.mac }));
 vi.mock("../../../platform/invoke", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../platform/invoke")>()),
   invokeCmd: mocks.invokeCmd,
@@ -37,6 +39,7 @@ describe("任务平台在任务同步里的状态", () => {
 describe("ConnectWizardTrackerStep", () => {
   beforeEach(() => {
     mocks.invokeCmd.mockReset();
+    mocks.mac = false;
     useIssueSyncStore.setState(useIssueSyncStore.getInitialState(), true);
   });
 
@@ -123,6 +126,25 @@ describe("ConnectWizardTrackerStep", () => {
       />,
     );
     expect(screen.getByTestId(CONNECTED_LINE).getAttribute("data-state")).toBe("saved");
+  });
+
+  it("开头说明按平台取：macOS 说钥匙串（`feishu_projectMac`），其它平台原文", async () => {
+    await initI18n("zh-CN");
+    const props = {
+      platform: "feishu_project" as const,
+      info: feishuInfo({ storedFields: [], binding: null }),
+      saved: false,
+      onSaved: () => undefined,
+    };
+    const { unmount } = render(<ConnectWizardTrackerStep {...props} />);
+    expect(screen.getByTestId("connect-wizard-tracker").textContent).toContain("系统凭据管理器");
+    unmount();
+
+    mocks.mac = true;
+    render(<ConnectWizardTrackerStep {...props} />);
+    const intro = screen.getByTestId("connect-wizard-tracker").textContent ?? "";
+    expect(intro).toContain("系统钥匙串");
+    expect(intro).not.toContain("凭据管理器");
   });
 
   it("只存了一部分字段不算已连接", () => {

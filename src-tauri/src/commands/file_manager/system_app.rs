@@ -5,8 +5,9 @@
 //! 可执行文件 / 文件路径提取：提取一次后进程内按路径缓存，前端另有一层缓存并先渲染
 //! 旧值、再后台刷新，打开菜单不会等图标。
 //!
-//! 只有 Windows 从 shell 取图标；其它平台返回 `None`，前端回退到通用图标，行为与
-//! 加这个能力之前一致。
+//! Windows 从 shell 取图标；macOS 用 `NSWorkspace`（`URLForApplicationToOpenURL:` 找默认
+//! 浏览器、`iconForFile:` 取图标，都不需要权限）；其它平台返回 `None`，前端回退到
+//! 通用图标，行为与加这个能力之前一致。
 
 #[cfg(feature = "gui")]
 use crate::commands::error::CommandResult;
@@ -31,8 +32,34 @@ const BROWSER_NAMES: &[(&str, &str)] = &[
 ];
 
 /// 系统应用图标的种类。前端 `SYSTEM_APP_ICON_KIND` 与这两个值保持一致。
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 const SYSTEM_APP_EXPLORER: &str = "explorer";
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 const SYSTEM_APP_TERMINAL: &str = "terminal";
+
+/// macOS：默认浏览器 bundle identifier → 稳定标识（与 Windows 的可执行文件名一致，
+/// 前端 `BROWSER_BRAND_SLUG` 按它取品牌图标）。表外的用 `.app` 文件名小写。
+#[cfg(any(target_os = "macos", test))]
+const MAC_BROWSER_BUNDLES: &[(&str, &str)] = &[
+    ("com.microsoft.edgemac", "msedge"),
+    ("com.google.chrome", "chrome"),
+    ("org.mozilla.firefox", "firefox"),
+    ("com.brave.browser", "brave"),
+    ("com.operasoftware.opera", "opera"),
+    ("com.vivaldi.vivaldi", "vivaldi"),
+    ("com.apple.safari", "safari"),
+    ("company.thebrowser.browser", "arc"),
+];
+
+/// macOS 系统应用的 `.app` 位置（按顺序取第一个存在的）。Catalina 起系统应用在
+/// `/System/Applications`，更早版本在 `/Applications`。
+#[cfg(target_os = "macos")]
+const MAC_FINDER_APP: &[&str] = &["/System/Library/CoreServices/Finder.app"];
+#[cfg(target_os = "macos")]
+const MAC_TERMINAL_APP: &[&str] = &[
+    "/System/Applications/Utilities/Terminal.app",
+    "/Applications/Utilities/Terminal.app",
+];
 
 /// 默认浏览器；`icon` 取不到时为 `None`。
 #[derive(Clone, Debug, Serialize, specta::Type)]
@@ -68,7 +95,41 @@ fn detect_default_browser() -> Option<SystemBrowserInfo> {
     })
 }
 
-#[cfg(not(target_os = "windows"))]
+/// macOS：`https` 的处理程序（与 Windows 按 `https` 协议查一致），图标取自 `.app`。
+#[cfg(target_os = "macos")]
+fn detect_default_browser() -> Option<SystemBrowserInfo> {
+    let app = default_browser_app()?;
+    let bundle_id = super::system_app_macos::bundle_identifier(&app);
+    let (id, name) = mac_browser_identity(bundle_id.as_deref(), &app);
+    Some(SystemBrowserInfo {
+        id,
+        name,
+        icon: icon_data_url(&app),
+    })
+}
+
+/// macOS：默认浏览器的 `.app` 路径；也供「用默认浏览器打开」做 `open -a`。
+#[cfg(target_os = "macos")]
+pub(super) fn default_browser_app() -> Option<PathBuf> {
+    super::system_app_macos::default_browser_app()
+}
+
+/// macOS `open` 的参数：有默认浏览器时 `-a <App> <path>`，否则只有 `<path>`（交给文件关联）。
+#[cfg(any(target_os = "macos", test))]
+pub(super) fn open_in_browser_args(
+    browser_app: Option<&Path>,
+    path: &Path,
+) -> Vec<std::ffi::OsString> {
+    let mut args = Vec::with_capacity(3);
+    if let Some(app) = browser_app {
+        args.push("-a".into());
+        args.push(app.as_os_str().to_owned());
+    }
+    args.push(path.as_os_str().to_owned());
+    args
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn detect_default_browser() -> Option<SystemBrowserInfo> {
     None
 }
@@ -123,9 +184,46 @@ fn system_app_executable(kind: &str) -> Option<PathBuf> {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+/// macOS：「文件管理器」对应访达，「终端」对应系统终端；图标取自 `.app` 包。
+#[cfg(target_os = "macos")]
+fn system_app_executable(kind: &str) -> Option<PathBuf> {
+    let candidates = match kind {
+        SYSTEM_APP_EXPLORER => MAC_FINDER_APP,
+        SYSTEM_APP_TERMINAL => MAC_TERMINAL_APP,
+        _ => return None,
+    };
+    candidates
+        .iter()
+        .map(PathBuf::from)
+        .find(|path| path.is_dir())
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn system_app_executable(_kind: &str) -> Option<PathBuf> {
     None
+}
+
+/// macOS 默认浏览器 → (标识, 展示名)。已知 bundle id 映射到与 Windows 相同的标识
+/// （`com.google.Chrome` → `chrome`），展示名优先取 [`BROWSER_NAMES`]；表外的用 `.app` 名。
+#[cfg(any(target_os = "macos", test))]
+fn mac_browser_identity(bundle_id: Option<&str>, app: &Path) -> (String, String) {
+    let stem = app
+        .file_stem()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let known = bundle_id.map(str::to_ascii_lowercase).and_then(|bundle| {
+        MAC_BROWSER_BUNDLES
+            .iter()
+            .find(|(known, _)| *known == bundle)
+            .map(|(_, id)| (*id).to_string())
+    });
+    let id = known.unwrap_or_else(|| stem.to_ascii_lowercase());
+    let name = BROWSER_NAMES
+        .iter()
+        .find(|(known, _)| *known == id)
+        .map(|(_, label)| (*label).to_string())
+        .unwrap_or(stem);
+    (id, name)
 }
 
 /// 可执行文件名 → (标识, 展示名)。`msedge.exe` → (`msedge`, `Microsoft Edge`)。
@@ -147,7 +245,6 @@ static ICON_CACHE: OnceLock<Mutex<HashMap<PathBuf, Option<String>>>> = OnceLock:
 
 /// 可执行文件的图标（PNG data URL）。同一路径在进程内只提取一次，失败也缓存，
 /// 避免每次打开菜单都去碰一遍 shell。
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(super) fn icon_data_url(exe: &Path) -> Option<String> {
     let cache = ICON_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let mut guard = match cache.lock() {
@@ -172,9 +269,15 @@ pub(super) fn png_data_url(png: Vec<u8>) -> String {
     )
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn extract_icon_png(_exe: &Path) -> Option<Vec<u8>> {
     None
+}
+
+/// macOS：`NSWorkspace iconForFile:`（可执行文件、`.app` 包、普通文件都行）→ PNG。
+#[cfg(target_os = "macos")]
+fn extract_icon_png(path: &Path) -> Option<Vec<u8>> {
+    super::system_app_macos::icon_png(path)
 }
 
 /// 提取跑在专用 STA 线程上且不碰具体文件的 shell 扩展，原因见 `shell_icon`。
@@ -185,10 +288,55 @@ fn extract_icon_png(path: &Path) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::browser_identity;
+    use super::{browser_identity, mac_browser_identity, open_in_browser_args};
     #[cfg(feature = "gui")]
     use super::{fs_path_icon, fs_system_app_icon};
     use std::path::Path;
+
+    #[test]
+    fn open_in_browser_args_target_browser_app_when_known() {
+        let page = Path::new("/tmp/out dir/index.html");
+        let strings = |app: Option<&Path>| -> Vec<String> {
+            open_in_browser_args(app, page)
+                .iter()
+                .map(|arg| arg.to_string_lossy().into_owned())
+                .collect()
+        };
+        assert_eq!(
+            strings(Some(Path::new("/Applications/Safari.app"))),
+            ["-a", "/Applications/Safari.app", "/tmp/out dir/index.html"]
+        );
+        assert_eq!(strings(None), ["/tmp/out dir/index.html"]);
+    }
+
+    #[test]
+    fn mac_browser_identity_maps_bundle_ids_case_insensitively() {
+        let app = Path::new("/Applications/Google Chrome.app");
+        assert_eq!(
+            mac_browser_identity(Some("com.google.Chrome"), app),
+            ("chrome".to_string(), "Google Chrome".to_string())
+        );
+        let edge = Path::new("/Applications/Microsoft Edge.app");
+        assert_eq!(
+            mac_browser_identity(Some("com.microsoft.edgemac"), edge).0,
+            "msedge"
+        );
+        let safari = Path::new("/Applications/Safari.app");
+        assert_eq!(
+            mac_browser_identity(Some("com.apple.Safari"), safari),
+            ("safari".to_string(), "Safari".to_string())
+        );
+    }
+
+    #[test]
+    fn mac_browser_identity_falls_back_to_app_name() {
+        let app = Path::new("/Applications/Orion.app");
+        assert_eq!(
+            mac_browser_identity(Some("com.kagi.kagimacOS"), app),
+            ("orion".to_string(), "Orion".to_string())
+        );
+        assert_eq!(mac_browser_identity(None, app).0, "orion");
+    }
 
     #[test]
     fn browser_identity_maps_known_products() {

@@ -21,6 +21,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
+from app.tools import pdfium_compat
 from app.tools.pdf_constants import PDF_BACKEND_MISSING, PDFIUM_TEXT_REPLACEMENTS
 from app.tools.pdf_layout import LayoutBudget, layout_text
 
@@ -32,6 +33,8 @@ logger = logging.getLogger(__name__)
 #: 进程内所有 pdfium 调用的互斥锁。
 PDFIUM_LOCK = threading.RLock()
 
+_compat_checked = False
+
 
 class PdfBackendMissingError(ImportError):
     """运行环境里没有 pypdfium2（通常是打包清单漏了它）。"""
@@ -40,7 +43,31 @@ class PdfBackendMissingError(ImportError):
         super().__init__(f"{PDF_BACKEND_MISSING} ({detail})" if detail else PDF_BACKEND_MISSING)
 
 
+def _select_macos12_compat() -> None:
+    """macOS 12 上在首次 import 前切到兼容版 pypdfium2（保护清单 §40，见 `pdfium_compat`）。
+
+    只在 darwin 且 macOS < 13 时有动作；其它平台 / 版本直接返回，行为与以前一致。
+    """
+    global _compat_checked
+    if _compat_checked:
+        return
+    _compat_checked = True
+    if not pdfium_compat.needs_compat():
+        return
+    compat_dir = pdfium_compat.activate_for_frozen()
+    if compat_dir:
+        logger.info(
+            "pypdfium2: macOS < 13, using compat %s from %s", pdfium_compat.COMPAT_PYPDFIUM2_VERSION, compat_dir
+        )
+    else:
+        logger.warning(
+            "pypdfium2: macOS < 13 but compat dir unavailable (%s); PDF parsing may fail",
+            pdfium_compat.frozen_compat_dir(),
+        )
+
+
 def _pdfium():
+    _select_macos12_compat()
     try:
         import pypdfium2
     except ImportError as e:

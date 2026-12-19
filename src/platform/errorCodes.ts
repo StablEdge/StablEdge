@@ -66,7 +66,7 @@ export const ERROR_CODE = {
   // ---- autostart 域（开机启动），对齐 `src-tauri/src/autostart/codes.rs` ----
   AUTOSTART_READ_FAILED: "AUTOSTART_READ_FAILED",
   AUTOSTART_WRITE_FAILED: "AUTOSTART_WRITE_FAILED",
-  /** 当前平台暂不支持（macOS），前端在 `supported=false` 时已隐藏开关。 */
+  /** 当前平台暂不支持（Windows / macOS 以外），前端在 `supported=false` 时已隐藏开关。 */
   AUTOSTART_UNSUPPORTED: "AUTOSTART_UNSUPPORTED",
 
   // ---- auth 域（P1-1b 第 1 步 + 评审修正） ----

@@ -21,7 +21,8 @@ import {
 } from "../../shared/theme/customFont";
 import { useAuthStore } from "../../stores/authStore";
 import { useCustomFontStore } from "../../stores/customFontStore";
-import { invokeCmd } from "../../platform/invoke";
+import { invokeCmd, invokeCommand } from "../../platform/invoke";
+import { isMacOS } from "../../platform/os";
 import { CMD } from "../../platform/commands";
 import { logger } from "../../platform/log";
 import { isFocusPickWindow } from "../../platform/focusPickWindow";
@@ -56,6 +57,10 @@ export function ThemeBridge({ children }: { children: ReactNode }) {
   const scopeRevision = useAuthStore((s) => s.scopeRevision);
   const isDark = useThemeStore(selectIsDark);
   const backdropStyle = useThemeStore(selectEffectiveBackdropStyle);
+  const mode = useThemeStore((s) => s.mode);
+  // 只在 macOS 上让主题设置触发宿主同步窗口外观（§22 M1）；其它平台恒为空串，下面的
+  // effect 仍只随 isDark / 档位重跑，Windows 的调用时机与 domode 一致。
+  const macAppearanceKey = isMacOS() ? `${mode}:${backdropStyle}` : "";
   // 用户主题（SkinBridge 写入）：字体栈前缀、字号偏移；样式修订号变了就重读主色给 antd。
   const themeFontPrefix = useUserThemeStore((s) => s.runtime.fontPrefix);
   const themeTypeOffset = useUserThemeStore((s) => s.runtime.typeOffset);
@@ -122,10 +127,21 @@ export function ThemeBridge({ children }: { children: ReactNode }) {
     // 跟随 App 主题。结果写到根节点：index.css 按 `data-native-backdrop="none"` 把
     // `--system-backdrop-bg` 切成实色——窗口是 transparent:true，没有系统模糊时
     // 半透明层会直接透出桌面，不能当兜底。宿主侧同时把 status 写进 host.log。
+    // macOS：先把主题设置与背景档位交给宿主（设 NSWindow.appearance，跟随系统时为 nil；
+    // 档位含 mac 专属的 glass），等它落定再套背板——mac 宿主按 window_appearance 里的档位
+    // 决定套不套 vibrancy / 液态玻璃。失败不挡背板。其它平台不调。
+    const appearanceSynced: Promise<void> = macAppearanceKey
+      ? invokeCommand<void>(CMD.WINDOW_MACOS_SET_APPEARANCE, {
+          mode: useThemeStore.getState().mode,
+          backdropStyle,
+        }).catch((error) => logger.warn("[window-appearance] 同步 macOS 窗口外观失败", error))
+      : Promise.resolve();
     // 每次都带上生效档位：宿主不落盘，启动时这第一次调用就把持久化的档位交过去，
     // 纯色用户重启不会先闪一下磨砂。
     // plugin-window-bg: gated — 插件窗口已由上面的 isPluginWindowShell() 提前返回。
-    void invokeCmd(CMD.WINDOW_SET_BACKDROP, { dark: isDark, style: backdropStyle })
+    const applyBackdrop = () =>
+      invokeCmd(CMD.WINDOW_SET_BACKDROP, { dark: isDark, style: backdropStyle });
+    void (macAppearanceKey ? appearanceSynced.then(applyBackdrop) : applyBackdrop())
       .then((status) => {
         root.dataset.nativeBackdrop = status.effect;
         if (status.reason) root.dataset.nativeBackdropReason = status.reason;
@@ -142,7 +158,7 @@ export function ThemeBridge({ children }: { children: ReactNode }) {
         root.dataset.nativeBackdropReason = "command_failed";
         logger.warn("[window-backdrop] 设置原生磨砂失败，已切实色兜底", error);
       });
-  }, [isDark, backdropStyle]);
+  }, [isDark, backdropStyle, macAppearanceKey]);
 
   return (
     <ConfigProvider

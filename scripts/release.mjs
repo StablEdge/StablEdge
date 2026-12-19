@@ -20,10 +20,18 @@
  *   7. 前端构建：`npm run build`
  *   8. Tauri 打包：`tauri build`（凭据齐时通过 `--config` 注入签名相关字段）；Windows 先从 tui/
  *      开 `client-bin` 编纯客户端 stabledge-tui、签名，只给纯终端 zip 用，不进安装包（Q-296）
+ *  8.5 macOS PKG 封包：`pkg-macos.mjs <app> <pkg>`（仅 darwin；Tauri 只产 .app，
+ *      PKG 替代 DMG 作为分发物，signed 时用 Developer ID Installer 证书签）
  *  8b. 安装器外壳（仅 Windows + NSIS）：NSIS 包改名为内核 `…-nsis.exe`（只给 updater），
  *      以它为资源构建 installer/ 并签名，外壳占用对外的 `…-setup.exe`
- *   9. macOS 真签名后置：`notarize-macos.mjs <dmg>`（仅 darwin + 凭据齐）
+ *   9. macOS 真签名后置：`notarize-macos.mjs <pkg>`（仅 darwin + 凭据齐）
  *  10. post bundle 校验：`check-bundle.mjs --post <platform>`
+ *
+ * macOS 目标架构（保护清单 §38，仅 darwin 生效）：
+ *   - `STABLEDGE_MACOS_TARGET=aarch64|x86_64`：不设 = 本机架构、不传 `--target`（默认行为不变）；
+ *     设了就给 tauri build 传 `--target <triple>`，产物在 `<target>/<triple>/release`；
+ *   - `STABLEDGE_SKIP_PY_BUILD=1`：跳过 step 3 的 `python build.py`，改为校验预放的
+ *     `src-tauri/binaries/{agent-sidecar,channel-connector}-<triple>` 架构；交叉编译时必须设。
  *
  * 签名 / 凭据策略（与 docs/release-signing.md 对齐）：
  *   - 默认 dry-run（不签名）；
@@ -41,6 +49,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  checkBinaryArch,
+  describeMacosTarget,
+  hostSidecarPlaceholderNames,
+  MACOS_TARGET_ENV,
+  resolveMacosTargetOrExit,
+} from "./macos-target.mjs";
+import {
+  applyMacosCrossHostLinker,
+  applyMacosLinkerWorkaround,
+} from "./macos-linker-workaround.mjs";
 import { releaseBrandOrExit } from "./brand/release-brand.mjs";
 import { runReleaseI18nGates } from "./i18n-release-gates.mjs";
 import {
@@ -479,7 +498,9 @@ function resolveSigningMode() {
   // 存进 keychain，submit 阶段不再把它们作为进程参数；详见 docs/release-signing.md
   // §3.4。
   const macCreds = Boolean(
-    process.env.APPLE_DEVELOPER_ID_APPLICATION && process.env.APPLE_NOTARYTOOL_PROFILE,
+    process.env.APPLE_DEVELOPER_ID_APPLICATION &&
+    process.env.APPLE_DEVELOPER_ID_INSTALLER &&
+    process.env.APPLE_NOTARYTOOL_PROFILE,
   );
   const credsPresent = process.platform === "win32" ? windowsCredsPresent() : macCreds;
   const mode = resolveSigningModeFor(process.env.STABLEDGE_RELEASE_SIGNED, credsPresent);
@@ -784,10 +805,277 @@ function cleanStaleReleaseArtifacts() {
 }
 
 // ============================================================================
+// 捆绑 CPython（macOS）：存在性校验 + Developer ID 预签名
+// ============================================================================
+const BUNDLED_PYTHON_DIR = path.join(DESKTOP_ROOT, "src-tauri", "resources", "python");
+const MAC_ENTITLEMENTS = path.join(DESKTOP_ROOT, "src-tauri", "entitlements.plist");
+const MACOS_GUARD_TESTS = [
+  "src/components/Auth/LoginBackground.test.tsx",
+  "src/platform/dialog.test.ts",
+  "src/platform/macosInfoPlist.test.ts",
+  "src/platform/macosRipgrep.test.ts",
+  "src/platform/macosGitConfig.test.ts",
+  "src/platform/systemPrivacy.test.ts",
+  "src/features/system-privacy/SystemPrivacyPrompt.test.tsx",
+  "plugin/com.stabledge.pc-control.macos/tests/macosPcControl.test.js",
+  "plugin/com.stabledge.pc-control.macos/tests/worker.test.js",
+];
+
+/**
+ * darwin：编译 macOS「电脑控制」插件的原生宿主 pc-host（14 版与 12 版两个变体，保护清单 §39，
+ * 构建脚本一次处理两个产物），签名模式下用 Developer ID +
+ * hardened runtime 预签名——与 CPython 同理必须在 tauri build 之前（.app 封印时原样拷入）。
+ * tauri.macos.conf.json 的 beforeBuildCommand 也会调该脚本，但产物已新于源码会跳过，
+ * 不会覆盖这里的签名。
+ */
+function buildMacosPcControlHost(identity) {
+  const args = ["scripts/build-pc-control-macos.mjs", "--force"];
+  if (identity) args.push("--sign", identity);
+  const r = spawnSync("node", args, { cwd: DESKTOP_ROOT, stdio: "inherit" });
+  if (r.status !== 0) {
+    fail(`pc-control 宿主 pc-host 构建${identity ? " / 签名" : ""}失败（exit ${r.status}）`);
+    process.exit(1);
+  }
+}
+
+/**
+ * darwin：构建「合盖继续工作」后台助手（保护清单 §47），签名模式下 Developer ID + hardened runtime 预签名。
+ * 它经 bundle.macOS.files 拷进 Contents/MacOS，bundler 与 pkg-macos 都不会再签它，必须在 tauri build 之前签好。
+ */
+function buildMacosLidHelper(identity) {
+  const args = ["scripts/build-lid-helper-macos.mjs", "--force"];
+  if (identity) args.push("--sign", identity);
+  const r = spawnSync("node", args, { cwd: DESKTOP_ROOT, stdio: "inherit" });
+  if (r.status !== 0) {
+    fail(`合盖后台助手构建${identity ? " / 签名" : ""}失败（exit ${r.status}）`);
+    process.exit(1);
+  }
+}
+
+/**
+ * darwin: 确认 `resources/python/bin/python3` 已就位。
+ *
+ * 运行时由 `RuntimeVenvManager` 解析这个 base 解释器来建 venv 跑 python_execute。
+ * 缺它则发版包在干净机器上 python_execute 会退化（resource_check.rs 仅 warn，
+ * 不致命）——发版阶段必须 hard fail，避免"以为带了 python 其实没带"。
+ * runtime 二进制走 .gitignore，每台构建机按 resources/python/README.md 本地 provision。
+ */
+function assertBundledMacosPython(target) {
+  const basePy = path.join(BUNDLED_PYTHON_DIR, "bin", "python3");
+  if (fs.existsSync(basePy)) {
+    // 保护清单 §38：解释器架构必须与目标一致（Intel 包里带 arm python 装机后直接跑不起来）。
+    const archError = checkBinaryArch(basePy, target);
+    if (archError) {
+      fail(
+        `捆绑 CPython 架构与目标 ${target.arch} 不符：${path.relative(DESKTOP_ROOT, basePy)} ${archError}。` +
+          ` 请把 ${target.rustTriple} 版 python-build-standalone provision 进 resources/python/。`,
+      );
+      process.exit(1);
+    }
+    info(`bundled CPython ✓ (${path.relative(DESKTOP_ROOT, basePy)}, ${target.swiftArch})`);
+    return;
+  }
+  fail(
+    `缺少捆绑 CPython：${path.relative(DESKTOP_ROOT, basePy)} 不存在。` +
+      " 请按 src-tauri/resources/python/README.md 把 python-build-standalone 的" +
+      " bin/include/lib/share 拷进 resources/python/（runtime 二进制不入 git，需本地 provision）。",
+  );
+  process.exit(1);
+}
+
+/**
+ * 列出 `resources/python/` 下所有 Mach-O 文件（按 `file` 判定，不靠扩展名）。
+ *
+ * standalone CPython 把多数扩展静态链进了 libpython，lib-dynload 下只剩少量 .so；
+ * 但 tcl/tk 等 dylib 仍在树里。只对 .so / .dylib / 有执行位的文件跑 `file`，
+ * 避免对成千上万个 .py 逐个 spawn。
+ */
+function listMacosMachOFiles() {
+  const script =
+    `find "${BUNDLED_PYTHON_DIR}" -type f ` +
+    `\\( -name '*.so' -o -name '*.dylib' -o -perm +111 \\) ` +
+    `-exec sh -c 'file -b "$1" | grep -q "Mach-O" && echo "$1"' _ {} \\;`;
+  const r = spawnSync("bash", ["-c", script], { encoding: "utf-8" });
+  if (r.status !== 0) {
+    fail(`列举捆绑 CPython Mach-O 失败：${r.stderr || r.stdout}`);
+    process.exit(1);
+  }
+  return (r.stdout || "")
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * 对捆绑 CPython 的每个 Mach-O 做 Developer ID + hardened runtime 签名。
+ *
+ * **为什么必须在 tauri build 之前**：`tauri build` 产出 `.app`，随后由
+ * `pkg-macos.mjs` 封成 `.pkg`，公证（step 9）作用在 `.pkg` 上。若构建后再改
+ * `.app` 内的 python，已生成的 `.pkg` 仍是旧的。因此预签名源
+ * `resources/python/` 树——Tauri 封包时把已带 Developer ID 签名的二进制原样
+ * 拷进 `.app` 并封 seal，`.pkg` 随之携带正确签名。
+ *
+ * standalone CPython 默认 **ad-hoc** 签名（TeamIdentifier=not set），公证会拒。
+ * - 库（.dylib/.so）：`--options runtime`（hardened runtime 是公证硬要求）。
+ * - 解释器可执行 `bin/python3.12`：额外带 `--entitlements`（disable-library-
+ *   validation 等），它作为独立进程被 spawn，要能加载 pip 装的第三方 .so。
+ * 解释器最后签，库先签。
+ */
+function signBundledMacosPython(identity) {
+  if (!fs.existsSync(MAC_ENTITLEMENTS)) {
+    fail(`缺少 entitlements：${path.relative(DESKTOP_ROOT, MAC_ENTITLEMENTS)}`);
+    process.exit(1);
+  }
+  const machoFiles = listMacosMachOFiles();
+  if (machoFiles.length === 0) {
+    fail("捆绑 CPython 下未找到任何 Mach-O，疑似 provision 不完整。");
+    process.exit(1);
+  }
+  // 库先签、解释器（bin/python3.12）最后签。
+  const interp = machoFiles.filter((f) => path.basename(f) === "python3.12");
+  const libs = machoFiles.filter((f) => path.basename(f) !== "python3.12");
+  const ordered = [...libs, ...interp];
+  info(`signing ${ordered.length} Mach-O under bundled CPython (libs first, interpreter last)`);
+  for (const f of ordered) {
+    const isInterp = path.basename(f) === "python3.12";
+    const args = ["--force", "--options", "runtime", "--timestamp"];
+    if (isInterp) args.push("--entitlements", MAC_ENTITLEMENTS);
+    args.push("--sign", identity, f);
+    const r = spawnSync("codesign", args, { stdio: "inherit" });
+    if (r.status !== 0) {
+      fail(`codesign 失败：${path.relative(DESKTOP_ROOT, f)}（exit ${r.status}）`);
+      process.exit(1);
+    }
+  }
+  // 抽验解释器签名确实落到 Developer ID（非 adhoc），避免静默回归。
+  const verify = spawnSync(
+    "codesign",
+    ["-dvv", path.join(BUNDLED_PYTHON_DIR, "bin", "python3.12")],
+    { encoding: "utf-8" },
+  );
+  const out = `${verify.stdout || ""}${verify.stderr || ""}`;
+  if (/Signature=adhoc/.test(out) || !/Authority=Developer ID Application/.test(out)) {
+    fail(`捆绑 CPython 解释器签名校验未通过（仍是 adhoc 或非 Developer ID）：\n${out}`);
+    process.exit(1);
+  }
+  info("bundled CPython 解释器签名校验 ✓ (Developer ID + runtime)");
+}
+
+/**
+ * darwin 跳过 `python build.py` 时（交叉编译必须跳过）：确认目标 triple 的 sidecar / connector
+ * 已预先放进 `src-tauri/binaries/`（tauri.conf.json externalBin 按 `<name>-<triple>` 取），
+ * 且 `lipo -archs` 含目标架构。PyInstaller 不支持交叉打包，本机 build.py 只会产出本机架构。
+ */
+function assertPrebuiltMacosSidecars(target) {
+  let bad = false;
+  for (const name of ["agent-sidecar", "channel-connector"]) {
+    const rel = path.join("src-tauri", "binaries", `${name}-${target.rustTriple}`);
+    const abs = path.join(DESKTOP_ROOT, rel);
+    if (!fs.existsSync(abs)) {
+      fail(`预构建 sidecar 缺失：${rel}。`);
+      bad = true;
+      continue;
+    }
+    const archError = checkBinaryArch(abs, target);
+    if (archError) {
+      fail(`预构建 sidecar 架构不符：${rel} ${archError}。`);
+      bad = true;
+      continue;
+    }
+    info(`prebuilt ${name} ✓ (${rel}, ${target.swiftArch})`);
+  }
+  if (bad) {
+    fail(
+      target.arch === "x86_64"
+        ? "Intel sidecar 需在 Intel 机器上构建后放入：在 Intel Mac 上跑 `cd python && python build.py`，" +
+            "把 src-tauri/binaries/agent-sidecar-x86_64-apple-darwin 与 channel-connector-x86_64-apple-darwin " +
+            "拷到本机同名路径（并移走其它 triple 的副本，check-bundle --pre 会把它们当过期产物）。"
+        : `${target.rustTriple} sidecar 需在同架构机器上跑 python build.py 后放入 src-tauri/binaries/。`,
+    );
+    process.exit(1);
+  }
+}
+
+/** 随包 Node 可执行文件（交叉编译时 step 5/6 临时换成本机 Node，见 §53）。 */
+const BUNDLED_NODE_BIN = path.join(DESKTOP_ROOT, "src-tauri", "resources", "node", "bin", "node");
+const BUNDLED_NODE_ASIDE = `${BUNDLED_NODE_BIN}.cross-target-aside`;
+
+/** 上次交叉编译被强杀时留下的目标架构 Node 放回原位（此时原位是本机 Node 的副本）。 */
+function restoreBundledNodeIfLeftAside() {
+  if (!fs.existsSync(BUNDLED_NODE_ASIDE)) return false;
+  fs.rmSync(BUNDLED_NODE_BIN, { force: true });
+  fs.renameSync(BUNDLED_NODE_ASIDE, BUNDLED_NODE_BIN);
+  return true;
+}
+
+/**
+ * 保护清单 §53：mac 交叉编译时 step 5/6 的本机 cargo 构建 / 测试需要两样本机能用的东西：
+ *   1. 本机 triple 的 sidecar 文件（tauri build script 按本机 triple 检查 externalBin）：放空占位，已存在的不动；
+ *   2. 能在本机执行的随包 Node（`global_worker` 等测试用 `resources/node` 起真实 Worker，x86_64 Node 在没装
+ *      Rosetta 的 Apple 芯片上报 Bad CPU type）：把目标架构 Node 挪开，临时放本机 Node（process.execPath）的副本。
+ * 必须在 check-bundle --pre 之后（它按目标架构校验这两处），step 7 前调用返回的清理函数还原；进程退出时也会还原。
+ * 非交叉编译（含 Windows 的 null）什么都不做。
+ */
+function createCrossHostShims(target) {
+  if (hostSidecarPlaceholderNames(target).length === 0) return () => {};
+  if (restoreBundledNodeIfLeftAside()) info("cross build: 还原了上次遗留的目标架构 Node");
+  const created = [];
+  for (const name of hostSidecarPlaceholderNames(target)) {
+    const abs = path.join(DESKTOP_ROOT, "src-tauri", "binaries", name);
+    if (fs.existsSync(abs)) continue;
+    fs.writeFileSync(abs, "", { mode: 0o755 });
+    created.push(abs);
+  }
+  let nodeSwapped = false;
+  if (fs.existsSync(BUNDLED_NODE_BIN)) {
+    fs.renameSync(BUNDLED_NODE_BIN, BUNDLED_NODE_ASIDE);
+    fs.copyFileSync(process.execPath, BUNDLED_NODE_BIN);
+    fs.chmodSync(BUNDLED_NODE_BIN, 0o755);
+    nodeSwapped = true;
+  }
+  const cleanup = () => {
+    for (const abs of created.splice(0)) fs.rmSync(abs, { force: true });
+    if (nodeSwapped) {
+      nodeSwapped = false;
+      restoreBundledNodeIfLeftAside();
+    }
+  };
+  process.on("exit", cleanup);
+  info(
+    `cross build: host shims for step 5/6 · sidecar placeholders [${created.map((p) => path.basename(p)).join(", ")}]` +
+      (nodeSwapped ? ` · resources/node/bin/node → host node ${process.version}` : ""),
+  );
+  return cleanup;
+}
+
+// ============================================================================
 // 主流程
 // ============================================================================
 function main() {
-  info(`platform=${process.platform} arch=${process.arch} dryRun=${DRY_RUN}`);
+  // 保护清单 §50：Xcode 27 链接器弄坏 proc-macro dylib，darwin 给 RUSTFLAGS 加 -no_fixup_chains（其它平台不动）。
+  const linkerFix = applyMacosLinkerWorkaround(process.env);
+  if (linkerFix) info(`macOS linker workaround: ${linkerFix}=${process.env[linkerFix]}`);
+  // 保护清单 §38：macOS 目标架构（STABLEDGE_MACOS_TARGET，不设 = 本机）。Windows 为 null，下面所有
+  // macosTarget 分支都不进。
+  const macosTarget = process.platform === "darwin" ? resolveMacosTargetOrExit("release") : null;
+  // 保护清单 §53：交叉编译时 RUSTFLAGS 不到本机 proc-macro，改用本机 triple 的 linker 包装补 -no_fixup_chains。
+  const hostLinker = applyMacosCrossHostLinker(process.env, macosTarget, __dirname);
+  if (hostLinker) info(`macOS cross host linker: ${hostLinker}=${process.env[hostLinker]}`);
+  info(
+    `platform=${process.platform} arch=${process.arch}` +
+      (macosTarget ? ` macosTarget=${describeMacosTarget(macosTarget)}` : "") +
+      ` dryRun=${DRY_RUN}`,
+  );
+  // STABLEDGE_SKIP_PY_BUILD=1 只在 darwin 生效：跳过 step 3 的 python build.py，改为校验预放的 sidecar。
+  const skipPyBuild = macosTarget !== null && process.env.STABLEDGE_SKIP_PY_BUILD === "1";
+  if (macosTarget?.cross && !skipPyBuild && !DRY_RUN) {
+    fail(
+      `${MACOS_TARGET_ENV}=${macosTarget.arch} 是交叉编译（本机 ${macosTarget.hostArch}）：本机 python build.py ` +
+        "只会产出本机架构的 sidecar。请设 STABLEDGE_SKIP_PY_BUILD=1，并把目标架构机器上构建的 " +
+        `src-tauri/binaries/agent-sidecar-${macosTarget.rustTriple} / channel-connector-${macosTarget.rustTriple} 预先放好。`,
+    );
+    process.exit(1);
+  }
   // 评审收口（review2-finding-high1）：废弃 ENV 兜底守红线，dry-run 路径
   // 也拦得住——避免 ops 残留 `WINDOWS_SIGNING_CERT_PATH` /
   // `WINDOWS_SIGNING_CERT_PASSWORD` 时静默走旧 PFX 思路而无人发觉。
@@ -853,8 +1141,13 @@ function main() {
     step(3, "[dry-run] skip python build.py");
     step(4, "[dry-run] skip check-bundle --pre");
   } else {
-    step(3, "python build.py (sidecar)");
-    run("python build.py", "python", ["build.py"], { cwd: PYTHON_DIR });
+    if (skipPyBuild) {
+      step(3, `[skip] python build.py (STABLEDGE_SKIP_PY_BUILD=1) · verify prebuilt sidecar`);
+      assertPrebuiltMacosSidecars(macosTarget);
+    } else {
+      step(3, "python build.py (sidecar)");
+      run("python build.py", "python", ["build.py"], { cwd: PYTHON_DIR });
+    }
     const helperPath = buildWfpHelper();
     signWfpHelper(helperPath, signed);
     signThemeShell(buildThemeShell(), signed);
@@ -862,11 +1155,18 @@ function main() {
     // 每次发版按各自 lockfile 重装，不依赖构建机上碰巧残留的依赖，用户装机后无需自己安装任何东西。
     run("office-worker:install", "npm", ["run", "office-worker:install"]);
     run("skill-runtime:install", "npm", ["run", "skill-runtime:install"]);
+    // mac 分支（保护清单 §65）：交叉编 Intel 时 npm ci 装的是本机架构的 esbuild，换成目标架构。
+    if (macosTarget?.cross) {
+      run("skill-runtime-macos-cross", "node", ["scripts/skill-runtime-macos-cross.mjs"]);
+    }
     // 内置技能的 Python 依赖同理随包分发：用户机器上现装的扩展模块没签名，开着 SAC 时加载会被拦。
     run("python-skill-deps:install", "npm", ["run", "python-skill-deps:install"]);
     step(4, "check-bundle --pre");
     run("check-bundle", "node", ["scripts/check-bundle.mjs", "--pre", process.platform]);
   }
+
+  // 保护清单 §53：必须在 check-bundle --pre 之后放（它把非目标 triple 的 sidecar 当过期产物），step 7 前删。
+  const removeHostPlaceholders = createCrossHostShims(macosTarget);
 
   step(5, "check:codegen");
   run("check:codegen", "npm", ["run", "check:codegen"]);
@@ -881,6 +1181,13 @@ function main() {
   run("test:tui", "npm", ["run", "test:tui"]);
   run("lint:tui", "npm", ["run", "lint:tui"]);
   run("fmt:tui:check", "npm", ["run", "fmt:tui:check"]);
+  if (process.platform === "darwin") {
+    // 合并 domode 易被覆盖的 macOS 专属行为，见 docs/MacOS-only/macos-merge-protection-checklist.md。
+    run("test:macos-guards", "npx", ["vitest", "run", ...MACOS_GUARD_TESTS]);
+    run("test:pc-host", "node", ["scripts/build-pc-control-macos.mjs", "--test"]);
+  }
+
+  removeHostPlaceholders();
 
   if (DRY_RUN) {
     info("[dry-run] 跳过 step 7-10（npm run build / tauri build / sign / check-bundle --post）。");
@@ -903,6 +1210,19 @@ function main() {
   // 命令行小程序进图形安装包的 bin\（Q-316/318）。
   buildCliBin(signed);
 
+  // macOS：捆绑 CPython 必须就位，且（签名模式下）在 tauri 封包前用 Developer ID
+  // 预签名其全部 Mach-O——见 signBundledMacosPython() 注释里的"为何在 build 之前"。
+  if (process.platform === "darwin") {
+    assertBundledMacosPython(macosTarget);
+    if (signed) {
+      signBundledMacosPython(process.env.APPLE_DEVELOPER_ID_APPLICATION);
+    } else {
+      info("[skip] 捆绑 CPython 预签名（dry-run / unsigned）");
+    }
+    buildMacosPcControlHost(signed ? process.env.APPLE_DEVELOPER_ID_APPLICATION : null);
+    buildMacosLidHelper(signed ? process.env.APPLE_DEVELOPER_ID_APPLICATION : null);
+  }
+
   step(8, `tauri build${signed ? " (signed)" : " (unsigned, --no-sign)"}`);
   const tauriArgs = ["run", "tauri", "build"];
   const override = buildTauriConfigOverride(signed, updater, windowsBundles);
@@ -918,6 +1238,11 @@ function main() {
   // stabledge-host 声明了 required-features = ["terminal-host"]，因此不编也不进安装包（Q-296）。
   // 终端版 stabledge-tui 不在宿主 crate 里，也不进安装包。
   const passthrough = ["--ci", "--features", "gui"];
+  // 保护清单 §38：只有显式设置 STABLEDGE_MACOS_TARGET 才传 --target（即使与本机相同），产物随之
+  // 落到 <target>/<triple>/release，与 target-dir.mjs::resolveReleaseDir 同口径；未设时与原来一致。
+  if (macosTarget?.explicit) {
+    passthrough.push("--target", macosTarget.rustTriple);
+  }
   if (windowsBundles && windowsBundles.length > 0) {
     passthrough.push("--bundles", ...windowsBundles);
   }
@@ -974,19 +1299,38 @@ function main() {
     buildInstallerShell(signed, releaseBrand.brand);
   }
 
-  if (process.platform === "darwin" && signed) {
-    step(9, "notarize + staple (macOS only, signed)");
-    const version = packageVersion();
-    const arch = process.arch === "arm64" ? "aarch64" : "x64";
-    const dmg = path.join(
-      resolveReleaseDir(DESKTOP_ROOT),
-      "bundle",
-      "dmg",
-      `StablEdge_${version}_${arch}.dmg`,
-    );
-    run("notarize-macos", "node", ["scripts/notarize-macos.mjs", dmg]);
+  // macOS 分发产物为 PKG（替代 DMG）：Tauri 只产 `.app`（见 tauri.macos.conf.json
+  // targets=["app"]），这里用 pkg-macos.mjs 封成 `.pkg`。signed 时用 Developer ID
+  // Installer 证书签；dry-run / unsigned 时产无签名 pkg 仅验流程。
+  if (process.platform === "darwin") {
+    step("8.5", `pkg-macos${signed ? " (signed)" : " (unsigned)"}`);
+    const version = JSON.parse(
+      fs.readFileSync(path.join(DESKTOP_ROOT, "package.json"), "utf-8"),
+    ).version;
+    // 文件名架构沿用旧命名（aarch64 / x64），按目标而非本机取（交叉编译 Intel 时是 x64）。
+    const arch = macosTarget.pkgArch;
+    const releaseDir = resolveReleaseDir(DESKTOP_ROOT);
+    const appPath = path.join(releaseDir, "bundle", "macos", "StablEdge.app");
+    const pkgPath = path.join(releaseDir, "bundle", "pkg", `StablEdge_${version}_${arch}.pkg`);
+    run("pkg-macos", "node", ["scripts/pkg-macos.mjs", appPath, pkgPath]);
+
+    if (signed) {
+      step(9, "notarize + staple (macOS only, signed)");
+      run("notarize-macos", "node", ["scripts/notarize-macos.mjs", pkgPath]);
+    } else {
+      step(9, "[skip] notarize (dry-run / unsigned)");
+    }
+
+    // 保护清单 §46（pkg打包.md §9.9）：tauri build 里打的 updater 包是 pkg-macos 修软链、re-seal
+    // 之前的快照——npm / npx 是解引用副本，自动更新后的用户跑不起来。用修好的 .app 重做并重签。
+    if (updater.enabled) {
+      step("9.5", "macOS updater archive from fixed .app (re-tar + re-sign)");
+      run("macos-updater-archive", "node", ["scripts/macos-updater-archive.mjs", appPath], {
+        env: buildEnv,
+      });
+    }
   } else {
-    step(9, "[skip] notarize (Windows 或 dry-run)");
+    step(9, "[skip] notarize (Windows)");
   }
 
   step(10, "check-bundle --post");

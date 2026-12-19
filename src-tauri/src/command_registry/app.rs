@@ -1,4 +1,4 @@
-//! `app` 领域命令注册（覆盖 `auth`, `window`, `window_threads`, `window_form`, `diagnostics`, `system_metrics`, `app_info`, `qr_code`, `autostart`, `file_open`, `update_release_image`, `update_staging`, `update_exit_install`, `changelog`, `sandbox_network`, `ui_preferences`, `ui_font`, `ui_theme`, `desktop_notification`, `desktop_notification_view`）。
+//! `app` 领域命令注册（覆盖 `auth`, `window`, `window_threads`, `window_form`, `diagnostics`, `system_metrics`, `app_info`, `qr_code`, `autostart`, `file_open`, `update_release_image`, `update_staging`, `update_exit_install`, `changelog`, `sandbox_network`, `ui_preferences`, `ui_font`, `ui_theme`, `desktop_notification`, `desktop_notification_view`, mac 分支的 `window_appearance`, `system_privacy`, `lid_awake`, `clipboard_image`）。
 //! 新命令追加到列表里同模块的相邻位置；链路说明见 `command_registry/mod.rs`。
 
 macro_rules! app_commands {
@@ -28,12 +28,15 @@ macro_rules! app_commands {
             crate::commands::window::window_close,
             crate::commands::window::window_ensure_tray,
             crate::commands::window::window_hide_to_tray,
+            crate::commands::window::window_macos_ensure_tray,
+            crate::commands::window::window_macos_tray_lid,
             crate::commands::window::app_exit,
             crate::commands::tray_exit::window_tray_exit_respond,
             crate::commands::window::window_lock_size,
             crate::commands::window::window_unlock_size,
             crate::commands::window::window_set_backdrop,
             crate::commands::window::window_get_system_theme,
+            crate::commands::window_appearance::window_macos_set_appearance,
             crate::commands::window_threads::thread_open_in_new_window,
             crate::commands::window_threads::thread_focus_owner_window,
             crate::commands::window_threads::window_threads_sync,
@@ -70,9 +73,22 @@ macro_rules! app_commands {
             crate::commands::sandbox_network::sandbox_network_configure,
             crate::commands::desktop_notification::desktop_notify,
             crate::commands::desktop_notification::desktop_notify_retract,
+            crate::commands::desktop_notification::desktop_notification_authorization,
+            crate::commands::desktop_notification::desktop_notification_request_authorization,
+            crate::commands::desktop_notification::desktop_notification_open_settings,
+            crate::commands::system_privacy::system_privacy_status,
+            crate::commands::system_privacy::system_privacy_request,
+            crate::commands::system_privacy::system_privacy_open_settings,
             crate::commands::desktop_notification::os_settings::desktop_notify_open_os_settings,
             crate::commands::desktop_notification::policy::notify_policy_get,
             crate::commands::desktop_notification_view::desktop_notify_report_view,
+            // lid_awake（mac 分支专属，保护清单 §47：合盖继续工作）
+            crate::commands::lid_awake::lid_awake_status,
+            crate::commands::lid_awake::lid_awake_set,
+            crate::commands::lid_awake::lid_awake_open_login_items,
+            crate::commands::lid_awake::lid_awake_uninstall,
+            // clipboard_image（mac 分支专属，保护清单 §61：复制图片经 NSPasteboard）
+            crate::commands::clipboard_image::clipboard_write_image,
             // ui_pref 域（P1-1 示范域，P1-1b 第 6 步 shim 清理完毕，已无兼容层）
             crate::commands::ui_preferences::ui_pref_get,
             crate::commands::ui_preferences::ui_pref_set,

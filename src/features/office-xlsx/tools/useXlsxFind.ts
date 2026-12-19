@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { OfficeOp, XlsxFindHit, XlsxSheetMeta } from "../../../generated/commands";
-import { OFFICE_FIND_PREFILL_MAX_CHARS } from "../../office-find/constants";
+import { isMacOS } from "../../../platform/os";
+import { OFFICE_FIND_PREFILL_MAX_CHARS, officeFindKeyHints } from "../../office-find/constants";
 import type { OfficeFindBarProps } from "../../office-find/OfficeFindBar";
 import { findMatchOffsets } from "../../office-find/officeFindMatch";
 import { useOfficeFindHotkeys } from "../../office-find/useOfficeFindHotkeys";
@@ -244,6 +245,8 @@ export function useXlsxFind(options: XlsxFindOptions) {
       ? {
           expanded: replaceOpen,
           onToggleExpanded: () => setReplaceOpen((v) => !v),
+          // macOS 的替换键 ⌥⌘F 不好猜，开关上提示；Windows 口径不变（原来就没有提示）。
+          toggleShortcut: isMacOS() ? officeFindKeyHints().openReplace : undefined,
           value: replaceValue,
           onValueChange: setReplaceValue,
           onReplace,

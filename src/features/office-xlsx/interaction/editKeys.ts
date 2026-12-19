@@ -6,7 +6,10 @@
  * 三种状态：ready（就绪，没在编辑）、enter（打字开始的「输入」，方向键 = 提交并移动）、
  * edit（F2 / 双击 / 编辑栏进入的「编辑」，方向键在文字里移动光标）。
  * 组字期间（isComposing 或 keyCode 229）一律返回 null，回车选词、方向键翻候选都不拦。
+ * macOS：⌥+键在 Mac 键盘上就是打字（德语布局 ⌥L = @、美式 ⌥C = ç），不带 ⌘ / ⌃、产生单个字符时
+ * 与普通打字一样开始编辑。Windows 上 Alt 组合照旧不算打字。
  */
+import { isMacOS } from "../../../platform/os";
 
 export type EditMode = "ready" | "enter" | "edit";
 export type MoveDir = "up" | "down" | "left" | "right";
@@ -38,14 +41,20 @@ const ARROWS: Record<string, MoveDir> = {
   ArrowRight: "right",
 };
 
+/** macOS 上 ⌥ 打出的单个字符（不带 ⌘ / ⌃）。 */
+function isMacOptionChar(e: EditKeyInput, mac: boolean): boolean {
+  return mac && e.altKey && !e.ctrlKey && !e.metaKey && e.key.length === 1;
+}
+
 function isPrintable(e: EditKeyInput): boolean {
   return e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
 }
 
-function readyCommand(e: EditKeyInput, mod: boolean): EditCommand | null {
+function readyCommand(e: EditKeyInput, mod: boolean, mac: boolean): EditCommand | null {
   const key = e.key.toLowerCase();
   if (mod && !e.altKey && key === "z") return e.shiftKey ? { type: "redo" } : { type: "undo" };
   if (mod && !e.altKey && !e.shiftKey && key === "y") return { type: "redo" };
+  if (isMacOptionChar(e, mac)) return { type: "begin", keep: false, preventDefault: false };
   if (mod || e.altKey) return null;
   if (e.key === " " && e.shiftKey) return null; // Shift+空格选整行，归批 1 导航
   if (e.key === "Delete") return { type: "clear" };
@@ -73,8 +82,12 @@ function editingCommand(e: EditKeyInput, mode: EditMode, mod: boolean): EditComm
   return null;
 }
 
-export function decideEditKey(e: EditKeyInput, mode: EditMode): EditCommand | null {
+export function decideEditKey(
+  e: EditKeyInput,
+  mode: EditMode,
+  mac: boolean = isMacOS(),
+): EditCommand | null {
   if (e.isComposing || e.keyCode === IME_KEY_CODE) return null;
   const mod = e.ctrlKey || e.metaKey;
-  return mode === "ready" ? readyCommand(e, mod) : editingCommand(e, mode, mod);
+  return mode === "ready" ? readyCommand(e, mod, mac) : editingCommand(e, mode, mod);
 }

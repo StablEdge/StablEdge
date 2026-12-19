@@ -29,13 +29,20 @@ import { PluginFileInstallHost } from "../../features/plugin-file-open/PluginFil
 import { useUpdateCheckScheduler } from "../../features/updates/useUpdateCheckScheduler";
 import { TEAM_AUTH_PAGES } from "../../flavor/teamAuthPages";
 import { I18nAppShell } from "../../i18n/I18nAppShell";
+import { useMacOSMenubarTray } from "../../components/chrome/useMacOSMenubarTray";
+import { useLidAwakeTraySync } from "../../features/mac-lid";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { GlobalFolderSetup } from "../../features/global-folder/GlobalFolderSetup";
 import { resolveGlobalFolderGate } from "../../features/global-folder/globalFolderGate";
 import { ensureTrayIcon } from "../../components/chrome/closeBehavior";
+import { isMacOS } from "../../platform/os";
+import { isMainWindow } from "../../platform/windowIdentity";
 import { useMainCloseFallback } from "../../components/chrome/mainCloseFallback";
 import { TEAM_SKILL_UI } from "../../flavor/teamSkillUi";
 import { IslandSetupDialog, IslandShell, useIslandStore } from "../../features/island";
+import { NotificationPermissionModal } from "../../features/notification-permission";
+import { SystemPrivacyPrompt } from "../../features/system-privacy";
+import { MacPermissionsModal } from "../../features/mac-permissions";
 import { initializeAccountScopeToken } from "../../platform/accountScope";
 import { logger } from "../../platform/log";
 import { rehydrateUserPersistedStores } from "../../stores/resetUserStores";
@@ -227,12 +234,20 @@ function AppShellContent({
   loadWorkspace,
 }: AppShellContentProps) {
   const { t } = useTranslation("shell");
+  // macOS：启动即在系统菜单栏常驻 SE 托盘图标（登录前后都在）。幂等，跨窗口
+  // 重复调用由宿主 `tray_by_id` 去重；非 macOS / 非 Tauri 为 no-op。
+  useMacOSMenubarTray({ show: t("tray.show"), exit: t("tray.exit") });
+  // macOS 合盖继续工作（保护清单 §47）：托盘勾选项 + 暂停 / 恢复通知，只在主窗口生效。
+  useLidAwakeTraySync();
+
   // 岛化：主窗口被宿主缩成小球 / 胶囊时换渲染根；形态镜像只在宿主命令成功后写入。
   const appForm = useIslandStore((s) => s.form);
 
-  // 托盘常驻：登录页 / 主界面 / 启动失败页均刷新菜单文案；宿主 setup 已创建图标，
-  // 这里只 set_menu，不移除。
+  // Windows/Linux 托盘常驻：登录页 / 主界面 / 启动失败页均刷新菜单文案；宿主
+  // setup 已创建图标，这里只 set_menu，不移除。
+  // macOS 例外：菜单栏 SE 托盘由上方 `useMacOSMenubarTray` 负责，避免重复图标。
   useEffect(() => {
+    if (isMacOS()) return;
     void ensureTrayIcon({
       show: t("tray.show"),
       hide: t("tray.hide"),
@@ -297,6 +312,11 @@ function AppShellContent({
         <PluginFileInstallHost />
         <ThemeHost />
         <IslandSetupDialog />
+        {/* 岛形态不挂：那是置顶小窗，弹不下标准模态。授权是应用级的，多窗口下只在
+            主窗口问一次，别每开一个工作区窗口就再弹一遍。 */}
+        {/* macOS：全量授权向导里已含通知授权，不再单独弹通知引导（mac 分支，保护清单 §36）。 */}
+        {isMainWindow() && (isMacOS() ? <MacPermissionsModal /> : <NotificationPermissionModal />)}
+        <SystemPrivacyPrompt />
         <DelistedModelsNotice />
         <SidecarRestartingNotice lifecycle={sidecarLifecycle} />
       </>

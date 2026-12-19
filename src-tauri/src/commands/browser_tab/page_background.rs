@@ -15,7 +15,8 @@ pub(super) fn apply_tab_background(
     webview: &tauri::Webview,
     dark: bool,
 ) {
-    let background = webview.url().map_or(WEBVIEW_PAGE_BACKGROUND, |url| {
+    // 不能直接 `webview.url()`：mac 上空白新标签会在主线程 panic 退出（清单 §49）；其它平台等价于 `url().ok()`。
+    let background = crate::webview_url::current(webview).map_or(WEBVIEW_PAGE_BACKGROUND, |url| {
         tab_background_color(dark, &url)
     });
     if let Err(e) = webview.set_background_color(Some(background)) {
@@ -25,6 +26,13 @@ pub(super) fn apply_tab_background(
             "apply browser background color failed"
         );
     }
+    // mac：wry 设底色会把 WKWebView 置透明，网页要再打开 drawsBackground（清单 §54）。
+    #[cfg(target_os = "macos")]
+    super::page_background_macos::sync_draws_background(
+        op,
+        webview,
+        background == WEBVIEW_PAGE_BACKGROUND,
+    );
 }
 
 /// 新文档提交（`PageLoadEvent::Started`，WebView2 `ContentLoading`）时切到网页默认白，
@@ -44,4 +52,7 @@ pub(super) fn apply_committed_page_background<R: tauri::Runtime>(
             "apply committed page background failed"
         );
     }
+    // mac：同上，网页文档提交时让 WKWebView 不透明（清单 §54）。
+    #[cfg(target_os = "macos")]
+    super::page_background_macos::sync_draws_background(op, webview, true);
 }

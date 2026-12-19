@@ -16,7 +16,10 @@ use crate::cli::exe_name::resolve_executable_on_disk;
 use crate::mcp::constants_launch::{ENV_PATH, ENV_PATHEXT, PATH_LIST_SEPARATOR};
 use std::path::{Path, PathBuf};
 
-/// pip `--user` 的脚本目录。
+/// pip `--user` 的脚本目录。macOS 用自己的一份（`<userbase>/bin`，见 `resolve_macos.rs`）。
+#[cfg(target_os = "macos")]
+use super::resolve::macos::PIP_USER_SCRIPTS_ARGS;
+#[cfg(not(target_os = "macos"))]
 const PIP_USER_SCRIPTS_ARGS: &[&str] = &[
     "-c",
     "import sysconfig;print(sysconfig.get_path('scripts','nt_user'))",
@@ -134,13 +137,12 @@ pub async fn locate_installed(
     npm_prefix_bin: &Path,
 ) -> Option<String> {
     let installer = installer_dirs(mode, program).await;
-    let parts = search_parts(
-        mode,
-        npm_prefix_bin,
-        registry_paths(),
-        installer,
-        env_var(ENV_PATH),
-    );
+    let host = env_var(ENV_PATH);
+    // macOS：宿主 PATH 合并登录 shell 的 PATH（从访达启动时进程 PATH 只有系统目录）。
+    #[cfg(target_os = "macos")]
+    let host = super::resolve::macos::merged_host_path(host.map(Into::into))
+        .and_then(|path| path.into_string().ok());
+    let parts = search_parts(mode, npm_prefix_bin, registry_paths(), installer, host);
     let search = join_search_path(&parts);
     let pathext = env_var(ENV_PATHEXT);
     find_in(name, &search, pathext.as_deref()).map(|path| path.display().to_string())

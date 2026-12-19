@@ -1,9 +1,12 @@
 import type React from "react";
+import { isMacOS } from "../../../platform/os";
 
 /** 输入法正在处理这个按键时浏览器报的 keyCode / which（Windows 上的「Process」键）。 */
 export const IME_PROCESS_KEY_CODE = 229;
 
 const ENTER_KEY = "Enter";
+/** macOS WKWebView 在输入法处理按键时可能报的 `key`（mac 分支，保护清单 §51）。 */
+const IME_PROCESS_KEY = "Process";
 
 /** 编辑区的组字标记：`compositionstart` 置位、`compositionend` 清掉（见 `ComposerEditable`）。 */
 export type ComposingRef = { current: boolean };
@@ -16,14 +19,27 @@ export type ComposingRef = { current: boolean };
 const justEnded = new WeakMap<ComposingRef, number>();
 let endToken = 0;
 
+/**
+ * 「这一拍」何时结束。macOS WKWebView 上中文输入法确认候选的 Enter keydown 可能落在
+ * `compositionend` 之后的下一个任务里（早于下一帧），`setTimeout(0)` 窗口不够，延到下一帧
+ * （mac 分支，保护清单 §51）；其它平台与上游一致。
+ */
+function scheduleEndOfTick(fn: () => void): void {
+  if (isMacOS() && typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => fn());
+    return;
+  }
+  setTimeout(fn, 0);
+}
+
 /** 组字结束：清掉组字标记，并在这一拍内继续把回车当作选词。 */
 export function markCompositionEnd(composingRef: ComposingRef): void {
   composingRef.current = false;
   const token = ++endToken;
   justEnded.set(composingRef, token);
-  setTimeout(() => {
+  scheduleEndOfTick(() => {
     if (justEnded.get(composingRef) === token) justEnded.delete(composingRef);
-  }, 0);
+  });
 }
 
 /**
@@ -33,8 +49,23 @@ export function markCompositionEnd(composingRef: ComposingRef): void {
 export function isComposingKey(event: React.KeyboardEvent, composingRef?: ComposingRef): boolean {
   if (event.nativeEvent.isComposing) return true;
   if (event.keyCode === IME_PROCESS_KEY_CODE || event.which === IME_PROCESS_KEY_CODE) return true;
+  if (isMacOS() && event.key === IME_PROCESS_KEY) return true;
   if (!composingRef) return false;
   return composingRef.current || justEnded.has(composingRef);
+}
+
+/**
+ * macOS：组字刚结束（`isComposing` 已是 false、这一拍的标记还在）的确认 Enter 不拦的话，
+ * contentEditable 会多插一个换行。组字进行中的 Enter 交给输入法，不能拦。
+ * 只在 {@link isComposingKey} 为真时调用；其它平台不做任何事（mac 分支，保护清单 §51）。
+ */
+export function swallowImeConfirmEnter(
+  event: React.KeyboardEvent,
+  composingRef?: ComposingRef,
+): void {
+  if (!isMacOS() || !composingRef) return;
+  if (event.key !== ENTER_KEY || event.nativeEvent.isComposing) return;
+  if (composingRef.current || justEnded.has(composingRef)) event.preventDefault();
 }
 
 /**

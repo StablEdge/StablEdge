@@ -57,13 +57,16 @@ pub fn owner_of(
 
 #[cfg(windows)]
 pub use win::{container_hwnd, set_targets};
+// macOS：NSEvent 本地监听 + 视图链命中（保护清单 §86）。
+#[cfg(target_os = "macos")]
+pub use mac::{container_hwnd, set_targets};
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn set_targets(targets: Vec<(String, isize)>, on_takeover: fn(String)) {
     let _ = (targets, on_takeover);
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub async fn container_hwnd(webview: tauri::Webview) -> Option<isize> {
     let _ = webview;
     None
@@ -72,6 +75,10 @@ pub async fn container_hwnd(webview: tauri::Webview) -> Option<isize> {
 #[cfg(windows)]
 #[path = "input_watch_win.rs"]
 mod win;
+
+#[cfg(target_os = "macos")]
+#[path = "input_watch_macos.rs"]
+mod mac;
 
 #[cfg(test)]
 mod tests {

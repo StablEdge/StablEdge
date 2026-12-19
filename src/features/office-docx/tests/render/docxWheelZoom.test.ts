@@ -2,7 +2,10 @@
 /** Word Ctrl+滚轮缩放（11-23 ⑦）：纯函数 + useDocxWheelZoom 的挂载、让路、以指针为中心。 */
 import { useState } from "react";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../../platform/os", () => ({ isMacOS: () => os.mac }));
 import {
   DOCX_WHEEL_DELTA_MODE_LINE,
   DOCX_ZOOM_MAX,
@@ -14,6 +17,7 @@ import { useDocxWheelZoom } from "../../ui/useDocxWheelZoom";
 
 afterEach(() => {
   document.body.innerHTML = "";
+  os.mac = false;
 });
 
 describe("accumulateDocxWheel", () => {
@@ -134,5 +138,26 @@ describe("useDocxWheelZoom", () => {
 
     unmount();
     expect(ctrlWheel(second).defaultPrevented).toBe(false);
+  });
+
+  it("Windows：Win(meta)+滚轮不缩放文档，也不标本地缩放", () => {
+    const root = scrollBox();
+    const { result } = renderHook(() => useHarness({ current: root }));
+    expect(ctrlWheel(root, { ctrlKey: false, metaKey: true }).defaultPrevented).toBe(false);
+    expect(result.current).toBe(1);
+    expect(root.hasAttribute("data-app-zoom")).toBe(false);
+  });
+
+  it("macOS：⌘+滚轮缩放文档，滚动容器只声明滚轮本地缩放；捏合（ctrlKey）照旧", () => {
+    os.mac = true;
+    const root = scrollBox();
+    const { result, unmount } = renderHook(() => useHarness({ current: root }));
+    expect(root.getAttribute("data-app-zoom")).toBe("wheel");
+    expect(ctrlWheel(root, { ctrlKey: false, metaKey: true }).defaultPrevented).toBe(true);
+    expect(result.current).toBe(1.1);
+    expect(ctrlWheel(root).defaultPrevented).toBe(true);
+    expect(result.current).toBe(1.2);
+    unmount();
+    expect(root.hasAttribute("data-app-zoom")).toBe(false);
   });
 });

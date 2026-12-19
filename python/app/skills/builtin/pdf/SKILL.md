@@ -183,13 +183,43 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 import os
+import sys
 
-font_path = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts", "msyh.ttc")
-if os.path.exists(font_path):
-    pdfmetrics.registerFont(TTFont("MSYH", font_path))
+# 中文字体按平台候选，逐个尝试，第一个能注册的生效。
+# reportlab 只支持 TrueType 轮廓：macOS 的 PingFang / Hiragino 多为 CFF 轮廓，会注册失败并跳到下一个。
+if sys.platform == "win32":
+    FONT_CANDIDATES = [os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts", "msyh.ttc")]
+elif sys.platform == "darwin":
+    FONT_CANDIDATES = [
+        "/System/Library/Fonts/PingFang.ttc",
+        "/System/Library/Fonts/STHeiti Medium.ttc",
+        "/System/Library/Fonts/STHeiti Light.ttc",
+        "/System/Library/Fonts/Supplemental/Songti.ttc",
+        "/Library/Fonts/Arial Unicode.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ]
+else:
+    FONT_CANDIDATES = [
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+        "/usr/share/fonts/wqy-microhei/wqy-microhei.ttc",
+    ]
+
+CJK_FONT = None
+for font_path in FONT_CANDIDATES:
+    if not os.path.exists(font_path):
+        continue
+    try:
+        pdfmetrics.registerFont(TTFont("CJK", font_path))  # .ttc 默认取第 0 个子字体
+        CJK_FONT = "CJK"
+        break
+    except Exception:
+        continue
 
 doc = SimpleDocTemplate("report.pdf", pagesize=A4)
 styles = getSampleStyleSheet()
+if CJK_FONT:  # 内置字体没有中文字形，不切换会显示成黑块
+    for name in ("Title", "Normal"):
+        styles[name].fontName = CJK_FONT
 story = []
 story.append(Paragraph("报告标题", styles["Title"]))
 story.append(Spacer(1, 12))

@@ -15,7 +15,7 @@ use crate::storage::db::subagent_branch::{
 };
 use crate::storage::db::subagent_sandbox::{self as slots, STATE_BUSY, STATE_HELD};
 
-use super::super::{ops, strip_root, WorktreeError, BRANCH_PREFIX, ERROR_GIT_FAILED};
+use super::super::{ops, under_root, WorktreeError, BRANCH_PREFIX, ERROR_GIT_FAILED};
 use super::release::summary;
 use super::shadow::{self, ShadowSnapshot};
 use super::{
@@ -317,7 +317,8 @@ pub(super) async fn detach_holder(
     let Some(dir) = git::worktree_holding(repo_root, branch).await? else {
         return Ok(());
     };
-    if strip_root(&dir, &sandboxes_root(user_root)).is_none() {
+    // git 报的是 realpath（macOS 的 `/var` → `/private/var`），见 `under_root`。
+    if !under_root(&dir, &sandboxes_root(user_root)) {
         return Err(WorktreeError::new(
             ERROR_BRANCH_BUSY,
             format!("分支 {branch} 正被工作树 {} 检出", dir.display()),

@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+pub(crate) mod child_reaper_macos;
 pub(crate) mod host_job;
 pub(crate) mod no_window;
 pub(crate) mod output;

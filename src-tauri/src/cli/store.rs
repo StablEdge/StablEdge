@@ -72,6 +72,7 @@ mod tests {
 
     /// 装在内置 node 里的有标；装在 npm-global、内置自带命令、npx 条目、没有路径、资源目录未知的无标。
     #[test]
+    #[cfg_attr(target_os = "macos", ignore = "Windows 语义：用 C:\\App 盘符路径，Unix 上被当成相对段（保护清单 §51）")]
     fn entries_in_the_bundled_runtime_are_flagged() {
         let (res, user) = (Path::new(r"C:\App"), Path::new(r"D:\data\u1"));
         let node = res.join(DIR_NODE);

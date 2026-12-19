@@ -211,6 +211,8 @@ fn signed_pack_rejects_legacy_icon_size() {
     );
 }
 
+/// perf-monitor 只声明 `windows-x86_64`，其它平台解析即 `UnsupportedPlatform`。
+#[cfg(target_os = "windows")]
 #[test]
 fn perf_monitor_example_builds_as_a_regular_surface_plugin() {
     let example =

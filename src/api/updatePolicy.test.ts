@@ -35,6 +35,25 @@ describe("resolvePolicyTarget", () => {
     });
   });
 
+  // mac 分支（保护清单 §38）：macOS 两架构各出独立安装包，架构显式匹配。
+  it("macOS 架构显式匹配：宿主串 macos-<arch>，Intel 认 x86_64 / x64，认不出的不当 Intel", () => {
+    const archOf = (p: string) => updatePolicyTestUtils.resolvePolicyTarget(p).arch;
+    expect(archOf("macos-aarch64")).toBe("aarch64");
+    expect(archOf("macos-arm64")).toBe("aarch64");
+    expect(archOf("macos-x86_64")).toBe("x86_64");
+    expect(archOf("darwin-x64")).toBe("x86_64");
+    expect(archOf("macos-powerpc")).toBe("unknown");
+    expect(archOf("macos")).toBe("unknown");
+    expect(updatePolicyTestUtils.resolvePolicyTarget("macos-x86_64").target).toBe("macos");
+  });
+
+  it("Windows 架构判定保持原样（不含 aarch64 即 x86_64）", () => {
+    const archOf = (p: string) => updatePolicyTestUtils.resolvePolicyTarget(p).arch;
+    expect(archOf("windows-x86_64")).toBe("x86_64");
+    expect(archOf("windows-aarch64")).toBe("aarch64");
+    expect(archOf("windows")).toBe("x86_64");
+  });
+
   it("Win11 包装在 Win10（build 19045）上走 windows-10 通道", () => {
     expect(updatePolicyTestUtils.resolvePolicyTarget("windows-x86_64", 19045)).toEqual({
       target: "windows-10",

@@ -17,6 +17,15 @@ import {
   TERMINAL_HISTORY_LIST_LIMIT,
   TERMINAL_HISTORY_SHORTCUT_SUFFIX,
 } from "./constants";
+import { formatShortcutCombo } from "../../i18n/modKey";
+import { isMacOS } from "../../platform/os";
+
+/** Windows 保持原文案；macOS 显示 ⌥⇧⌘H（判断逻辑本就接受 ⌘）。 */
+function historyShortcutLabel(): string {
+  return isMacOS()
+    ? formatShortcutCombo({ key: "H", mod: true, alt: true, shift: true })
+    : modShortcut(TERMINAL_HISTORY_SHORTCUT_SUFFIX);
+}
 
 export function TerminalCommandHistoryModal({
   open,
@@ -93,7 +102,7 @@ export function TerminalCommandHistoryModal({
           <div className="flex items-center justify-between gap-3">
             <span>{t("terminal.history.title")}</span>
             <span className="rounded-md border border-line px-1.5 py-0.5 text-caption text-fg-muted">
-              {modShortcut(TERMINAL_HISTORY_SHORTCUT_SUFFIX)}
+              {historyShortcutLabel()}
             </span>
           </div>
         }

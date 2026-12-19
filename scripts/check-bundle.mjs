@@ -6,7 +6,7 @@
  *   --pre  <platform>  在 `tauri build` 之前调，看源产物
  *                       （src-tauri/binaries 下的 sidecar 文件）。
  *   --post <platform>  在 `tauri build` 之后调，看 bundle 产物
- *                       （NSIS / MSI / DMG / .app + 体积基线 + 可选签名 verify）。
+ *                       （Windows: NSIS / MSI；macOS: PKG + .app；+ 体积基线 + 可选签名 verify）。
  *
  * 设计动机（plan §P9-3 评审收口 finding 2）：
  *   `target/release/binaries/` 不是 Tauri 稳定契约——sidecar 是否在该目录有
@@ -23,11 +23,14 @@
  * 凭据未注入的 P9-4 当前形态不会因签名缺失误报红（plan §P9-4）。
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { checkMacosPythonCompat } from "./check-macos-python-compat.mjs";
+import { RIPGREP_LICENSE_FILES } from "./check-release-resources.mjs";
 import {
   checkSkillRuntimeInstalled,
   checkSkillRuntimeSource,
@@ -37,6 +40,9 @@ import {
   describePythonOfficeFailure,
   PYTHON_OFFICE_LIBS,
 } from "./check-python-office-libs.mjs";
+import { checkBinaryArch, describeMacosTarget, resolveMacosTargetOrExit } from "./macos-target.mjs";
+import { verifyUpdaterArchive } from "./macos-updater-archive.mjs";
+import { checkPcHostBinary, PC_CONTROL_MACOS_VARIANTS } from "./pc-control-macos-variants.mjs";
 import { checkCliInInstaller, checkNoTerminalInInstaller } from "./check-bundle-tui.mjs";
 import {
   parseInstalledFiles,
@@ -68,11 +74,12 @@ const DESKTOP_ROOT = path.resolve(__dirname, "..");
 /** PyInstaller --onefile 单 sidecar 下界（≥ 10 MB；空文件 / 漏依赖会立即破线）。 */
 const SIDECAR_MIN_BYTES = 10 * 1024 * 1024;
 /**
- * 完整 NSIS / MSI / DMG 安装包下界（≥ 30 MB）。
+ * 完整 NSIS / MSI / PKG 安装包下界（≥ 30 MB）。
  *
  * 经验值：当前 sidecar 23 MB（PyInstaller 单文件）+ 主 exe 26 MB + 前端 dist
  * 经 NSIS LZMA solid 压缩后 ≈ 40 MB；漏 sidecar 时 installer 会跌到 18-22 MB
- * 量级，30 MB 基线能稳定区分。MSI 压缩比与 NSIS 接近，沿用同基线。
+ * 量级，30 MB 基线能稳定区分。MSI 压缩比与 NSIS 接近；macOS PKG（xar 压缩，
+ * 含 .app + 捆绑 CPython）体量同量级，沿用同基线。
  *
  * 不再使用"installer >= 主 exe + sidecar 必占份额"的相加下界——installer
  * 是压缩产物，原物加和与压缩后体积没有线性关系，强行锁会把合规包误报红。
@@ -106,17 +113,34 @@ function info(msg) {
 }
 
 /**
- * 与 python/build.py 的 target 命名规则严格对齐：
+ * 保护清单 §38：macOS 目标架构（`STABLEDGE_MACOS_TARGET`，不设 = 本机）。Windows 为 null。
+ * `MACOS_CROSS`（目标 ≠ 本机）时不执行任何目标架构二进制，改用 `lipo -archs` 校验架构；其余校验照常。
+ */
+const MACOS_TARGET =
+  process.platform === "darwin" ? resolveMacosTargetOrExit("check:bundle") : null;
+const MACOS_CROSS = MACOS_TARGET?.cross === true;
+
+/**
+ * 本次打包的目标 triple，与 python/build.py / externalBin 的 sidecar 后缀对齐：
  *   Windows  → x86_64-pc-windows-msvc
- *   macOS    → aarch64-apple-darwin / x86_64-apple-darwin
+ *   macOS    → 目标架构（不设 STABLEDGE_MACOS_TARGET 时就是本机）：aarch64-apple-darwin / x86_64-apple-darwin
  * 不调 `rustc -vV`，避免对 Rust toolchain 的硬依赖（pre/post 都跑得起）。
  */
 function getHostTriple() {
   if (process.platform === "win32") return "x86_64-pc-windows-msvc";
-  if (process.platform === "darwin") {
-    return process.arch === "arm64" ? "aarch64-apple-darwin" : "x86_64-apple-darwin";
-  }
+  if (process.platform === "darwin") return MACOS_TARGET.rustTriple;
   return null;
+}
+
+/** 交叉编译时代替执行的架构校验：含目标架构切片即通过。 */
+function checkMacosArch(label, abs) {
+  const problem = checkBinaryArch(abs, MACOS_TARGET);
+  if (problem) {
+    fail(`${label} 架构不符（${path.relative(DESKTOP_ROOT, abs)}）：${problem}`);
+    return false;
+  }
+  info(`arch · ${label} 含 ${MACOS_TARGET.swiftArch} OK（交叉编译，不执行）`);
+  return true;
 }
 
 function readPackageVersion() {
@@ -217,6 +241,24 @@ const desktopPath = (...segs) => path.join(DESKTOP_ROOT, ...segs);
 const RELEASE_DIR = resolveReleaseDir(DESKTOP_ROOT);
 const bundlePath = (...segs) => path.join(RELEASE_DIR, "bundle", ...segs);
 
+/**
+ * `STABLEDGE_BUNDLE_FLAVOR=internal|me`（build-internal.mjs / build-me.mjs 传入）：按该形态的产品名与随包
+ * 程序名找 macOS 产物，名字须与对应的 tauri 形态配置 / src-tauri/src/flavor.rs 一致（Me 见保护清单 §98）。
+ */
+const MACOS_FLAVORS = {
+  release: { product: "StablEdge", suffix: "" },
+  internal: { product: "StablEdge Internal", suffix: "-internal" },
+  me: { product: "StablEdge Me", suffix: "-me" },
+};
+const BUNDLE_FLAVOR = MACOS_FLAVORS[process.env.STABLEDGE_BUNDLE_FLAVOR]
+  ? process.env.STABLEDGE_BUNDLE_FLAVOR
+  : "release";
+const OTHER_FLAVOR = BUNDLE_FLAVOR !== "release";
+const FLAVOR_SUFFIX = MACOS_FLAVORS[BUNDLE_FLAVOR].suffix;
+const MACOS_PRODUCT_NAME = MACOS_FLAVORS[BUNDLE_FLAVOR].product;
+const MACOS_SIDECAR_STEM = `agent-sidecar${FLAVOR_SUFFIX}`;
+const MACOS_CONNECTOR_STEM = `channel-connector${FLAVOR_SUFFIX}`;
+
 /** 报错与日志里显示仓库相对路径：绝对路径太长，读者关心的是仓库内位置。 */
 const shownPath = (abs) => path.relative(DESKTOP_ROOT, abs);
 
@@ -246,6 +288,12 @@ const RUNTIME_RESOURCE_FILES = {
     path.join("node", "bin", "npm"),
     path.join("node", "bin", "npx"),
     path.join("git", "bin", "git"),
+    // tauri.macos.conf.json 把它映射成 .app 内的 ripgrep/rg，并剔除 Windows 的 ripgrep/rg.exe。
+    path.join("ripgrep-macos", "rg"),
+    // 自编通用 ffmpeg（音视频转文字），映射成 .app 内的 ffmpeg/ffmpeg（保护清单 §51）。
+    path.join("ffmpeg-macos", "ffmpeg"),
+    // 内置 git 的系统配置（打开 osxkeychain），宿主启动时经 GIT_CONFIG_SYSTEM 指向它。
+    path.join("git-macos", "gitconfig"),
   ],
 };
 
@@ -293,6 +341,57 @@ function checkOfficeWorkerDeps() {
   }
 }
 
+/**
+ * 交叉编译时不能用目标架构的内置解释器真 import：改为看 site-packages 里是否有各模块的包目录
+ * （或单文件模块）。比真 import 弱（查不出 lxml 缺失），真 import 需在目标架构机器上补做。
+ */
+function checkBundledPythonOfficeLibsStatic() {
+  const libDir = desktopPath("src-tauri", "resources", "python", "lib");
+  const sitePackages = (fs.existsSync(libDir) ? fs.readdirSync(libDir) : [])
+    .filter((n) => /^python3\.\d+$/.test(n))
+    .map((n) => path.join(libDir, n, "site-packages"))
+    .filter((p) => fs.existsSync(p));
+  if (sitePackages.length === 0) {
+    fail("内置 Python 缺少 lib/python3.*/site-packages，无法静态检查 Office 库。");
+    return;
+  }
+  const missing = PYTHON_OFFICE_LIBS.filter(
+    (lib) =>
+      !sitePackages.some(
+        (sp) =>
+          fs.existsSync(path.join(sp, lib.module)) ||
+          fs.existsSync(path.join(sp, `${lib.module}.py`)),
+      ),
+  ).map((lib) => lib.pip);
+  if (missing.length > 0) {
+    fail(`内置 Python 缺少 Office 库：${missing.join(", ")}（交叉编译，静态检查 site-packages）。`);
+    return;
+  }
+  info(
+    `pre · bundled python office libs 存在（交叉编译，未实际 import）· ${PYTHON_OFFICE_LIBS.map((l) => l.pip).join(", ")}`,
+  );
+}
+
+/**
+ * 交叉编译时内置 runtime 的 Mach-O 必须是目标架构（按本机架构 provision 的 python / node / rg 会被
+ * 原样打进 Intel 包）。只看真正的可执行文件，npm / npx / pip3 是脚本或软链。
+ */
+const MACOS_RUNTIME_MACHO = [
+  path.join("python", "bin", "python3"),
+  path.join("node", "bin", "node"),
+  path.join("git", "bin", "git"),
+  path.join("ripgrep-macos", "rg"),
+  path.join("ffmpeg-macos", "ffmpeg"),
+];
+
+function checkMacosRuntimeArchs() {
+  for (const rel of MACOS_RUNTIME_MACHO) {
+    const abs = desktopPath("src-tauri", "resources", rel);
+    if (fileExistsAndSize(abs) === null) continue; // 缺失已由 checkRuntimeResources 报红
+    checkMacosArch(`runtime ${rel}`, abs);
+  }
+}
+
 /** 随包 skill-runtime（tsx / esbuild）的检查结果转成 info / fail。 */
 function reportSkillRuntime(phase, { issues, notes }) {
   for (const note of notes) info(`${phase} · ${note}`);
@@ -301,12 +400,30 @@ function reportSkillRuntime(phase, { issues, notes }) {
 
 /** 内置 Python 必须预装 python-pptx / python-docx / openpyxl；细节见 check-python-office-libs.mjs。 */
 function checkBundledPythonOfficeLibs(platform) {
+  if (platform === "darwin" && MACOS_CROSS) {
+    checkBundledPythonOfficeLibsStatic();
+    return;
+  }
   const failure = describePythonOfficeFailure(checkPythonOfficeLibs({ platform }));
   if (failure) {
     fail(failure);
     return;
   }
   info(`pre · bundled python office libs OK · ${PYTHON_OFFICE_LIBS.map((l) => l.pip).join(", ")}`);
+}
+
+/**
+ * 保护清单 §40：随包 CPython 必须带 macOS 12 兼容版 pypdfium2（兼容目录、.pth 钩子、版本、dylib 架构与
+ * minos；非交叉时再用随包解释器强制走兼容分支实测）。细节见 check-macos-python-compat.mjs。
+ */
+function checkMacosBundledPythonCompat() {
+  const { problems, infos } = checkMacosPythonCompat({
+    root: DESKTOP_ROOT,
+    target: MACOS_TARGET,
+    cross: MACOS_CROSS,
+  });
+  for (const p of problems) fail(`macOS 12 兼容版 pypdfium2：${p}`);
+  for (const line of infos) info(`pre · ${line}`);
 }
 
 /** onefile 首次启动要解压，杀毒扫描时可能十几秒；与 python/build.py 的同名上限一致。 */
@@ -394,6 +511,7 @@ function checkPre(platform) {
     return;
   }
   info(`pre · sidecar OK · ${sidecarRel} (${size} bytes, magic=${magic.toString("hex")})`);
+  if (platform === "darwin" && MACOS_CROSS) checkMacosArch("sidecar", sidecarAbs);
 
   // Connector 也在 `externalBin` 里，缺文件时 Tauri bundler 只会抛一句路径错误；
   // 在这里先红，才能把人直接指到 `python build.py`。
@@ -407,7 +525,12 @@ function checkPre(platform) {
     return;
   }
   info(`pre · connector OK · ${connectorRel} (${connectorSize} bytes)`);
-  checkConnectorSelfCheck(connectorRel);
+  if (platform === "darwin" && MACOS_CROSS) {
+    // 目标架构的 connector 不在本机执行：self-check 须在目标架构机器上构建时已由 build.py 跑过。
+    checkMacosArch("connector", path.join(DESKTOP_ROOT, connectorRel));
+  } else {
+    checkConnectorSelfCheck(connectorRel);
+  }
 
   if (platform === "win32") {
     const helperRel = path.join("src-tauri", "binaries", `stabledge-wfp-helper-${triple}.exe`);
@@ -436,7 +559,9 @@ function checkPre(platform) {
   }
 
   checkRuntimeResources(platform);
+  if (platform === "darwin" && MACOS_CROSS) checkMacosRuntimeArchs();
   checkBundledPythonOfficeLibs(platform);
+  if (platform === "darwin") checkMacosBundledPythonCompat();
   checkOfficeWorkerDeps();
   reportSkillRuntime(
     "pre",
@@ -444,12 +569,17 @@ function checkPre(platform) {
   );
 
   // 同目录残留 wrong-triple 副本检查：避免把上一次 cross-build 当本次的产物。
+  // 内部版 / Me 改名副本（internal-binaries.mjs / me-binaries.mjs）多一段 `internal-` / `me-`，三元组照样要对。
   const binariesDir = path.join(DESKTOP_ROOT, "src-tauri", "binaries");
   const stray = fs
     .readdirSync(binariesDir)
     .filter((n) =>
       ["agent-sidecar-", "channel-connector-"].some(
-        (prefix) => n.startsWith(prefix) && !n.startsWith(`${prefix}${triple}`),
+        (prefix) =>
+          n.startsWith(prefix) &&
+          !n.startsWith(`${prefix}${triple}`) &&
+          !n.startsWith(`${prefix}internal-${triple}`) &&
+          !n.startsWith(`${prefix}me-${triple}`),
       ),
     );
   if (stray.length > 0) {
@@ -696,38 +826,464 @@ function verifyWindowsSignature(installer, label) {
   }
 }
 
+/**
+ * macOS 内置「电脑控制」插件：资源覆盖（tauri.macos.conf.json）必须让 .app 带 mac 版 payload——
+ * 两个变体（保护清单 §39：`com.stabledge.pc-control` = macOS 14 版，`com.stabledge.pc-control.macos12`
+ * = macOS 12 版）各自有 plugin.json、原生宿主 pc-host（Mach-O）、main.mjs 与 SKILL.md，且没有 Windows 版 host.ps1。
+ * pc-host 静态核对部署目标（14.0 / 12.0）与 12 版不链接 ScreenCaptureKit；交叉编译时核对架构。
+ * 签名模式下两个 pc-host 都必须是 Developer ID + hardened runtime（公证硬要求）。
+ */
+function checkMacosPcControl(appAbs, signed) {
+  for (const variant of PC_CONTROL_MACOS_VARIANTS) {
+    checkMacosPcControlVariant(appAbs, signed, variant);
+  }
+}
+
+function checkMacosPcControlVariant(appAbs, signed, variant) {
+  const pluginRoot = path.join(
+    appAbs,
+    "Contents",
+    "Resources",
+    "builtin-plugins",
+    variant.bundleDir,
+  );
+  const worker = path.join(pluginRoot, "payload", "worker");
+  const hostBin = path.join(worker, "pc-host");
+  const rel = path.relative(DESKTOP_ROOT, hostBin);
+  const label = `pc-host（${variant.id}）`;
+  if (fileExistsAndSize(hostBin) === null) {
+    fail(`.app 内缺少电脑控制宿主：${rel}（node scripts/build-pc-control-macos.mjs 未执行？）`);
+    return;
+  }
+  for (const f of ["plugin.json", "payload/worker/main.mjs", "payload/agent/SKILL.md"]) {
+    const abs = path.join(pluginRoot, ...f.split("/"));
+    if (fileExistsAndSize(abs) === null) {
+      fail(`.app 内电脑控制（${variant.id}）缺少 ${path.relative(DESKTOP_ROOT, abs)}`);
+    }
+  }
+  if (fs.existsSync(path.join(worker, "host.ps1"))) {
+    fail(
+      ".app 内电脑控制插件是 Windows 版（含 host.ps1）：检查 tauri.macos.conf.json 的 resources 覆盖",
+    );
+  }
+  try {
+    // 版本后缀决定 12 → 14 自动换装（§39）：.app 内清单必须是该变体自己的那份
+    const want = JSON.parse(
+      fs.readFileSync(path.join(DESKTOP_ROOT, variant.pluginDir, "plugin.json"), "utf-8"),
+    ).version;
+    const got = JSON.parse(fs.readFileSync(path.join(pluginRoot, "plugin.json"), "utf-8")).version;
+    if (got !== want)
+      fail(`.app 内电脑控制（${variant.id}）plugin.json version=${got}，应为 ${want}`);
+  } catch (e) {
+    fail(`无法读取电脑控制（${variant.id}）plugin.json：${e.message}`);
+  }
+  try {
+    const kind = execFileSync("file", ["-b", hostBin], { encoding: "utf-8" });
+    if (!/Mach-O/.test(kind)) fail(`${label} 不是 Mach-O：${kind.trim()}`);
+  } catch (e) {
+    fail(`无法识别 ${label} 文件类型：${e.message}`);
+  }
+  if (MACOS_CROSS) checkMacosArch(`.app 内 ${label}`, hostBin);
+  for (const problem of checkPcHostBinary(hostBin, variant)) fail(`${label}：${problem}`);
+  if (signed) {
+    const r = spawnSync("codesign", ["-dvv", hostBin], { encoding: "utf-8" });
+    const out = `${r.stdout || ""}${r.stderr || ""}`;
+    if (
+      r.status !== 0 ||
+      /Signature=adhoc/.test(out) ||
+      !/Authority=Developer ID Application/.test(out)
+    ) {
+      fail(`${label} 未使用 Developer ID Application 签名`);
+    } else if (!/\(runtime\)/.test(out)) {
+      fail(`${label} 签名未启用 hardened runtime`);
+    }
+  }
+  info(`post · .app 内电脑控制插件（${variant.id}）OK · ${rel}`);
+}
+
+/**
+ * 便携 Node 的 npm / npx 必须真能跑：Tauri 打包会把 bin/ 下的软链解引用成脚本副本，
+ * 相对 require 失效（pkg-macos.mjs 的 restorePortableNodeSymlinks 负责恢复）。
+ * 在临时目录执行，避免仓库根 package.json（type: module）干扰模块类型判定。
+ */
+function checkMacosPortableNode(appAbs) {
+  const bin = path.join(appAbs, "Contents", "Resources", "node", "bin");
+  if (!fs.existsSync(path.join(bin, "node"))) {
+    info("post · .app 内无便携 Node，跳过 npm / npx 自检");
+    return;
+  }
+  if (MACOS_CROSS) {
+    // 目标架构的 node 不执行；软链是否恢复仍可静态看（npm / npx 必须是指向包内的相对软链）。
+    checkMacosArch(".app 内 node/bin/node", path.join(bin, "node"));
+    for (const tool of ["npm", "npx"]) {
+      const p = path.join(bin, tool);
+      let ok;
+      try {
+        ok =
+          fs.lstatSync(p).isSymbolicLink() &&
+          !path.isAbsolute(fs.readlinkSync(p)) &&
+          fs.existsSync(p);
+      } catch {
+        ok = false;
+      }
+      if (!ok) fail(`.app 内 node/bin/${tool} 不是指向包内的相对软链（软链被解引用？）`);
+      else info(`post · .app 内 node/bin/${tool} 软链 OK（交叉编译，未执行）`);
+    }
+    return;
+  }
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH || ""}` };
+  for (const tool of ["npm", "npx"]) {
+    const r = spawnSync(path.join(bin, tool), ["--version"], {
+      cwd: os.tmpdir(),
+      env,
+      encoding: "utf-8",
+    });
+    if (r.status !== 0) {
+      const why = `${r.stderr || ""}${r.stdout || ""}`.trim().split("\n").slice(-3).join(" | ");
+      fail(`.app 内 node/bin/${tool} 无法运行（软链被解引用？）：${why || r.error?.message}`);
+    } else {
+      info(`post · .app 内 ${tool} ${r.stdout.trim()} OK`);
+    }
+  }
+}
+
+/**
+ * `resources/ripgrep/` 里只有 Windows 的 rg.exe；mac 包曾原样带上它，找不到 `ripgrep/rg` 时退到
+ * PATH，而从 Finder 启动的 App 的 PATH 里没有 rg，文件内容检索与 Agent 搜索在用户机上全挂。
+ */
+/**
+ * 合盖助手（保护清单 §47）：Contents/MacOS/<助手> 与 Contents/Library/LaunchDaemons/<bundle id>.lidhelper.plist
+ * 必须成对存在且名字对得上（App 与助手都按 .app 的 bundle id 推出 Label）；内部版不得混入正式版名字的一份。
+ * 签名模式下助手须是 Developer ID + hardened runtime（ad-hoc 的助手会拒绝所有 App 连接）。
+ */
+function checkMacosLidHelper(appAbs, signed) {
+  const helperName = `stabledge-lid-helper${FLAVOR_SUFFIX}`;
+  const r = spawnSync(
+    "plutil",
+    ["-extract", "CFBundleIdentifier", "raw", path.join(appAbs, "Contents", "Info.plist")],
+    { encoding: "utf-8" },
+  );
+  const bundleId = (r.stdout || "").trim();
+  if (r.status !== 0 || !bundleId) {
+    fail(".app Info.plist 读不到 CFBundleIdentifier，无法校验合盖助手");
+    return;
+  }
+  const label = `${bundleId}.lidhelper`;
+  const helper = path.join(appAbs, "Contents", "MacOS", helperName);
+  const plist = path.join(appAbs, "Contents", "Library", "LaunchDaemons", `${label}.plist`);
+  if (!fs.existsSync(helper)) fail(`.app 内缺少合盖助手 Contents/MacOS/${helperName}`);
+  if (!fs.existsSync(plist)) {
+    fail(`.app 内缺少合盖助手 LaunchDaemon Contents/Library/LaunchDaemons/${label}.plist`);
+    return;
+  }
+  const read = (key) =>
+    (
+      spawnSync("plutil", ["-extract", key, "raw", plist], { encoding: "utf-8" }).stdout || ""
+    ).trim();
+  if (read("Label") !== label) fail(`合盖助手 plist 的 Label 应为 ${label}`);
+  if (read("BundleProgram") !== `Contents/MacOS/${helperName}`)
+    fail(`合盖助手 plist 的 BundleProgram 应为 Contents/MacOS/${helperName}`);
+  if (OTHER_FLAVOR) {
+    for (const stray of [
+      path.join(appAbs, "Contents", "MacOS", "stabledge-lid-helper"),
+      path.join(
+        appAbs,
+        "Contents",
+        "Library",
+        "LaunchDaemons",
+        "com.agent-desktop.app.lidhelper.plist",
+      ),
+    ]) {
+      if (fs.existsSync(stray))
+        fail(`${MACOS_PRODUCT_NAME}.app 混入了正式版合盖助手 ${path.relative(appAbs, stray)}`);
+    }
+  }
+  if (MACOS_CROSS) checkMacosArch(`.app 内 ${helperName}`, helper);
+  if (signed) {
+    const v = spawnSync("codesign", ["-dvv", helper], { encoding: "utf-8" });
+    const out = `${v.stdout || ""}${v.stderr || ""}`;
+    if (!/Authority=Developer ID Application/.test(out) || !/\(runtime\)/.test(out))
+      fail(`合盖助手 ${helperName} 不是 Developer ID + hardened runtime 签名`);
+  }
+  info(`post · .app 内合盖助手 ${helperName} + ${label}.plist OK`);
+}
+
+function checkMacosRipgrep(appAbs) {
+  const dir = path.join(appAbs, "Contents", "Resources", "ripgrep");
+  if (fs.existsSync(path.join(dir, "rg.exe"))) {
+    fail(".app 内仍带着 Windows 的 ripgrep/rg.exe（tauri.macos.conf.json 的资源剔除失效？）");
+  }
+  // 保护清单 §55：mac 的 rg 同样静态编入 PCRE2，许可文件须与 Windows 一样带齐。
+  const missingLicenses = RIPGREP_LICENSE_FILES.filter((n) => !fs.existsSync(path.join(dir, n)));
+  if (missingLicenses.length > 0) {
+    fail(
+      `.app 内 ripgrep/ 缺许可文件：${missingLicenses.join("、")}（查 resources/ripgrep-macos/）`,
+    );
+  }
+  if (MACOS_CROSS) {
+    checkMacosArch(".app 内 ripgrep/rg", path.join(dir, "rg"));
+    return;
+  }
+  const r = spawnSync(path.join(dir, "rg"), ["--version"], { encoding: "utf-8" });
+  if (r.status !== 0) {
+    fail(`.app 内 ripgrep/rg 无法运行：${(r.stderr || r.error?.message || "").trim()}`);
+  } else {
+    info(`post · .app 内 ${r.stdout.split("\n")[0]} OK`);
+  }
+}
+
+/**
+ * mac 包里的 ffmpeg/ 只能是自编的通用二进制（保护清单 §51）：带上 Windows 的 ffmpeg.exe 就说明
+ * tauri.macos.conf.json 的资源剔除失效，缺了 ffmpeg 则音视频转文字报 MEDIA_TRANSCRIBE_FFMPEG_MISSING。
+ */
+function checkMacosFfmpeg(appAbs) {
+  const dir = path.join(appAbs, "Contents", "Resources", "ffmpeg");
+  if (fs.existsSync(path.join(dir, "ffmpeg.exe"))) {
+    fail(".app 内仍带着 Windows 的 ffmpeg/ffmpeg.exe（tauri.macos.conf.json 的资源剔除失效？）");
+  }
+  const exe = path.join(dir, "ffmpeg");
+  if (fileExistsAndSize(exe) === null) {
+    fail(".app 内缺少 ffmpeg/ffmpeg（tauri.macos.conf.json 的 ffmpeg-macos 映射失效？）");
+    return;
+  }
+  if (MACOS_CROSS) {
+    checkMacosArch(".app 内 ffmpeg/ffmpeg", exe);
+    return;
+  }
+  const r = spawnSync(exe, ["-hide_banner", "-version"], { encoding: "utf-8" });
+  if (r.status !== 0) {
+    fail(`.app 内 ffmpeg/ffmpeg 无法运行：${(r.stderr || r.error?.message || "").trim()}`);
+  } else {
+    info(`post · .app 内 ${r.stdout.split("\n")[0]} OK`);
+  }
+}
+
+/** .app 内的 git 读随包 gitconfig 时必须拿到 osxkeychain helper（宿主经 GIT_CONFIG_SYSTEM 指向它）。 */
+function checkMacosGitConfig(appAbs) {
+  const resources = path.join(appAbs, "Contents", "Resources");
+  const config = path.join(resources, "git-macos", "gitconfig");
+  if (!fs.existsSync(config)) {
+    fail(".app 内缺少 git-macos/gitconfig（tauri.macos.conf.json 的资源映射失效？）");
+    return;
+  }
+  if (MACOS_CROSS) {
+    // 不执行目标架构 git：静态看 gitconfig 里的 helper，再校验 git 架构。
+    const text = fs.readFileSync(config, "utf-8");
+    if (!/^\s*helper\s*=\s*osxkeychain\s*$/m.test(text)) {
+      fail(".app 内 git-macos/gitconfig 未配置 credential.helper = osxkeychain");
+    } else {
+      info("post · .app 内 gitconfig 含 osxkeychain（交叉编译，未执行 git）");
+    }
+    checkMacosArch(".app 内 git/bin/git", path.join(resources, "git", "bin", "git"));
+    return;
+  }
+  const r = spawnSync(
+    path.join(resources, "git", "bin", "git"),
+    ["config", "--system", "--get-all", "credential.helper"],
+    { encoding: "utf-8", env: { ...process.env, GIT_CONFIG_SYSTEM: config } },
+  );
+  if (r.status !== 0 || !(r.stdout || "").split("\n").includes("osxkeychain")) {
+    fail(
+      `.app 内 git 未读到 osxkeychain helper：${(r.stderr || r.error?.message || r.stdout || "").trim()}`,
+    );
+  } else {
+    info("post · .app 内 git credential.helper=osxkeychain OK");
+  }
+}
+
+/** 用 .app 内的 Node 真起一次 office-worker：能回一行 JSON 就说明依赖全部解析成功。 */
+function checkMacosOfficeWorker(appAbs) {
+  const resources = path.join(appAbs, "Contents", "Resources");
+  if (MACOS_CROSS) {
+    // 要用 .app 内（目标架构）的 node 才有意义，交叉时只看依赖在包内；node 架构由 checkMacosPortableNode 校验。
+    const missing = [
+      "worker.mjs",
+      ...OFFICE_WORKER_RUNTIME_DEPS.map((d) => path.join("node_modules", d, "package.json")),
+    ].filter((rel) => !fs.existsSync(path.join(resources, "office-worker", rel)));
+    if (missing.length > 0) fail(`.app 内 office-worker 缺文件：${missing.join(", ")}`);
+    else info("post · .app 内 office-worker 文件齐全（交叉编译，未启动）");
+    return;
+  }
+  const r = spawnSync(path.join(resources, "node", "bin", "node"), ["worker.mjs"], {
+    cwd: path.join(resources, "office-worker"),
+    input: `${JSON.stringify({ id: 1, method: "__bundle_selfcheck" })}\n`,
+    encoding: "utf-8",
+    timeout: 30_000,
+  });
+  const reply = (r.stdout || "").split("\n").find((line) => line.trim().startsWith("{"));
+  let ok;
+  try {
+    ok = JSON.parse(reply).id === 1;
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    const why = `${r.stderr || ""}`.trim().split("\n").slice(0, 3).join(" | ");
+    fail(
+      `.app 内 office-worker 无法启动（Office 文档预览会报 broken pipe）：${why || r.error?.message}`,
+    );
+  } else {
+    info("post · .app 内 office-worker 启动 OK");
+  }
+}
+
+/**
+ * 用 .app 里那份（已重新签名、开了 hardened runtime 的）连接器再跑一次 `--self-check`。
+ *
+ * `--pre` 验的是 src-tauri/binaries 下未签名的源产物；签名后 onefile 解压出的
+ * cryptography `_rust.abi3.so` 能否加载取决于 entitlements（disable-library-validation），
+ * 只有 .app 内的二进制才验得出来，否则要等用户收发微信图片时才暴露。
+ * 名称与 sidecar 一样接受带 / 不带 triple 两种形态（Tauri 2 会剥掉 triple 后缀）。
+ */
+function checkMacosConnectorSelfCheck(appAbs, triple, signed) {
+  const candidates = [MACOS_CONNECTOR_STEM, `${MACOS_CONNECTOR_STEM}-${triple}`].flatMap((name) => [
+    path.join(appAbs, "Contents", "MacOS", name),
+    path.join(appAbs, "Contents", "Resources", name),
+  ]);
+  const bin = candidates.find((p) => fileExistsAndSize(p) !== null);
+  if (!bin) {
+    fail(
+      `connector 未在 .app bundle 内：` +
+        `${candidates.map((p) => path.relative(DESKTOP_ROOT, p)).join(" 或 ")} 都不存在。`,
+    );
+    return;
+  }
+  const rel = path.relative(DESKTOP_ROOT, bin);
+  if (MACOS_CROSS) {
+    // 不执行目标架构 connector；签名后自检须在目标架构机器上装包后补做（见保护清单 §38）。
+    checkMacosArch(".app 内 connector", bin);
+  } else {
+    runMacosConnectorSelfCheck(bin, rel);
+  }
+  if (signed) {
+    const ent = spawnSync("codesign", ["-d", "--entitlements", "-", "--xml", bin], {
+      encoding: "utf-8",
+    });
+    const out = `${ent.stdout || ""}${ent.stderr || ""}`;
+    if (ent.status !== 0 || !/com\.apple\.security\.cs\.disable-library-validation/.test(out)) {
+      fail(
+        `.app 内 connector 签名缺少 disable-library-validation entitlement（${rel}），` +
+          "cryptography 原生扩展在 hardened runtime 下会被拒绝加载",
+      );
+    } else {
+      info("post · .app 内 connector entitlements 含 disable-library-validation OK");
+    }
+  }
+}
+
+function runMacosConnectorSelfCheck(bin, rel) {
+  const r = spawnSync(bin, [CONNECTOR_SELF_CHECK_FLAG], {
+    cwd: os.tmpdir(),
+    encoding: "utf-8",
+    timeout: CONNECTOR_SELF_CHECK_TIMEOUT_MS,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  // 与 checkConnectorSelfCheck 相同：只认明确的 {"ok": true}，退出码 0 不算数。
+  if (r.status !== 0 || parseSelfCheckVerdict(r.stdout) !== true) {
+    const detail =
+      `${r.stdout || ""}`.trim() ||
+      `${r.stderr || ""}`.trim().split("\n").slice(-3).join(" | ") ||
+      r.error?.message ||
+      `exit ${r.status}`;
+    fail(
+      `.app 内 connector 自检未通过（${rel}）：${detail}。若 pre 阶段通过而这里失败，` +
+        "多半是签名后 hardened runtime 拒绝加载原生扩展：检查 entitlements.plist 是否给 connector 生效。",
+    );
+  } else {
+    info(`post · .app 内 connector self-check OK · ${rel} · ${r.stdout.trim().split("\n").pop()}`);
+  }
+}
+
+/**
+ * 主程序签名必须带齐 `src-tauri/entitlements.plist` 的每一项。`pkg-macos.mjs` 顶层重封印
+ * `.app` 时若不保留 entitlements，主程序会以空权限跑在 hardened runtime 下（Apple Events
+ * 被直接拒绝 -1743 等），而 `codesign --verify` 照样通过。
+ */
+function checkMacosMainEntitlements(appAbs) {
+  const plist = fs.readFileSync(
+    path.join(DESKTOP_ROOT, "src-tauri", "entitlements.plist"),
+    "utf-8",
+  );
+  const required = [...plist.matchAll(/<key>([^<]+)<\/key>\s*<true\/>/g)].map((m) => m[1]);
+  const r = spawnSync("codesign", ["-d", "--entitlements", "-", "--xml", appAbs], {
+    encoding: "utf-8",
+  });
+  const out = `${r.stdout || ""}`;
+  const missing = required.filter((key) => !out.includes(`<key>${key}</key>`));
+  if (r.status !== 0 || required.length === 0 || missing.length > 0) {
+    fail(
+      `.app 主程序签名缺少 entitlements：${missing.join(", ") || "(读取失败)"}。` +
+        "检查 pkg-macos.mjs 重封印 .app 时是否带 --preserve-metadata=entitlements",
+    );
+  } else {
+    info(`post · .app 主程序 entitlements 齐全（${required.length} 项）OK`);
+  }
+}
+
+/**
+ * 交叉编译：`Contents/MacOS/` 下的主程序、sidecar、connector 都必须是目标架构——
+ * 这是 `tauri build --target` 真的生效、externalBin 取对 triple 的直接证据。
+ */
+function checkMacosExecutableArchs(appAbs) {
+  const dir = path.join(appAbs, "Contents", "MacOS");
+  const entries = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  let checked = 0;
+  for (const name of entries) {
+    const abs = path.join(dir, name);
+    if (fileExistsAndSize(abs) === null || !startsWithAny(readMagic(abs, 4), MACHO_MAGICS))
+      continue;
+    checkMacosArch(`.app 内 MacOS/${name}`, abs);
+    checked += 1;
+  }
+  if (checked === 0)
+    fail(`.app 内 Contents/MacOS 下没有任何 Mach-O：${path.relative(DESKTOP_ROOT, dir)}`);
+}
+
 function checkPostMacos(version) {
   const triple = getHostTriple();
-  // Tauri DMG 文件名按 arch 字段：aarch64 → "aarch64"，x86_64 → "x64"
-  const arch = process.arch === "arm64" ? "aarch64" : "x64";
-  const { abs: dmgAbs, size: dmgSize } = checkInstaller(
-    bundlePath("dmg", `StablEdge_${version}_${arch}.dmg`),
-    "DMG",
-  );
+  // 分发产物已从 DMG 切到 PKG（pkg-macos.mjs 产出，命名与原 dmg 一致：
+  // aarch64 / x64）。Tauri 只产 .app（tauri.macos.conf.json targets=["app"]）。
+  // 保护清单 §38：按目标架构取（不设 STABLEDGE_MACOS_TARGET = 本机），与 release.mjs 同一 helper。
+  const arch = MACOS_TARGET.pkgArch;
+  info(`post · macOS target ${describeMacosTarget(MACOS_TARGET)}`);
+  // macOS 分发物是 PKG（非 DMG）：Tauri 只产 `.app`，再由 pkg-macos.mjs 封装签名，
+  // 见 tauri.macos.conf.json targets=["app"] 与 docs/MacOS-only/pkg打包.md。
+  const pkgRel = bundlePath("pkg", `${MACOS_PRODUCT_NAME}_${version}_${arch}.pkg`);
+  const { abs: pkgAbs, size: pkgSize } = checkInstaller(pkgRel, "PKG");
 
-  const appAbs = bundlePath("macos", "StablEdge.app");
+  const appAbs = bundlePath("macos", `${MACOS_PRODUCT_NAME}.app`);
   if (!fs.existsSync(appAbs)) {
-    fail(`StablEdge.app 缺失：${path.relative(DESKTOP_ROOT, appAbs)}`);
+    fail(`${MACOS_PRODUCT_NAME}.app 缺失：${path.relative(DESKTOP_ROOT, appAbs)}`);
     return;
   }
   checkArtifactFreshness(".app", appAbs);
   info(`post · .app OK · ${path.relative(DESKTOP_ROOT, appAbs)}`);
 
   if (process.env.STABLEDGE_UPDATER_REQUIRED === "1") {
-    const updaterArchive = bundlePath("macos", "StablEdge.app.tar.gz");
+    const updaterArchive = bundlePath("macos", `${MACOS_PRODUCT_NAME}.app.tar.gz`);
     checkUpdaterArtifact(updaterArchive, "macOS updater archive", 1024 * 1024);
     checkUpdaterArtifact(`${updaterArchive}.sig`, "macOS updater signature", 64);
+    // 保护清单 §46：updater 包必须用修好软链的 .app 重做（release.mjs step 9.5）。
+    const problems = verifyUpdaterArchive(updaterArchive, appAbs, {
+      codesign: process.env.STABLEDGE_RELEASE_SIGNED === "1",
+    });
+    for (const p of problems) fail(p);
+    if (problems.length === 0) info("post · updater 包内软链与 .app 一致（npm / npx 可用）OK");
   } else {
     info("post · skipping updater artifact verify (STABLEDGE_UPDATER_REQUIRED != 1)");
   }
 
-  // sidecar 在 .app bundle 内的两处合法位置（Tauri v2 默认 Resources/，
-  // 也允许 MacOS/）。任一存在即通过；都不在直接红。
-  const sidecarBase = `agent-sidecar-${triple}`;
-  const candidates = [
-    path.join(appAbs, "Contents", "Resources", sidecarBase),
-    path.join(appAbs, "Contents", "MacOS", sidecarBase),
-  ];
+  // sidecar 在 .app bundle 内的合法位置：Resources/ 或 MacOS/。
+  // 名称两种形态都接受：
+  //   - 带 target triple（`agent-sidecar-<triple>`）：旧 Tauri / 部分平台形态；
+  //   - 去 triple 的 externalBin basename（`agent-sidecar`）：Tauri 2.10 在
+  //     macOS 上把 externalBin 复制进 Contents/MacOS/ 时会剥掉 triple 后缀，
+  //     运行期 sidecar Command 也按 basename 解析。任一存在即通过。
+  const sidecarNames = [`${MACOS_SIDECAR_STEM}-${triple}`, MACOS_SIDECAR_STEM];
+  const candidates = sidecarNames.flatMap((name) => [
+    path.join(appAbs, "Contents", "Resources", name),
+    path.join(appAbs, "Contents", "MacOS", name),
+  ]);
   const found = candidates.find((p) => fileExistsAndSize(p) !== null);
   if (!found) {
     fail(
@@ -737,14 +1293,28 @@ function checkPostMacos(version) {
   } else {
     info(`post · .app 内 sidecar OK · ${path.relative(DESKTOP_ROOT, found)}`);
   }
+  if (MACOS_CROSS) checkMacosExecutableArchs(appAbs);
 
+  checkMacosPcControl(appAbs, process.env.STABLEDGE_RELEASE_SIGNED === "1");
+  checkMacosPortableNode(appAbs);
+  checkMacosOfficeWorker(appAbs);
+  checkMacosRipgrep(appAbs);
+  checkMacosLidHelper(appAbs, process.env.STABLEDGE_RELEASE_SIGNED === "1");
+  checkMacosFfmpeg(appAbs);
+  checkMacosGitConfig(appAbs);
+  checkMacosConnectorSelfCheck(appAbs, triple, process.env.STABLEDGE_RELEASE_SIGNED === "1");
+  if (process.env.STABLEDGE_RELEASE_SIGNED === "1") checkMacosMainEntitlements(appAbs);
+
+  // 内部版签名时也公证并 staple PKG（build-internal.mjs），与正式版同一套验证。
   if (process.env.STABLEDGE_RELEASE_SIGNED === "1") {
-    // 评审第七轮 finding Medium 收口：DMG 是最终分发物，必须独立验证：
-    //   (a) `.app` codesign / spctl `--type execute`：覆盖 bundler 内部签名链；
-    //   (b) `.dmg` stapler validate + spctl `--type open`：覆盖 notarize ticket
-    //       已 staple 到 .dmg + Gatekeeper 在最终安装路径上能放行。
-    // 只验 (a) 不能保证 .dmg 真的 stapled——release.mjs 串了 notarize-macos.mjs
-    // 但若有人单独跑 check-bundle 或重排顺序，仅 .app codesign 仍会误绿。
+    // PKG 是最终分发物，必须独立验证两层：
+    //   (a) `.app` codesign / spctl `--type execute`：覆盖 Developer ID Application
+    //       对 .app 内部二进制 + .app 自身的签名链；
+    //   (b) `.pkg` pkgutil 签名 + stapler validate + spctl `--type install`：覆盖
+    //       Developer ID Installer 对安装包的签名、notarize ticket 已 staple 到
+    //       .pkg、且 Gatekeeper 在安装路径上放行。
+    // 只验 (a) 不能保证 .pkg 真的签名 / stapled——若有人单独跑 check-bundle 或
+    // 重排顺序，仅 .app codesign 仍会误绿。
     try {
       execFileSync("codesign", ["--verify", "--strict", "--deep", appAbs], { stdio: "inherit" });
       execFileSync("spctl", ["--assess", "--type", "execute", appAbs], { stdio: "inherit" });
@@ -752,24 +1322,23 @@ function checkPostMacos(version) {
     } catch (e) {
       fail(`macOS .app 签名验证失败：${e.message}`);
     }
-    if (dmgSize !== null) {
+    if (pkgSize !== null) {
       try {
-        execFileSync("xcrun", ["stapler", "validate", dmgAbs], { stdio: "inherit" });
-        execFileSync(
-          "spctl",
-          ["--assess", "--type", "open", "--context", "context:primary-signature", "-vv", dmgAbs],
-          { stdio: "inherit" },
-        );
+        // pkgutil 确认安装包带 Developer ID Installer 签名链（非无签名 / 非 adhoc）。
+        execFileSync("pkgutil", ["--check-signature", pkgAbs], { stdio: "inherit" });
+        execFileSync("xcrun", ["stapler", "validate", pkgAbs], { stdio: "inherit" });
+        // 安装类产物 Gatekeeper 评估用 `--type install`（区别于 .app 的 execute）。
+        execFileSync("spctl", ["--assess", "--type", "install", "-vv", pkgAbs], {
+          stdio: "inherit",
+        });
         info(
-          `post · macOS .dmg stapler validate + spctl OK · ${path.relative(DESKTOP_ROOT, dmgAbs)}`,
+          `post · macOS .pkg pkgutil + stapler validate + spctl OK · ${path.relative(DESKTOP_ROOT, pkgAbs)}`,
         );
       } catch (e) {
-        fail(`macOS .dmg 公证 / staple 验证失败：${e.message}`);
+        fail(`macOS .pkg 签名 / 公证 / staple 验证失败：${e.message}`);
       }
     } else {
-      fail(
-        `SIGNED=1 但 .dmg 缺失，无法验证 staple / Gatekeeper：${path.relative(DESKTOP_ROOT, dmgAbs)}`,
-      );
+      fail(`SIGNED=1 但 .pkg 缺失，无法验证签名 / staple / Gatekeeper：${shownPath(pkgRel)}`);
     }
   } else {
     info("post · skipping signature verify (STABLEDGE_RELEASE_SIGNED != 1, dry-run mode)");

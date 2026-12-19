@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => os.mac }));
 
 import { scopedLocalStorage } from "../../../platform/scopedStorage";
 import { STORAGE_KEY } from "../../../platform/storage";
 import type { XlsxGridApi } from "../ui/gridTypes";
-import { useXlsxZoom, zoomKeyDirection } from "./useXlsxZoom";
+import { isZoomResetKey, useXlsxZoom, zoomKeyDirection } from "./useXlsxZoom";
 import { loadZoom } from "./zoomMemory";
 
 function fakeApi(root: HTMLElement) {
@@ -31,6 +34,9 @@ const keys = (code: string, extra: Partial<KeyboardEvent> = {}) => ({
 beforeEach(() => {
   scopedLocalStorage.removeItem(STORAGE_KEY.SE_XLSX_ZOOM_V1);
 });
+afterEach(() => {
+  os.mac = false;
+});
 
 describe("zoomKeyDirection", () => {
   it("only accepts Ctrl+Alt+= / Ctrl+Alt+-", () => {
@@ -39,6 +45,32 @@ describe("zoomKeyDirection", () => {
     expect(zoomKeyDirection(keys("Equal", { altKey: false }))).toBe(0);
     expect(zoomKeyDirection(keys("Digit0"))).toBe(0);
     expect(zoomKeyDirection(keys("Minus", { shiftKey: true }))).toBe(0);
+  });
+
+  it("Windows 上 Ctrl+= / Win+= 不归表格（仍是整个应用的缩放），没有复位键", () => {
+    const ctrlEq = keys("Equal", { altKey: false, key: "=" });
+    expect(zoomKeyDirection(ctrlEq, false)).toBe(0);
+    expect(
+      zoomKeyDirection(
+        keys("Equal", { ctrlKey: false, altKey: false, metaKey: true, key: "=" }),
+        false,
+      ),
+    ).toBe(0);
+    expect(isZoomResetKey(keys("Digit0", { altKey: false, key: "0" }), false)).toBe(false);
+  });
+
+  it("macOS：⌘= / ⌘+ / ⌘- / ⌘_ 缩放、⌘0 复位，⌃⌥= / ⌃⌥- 照旧", () => {
+    const cmd = (code: string, key: string, extra: Partial<KeyboardEvent> = {}) =>
+      keys(code, { ctrlKey: false, altKey: false, metaKey: true, key, ...extra });
+    expect(zoomKeyDirection(cmd("Equal", "="), true)).toBe(1);
+    expect(zoomKeyDirection(cmd("Equal", "+", { shiftKey: true }), true)).toBe(1);
+    expect(zoomKeyDirection(cmd("Minus", "-"), true)).toBe(-1);
+    expect(zoomKeyDirection(cmd("Minus", "_", { shiftKey: true }), true)).toBe(-1);
+    expect(zoomKeyDirection(cmd("KeyA", "a"), true)).toBe(0);
+    expect(zoomKeyDirection(keys("Equal", { key: "≠" }), true)).toBe(1);
+    expect(zoomKeyDirection(cmd("Equal", "≠", { altKey: true }), true)).toBe(0);
+    expect(isZoomResetKey(cmd("Digit0", "0"), true)).toBe(true);
+    expect(isZoomResetKey(cmd("Digit0", "0", { altKey: true }), true)).toBe(false);
   });
 });
 
@@ -91,6 +123,50 @@ describe("useXlsxZoom", () => {
       );
     });
     expect(result.current.zoom).toBe(0.9);
+  });
+
+  it("Windows 上 ⌘(meta)+滚轮不缩放、不标本地缩放", () => {
+    const root = document.createElement("div");
+    const { api } = fakeApi(root);
+    const { result } = renderHook(() => useXlsxZoom("D:/w.xlsx", "s1", { current: api }));
+    const metaWheel = new WheelEvent("wheel", { deltaY: -100, metaKey: true, cancelable: true });
+    act(() => {
+      root.dispatchEvent(metaWheel);
+    });
+    expect(metaWheel.defaultPrevented).toBe(false);
+    expect(result.current.zoom).toBe(1);
+    expect(root.hasAttribute("data-app-zoom")).toBe(false);
+  });
+
+  it("macOS：⌘+滚轮缩放表格，⌘= / ⌘0 在网格里生效，根元素声明本地缩放", () => {
+    os.mac = true;
+    const root = document.createElement("div");
+    const { api } = fakeApi(root);
+    const { result, unmount } = renderHook(() => useXlsxZoom("D:/m.xlsx", "s1", { current: api }));
+    expect(root.getAttribute("data-app-zoom")).toBe("local");
+    const metaWheel = new WheelEvent("wheel", { deltaY: -100, metaKey: true, cancelable: true });
+    act(() => {
+      root.dispatchEvent(metaWheel);
+    });
+    expect(metaWheel.defaultPrevented).toBe(true);
+    expect(result.current.zoom).toBe(1.1);
+    const cmdEq = new KeyboardEvent("keydown", {
+      key: "=",
+      code: "Equal",
+      metaKey: true,
+      cancelable: true,
+    });
+    act(() => {
+      root.dispatchEvent(cmdEq);
+    });
+    expect(cmdEq.defaultPrevented).toBe(true);
+    expect(result.current.zoom).toBeGreaterThan(1.1);
+    act(() => {
+      root.dispatchEvent(new KeyboardEvent("keydown", { key: "0", code: "Digit0", metaKey: true }));
+    });
+    expect(result.current.zoom).toBe(1);
+    unmount();
+    expect(root.hasAttribute("data-app-zoom")).toBe(false);
   });
 });
 

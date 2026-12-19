@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "Обычный выход",
   "lastExit.reason.user_exit": "Выход пользователя",
   "lastExit.reason.tray_exit": "Выход из меню в трее",
+  "lastExit.reason.tray_exitMac": "Выход через значок в строке меню",
   "lastExit.reason.relaunch": "Перезапуск приложения",
   "lastExit.reason.update_restart": "Перезапуск после установки обновления",
   "lastExit.reason.panic": "Падение программы",

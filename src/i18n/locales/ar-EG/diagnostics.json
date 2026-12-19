@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "خروج طبيعي",
   "lastExit.reason.user_exit": "خروج من المستخدم",
   "lastExit.reason.tray_exit": "خروج من قائمة شريط النظام",
+  "lastExit.reason.tray_exitMac": "خروج من أيقونة شريط القوائم",
   "lastExit.reason.relaunch": "إعادة تشغيل التطبيق",
   "lastExit.reason.update_restart": "إعادة تشغيل بعد تثبيت تحديث",
   "lastExit.reason.panic": "تعطّل البرنامج",

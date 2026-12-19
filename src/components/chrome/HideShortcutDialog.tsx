@@ -1,9 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { EyeOff, Minus } from "../../shared/ui/icons";
-import type { HideShortcutBehavior } from "./hideShortcut";
+import {
+  hideShortcutMinimizeDescKey,
+  hideShortcutText,
+  type HideShortcutBehavior,
+} from "./hideShortcut";
 import { AppModal, AppModalBody, AppModalFooter, AppModalHeader } from "../../shared/ui/AppModal";
 
-/** 首次按 Ctrl+H 时选择它的行为；选择即记住，之后在 设置 → 通用 里可改。 */
+/** 首次按隐藏快捷键（Windows Ctrl+H / macOS ⌃⌘H）时选择它的行为；选择即记住，之后在 设置 → 通用 里可改。 */
 export function HideShortcutDialog({
   onChoose,
   onCancel,
@@ -12,12 +16,16 @@ export function HideShortcutDialog({
   onCancel: () => void;
 }) {
   const { t } = useTranslation("shell");
+  const shortcut = hideShortcutText(t);
   const optionClassName =
     "flex w-full items-center gap-3 rounded-xl border border-line px-4 py-3 text-left transition-colors hover:border-brand-500 hover:bg-surface-hover";
 
   return (
     <AppModal variant="compact" onClose={onCancel}>
-      <AppModalHeader title={t("hideShortcut.title")} closeLabel={t("hideShortcut.cancel")} />
+      <AppModalHeader
+        title={t("hideShortcut.title", { shortcut })}
+        closeLabel={t("hideShortcut.cancel")}
+      />
       <AppModalBody className="space-y-2">
         <button
           type="button"
@@ -32,7 +40,7 @@ export function HideShortcutDialog({
               {t("hideShortcut.minimize.title")}
             </span>
             <span className="mt-0.5 block text-caption text-fg-muted">
-              {t("hideShortcut.minimize.desc")}
+              {t(hideShortcutMinimizeDescKey())}
             </span>
           </span>
         </button>
@@ -48,7 +56,7 @@ export function HideShortcutDialog({
               {t("hideShortcut.clean.title")}
             </span>
             <span className="mt-0.5 block text-caption text-fg-muted">
-              {t("hideShortcut.clean.desc")}
+              {t("hideShortcut.clean.desc", { shortcut })}
             </span>
           </span>
         </button>

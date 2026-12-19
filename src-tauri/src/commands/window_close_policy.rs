@@ -85,13 +85,24 @@ pub(crate) fn on_main_close_requested(window: &Window) {
 /// 只隐藏主窗口（其它工作区窗口不动），再刷新托盘菜单为「显示主窗口」。
 /// 事件回调本就在主线程，直接刷新托盘即可。
 fn hide_to_tray(window: &Window) {
-    if let Err(error) = window.hide() {
+    // macOS：全屏时红灯先退出全屏再隐藏，否则留下黑屏的全屏空间（保护清单 §67）。
+    #[cfg(target_os = "macos")]
+    let hidden = super::window_hide_macos::hide_window(window);
+    #[cfg(not(target_os = "macos"))]
+    let hidden = window.hide();
+    if let Err(error) = hidden {
         tracing::warn!(target: LOG_TARGET, %error, "hide main window to tray failed");
     }
-    let labels = super::window::snapshot_tray_labels();
-    if let Err(error) = super::window::ensure_main_tray_on_main_thread(window.app_handle(), &labels)
+    // macOS 没有 `main-tray`（菜单栏托盘走 `window_macos_ensure_tray`，菜单不随显隐变化），
+    // 隐藏即可。保护清单 §28。
+    #[cfg(not(target_os = "macos"))]
     {
-        tracing::error!(target: LOG_TARGET, %error, "refresh tray menu after close failed");
+        let labels = super::window::snapshot_tray_labels();
+        if let Err(error) =
+            super::window::ensure_main_tray_on_main_thread(window.app_handle(), &labels)
+        {
+            tracing::error!(target: LOG_TARGET, %error, "refresh tray menu after close failed");
+        }
     }
 }
 

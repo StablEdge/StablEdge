@@ -16,6 +16,7 @@ import { isAwaitingReply, type MarkdownAnnotation } from "./annotationFormat";
 import { AnnotationThread } from "./AnnotationThread";
 import { ANNOTATION_COLORS, COPIED_FEEDBACK_MS, type AnnotationColor } from "./constants";
 import { ColorSwatch } from "./ColorSwatch";
+import { localizeModKeyText } from "../../../i18n/modKey";
 
 export interface AnnotationEditorProps {
   annotation: MarkdownAnnotation;
@@ -135,7 +136,7 @@ export function AnnotationEditor({
             value={note}
             onChange={(event) => setNote(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={t("annotations.notePlaceholder")}
+            placeholder={localizeModKeyText(t("annotations.notePlaceholder"))}
             rows={3}
             className="block w-full resize-none rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-body leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-subtle focus:border-line focus:bg-surface"
           />

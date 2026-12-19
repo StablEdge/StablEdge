@@ -56,3 +56,19 @@ fn style_solid_and_suppressed_are_traced_as_expected_states() {
         &WindowBackdropStatus::unavailable("apply_failed", None)
     ));
 }
+
+/// macOS（保护清单 §37）：背板层只显隐不摘除——已有同种层就复用第一个（其余隐藏），
+/// 没有才新建，所以切档位、明暗来回切都不会再建出第二层。
+#[cfg(target_os = "macos")]
+#[test]
+fn mac_reuses_first_existing_layer_of_the_wanted_kind() {
+    use crate::commands::window_glass::{pick_layer, MacLayer::*};
+
+    assert_eq!(pick_layer(Glass, &[]), None);
+    assert_eq!(pick_layer(Vibrancy, &[]), None);
+    assert_eq!(pick_layer(Glass, &[Vibrancy]), None);
+    assert_eq!(pick_layer(Vibrancy, &[Glass]), None);
+    assert_eq!(pick_layer(Vibrancy, &[Vibrancy]), Some(0));
+    assert_eq!(pick_layer(Glass, &[Vibrancy, Glass]), Some(1));
+    assert_eq!(pick_layer(Vibrancy, &[Glass, Vibrancy, Vibrancy]), Some(1));
+}

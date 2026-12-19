@@ -61,6 +61,11 @@ def _elapsed_label(elapsed_ms: int) -> str:
     return f"{minutes}:{seconds:02d}"
 
 
+def _heading_title(item: dict[str, Any]) -> str:
+    """标题写进单行的 ``### 名称「标题」…`` 里：换行、制表等空白压成单个空格（兜底各种来源的标题）。"""
+    return " ".join(str(item.get("title")).split())
+
+
 def _split_questions(results: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     questions = [item for item in results if item.get("kind") == bg.KIND_QUESTION]
     return questions, [item for item in results if item.get("kind") != bg.KIND_QUESTION]
@@ -70,7 +75,7 @@ def format_subagent_questions(questions: list[dict[str, Any]]) -> str:
     parts = [QUESTION_HEADER]
     for item in questions:
         parts.append(
-            f'### {item.get("name")} "{item.get("title")}" asks\nworker_id: {item.get("worker_id")}\n\n{item.get("answer")}'
+            f'### {item.get("name")} "{_heading_title(item)}" asks\nworker_id: {item.get("worker_id")}\n\n{item.get("answer")}'
         )
     parts.append(QUESTION_FOOTER)
     return "\n\n".join(parts)
@@ -91,7 +96,7 @@ def _format_finished(results: list[dict[str, Any]]) -> str:
     for item in results:
         status = _STATUS_LABELS.get(str(item.get("status")), str(item.get("status")))
         parts.append(
-            f'### {item.get("name")} "{item.get("title")}" · {status} · took {_elapsed_label(int(item.get("elapsed_ms") or 0))}\n'
+            f'### {item.get("name")} "{_heading_title(item)}" · {status} · took {_elapsed_label(int(item.get("elapsed_ms") or 0))}\n'
             f"worker_id: {item.get('worker_id')}\n\n{item.get('answer') or NO_CONCLUSION}"
         )
     parts.append(RESULTS_FOOTER)

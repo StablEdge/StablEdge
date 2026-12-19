@@ -591,15 +591,22 @@ html[data-theme="dark"],
   --mask-opaque: #000000;
 }
 
-/* 「窗口背景」三档（设置 › 通用；`ThemeBridge` 写 `data-backdrop-style`，低图形模式下恒为 solid）。
+/* 「窗口背景」档位（设置 › 通用；`ThemeBridge` 写 `data-backdrop-style`，低图形模式下恒为 solid）。
    只换明 / 暗两个基色变量，`--system-backdrop-bg` 的明暗映射与下面的实色兜底照旧生效。
    岛形态（`data-app-form="island"`）不受影响：胶囊保持 0.88 + 磨砂。
-   - clear：透明；
+   - clear：透明（macOS 默认档）；
    - soft：弱透明，即 :root 里的 0.88（不覆盖）；
-   - solid：纯色，宿主同时摘掉 Acrylic/Mica（status.reason = style_solid）。 */
+   - solid：纯色，宿主同时摘掉 Acrylic/Mica / vibrancy（status.reason = style_solid）；
+   - glass：仅 macOS，液态玻璃，见下方规则。 */
 :root[data-backdrop-style="clear"]:not([data-app-form="island"]) {
   --system-backdrop-bg-light: var(--system-backdrop-bg-light-clear);
   --system-backdrop-bg-dark: var(--system-backdrop-bg-dark-clear);
+}
+/* glass：液态玻璃（macOS 26+，宿主套 NSGlassEffectView）。网页底色压到透明档，让玻璃透出来；
+   旧系统宿主退回 vibrancy，效果即「透明」档。 */
+:root[data-backdrop-style="glass"]:not([data-app-form="island"]) {
+  --system-backdrop-bg-light: rgba(249, 250, 251, 0.32);
+  --system-backdrop-bg-dark: rgba(9, 9, 11, 0.42);
 }
 :root[data-backdrop-style="solid"]:not([data-app-form="island"]) {
   --system-backdrop-bg-light: var(--system-backdrop-bg-light-solid);

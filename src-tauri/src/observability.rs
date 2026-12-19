@@ -67,31 +67,77 @@ pub fn recent_log_lines() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// 宿主日志过滤器。
+/// 宿主日志放行的 target 清单。
 ///
-/// `EnvFilter` 没有兜底级别时，**只有**命中显式指令的 target 才会落盘。仓内有
-/// 20 多个自定义 `target:`（`window_backdrop`、`window_form`、`stabledge::resource_check`、
-/// `stabledge::browser_tab`、`ai_runtime` …）都不在 `agent_desktop` 模块路径下，
-/// 此前在发布版里被整体丢弃——磨砂失败、资源缺失这些专门补的诊断一行都没进
-/// host.log。这里先给一个 INFO 兜底，再叠加更细的指令。
+/// [`host_log_filter`] 先给全局 INFO 兜底，自定义 target 的 info/warn/error 不登记也
+/// 能落盘；但 **debug 只放行这里登记过的 target**。按模块路径打的日志归在
+/// `agent_desktop` 下，代码里另有大量 `tracing::*!(target: "...")` 用的是自定义 target。
 ///
-/// 本 crate 的 DEBUG 只在 debug 构建放行：发布版按 DEBUG 落盘时每次工具调用、文件读取、
-/// sidecar 每行 stdout（含逐条访问日志）都会写进 host.log，约一天写满 5MB。
+/// 这个坑踩过两次：`frontend_dev` 是第一次（日志桥形同虚设），第二次是后来陆续新增
+/// 的一批自定义 target 全没补进来，`desktop_notification` 的失败原因因此完全查不到，
+/// 排查通知不弹窗时只能靠读代码倒推。所以新增自定义 target 必须同步登记到这里，
+/// [`tests::custom_log_targets_are_all_whitelisted`] 会扫源码兜底。
+///
+/// 匹配是前缀式的（`meta.target().starts_with(directive_target)`），`stabledge` 一条
+/// 即可覆盖整个 `stabledge::*` 族；裸 target 仍逐个列出，好和源码里的字面量对得上。
+///
+/// 本 crate 模块路径（`agent_desktop`）不在这里：它按 [`CRATE_LOG_DIRECTIVE`] 只在 debug 构建放行
+/// DEBUG（发布版按 DEBUG 落盘时 sidecar 每行 stdout 都会进 host.log，约一天写满 5MB）。
+const LOG_TARGET_DIRECTIVES: &[&str] = &[
+    "agent_output=debug",
+    "ai_runtime=debug",
+    // 0.4.6 domode 新增（语音转写 / 语音输入 / xlsx / 插件激活 / 对话访问范围）。
+    "asr_client=debug",
+    "media_transcribe=debug",
+    "office_xlsx=debug",
+    "plugin_activation=debug",
+    "thread_access_scope=debug",
+    "voice_input=debug",
+    "desktop_notification=debug",
+    "edit_cache=debug",
+    // 前端 dev 日志桥（`app_dev_log`）落在独立 target 上。
+    "frontend_dev=info",
+    "git_bin=debug",
+    "git_ops=debug",
+    "git_status=debug",
+    "global_worker=debug",
+    // 0.4.5 起 domode 新增的自定义 target（mac 分支的白名单门禁扫出来的）。
+    "issues::intake=debug",
+    "mobile_safety=debug",
+    "security::search=debug",
+    "thread_safety=debug",
+    "office_version=debug",
+    "office_worker=debug",
+    "plugin_i18n=debug",
+    "stabledge=debug",
+    "window=debug",
+    "window_backdrop=debug",
+    "window_form=debug",
+];
+
+/// 宿主日志过滤器：全局 INFO 兜底，再叠加 [`LOG_TARGET_DIRECTIVES`] 的细粒度指令。
 fn host_log_filter() -> EnvFilter {
-    crate::mcp::client::http::quiet_transport_logs(EnvFilter::from_default_env())
-        .add_directive(tracing::level_filters::LevelFilter::INFO.into())
-        .add_directive(CRATE_LOG_DIRECTIVE.parse().unwrap())
-        // 前端 dev 日志桥（`app_dev_log`）落在独立 target 上，显式列出以示意图。
-        .add_directive("frontend_dev=info".parse().unwrap())
-        // 前端 warn / error 落盘（`app_frontend_log`），发布版同样需要。前端链路取证
-        // （`frontend_log::FRONTEND_TRACE_TARGET`）故意不加指令：走上面的 INFO 兜底，
-        // 这样 `RUST_LOG=renderer_trace=debug` 能放开 debug（同 target 指令会覆盖环境变量）。
-        // 指令按 target 前缀匹配，取证 target 因此不能以 `frontend` 开头，否则会被这条 warn 吞掉。
-        .add_directive(
-            format!("{}=warn", frontend_log::FRONTEND_LOG_TARGET)
-                .parse()
-                .unwrap(),
-        )
+    LOG_TARGET_DIRECTIVES.iter().fold(
+        crate::mcp::client::http::quiet_transport_logs(EnvFilter::from_default_env())
+            .add_directive(tracing::level_filters::LevelFilter::INFO.into())
+            .add_directive(CRATE_LOG_DIRECTIVE.parse().unwrap())
+            // 前端 warn / error 落盘（`app_frontend_log`），发布版同样需要。前端链路取证
+            // （`frontend_log::FRONTEND_TRACE_TARGET`）故意不加指令：走上面的 INFO 兜底，
+            // 这样 `RUST_LOG=renderer_trace=debug` 能放开 debug（同 target 指令会覆盖环境变量）。
+            // 指令按 target 前缀匹配，取证 target 因此不能以 `frontend` 开头，否则会被这条 warn 吞掉。
+            .add_directive(
+                format!("{}=warn", frontend_log::FRONTEND_LOG_TARGET)
+                    .parse()
+                    .unwrap(),
+            ),
+        |filter, directive| {
+            filter.add_directive(
+                directive
+                    .parse()
+                    .expect("log target directive must be valid"),
+            )
+        },
+    )
 }
 
 #[cfg(debug_assertions)]
@@ -253,6 +299,8 @@ pub fn record_startup_failure(failure: &StartupFailure) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
+    use std::path::PathBuf;
 
     /// 测试级互斥锁：`RECENT_LOGS` 是进程级 `OnceLock`，
     /// `cargo test` 默认并发跑同一进程下的测试。任何会写入该缓冲的测试
@@ -268,6 +316,80 @@ mod tests {
         if let Ok(mut guard) = recent_logs_cell().lock() {
             guard.clear();
         }
+    }
+
+    /// 扫全量源码，逐个核对 `tracing::*!(target: "...")` 里的自定义 target 都在
+    /// [`LOG_TARGET_DIRECTIVES`] 里登记过。
+    ///
+    /// 为什么要扫源码而不是维护一份对照表：这条约束想防的恰恰是「新增 target 时忘了
+    /// 补白名单」，人工对照表和白名单本身会一起忘。漏登记的后果是该 target 的日志被
+    /// `EnvFilter` 整条丢弃且不报错，只有真去查日志时才会发现——`desktop_notification`
+    /// 就是这么丢了半年。
+    #[test]
+    fn custom_log_targets_are_all_whitelisted() {
+        // 拼接构造，否则这行自己会被下面的扫描当成一处 target 声明。
+        const NEEDLE: &str = concat!("target", ": \"");
+
+        let allowed: Vec<&str> = LOG_TARGET_DIRECTIVES
+            .iter()
+            .map(|directive| {
+                directive
+                    .split('=')
+                    .next()
+                    .expect("directive must contain a target")
+            })
+            .collect();
+
+        let mut missing = BTreeSet::new();
+        for source in collect_rust_sources() {
+            let text = std::fs::read_to_string(&source).expect("source file must be readable");
+            for fragment in text.split(NEEDLE).skip(1) {
+                let Some((target, rest)) = fragment.split_once('"') else {
+                    continue;
+                };
+                // 宏参数里 target 字面量后面一定跟逗号；结构体字段赋值（后接 `.to_owned()`）不算。
+                if !rest.trim_start().starts_with(',') {
+                    continue;
+                }
+                // 文档注释里的示例（`target: "..."`）也会被扫到，按字符集滤掉：真实
+                // target 一律是 snake_case，可带 `::` 分段。
+                if target.is_empty()
+                    || !target.bytes().all(|b| {
+                        b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b':'
+                    })
+                {
+                    continue;
+                }
+                // `EnvFilter` 的 target 匹配是前缀式的，断言沿用同一规则。
+                if !allowed.iter().any(|prefix| target.starts_with(prefix)) {
+                    missing.insert(target.to_string());
+                }
+            }
+        }
+
+        assert!(
+            missing.is_empty(),
+            "这些自定义日志 target 没登记进 LOG_TARGET_DIRECTIVES，它们的 debug 日志会被 \
+             EnvFilter 丢弃（INFO 兜底只保 info 及以上）：{missing:?}"
+        );
+    }
+
+    /// 递归收集 `src/` 下的 `.rs`。
+    fn collect_rust_sources() -> Vec<PathBuf> {
+        let mut pending = vec![PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src")];
+        let mut sources = Vec::new();
+        while let Some(dir) = pending.pop() {
+            let entries = std::fs::read_dir(&dir).expect("src directory must be readable");
+            for entry in entries {
+                let path = entry.expect("directory entry must be readable").path();
+                if path.is_dir() {
+                    pending.push(path);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    sources.push(path);
+                }
+            }
+        }
+        sources
     }
 
     #[test]
@@ -334,9 +456,11 @@ mod tests {
             tracing::info!(target: "window_backdrop", "custom target info");
             tracing::warn!(target: "stabledge::resource_check", "custom target warn");
             tracing::debug!("crate-path debug");
-            tracing::debug!(target: "window_backdrop", "custom target debug is still dropped");
+            tracing::debug!(target: "window_backdrop", "whitelisted custom target debug");
+            // 连字符让它落在源码扫描测试的 snake_case 过滤之外，不被当作待登记 target。
+            tracing::debug!(target: "unlisted-target", "unlisted custom target debug is dropped");
         });
-        assert_eq!(seen.load(Ordering::SeqCst), 3);
+        assert_eq!(seen.load(Ordering::SeqCst), 4);
     }
 
     #[test]

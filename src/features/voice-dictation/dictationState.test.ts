@@ -156,4 +156,10 @@ describe("dictationErrorKey", () => {
     expect(dictationErrorKey(ERROR_CODE.VOICE_ASR_TIMEOUT)).toBe("voiceInput.error.network");
     expect(dictationErrorKey("UNKNOWN")).toBe("voiceInput.error.failed");
   });
+
+  it("gives the macOS microphone permission its own message", () => {
+    expect(dictationErrorKey(ERROR_CODE.VOICE_INPUT_PERMISSION_DENIED)).toBe(
+      "voiceInput.error.permissionDenied",
+    );
+  });
 });

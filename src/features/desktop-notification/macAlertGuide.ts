@@ -10,6 +10,7 @@ import { i18n } from "../../i18n";
 import { isMacHost } from "../../platform/hostPlatform";
 import { STORAGE_KEY } from "../../platform/storage";
 import { useSystemReminderStore } from "../system-reminders/systemReminderStore";
+import { DISPLAY_NAME } from "../../platform/buildFlavor";
 
 export const MAC_ALERT_GUIDE_REMINDER_ID = "desktop-notification:mac-alert-guide";
 const MAC_ALERT_GUIDE_AUTO_DISMISS_MS = 30_000;
@@ -41,7 +42,7 @@ export function maybeShowMacAlertGuide(isMac: boolean = isMacHost()): boolean {
     id: MAC_ALERT_GUIDE_REMINDER_ID,
     tone: "info",
     title: i18n.t("notify.macAlertGuide.title", { ns: "chat" }),
-    message: i18n.t("notify.macAlertGuide.message", { ns: "chat" }),
+    message: i18n.t("notify.macAlertGuide.message", { ns: "chat", brand: DISPLAY_NAME }),
     autoDismissMs: MAC_ALERT_GUIDE_AUTO_DISMISS_MS,
     action: markDismissed,
   });

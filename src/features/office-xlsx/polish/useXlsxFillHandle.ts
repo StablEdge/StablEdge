@@ -2,8 +2,12 @@
  * 填充柄接入网格（批 4）：画手柄和拖动预览（叠加装饰）、按中手柄时接管这次拖动、悬停时换十字光标。
  * 只在可编辑（不是只读入口、批 2 给了 runOps、没在编辑格子）时出现。规则见 fillHandle.ts。
  * 提交走批 2 的 runOps（撤销、保存、报错都在批 2）；成功后选区收到填好的整块，失败保持原选区。
+ * 松手时按着「切换键」就在复制 / 序列之间切换：Windows 是 Ctrl；macOS 是 ⌥（同 Mac 版 Excel；⌃+拖动在 macOS
+ * 上会触发右键），所以 macOS 上按下时带 ⌥ 也接管。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+
+import { isMacOS } from "../../../platform/os";
 
 import type {
   XlsxGridApi,
@@ -45,6 +49,14 @@ export type XlsxFillHandleContext = {
 type FillDragState = { source: XlsxRangeLike; drag: XlsxFillDrag };
 
 const HALF_PX = 0.5;
+
+/** 松手时是否按着填充柄的「复制 / 序列」切换键：Windows Ctrl，macOS ⌥。 */
+export function isFillToggleModifier(
+  e: Pick<MouseEvent, "ctrlKey" | "altKey">,
+  mac: boolean = isMacOS(),
+): boolean {
+  return mac ? e.altKey : e.ctrlKey;
+}
 const NO_DRAG: XlsxFillDrag = { kind: "none" };
 
 function editableApi(ctx: XlsxFillHandleContext): { api: XlsxGridApi; runOps: XlsxRunOps } | null {
@@ -135,7 +147,9 @@ export function useXlsxFillHandle(ctx: XlsxFillHandleContext): {
   const interceptFill = useMemo(
     () =>
       (hit: XlsxHit, e: PointerEvent): XlsxPointerDrag | null => {
-        if (e.button !== XLSX_PRIMARY_BUTTON || e.shiftKey || e.altKey || hit.area !== "cell")
+        // macOS 的 ⌥ 是填充切换键，按下时带着照样接管；Windows 口径不变。
+        const altBlocks = e.altKey && !isMacOS();
+        if (e.button !== XLSX_PRIMARY_BUTTON || e.shiftKey || altBlocks || hit.area !== "cell")
           return null;
         const current = ctxRef.current;
         const editable = editableApi(current);
@@ -160,7 +174,12 @@ export function useXlsxFillHandle(ctx: XlsxFillHandleContext): {
           end: (next, ev) => {
             track(next);
             stop();
-            const plan = fillPlan(current.sheetId, state.source, state.drag, ev.ctrlKey);
+            const plan = fillPlan(
+              current.sheetId,
+              state.source,
+              state.drag,
+              isFillToggleModifier(ev),
+            );
             if (!plan) return;
             runOps(plan.ops).then(
               () => api.dispatch({ type: "set", selection: selectionOfRange(plan.select) }),

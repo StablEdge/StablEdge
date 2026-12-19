@@ -44,6 +44,18 @@ export const TAURI_CONFIG = "src-tauri/tauri.conf.json";
 export const RESOURCE_SOURCE = "resources/ffmpeg/";
 export const RESOURCE_TARGET = "ffmpeg/";
 
+/**
+ * macOS 布局（mac 分支专属，保护清单 §51）：通用二进制 `resources/ffmpeg-macos/ffmpeg` 由
+ * scripts/ffmpeg/build-ffmpeg-macos.sh 生成；tauri.macos.conf.json 把 Windows 的 `resources/ffmpeg/` 置 null，
+ * 改把 `resources/ffmpeg-macos/` 映射到 `ffmpeg/`（与 ripgrep-macos 同一做法）。
+ */
+export const MACOS_LAYOUT = Object.freeze({
+  resourceDir: "src-tauri/resources/ffmpeg-macos",
+  exe: "ffmpeg",
+  overlayConfig: "src-tauri/tauri.macos.conf.json",
+  source: "resources/ffmpeg-macos/",
+});
+
 const KEY_VALUE_SEPARATOR = "=";
 
 /**
@@ -94,18 +106,29 @@ function sha256(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
+/** tauri.macos.conf.json 是否去掉了 Windows 目录、改映射 mac 目录。 */
+export function hasMacosResourceMapping(config) {
+  const resources = config?.bundle?.resources;
+  if (!resources || Array.isArray(resources) || typeof resources !== "object") return false;
+  return resources[RESOURCE_SOURCE] === null && resources[MACOS_LAYOUT.source] === RESOURCE_TARGET;
+}
+
 /**
  * 执行检查；不直接退出进程，便于测试。
- * @param {{ desktopRoot?: string }} [opts]
+ * `platform` 缺省按 Windows 布局（domode 的用例不传）；命令行入口传 `process.platform`。
+ * @param {{ desktopRoot?: string; platform?: string }} [opts]
  * @returns {{ exitCode: number; lines: string[] }}
  */
-export function runReleaseFfmpegCheck({ desktopRoot = DESKTOP_ROOT } = {}) {
-  const dir = path.join(desktopRoot, FFMPEG_RESOURCE_DIR);
+export function runReleaseFfmpegCheck({ desktopRoot = DESKTOP_ROOT, platform = "win32" } = {}) {
+  const mac = platform === "darwin";
+  const resourceDir = mac ? MACOS_LAYOUT.resourceDir : FFMPEG_RESOURCE_DIR;
+  const exeName = mac ? MACOS_LAYOUT.exe : FFMPEG_EXE;
+  const dir = path.join(desktopRoot, resourceDir);
   const issues = [];
-  const exe = path.join(dir, FFMPEG_EXE);
+  const exe = path.join(dir, exeName);
   const buildInfo = path.join(dir, BUILD_INFO_FILE);
-  for (const name of [FFMPEG_EXE, BUILD_INFO_FILE, ...LICENSE_FILES]) {
-    if (!fs.existsSync(path.join(dir, name))) issues.push(`缺少 ${FFMPEG_RESOURCE_DIR}/${name}`);
+  for (const name of [exeName, BUILD_INFO_FILE, ...LICENSE_FILES]) {
+    if (!fs.existsSync(path.join(dir, name))) issues.push(`缺少 ${resourceDir}/${name}`);
   }
   if (fs.existsSync(buildInfo)) {
     const text = fs.readFileSync(buildInfo, "utf-8");
@@ -113,7 +136,7 @@ export function runReleaseFfmpegCheck({ desktopRoot = DESKTOP_ROOT } = {}) {
     const expected = parseBuildInfo(text).get(BUILD_INFO_SHA_KEY);
     if (fs.existsSync(exe) && expected && sha256(exe) !== expected) {
       issues.push(
-        `${FFMPEG_EXE} 和 ${BUILD_INFO_FILE} 的 ${BUILD_INFO_SHA_KEY} 不一致，请用编译脚本重新生成`,
+        `${exeName} 和 ${BUILD_INFO_FILE} 的 ${BUILD_INFO_SHA_KEY} 不一致，请用编译脚本重新生成`,
       );
     }
   }
@@ -125,6 +148,22 @@ export function runReleaseFfmpegCheck({ desktopRoot = DESKTOP_ROOT } = {}) {
   } catch (e) {
     issues.push(`读不了 ${TAURI_CONFIG}：${e instanceof Error ? e.message : String(e)}`);
   }
+  if (mac) {
+    try {
+      const overlay = JSON.parse(
+        fs.readFileSync(path.join(desktopRoot, MACOS_LAYOUT.overlayConfig), "utf-8"),
+      );
+      if (!hasMacosResourceMapping(overlay)) {
+        issues.push(
+          `${MACOS_LAYOUT.overlayConfig} 须把 "${RESOURCE_SOURCE}" 置 null、"${MACOS_LAYOUT.source}" 映射到 "${RESOURCE_TARGET}"`,
+        );
+      }
+    } catch (e) {
+      issues.push(
+        `读不了 ${MACOS_LAYOUT.overlayConfig}：${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+  }
   if (issues.length === 0) {
     return { exitCode: 0, lines: [`[${CHECK_NAME}] OK（LGPL 版，SHA 与构建记录一致）`] };
   }
@@ -135,7 +174,7 @@ export function runReleaseFfmpegCheck({ desktopRoot = DESKTOP_ROOT } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { exitCode, lines } = runReleaseFfmpegCheck();
+  const { exitCode, lines } = runReleaseFfmpegCheck({ platform: process.platform });
   for (const line of lines) (exitCode === 0 ? console.log : console.error)(line);
   process.exit(exitCode);
 }

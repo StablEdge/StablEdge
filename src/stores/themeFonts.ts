@@ -41,8 +41,10 @@ export const FONT_FAMILY_OPTIONS = [
   { key: "pingfang", value: "'PingFang SC', sans-serif" },
   { key: "noto", value: "'Noto Sans SC', sans-serif" },
   { key: "inter", value: "'Inter', system-ui, sans-serif" },
-  { key: "simsun", value: "SimSun, serif" },
-  { key: "kaiti", value: "KaiTi, serif" },
+  // 宋体 / 楷体在 macOS 上叫 `Songti SC` / `Kaiti SC`（旧名 `STSong` / `STKaiti`），跟在 Windows
+  // 名后面兜底，同一个选项两端都能命中真实字体（mac 分支）。
+  { key: "simsun", value: "SimSun, 'Songti SC', STSong, serif" },
+  { key: "kaiti", value: "KaiTi, 'Kaiti SC', STKaiti, serif" },
 ] as const;
 
 export type FontFamilyKey = (typeof FONT_FAMILY_OPTIONS)[number]["key"];

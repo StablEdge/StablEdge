@@ -1,19 +1,23 @@
+// @vitest-environment jsdom
 /**
  * 检查更新之后的分流（U1）：强制更新和手动模式弹窗；自动更新开着时主窗口后台下载、
  * 其它窗口不动；已就绪的非强制更新不再打扰。
  * 放量（U2）：没轮到的设备自动检查后既不下载也不弹窗，强制更新不受限。
  * 只提示的版本：不后台下载，一律弹窗；没轮到放量时同样不打扰。
+ * macOS：宿主不支持后台下载，按手动模式弹窗，放量 / 强制 / 只提示规则不变。
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   check: vi.fn(),
   requestPresent: vi.fn(),
   downloadInBackground: vi.fn(),
   dismiss: vi.fn(),
+  startExitInstall: vi.fn(() => () => undefined),
   forceUpdate: false,
   modalOpen: false,
   autoUpdate: true,
+  backgroundSupported: true,
   mainWindow: true,
   inRollout: true,
   updateMode: "in_app",
@@ -32,9 +36,12 @@ vi.mock("./updateStore", () => ({
     }),
   },
 }));
-vi.mock("./autoUpdatePreference", () => ({ isAutoUpdateEnabled: () => mocks.autoUpdate }));
+vi.mock("./autoUpdatePreference", () => ({
+  isAutoUpdateEnabled: () => mocks.autoUpdate,
+  isBackgroundUpdateSupported: () => mocks.backgroundSupported,
+}));
 vi.mock("./exitInstallRegistration", () => ({
-  startExitInstallRegistration: () => () => undefined,
+  startExitInstallRegistration: mocks.startExitInstall,
 }));
 vi.mock("../../platform/windowIdentity", () => ({ isMainWindow: () => mocks.mainWindow }));
 vi.mock("../../platform/updater", () => ({ isUpdaterEnabled: () => true }));
@@ -43,12 +50,14 @@ vi.mock("../system-reminders", () => ({
   useSystemReminderStore: { getState: () => ({ dismiss: mocks.dismiss }) },
 }));
 
+import { renderHook } from "@testing-library/react";
 import { UPDATE_MODE } from "../../api/updatePolicyConstants";
 import {
   checkAndFollowUp,
   decideUpdateFollowUp,
   UPDATE_FOLLOW_UP,
   UPDATE_REMINDER_ID,
+  useUpdateCheckScheduler,
   type UpdateFollowUpInput,
 } from "./useUpdateCheckScheduler";
 
@@ -132,6 +141,40 @@ describe("decideUpdateFollowUp", () => {
   it.each(INACTIVE_STATUSES)("状态为 %s 时什么都不做", (status) => {
     expect(decide({ status, forceUpdate: true })).toBe(UPDATE_FOLLOW_UP.NONE);
   });
+
+  it("不传 backgroundSupported 按支持处理（Windows 行为不变）", () => {
+    expect(decide({ backgroundSupported: undefined })).toBe(UPDATE_FOLLOW_UP.BACKGROUND_DOWNLOAD);
+    expect(decide({ backgroundSupported: true })).toBe(UPDATE_FOLLOW_UP.BACKGROUND_DOWNLOAD);
+  });
+
+  describe("macOS（宿主不支持后台下载）", () => {
+    const mac = (overrides: Partial<UpdateFollowUpInput> = {}) =>
+      decide({ backgroundSupported: false, ...overrides });
+
+    it("自动更新存值开着也不后台下载，按手动模式弹窗", () => {
+      expect(mac()).toBe(UPDATE_FOLLOW_UP.PRESENT);
+      expect(mac({ mainWindow: false })).toBe(UPDATE_FOLLOW_UP.PRESENT);
+      expect(mac({ autoUpdate: false })).toBe(UPDATE_FOLLOW_UP.PRESENT);
+    });
+
+    it("强制更新照样弹窗，不看放量", () => {
+      expect(mac({ forceUpdate: true })).toBe(UPDATE_FOLLOW_UP.PRESENT);
+      expect(mac({ forceUpdate: true, inRollout: false })).toBe(UPDATE_FOLLOW_UP.PRESENT);
+    });
+
+    it("没轮到放量：不弹窗", () => {
+      expect(mac({ inRollout: false })).toBe(UPDATE_FOLLOW_UP.NONE);
+      expect(mac({ inRollout: false, notifyOnly: true })).toBe(UPDATE_FOLLOW_UP.NONE);
+    });
+
+    it("只提示的版本：弹窗", () => {
+      expect(mac({ notifyOnly: true })).toBe(UPDATE_FOLLOW_UP.PRESENT);
+    });
+
+    it("没有可用更新时什么都不做", () => {
+      expect(mac({ status: "upToDate" })).toBe(UPDATE_FOLLOW_UP.NONE);
+    });
+  });
 });
 
 describe("checkAndFollowUp", () => {
@@ -140,6 +183,7 @@ describe("checkAndFollowUp", () => {
     mocks.forceUpdate = false;
     mocks.modalOpen = false;
     mocks.autoUpdate = true;
+    mocks.backgroundSupported = true;
     mocks.mainWindow = true;
     mocks.inRollout = true;
     mocks.updateMode = UPDATE_MODE.IN_APP;
@@ -211,6 +255,25 @@ describe("checkAndFollowUp", () => {
     expect(mocks.downloadInBackground).not.toHaveBeenCalled();
   });
 
+  it("macOS：自动更新存值开着也只弹窗，不后台下载", async () => {
+    mocks.backgroundSupported = false;
+
+    await checkAndFollowUp("startup");
+
+    expect(mocks.requestPresent).toHaveBeenCalledOnce();
+    expect(mocks.downloadInBackground).not.toHaveBeenCalled();
+  });
+
+  it("macOS 没轮到放量：既不弹窗也不下载", async () => {
+    mocks.backgroundSupported = false;
+    mocks.inRollout = false;
+
+    await checkAndFollowUp("periodic");
+
+    expect(mocks.requestPresent).not.toHaveBeenCalled();
+    expect(mocks.downloadInBackground).not.toHaveBeenCalled();
+  });
+
   it("没有更新：既不弹窗也不下载", async () => {
     mocks.check.mockResolvedValue("upToDate");
 
@@ -218,5 +281,31 @@ describe("checkAndFollowUp", () => {
 
     expect(mocks.requestPresent).not.toHaveBeenCalled();
     expect(mocks.downloadInBackground).not.toHaveBeenCalled();
+  });
+});
+
+describe("useUpdateCheckScheduler 退出安装登记", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    mocks.backgroundSupported = true;
+    mocks.check.mockResolvedValue("upToDate");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("支持后台下载（Windows）：随调度器登记退出安装", () => {
+    const { unmount } = renderHook(() => useUpdateCheckScheduler(true));
+    expect(mocks.startExitInstall).toHaveBeenCalledOnce();
+    unmount();
+  });
+
+  it("macOS：不登记退出安装", () => {
+    mocks.backgroundSupported = false;
+    const { unmount } = renderHook(() => useUpdateCheckScheduler(true));
+    expect(mocks.startExitInstall).not.toHaveBeenCalled();
+    unmount();
   });
 });

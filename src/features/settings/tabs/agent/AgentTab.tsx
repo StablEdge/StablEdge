@@ -7,6 +7,7 @@ import { WebResearchSection } from "./WebResearchSection";
 import { SettingsPageNote } from "../../ui/SettingsPageLink";
 import { SettingsStatusLine, SettingsTabLayout } from "../../ui/SettingsRows";
 import { useTransientMessage } from "../../ui/useTransientMessage";
+import { isMacOS } from "../../../../platform/os";
 
 /**
  * 「模型与 Agent」组里 Agent 自己的几页，以及挪到「高级与诊断」的 Skill 脚本沙箱联网。
@@ -68,11 +69,14 @@ export function AgentSandboxPage() {
   const { message, tone, show } = useTransientMessage();
   return (
     <SettingsTabLayout>
-      <SettingsPageNote
-        i18nKey="agent.subagentSandbox.networkNote"
-        page="advanced.sandboxNetwork"
-        tone="info"
-      />
+      {/* mac 分支：联网那页在 macOS 上整页隐藏（windowsOnly），指路也不显示。 */}
+      {!isMacOS() && (
+        <SettingsPageNote
+          i18nKey="agent.subagentSandbox.networkNote"
+          page="advanced.sandboxNetwork"
+          tone="info"
+        />
+      )}
       <SubagentSandboxSection onError={show} />
       <SettingsStatusLine message={message} tone={tone} />
     </SettingsTabLayout>

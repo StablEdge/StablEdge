@@ -13,6 +13,13 @@
 //! 界面是 ratatui 全屏（备用屏），只用跨平台库（crossterm），平台差异都加了门控。所有给用户看的
 //! 文字走语言键（[`i18n`]，约定见 `docs/tui/终端版多语言约定.md`）。
 
+// mac 分支（保护清单 §66）：mac 上 Rust 1.95 的 clippy 新报 collapsible_match / unnecessary_sort_by，
+// 共用代码不改写（match 守卫会改变落空分支的走向），只在 macOS 上放过这两条，Windows 照旧。
+#![cfg_attr(
+    target_os = "macos",
+    allow(clippy::collapsible_match, clippy::unnecessary_sort_by)
+)]
+
 // G4：`host-i18n` 只给宿主 crate 开（语言包只嵌宿主用到的键）。纯终端客户端必须全量，
 // 万一 feature 被统一到客户端的编译里，直接编不过，不出一个被裁过的客户端。
 #[cfg(all(feature = "client-bin", feature = "host-i18n"))]

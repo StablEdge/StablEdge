@@ -13,7 +13,10 @@ describe("documentTheme", () => {
     applyDocumentTheme(true, root);
     expect(root.classList.contains("dark")).toBe(true);
     expect(root.dataset.theme).toBe("dark");
+    // mac 分支（§22 M1）：color-scheme 跟 App 明暗，系统色不再跟着系统走。
+    expect(root.style.colorScheme).toBe("dark");
     applyDocumentTheme(false, root);
+    expect(root.style.colorScheme).toBe("light");
     expect(root.classList.contains("dark")).toBe(false);
     expect(root.classList.contains("light")).toBe(true);
   });
@@ -28,7 +31,8 @@ describe("documentTheme", () => {
 
   it("岛形态不受档位影响：每条档位规则都排除 data-app-form=island", () => {
     const selectors = indexCss.match(/:root\[data-backdrop-style="[a-z]+"\][^{]*/g) ?? [];
-    expect(selectors.map((s) => s.match(/"([a-z]+)"/)?.[1])).toEqual(["clear", "solid"]);
+    // glass 是 macOS 分支补的档位（Windows 上 resolveBackdropStyle 会回落默认，规则不会命中）。
+    expect(selectors.map((s) => s.match(/"([a-z]+)"/)?.[1])).toEqual(["clear", "glass", "solid"]);
     for (const selector of selectors) {
       expect(selector).toContain(':not([data-app-form="island"])');
     }

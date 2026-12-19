@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS Hardened Runtime entitlements（Developer ID 分发，非 App Sandbox）。
+
+  签名 + 公证后 Tauri 用 `codesign -o runtime` 给 .app 及内部 binary（含
+  agent-sidecar）开启 Hardened Runtime。本应用的 PyInstaller Python sidecar
+  在运行期会：建 agent_venv、pip 安装原生扩展（.so/.dylib，非本团队签名）、
+  把 agent_venv/site-packages 动态注入 sidecar 自身 sys.path、拉起 Playwright/
+  Chromium。这些动作触碰 Hardened Runtime 默认禁止的能力，必须显式放开，否则
+  公证可过但 sidecar 一启动即被系统拒绝（"library validation" / "code signature
+  invalid"）。
+
+  - allow-jit / allow-unsigned-executable-memory：CPython 及部分 C 扩展、
+    Chromium 需要可执行内存 / 动态生成代码；
+  - disable-library-validation：允许加载非同 Team ID / 非 Apple 签名的第三方
+    .so/.dylib（pip 装的原生扩展、运行期下载的 Chromium 等）；
+  - allow-dyld-environment-variables：runtime 通过 PATH/DYLD 引导 venv 与
+    Playwright 子命令。
+
+  - automation.apple-events：Agent 读用户系统浏览器当前页（岛形态 target="user"，
+    `agent_browser/system_browser/macos.rs` 经 /usr/bin/osascript 发 Apple Events）。
+    Hardened Runtime 下缺这一项时系统不弹授权、直接拒绝（-1743）；未签名包没有
+    Hardened Runtime，所以只有正式签名包才会暴露。Cursor 等同类应用同样声明该项。
+
+  - device.audio-input：语音听写采麦克风（commands/voice_input）。Hardened Runtime 下缺这一项时
+    系统不弹授权、录到的是静音；还需 Info.plist 的 NSMicrophoneUsageDescription（mac 分支清单 §52）。
+
+  注意：未启用 com.apple.security.app-sandbox —— Developer ID（非 App Store）
+  分发不走沙盒，开启会切断 sidecar 的本地端口 / 子进程 / 文件访问。
+-->
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <key>com.apple.security.cs.allow-dyld-environment-variables</key>
+    <true/>
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+</dict>
+</plist>

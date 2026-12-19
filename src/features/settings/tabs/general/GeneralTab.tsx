@@ -7,13 +7,12 @@ import {
   DEFAULT_FONT_SIZE,
   FONT_FAMILY_HARMONY,
   FONT_FAMILY_OPTIONS,
+  availableFontFamilyOptions,
+  platformBackdropStyles,
+  resolveFontFamilyKey,
   type FontFamilyKey,
 } from "../../../../stores/themeStore";
-import {
-  BACKDROP_STYLES,
-  BACKDROP_STYLE_SOLID,
-  type BackdropStyle,
-} from "../../../../shared/theme/backdropStyle";
+import { BACKDROP_STYLE_SOLID, type BackdropStyle } from "../../../../shared/theme/backdropStyle";
 import {
   MOTION_PREFERENCES,
   MOTION_PREF_SYSTEM,
@@ -29,6 +28,7 @@ import { CUSTOM_FONT_STACK, importCustomFontFile } from "../../../../shared/them
 import { useUiPreferences } from "../../../../stores/uiPreferencesStore";
 import {
   PREF_KEY_HIDE_SHORTCUT_BEHAVIOR,
+  hideShortcutText,
   resolveHideShortcutBehavior,
   type HideShortcutBehavior,
 } from "../../../../components/chrome/hideShortcut";
@@ -60,6 +60,7 @@ const CUSTOM_FONT_VALUE = "custom-file";
 
 /**
  * 通用 › 语言与外观：界面语言、外观、低图形、动效、窗口背景、字号与字体。
+ * macOS：窗口背景多一档液态玻璃、不提供系统里没有的字体（mac 分支，见 themeStore）。
  *
  * 语言、外观和预设字体落在渲染进程本地偏好。自定义字体文件由宿主复制进当前账号的目录，
  * 启用记录也只记在当前账号名下。
@@ -127,7 +128,9 @@ export function GeneralAppearancePage() {
         ? undefined
         : t("general.font.notInstalled");
   // 12-01：「没装的字体也能选」只在选中的预设字体确实没装时才说。
-  const selectedPreset = FONT_FAMILY_OPTIONS.find((opt) => opt.key === fontFamily);
+  const selectedPreset = FONT_FAMILY_OPTIONS.find(
+    (opt) => opt.key === resolveFontFamilyKey(fontFamily),
+  );
   const selectedFontMissing =
     !customFontActive &&
     selectedPreset !== undefined &&
@@ -201,7 +204,7 @@ export function GeneralAppearancePage() {
             hint={lowGraphics ? t("general.backdrop.lowGraphicsHint") : backdropThemeHint}
             disabled={lowGraphics}
             value={lowGraphics ? BACKDROP_STYLE_SOLID : backdropStyle}
-            options={BACKDROP_STYLES.map((style) => ({
+            options={platformBackdropStyles().map((style) => ({
               value: style as BackdropStyle,
               label: t(`general.backdrop.${style}`),
             }))}
@@ -224,9 +227,9 @@ export function GeneralAppearancePage() {
           title={t("general.font.familyLabel")}
           description={selectedFontMissing ? t("general.font.notInstalledHint") : undefined}
           hint={fontError ?? fontThemeHint}
-          value={customFontActive ? CUSTOM_FONT_VALUE : fontFamily}
+          value={customFontActive ? CUSTOM_FONT_VALUE : resolveFontFamilyKey(fontFamily)}
           options={[
-            ...FONT_FAMILY_OPTIONS.map((opt) => ({
+            ...availableFontFamilyOptions().map((opt) => ({
               value: opt.key as FontFamilyKey | typeof CUSTOM_FONT_VALUE,
               label: t(`general.fontFamily.${opt.key}`),
               badge: fontBadge(opt.key, opt.value),
@@ -271,11 +274,14 @@ export function GeneralAppearancePage() {
 export function HideShortcutRow() {
   const { t } = useTranslation("settings");
   const setPref = useUiPreferences((s) => s.set);
+  const { t: tShell } = useTranslation("shell");
+  // Windows Ctrl+H / macOS ⌃⌘H：快捷键文案按平台取（shell 命名空间）。
+  const hideShortcutKey = hideShortcutText(tShell);
   const hideShortcutBehavior = useUiPreferences((s) => resolveHideShortcutBehavior(s.values));
   return (
     <SettingsSelectRow
-      title={t("general.hideShortcut.title")}
-      description={t("general.hideShortcut.desc")}
+      title={t("general.hideShortcut.title", { shortcut: hideShortcutKey })}
+      description={t("general.hideShortcut.desc", { shortcut: hideShortcutKey })}
       value={hideShortcutBehavior}
       options={[
         { value: "ask" as HideShortcutBehavior, label: t("general.hideShortcut.ask") },

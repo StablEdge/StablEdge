@@ -237,6 +237,13 @@ pub(super) async fn apply_login_choice_shared(
     let host = cookies::host_of(&url).ok_or_else(|| {
         AgentBrowserError::Validation("当前页面没有主机名，无需选择登录态".into())
     })?;
+    // 先于后端能力判断：macOS 上「本机 Edge」入口要给出明确原因，而不是笼统的
+    // 「后端不支持」或去读一个不存在的路径后静默失败（M3）。
+    if choice == SiteLoginChoice::SystemEdge && !system_edge::supported_on_this_platform() {
+        return Err(AgentBrowserError::Unsupported(
+            EdgeCookieError::Unsupported.to_string(),
+        ));
+    }
     let root = sync_root(state).await.ok_or_else(|| {
         AgentBrowserError::Unsupported("当前 agent 浏览器后端不支持导入登录态".into())
     })?;

@@ -27,6 +27,24 @@ import {
   type OpenDialogOptions,
   type SaveDialogOptions,
 } from "@tauri-apps/plugin-dialog";
+import { isMacOS } from "./os";
+
+/**
+ * macOS 下丢掉扩展名过滤器。
+ *
+ * dialog 插件在桌面端走 rfd，而 rfd 0.16 的 macOS 后端只会调 macOS 12 起就已弃用的
+ * `NSSavePanel.setAllowedFileTypes:`（`backend/macos/file_dialog/panel_ffi.rs`）。这个
+ * API 在 macOS 26 上不再按预期工作：面板里的条目会全部置灰选不中，严重时面板根本不弹。
+ * rfd 0.17 才换成 `allowedContentTypes`，但 tauri-plugin-dialog 直到 2.7.3 仍锁
+ * `rfd ^0.16`，升级插件解不了，只能不把过滤器交下去。
+ *
+ * 代价：macOS 上文件列表不再按扩展名收窄，另存也不再自动补第一个扩展名——因此
+ * `pickSaveFilePath` 的调用方必须自己在 `defaultPath` 里带扩展名。选中的路径仍由各
+ * 业务侧（如 Skill / 插件包的 `zip` / `seplugin` 判定）继续校验，过滤器只是便利。
+ */
+function usableFilters(filters?: DialogFilter[]): DialogFilter[] | undefined {
+  return isMacOS() ? undefined : filters;
+}
 
 /** 文件 / 目录选择的扩展名过滤器（转发 Tauri 原生类型）。 */
 export type { DialogFilter };
@@ -88,7 +106,7 @@ export async function pickFilePath(options: PickFileOptions = {}): Promise<strin
   const opts: OpenDialogOptions = {
     title: options.title,
     defaultPath: options.defaultPath,
-    filters: options.filters,
+    filters: usableFilters(options.filters),
     multiple: false,
     directory: false,
   };
@@ -107,7 +125,7 @@ export async function pickFilePaths(options: PickFileOptions = {}): Promise<stri
   const opts: OpenDialogOptions = {
     title: options.title,
     defaultPath: options.defaultPath,
-    filters: options.filters,
+    filters: usableFilters(options.filters),
     multiple: true,
     directory: false,
   };
@@ -162,7 +180,7 @@ export async function pickSaveFilePath(options: PickSaveOptions = {}): Promise<s
   const opts: SaveDialogOptions = {
     title: options.title,
     defaultPath: options.defaultPath,
-    filters: options.filters,
+    filters: usableFilters(options.filters),
   };
   return (await trackNativeDialog(() => tauriSave(opts))) ?? null;
 }

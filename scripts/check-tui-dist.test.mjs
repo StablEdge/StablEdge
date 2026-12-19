@@ -86,6 +86,7 @@ test("fingerprints notice a file appearing or changing", () => {
 
 test("the default zip name matches tui-dist", () => {
   const zip = defaultZipPath(path.resolve("R"), "0.4.6", "win32");
-  assert.equal(path.basename(zip), "stabledge-tui-0.4.6-windows-x64.zip");
+  // 架构取本机（tui-dist 的 distName 默认 process.arch）：Windows 出包机是 x64，arm Mac 上跑测试是 arm64（§98）。
+  assert.equal(path.basename(zip), `stabledge-tui-0.4.6-windows-${process.arch}.zip`);
   assert.equal(path.basename(path.dirname(zip)), "dist-tui");
 });

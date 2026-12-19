@@ -12,10 +12,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { useTranslation } from "react-i18next";
 import type { PptxModel } from "../../../components/editor/office/pptx/model/pptxModel";
 import { focusOfficeEditorHome, officeEditorOf } from "../../office-save/officeEditorFocus";
-import { OFFICE_FIND_KEY_HINT_OPEN_REPLACE, OFFICE_FIND_RECOUNT_DEBOUNCE_MS } from "../constants";
+import { OFFICE_FIND_RECOUNT_DEBOUNCE_MS, officeFindKeyHints } from "../constants";
 import type { OfficeFindBarProps } from "../OfficeFindBar";
 import { capCount } from "../officeFindMatch";
-import { isMacPlatform, useOfficeFindHotkeys } from "../useOfficeFindHotkeys";
+import { useOfficeFindHotkeys } from "../useOfficeFindHotkeys";
 import {
   sameFindQuery,
   useDebouncedValue,
@@ -223,7 +223,8 @@ export function usePptxFind({
     replace: replace.props
       ? {
           ...replace.props,
-          toggleShortcut: isMacPlatform() ? null : OFFICE_FIND_KEY_HINT_OPEN_REPLACE,
+          // Windows Ctrl+H；macOS ⌥⌘F（⌘H 是系统「隐藏」）。
+          toggleShortcut: officeFindKeyHints().openReplace,
         }
       : undefined,
   };

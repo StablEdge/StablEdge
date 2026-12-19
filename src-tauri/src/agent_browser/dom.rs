@@ -49,12 +49,16 @@ pub fn get_text_script(selector: &str) -> String {
 ///
 /// 同步表达式直接序列化结果；返回 Promise 等异步值无法被 `ExecuteScript` 等待，
 /// 会序列化为 `[object Promise]`（已在设计文档登记的已知限制）。
+///
+/// 用户脚本按「直接内嵌」而非 `eval()` 求值：macOS WKWebView 的页面 CSP 普遍不带
+/// `unsafe-eval`，走 `eval` 会被拦成 EvalError；直接内嵌对 WebView2 同样有效，
+/// 故两端共用（见 `user_script_invocation`）。
 pub fn execute_js_script(script: &str) -> String {
-    let body = js_string(script);
+    let invocation = user_script_invocation(script);
     format!(
         r#"(() => {{
   try {{
-    const __r = (function () {{ return eval({body}); }})();
+    const __r = {invocation};
     return {{ ok: true, value: __r === undefined ? "undefined" : String(__r).slice(0, {max}) }};
   }} catch (e) {{
     return {{ ok: false, error: (e && e.message) ? e.message : String(e) }};
@@ -62,6 +66,36 @@ pub fn execute_js_script(script: &str) -> String {
 }})()"#,
         max = DOM_RESULT_MAX_CHARS
     )
+}
+
+/// 把用户脚本包成立即调用的箭头函数：含语句特征的按函数体包（可用 `return`），
+/// 否则按表达式包。避免 `eval()`，见 `execute_js_script` 的 CSP 说明。
+fn user_script_invocation(script: &str) -> String {
+    let trimmed = script.trim();
+    if should_treat_as_function_body(trimmed) {
+        format!("(() => {{\n{script}\n}})()")
+    } else {
+        format!("(() => ({script}))()")
+    }
+}
+
+fn should_treat_as_function_body(script: &str) -> bool {
+    script.is_empty()
+        || script.contains(';')
+        || script.contains('\n')
+        || script.starts_with("return ")
+        || script.starts_with("const ")
+        || script.starts_with("let ")
+        || script.starts_with("var ")
+        || script.starts_with("if ")
+        || script.starts_with("for ")
+        || script.starts_with("while ")
+}
+
+/// WKWebView 的 evaluateJavaScript 只回传可桥接的值：先把信封序列化成 JSON 字符串（mac 分支专属）。
+#[cfg(target_os = "macos")]
+pub(super) fn wrap_for_macos(script: &str) -> String {
+    format!("JSON.stringify({script})")
 }
 
 /// 解析 `{ ok, value | error }` 信封 JSON：`ok=true` 取 `value`，否则把 `error`
@@ -117,5 +151,31 @@ mod tests {
         assert!(parse_envelope("not json").is_err());
         // null 结果（页面导航等）视为失败而非空文本。
         assert!(parse_envelope("null").is_err());
+    }
+
+    #[test]
+    fn execute_js_expression_does_not_use_eval_string() {
+        let s = execute_js_script("document.title");
+        assert!(s.contains("const __r = (() => (document.title))()"));
+        assert!(!s.contains("eval("));
+    }
+
+    #[test]
+    fn execute_js_statement_body_allows_explicit_return() {
+        let s = execute_js_script("const title = document.title; return title;");
+        assert!(
+            s.contains("const __r = (() => {\nconst title = document.title; return title;\n})()")
+        );
+        assert!(!s.contains("eval("));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_wrap_stringifies_envelope_script() {
+        let wrapped = wrap_for_macos("(() => ({ ok: true, value: \"hello\" }))()");
+        assert_eq!(
+            wrapped,
+            "JSON.stringify((() => ({ ok: true, value: \"hello\" }))())"
+        );
     }
 }

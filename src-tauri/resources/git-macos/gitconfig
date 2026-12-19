@@ -1,0 +1,15 @@
+# StablEdge macOS：随 App 分发的 git 系统级配置，宿主启动时经 GIT_CONFIG_SYSTEM 指向本文件。
+#
+# 内置的便携 git（Apple Git）读的系统配置是 /etc/gitconfig，用户机上通常不存在，于是没有任何
+# credential helper：GIT_TERMINAL_PROMPT=0 时 HTTP 仓库的 fetch / push 直接认证失败。Xcode 的
+# git 靠它自带的 gitconfig 打开 osxkeychain，这里做同样的事。
+#
+# 本文件替代了 git 原本的系统级配置，所以先把常见位置的系统配置 include 回来（文件不存在时
+# git 会静默跳过）；用户的 ~/.gitconfig 与仓库配置优先级更高，照常生效。
+# 见 docs/MacOS-only/macos-merge-protection-checklist.md §16。
+[include]
+	path = /etc/gitconfig
+	path = /opt/homebrew/etc/gitconfig
+	path = /usr/local/etc/gitconfig
+[credential]
+	helper = osxkeychain

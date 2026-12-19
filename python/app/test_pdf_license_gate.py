@@ -25,7 +25,7 @@ _BANNED = re.compile(r"\b" + "fi" + r"tz\b|" + "py" + "mu" + "pdf", re.IGNORECAS
 _SCANNED_SUFFIXES = frozenset({".py", ".md", ".txt", ".toml", ".json", ".yaml", ".yml", ".spec", ".cfg"})
 
 #: 扫描范围（相对 `python/`）：依赖清单、打包脚本与配置、sidecar / 连接器源码（含内置技能）。
-_SCAN_FILES = ("requirements.txt", "requirements-build.txt", "build.py", "pyproject.toml")
+_SCAN_FILES = ("requirements.txt", "requirements-build.txt", "build.py", "pdfium_compat_build.py", "pyproject.toml")
 _SCAN_DIRS = ("app", "connector_app")
 _SKIP_DIRS = frozenset({"__pycache__", ".pytest_cache", ".venv", "venv", "build_venv", "build", "dist"})
 

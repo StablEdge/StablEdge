@@ -45,6 +45,12 @@ describe("homeDir", () => {
     expect(homeDirMock).toHaveBeenCalledTimes(1);
   });
 
+  it("macOS 主目录（带尾斜杠、含空格的文件名）展开为 POSIX 路径", async () => {
+    homeDirMock.mockResolvedValue("/Users/wna/");
+    await expect(expandHomePath("~/Desktop/a b.md")).resolves.toBe("/Users/wna/Desktop/a b.md");
+    expect(expandHomePathSync("/etc/hosts")).toBe("/etc/hosts");
+  });
+
   it("读取失败时原样返回且下次重试", async () => {
     homeDirMock.mockRejectedValueOnce(new Error("denied")).mockResolvedValue("C:\\Users\\wna");
     await expect(expandHomePath("~/a.md")).resolves.toBe("~/a.md");

@@ -12,7 +12,7 @@
 
 use super::super::constants_launch::{ENV_PATH, ENV_PATHEXT};
 use super::launch::resolve_executable;
-use crate::runtime_path::compose_search_path;
+use crate::runtime_path::{compose_search_path, host_path_var};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
@@ -26,11 +26,12 @@ pub struct SearchPath {
 
 impl SearchPath {
     /// 当前进程环境 + 随包运行时。`resource_dir` 拿不到（如部分测试环境）时只用宿主 PATH。
+    /// 宿主 PATH 取 [`host_path_var`]：macOS 合并了登录 shell 的 PATH（mac 分支保护清单 §55）。
     pub fn for_host(resource_dir: Option<&Path>, user_root: &Path) -> Self {
         Self::compose(
             resource_dir,
             user_root,
-            std::env::var(ENV_PATH).ok(),
+            host_path_var().and_then(|path| path.into_string().ok()),
             std::env::var(ENV_PATHEXT).ok(),
         )
     }

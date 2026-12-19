@@ -59,6 +59,8 @@ mod tests {
             expand_home("~\\.ssh\\id_ed25519"),
             home().join(".ssh\\id_ed25519")
         );
+        #[cfg(not(windows))]
+        assert_eq!(expand_home("~\\.ssh"), home().join(".ssh"));
     }
 
     #[test]

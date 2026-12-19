@@ -5,10 +5,14 @@ Q315 起路由转发宿主（``test_code_routes_host.py``）；这里的用例�
 
 from __future__ import annotations
 
+import os
+import sys
 import time
+from pathlib import Path
 
 import pytest
 
+from app.api import code_routes
 from app.api.code_routes import CodeRunRequest, SnippetTimeoutError, _run_in_subprocess
 from app.api.code_routes import run_locally as run_code
 from app.api.code_worker import execute
@@ -70,3 +74,46 @@ def test_unserializable_output_is_reported_as_error() -> None:
     result = execute("output = []\noutput.append(output)", None)
     assert result["ok"] is False
     assert "Circular reference" in result["error"]
+
+
+def test_windows_popen_keeps_original_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(code_routes.sys, "platform", "win32")
+    assert code_routes._popen_session_kwargs() == {}
+
+
+@pytest.mark.parametrize("platform", ["darwin", "linux"])
+def test_posix_popen_starts_new_session(monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
+    monkeypatch.setattr(code_routes.sys, "platform", platform)
+    assert code_routes._popen_session_kwargs() == {"start_new_session": True}
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX 进程组清理")
+def test_timeout_kills_grandchildren_on_posix(tmp_path: Path) -> None:
+    """片段起的子进程必须随超时一起被杀，不能变成孤儿。"""
+    pid_file = tmp_path / "child.pid"
+    code = (
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(60)\n"
+    )
+    started = time.monotonic()
+    with pytest.raises(SnippetTimeoutError):
+        _run_in_subprocess(code, None, timeout_seconds=3.0)
+    # 只杀父进程时，孙进程握着 stdout 管道，communicate() 会一直等到它 60 秒后自己退出。
+    assert time.monotonic() - started < 20
+    child_pid = int(pid_file.read_text())
+    deadline = time.monotonic() + 5
+    while _pid_alive(child_pid) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert not _pid_alive(child_pid)

@@ -6,7 +6,8 @@ import {
   isAddress, isBlocked, normalizeBlockEntry, normalizeRule, replySubject
 } from "./rules.mjs";
 import {
-  buildAccount, findAccount, loadBody, loadCache, loadConfig, loadState, publicAccount, removeAccountData,
+  buildAccount, findAccount, forgetAccountSecret, loadBody, loadCache, loadConfig, loadState, publicAccount,
+  removeAccountData,
   saveBody, saveCache, saveConfig, saveState, sealSecret, smtpSend, verifyAccount, withImap
 } from "./service.mjs";
 import { bodyRecord, syncAll } from "./sync.mjs";
@@ -147,6 +148,7 @@ export const OPERATIONS = {
     state.recent_new = state.recent_new.filter((item) => item.account_id !== account.id);
     await saveState(state);
     await removeAccountData(account.id);
+    await forgetAccountSecret(account);
     return { removed: true, account_id: account.id };
   },
 

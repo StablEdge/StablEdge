@@ -2,16 +2,21 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { PERSIST_KEY } from "../platform/storage";
 import { CMD } from "../platform/commands";
-import { invokeCommand } from "../platform/invoke";
+import { invokeCommand, isTauriRuntime } from "../platform/invoke";
 import { EVENT } from "../platform/events";
 import { listenHostEvent, type UnlistenFn } from "../platform/listen";
+import { isMacOS } from "../platform/os";
 import { LOW_GRAPHICS_DEFAULT } from "../shared/theme/constants";
 import { applyLowGraphics } from "../shared/theme/lowGraphics";
 import * as motion from "../shared/theme/motionPreference";
 import {
+  BACKDROP_STYLES,
   DEFAULT_BACKDROP_STYLE,
+  availableBackdropStyles,
+  defaultBackdropStyle,
   effectiveBackdropStyle,
-  resolveBackdropStyle,
+  isBackdropStyle,
+  resolveBackdropStyle as resolveSharedBackdropStyle,
   type BackdropStyle,
 } from "../shared/theme/backdropStyle";
 import {
@@ -28,7 +33,9 @@ import {
 import {
   DEFAULT_FONT_SIZE,
   FONT_DEFAULT_REVISION,
+  FONT_FAMILY_OPTIONS,
   getDefaultFontFamily,
+  getFontFamilyValue as getPresetFontFamilyValue,
   normalizePersistedFont,
   resolveFontSize,
   type FontFamilyKey,
@@ -42,7 +49,6 @@ export {
   FONT_FAMILY_OPTIONS,
   FONT_SIZE_OPTIONS,
   getDefaultFontFamily,
-  getFontFamilyValue,
   getFontSizePx,
   isFontFamilyKey,
   isFontSizeKey,
@@ -54,10 +60,64 @@ export {
 
 export type ThemeMode = "light" | "dark" | "system";
 
+// 「窗口背景」档位定义在 `shared/theme/backdropStyle`（domode 0.4.4 起 Windows 也有三档）。
+// mac 分支在其上加了 `glass` 液态玻璃（§25）与 macOS 默认透明，这里按当前平台包一层。
+export { BACKDROP_STYLES, DEFAULT_BACKDROP_STYLE, isBackdropStyle, type BackdropStyle };
+
+/** 当前平台的默认档位：macOS 透明，其它弱透明。 */
+export function platformDefaultBackdropStyle(macOS: boolean = isMacOS()): BackdropStyle {
+  return defaultBackdropStyle(macOS);
+}
+
+/** 当前平台设置页可选的档位（`glass` 只在 macOS）。 */
+export function platformBackdropStyles(macOS: boolean = isMacOS()): readonly BackdropStyle[] {
+  return availableBackdropStyles(macOS);
+}
+
+/** 持久化值 → 档位；旧版本没有该字段 / 值损坏 / 本平台不提供时回落平台默认。 */
+export function resolveBackdropStyle(value: unknown, macOS: boolean = isMacOS()): BackdropStyle {
+  return resolveSharedBackdropStyle(value, macOS);
+}
+
+/**
+ * macOS 默认没装、也没有同款可兜底的字体。应用不打包字体文件，选了只会回落成
+ * `sans-serif`，用户看到的是「切了没反应」，所以在 macOS 上不提供这几项。
+ */
+const MACOS_UNAVAILABLE_FONT_FAMILIES: ReadonlySet<FontFamilyKey> = new Set([
+  "yahei",
+  "noto",
+  "inter",
+]);
+
+/** 当前平台真正可用的字体选项。 */
+export function availableFontFamilyOptions(): readonly (typeof FONT_FAMILY_OPTIONS)[number][] {
+  if (!isMacOS()) return FONT_FAMILY_OPTIONS;
+  return FONT_FAMILY_OPTIONS.filter((opt) => !MACOS_UNAVAILABLE_FONT_FAMILIES.has(opt.key));
+}
+
+/**
+ * 把持久化的字体键收敛到当前平台可用的选项：在别的平台选过、或在旧版 macOS 上
+ * 选过已下架的项时，按「系统默认」显示和生效，而不是让下拉框显示一个裸 key。
+ */
+export function resolveFontFamilyKey(key: FontFamilyKey): FontFamilyKey {
+  return availableFontFamilyOptions().some((opt) => opt.key === key) ? key : "system";
+}
+
+/** 字体键 → 字体栈；先按当前平台收敛（macOS 上已下架的项按「系统默认」生效）。 */
+export function getFontFamilyValue(key: FontFamilyKey): string {
+  return getPresetFontFamilyValue(resolveFontFamilyKey(key));
+}
+
 interface ThemeState {
   mode: ThemeMode;
   fontSize: FontSizeKey;
   fontFamily: FontFamilyKey;
+  /**
+   * 反映 OS `prefers-color-scheme` 当前是否为 dark。仅在 mode === "system"
+   * 时参与 isDark 派生，本身**不持久化**：每次启动重新探测，并通过模块级
+   * 监听器随 OS 翻转。
+   */
+  systemPrefersDark: boolean;
   /** 默认字体迁移版本（见 `normalizePersistedFont`）：已迁移过的不再迁。 */
   fontDefaultRevision: number;
   /** 低图形模式：去掉模糊、滤镜、大阴影与装饰性循环动画，给弱 GPU / 软件渲染的机器减负。 */
@@ -77,17 +137,11 @@ interface ThemeState {
    * 为真时设置页隐藏「窗口背景」，按纯色处理。
    */
   nativeBackdropDisabled: boolean;
-  /**
-   * 反映 OS `prefers-color-scheme` 当前是否为 dark。仅在 mode === "system"
-   * 时参与 isDark 派生，本身**不持久化**：每次启动重新探测，并通过模块级
-   * 监听器随 OS 翻转。
-   */
-  systemPrefersDark: boolean;
   setMode: (mode: ThemeMode) => void;
+  setBackdropStyle: (style: BackdropStyle) => void;
   setFontSize: (size: FontSizeKey) => void;
   setFontFamily: (family: FontFamilyKey) => void;
   setLowGraphics: (enabled: boolean) => void;
-  setBackdropStyle: (style: BackdropStyle) => void;
   setMotionPreference: (pref: motion.MotionPreference) => void;
   dismissMotionOffNotice: () => void;
   setChatColumnWidth: (mode: ChatColumnWidthMode) => void;
@@ -120,6 +174,12 @@ function subscribeSystemTheme(onChange: (next: boolean) => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return () => {};
   }
+  // macOS 宿主会把窗口外观设成 App 主题（M1），WKWebView 的 `prefers-color-scheme`
+  // 随之变成 App 主题而不是系统主题；再拿它写 `systemPrefersDark` 会在「跟随系统」下
+  // 读回自己。系统主题只认宿主的应用级查询 + 事件（见 initNativeSystemTheme）。
+  if (!shouldTrustMatchMedia()) {
+    return () => {};
+  }
   let mql: MediaQueryList;
   try {
     mql = window.matchMedia(SYSTEM_DARK_QUERY);
@@ -146,18 +206,38 @@ function subscribeSystemTheme(onChange: (next: boolean) => void): () => void {
  * 非 Tauri 环境（单测 / web 预览）下 `invokeCommand` / `listenHostEvent` 会
  * 拒绝，两处 `catch` 静默吞掉，保留 `matchMedia` 兜底路径不受影响。
  */
-function initNativeSystemTheme(): () => void {
-  let unlisten: UnlistenFn | undefined;
-  let disposed = false;
+/**
+ * `matchMedia(prefers-color-scheme)` 是否反映系统主题。macOS 宿主里不是（窗口外观已按
+ * App 主题设置）；Windows / web 预览 / 单测照旧。
+ */
+export function shouldTrustMatchMedia(
+  macOS: boolean = isMacOS(),
+  tauri: boolean = safeIsTauriRuntime(),
+): boolean {
+  return !(macOS && tauri);
+}
 
-  // 两处调用都包一层同步 `try/catch`：不仅是 Promise 可能 reject（非 Tauri
-  // 环境下 `@tauri-apps/api` 的真实行为），单测里对 `platform/invoke` /
-  // `platform/listen` 的**部分** `vi.mock` 也可能让这两个导出直接变成
-  // `undefined`——此时"调用 undefined"是同步抛错，只挂 `.catch()` 接不住。
+function safeIsTauriRuntime(): boolean {
+  try {
+    return isTauriRuntime();
+  } catch {
+    return false;
+  }
+}
+
+let nativeSystemThemeDisposed = false;
+
+/** 向宿主要一次系统真实主题并写回；失败静默（非 Tauri / 窗口未就绪）。 */
+function refreshNativeSystemTheme(): void {
+  // 同步 `try/catch`：不仅是 Promise 可能 reject（非 Tauri 环境下 `@tauri-apps/api`
+  // 的真实行为），单测里对 `platform/invoke` 的**部分** `vi.mock` 也可能让导出直接
+  // 变成 `undefined`——此时"调用 undefined"是同步抛错，只挂 `.catch()` 接不住。
   try {
     void invokeCommand<string>(CMD.WINDOW_GET_SYSTEM_THEME)
       .then((theme) => {
-        if (!disposed) useThemeStore.getState()._setSystemPrefersDark(theme === "dark");
+        if (!nativeSystemThemeDisposed) {
+          useThemeStore.getState()._setSystemPrefersDark(theme === "dark");
+        }
       })
       .catch(() => {
         // best-effort：非 Tauri 环境 / 冷启动窗口未就绪，保留 matchMedia 初值。
@@ -165,6 +245,14 @@ function initNativeSystemTheme(): () => void {
   } catch {
     // best-effort：见上方注释。
   }
+}
+
+function initNativeSystemTheme(): () => void {
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  nativeSystemThemeDisposed = false;
+
+  refreshNativeSystemTheme();
 
   try {
     void listenHostEvent(EVENT.HOST.SYSTEM_THEME_CHANGED, (event) => {
@@ -186,6 +274,7 @@ function initNativeSystemTheme(): () => void {
 
   return () => {
     disposed = true;
+    nativeSystemThemeDisposed = true;
     unlisten?.();
   };
 }
@@ -196,21 +285,26 @@ export const useThemeStore = create<ThemeState>()(
       mode: "system",
       fontSize: DEFAULT_FONT_SIZE,
       fontFamily: getDefaultFontFamily(),
+      systemPrefersDark: getInitialSystemPrefersDark(),
       fontDefaultRevision: FONT_DEFAULT_REVISION,
       lowGraphics: LOW_GRAPHICS_DEFAULT,
-      backdropStyle: DEFAULT_BACKDROP_STYLE,
+      backdropStyle: platformDefaultBackdropStyle(),
       motionPreference: motion.MOTION_PREF_DEFAULT,
       motionOffNoticeDismissed: false,
       chatColumnWidth: DEFAULT_CHAT_COLUMN_WIDTH,
       chatColumnCustomWidthPx: DEFAULT_CHAT_COLUMN_CUSTOM_WIDTH_PX,
       chatFontFamily: CHAT_FONT_FAMILY_DEFAULT,
       nativeBackdropDisabled: false,
-      systemPrefersDark: getInitialSystemPrefersDark(),
-      setMode: (mode) => set({ mode }),
+      setMode: (mode) => {
+        set({ mode });
+        // macOS：显式浅 / 深色期间系统可能已经切过，切回「跟随系统」时再问一次宿主
+        // （应用级外观），不依赖可能错过的事件。其它平台无害。
+        if (mode === "system") refreshNativeSystemTheme();
+      },
+      setBackdropStyle: (backdropStyle) => set({ backdropStyle }),
       setFontSize: (fontSize) => set({ fontSize }),
       setFontFamily: (fontFamily) => set({ fontFamily }),
       setLowGraphics: (lowGraphics) => set({ lowGraphics }),
-      setBackdropStyle: (backdropStyle) => set({ backdropStyle }),
       setMotionPreference: (motionPreference) => set({ motionPreference }),
       dismissMotionOffNotice: () => set({ motionOffNoticeDismissed: true }),
       setChatColumnWidth: (chatColumnWidth) => set({ chatColumnWidth }),

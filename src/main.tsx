@@ -18,6 +18,15 @@ import "./shared/theme/harmonyFont.css";
 import "./index.css";
 // 必须排在 index.css 之后：两边同为 html 级选择器时靠先后顺序覆盖暗色 token。
 import "./shared/theme/lowGraphics.css";
+import { isMacOS } from "./platform/os";
+import { installMacScrollbarHover } from "./platform/macScrollbarHover";
+import { installLegacyWebKitNotice } from "./platform/legacyWebKitNotice";
+
+// macOS：WKWebView 不随悬停重算 ::-webkit-scrollbar，悬停细滚动条会一直露着（见模块头）。
+if (isMacOS()) installMacScrollbarHover();
+
+// macOS 12 / 13 没更新过 Safari 时 WebView 太旧（不支持 color-mix），提示去更新（保护清单 §41）。
+installLegacyWebKitNotice();
 
 // 所有窗口（含独立小窗）都把未捕获的异常和未处理的 Promise 拒绝记进日志（A6）。
 installGlobalErrorLogging();

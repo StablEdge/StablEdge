@@ -2,13 +2,20 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initI18n } from "../../../../i18n";
-import type { AgentBrowserLoginMode } from "../../../../platform/agentBrowser";
+import type {
+  AgentBrowserLoginMode,
+  AgentBrowserSettings,
+} from "../../../../platform/agentBrowser";
 
-const { getMock, setMock, clearMock } = vi.hoisted(() => ({
+const { getMock, setMock, clearMock, macMock } = vi.hoisted(() => ({
   getMock: vi.fn(),
   setMock: vi.fn(),
   clearMock: vi.fn(),
+  macMock: vi.fn(() => false),
 }));
+
+// jsdom 的 UA 随宿主平台变化，平台分支必须显式固定。
+vi.mock("../../../../platform/os", () => ({ isMacOS: () => macMock() }));
 
 vi.mock("../../../../platform/agentBrowser", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../platform/agentBrowser")>()),
@@ -27,7 +34,11 @@ import { AgentBrowserSection } from "./AgentBrowserSection";
 const SNAPSHOT = {
   loginMode: "auto" as AgentBrowserLoginMode,
   rememberedSites: 0,
-  backend: "edge_cdp" as const,
+  backend: "edge_cdp" as AgentBrowserSettings["backend"],
+  engineName: "Microsoft Edge" as string | null,
+  cookieSyncSupported: true,
+  systemEdgeImportSupported: true,
+  isolatedIdentityPersistent: true,
   profileDir: "C:/u/agent-browser/edge-shared",
   activeSessions: 2,
 };
@@ -35,6 +46,7 @@ const SNAPSHOT = {
 describe("AgentBrowserSection", () => {
   beforeEach(async () => {
     await initI18n("zh-CN");
+    macMock.mockReset().mockReturnValue(false);
     getMock.mockReset().mockResolvedValue(SNAPSHOT);
     setMock.mockReset().mockImplementation(async (next: AgentBrowserLoginMode) => ({
       ...SNAPSHOT,
@@ -108,6 +120,42 @@ describe("AgentBrowserSection", () => {
     getMock.mockResolvedValue({ ...SNAPSHOT, backend: "webview2", activeSessions: 0 });
     render(<AgentBrowserSection />);
     expect(await screen.findByText("内嵌 WebView2（回落）")).toBeInTheDocument();
+  });
+
+  it("macOS 上显示实际启动的浏览器，不出现「系统 Edge」，并标注暂不支持自动共享", async () => {
+    macMock.mockReturnValue(true);
+    getMock.mockResolvedValue({
+      ...SNAPSHOT,
+      engineName: "Google Chrome",
+      cookieSyncSupported: false,
+      systemEdgeImportSupported: false,
+    });
+    const { container } = render(<AgentBrowserSection />);
+
+    expect(await screen.findByText("Google Chrome（无界面）")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("系统 Edge");
+    expect(container.textContent).not.toContain("本机 Edge");
+    expect(screen.getByText(/macOS 暂不支持自动共享/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "登录态" })).toHaveTextContent("暂不支持");
+  });
+
+  it("macOS 内置 WebKit：共享说明写共用数据，macOS 14 以下「不共享」给出提示", async () => {
+    macMock.mockReturnValue(true);
+    getMock.mockResolvedValue({
+      ...SNAPSHOT,
+      loginMode: "off",
+      backend: "webkit_hidden",
+      engineName: null,
+      cookieSyncSupported: false,
+      systemEdgeImportSupported: false,
+      isolatedIdentityPersistent: false,
+    });
+    const { container } = render(<AgentBrowserSection />);
+
+    expect(await screen.findByText("后台 WebKit（无界面）")).toBeInTheDocument();
+    expect(screen.getByText(/内置 WebKit（Safari 内核）/)).toBeInTheDocument();
+    expect(screen.getByText(/低于 14/)).toBeInTheDocument();
+    expect(container.textContent).not.toContain("Edge");
   });
 
   it("part=main 有登录态，不带引擎与会话数两行", async () => {

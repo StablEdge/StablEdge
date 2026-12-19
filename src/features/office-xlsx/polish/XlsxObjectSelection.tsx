@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { useTranslation } from "react-i18next";
 
 import type { XlsxSheetObject } from "../../../generated/commands";
+import { isMacOS } from "../../../platform/os";
 import type { XlsxGridApi, XlsxRect } from "../ui/gridTypes";
 import { XLSX_OBJECT_HANDLE_PX, XLSX_PRIMARY_BUTTON } from "./constants";
 import {
@@ -146,6 +147,8 @@ export function XlsxObjectSelection({ object, rect, api, zoom, edit }: XlsxObjec
   };
 
   const name = object.name || object.altText || t("office.xlsxPolish.object.unnamed");
+  // Mac 键盘的「delete」键是 Backspace（DELETE_KEYS 已认），提示写 ⌫。
+  const mac = isMacOS();
   return (
     <div
       ref={frameRef}
@@ -155,8 +158,12 @@ export function XlsxObjectSelection({ object, rect, api, zoom, edit }: XlsxObjec
         !edit
           ? "office.xlsxPolish.object.frameReadOnly"
           : axes
-            ? "office.xlsxPolish.object.frame"
-            : "office.xlsxPolish.object.frameDeleteOnly",
+            ? mac
+              ? "office.xlsxPolish.object.frameMac"
+              : "office.xlsxPolish.object.frame"
+            : mac
+              ? "office.xlsxPolish.object.frameDeleteOnlyMac"
+              : "office.xlsxPolish.object.frameDeleteOnly",
         { name },
       )}
       data-xlsx-object-selection={object.id}

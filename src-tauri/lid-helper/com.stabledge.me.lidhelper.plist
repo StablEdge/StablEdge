@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  StablEdge Me 的合盖继续工作后台助手 LaunchDaemon（保护清单 §47 / §98）。与团队版那份
+  （com.agent-desktop.app.lidhelper.plist）只差名字：系统级的 Label / MachServices / 助手文件名都不能和团队版重名，
+  两个产品装在同一台机器上各注册各的。经 tauri.me.macos.conf.json 的 bundle.macOS.files 放到
+  StablEdge Me.app/Contents/Library/LaunchDaemons/；Label 必须是 "<bundle id>.lidhelper"（助手与 App 都按 bundle id 推出）。
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.stabledge.me.lidhelper</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/stabledge-lid-helper-me</string>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>com.stabledge.me</string>
+	</array>
+	<key>MachServices</key>
+	<dict>
+		<key>com.stabledge.me.lidhelper</key>
+		<true/>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Background</string>
+</dict>
+</plist>

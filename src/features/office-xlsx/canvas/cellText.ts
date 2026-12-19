@@ -3,6 +3,7 @@
  * 字号单位：样式里是磅，画布上用 CSS 像素 × 缩放。
  */
 import type { XlsxBlockCell, XlsxCellStyle, XlsxDefaultFont } from "../../../generated/commands";
+import { splitWrapTokens } from "../../../shared/text/splitWrapTokens";
 
 const PX_PER_PT = 96 / 72;
 /** 格内左右留白（逻辑像素，照 Excel 约 2px）。 */
@@ -76,7 +77,8 @@ export function wrapLines(ctx: CanvasRenderingContext2D, text: string, width: nu
   const lines: string[] = [];
   for (const paragraph of text.split(/\r?\n/)) {
     let line = "";
-    for (const token of paragraph.split(/(?<=\s)|(?=[\u2E80-\u9FFF\uF900-\uFAFF])/u)) {
+    // 不用 split(/(?<=\s)|…/u)：macOS 12 自带 WebKit 15.x 不支持正则 lookbehind（mac 分支 §34）。
+    for (const token of splitWrapTokens(paragraph)) {
       const next = line + token;
       if (measure(ctx, next) <= width || line === "") {
         line = next;

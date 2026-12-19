@@ -27,6 +27,7 @@ import { supportsOtherApps } from "../../../features/open-with/openHandlers";
 import { openHandlerPicker } from "../../../features/open-with/handlerPickerStore";
 import { invokeCmd } from "../../../platform/invoke";
 import { CMD } from "../../../platform/commands";
+import { isMacOS } from "../../../platform/os";
 import { openExternal } from "../../../platform/shell";
 import type { ExternalEditor } from "../../../generated/commands";
 import { openChatUrlInEditor } from "../../../features/chat-peek/openFromChat";
@@ -123,7 +124,13 @@ export function useFileOpenEntries({
   if (!dangerous) {
     systemOpen.push({
       id: OPEN_ENTRY_ID.SYSTEM,
-      label: t(isDirectory ? "tool.openFolder" : "tool.openWithDefaultApp"),
+      label: t(
+        isDirectory
+          ? isMacOS()
+            ? "tool.openFolderMac"
+            : "tool.openFolder"
+          : "tool.openWithDefaultApp",
+      ),
       icon: AppWindow,
       iconSrc: pathIcon ?? undefined,
       run: handlers.system ?? (() => invokeCmd(CMD.FS_OPEN_PATH, { path })),

@@ -62,7 +62,9 @@ fn manager(root: &Path) -> TerminalSessionManager {
         user_root: root.to_path_buf(),
         ..Default::default()
     }));
-    TerminalSessionManager::new(root.to_path_buf(), scope)
+    // mac / Linux 默认 shell 是 Bash，resource 根要能读到 terminal/bash-integration.sh，
+    // 否则终端一直等不到就绪、用例挂死（mac 分支，保护清单 §36）。
+    TerminalSessionManager::new(crate::terminal::test_resource_dir(root), scope)
 }
 
 async fn open_terminal(mgr: &TerminalSessionManager, owner: TerminalOwner, cwd: &Path) -> String {

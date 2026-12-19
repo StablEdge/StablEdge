@@ -83,14 +83,36 @@ export interface CommandSignatures {
  * - 主窗口可见：右键第一项为 `hide_label`（隐藏到托盘）。
  * - 主窗口已收起：右键第一项为 `show_label`（显示主窗口）。
  * - 菜单 `exit_label`：退出应用。
+ *
+ * macOS 为 no-op：菜单栏托盘走 [`window_macos_ensure_tray`]，不创建 `main-tray`。
  */
   windowEnsureTray(showLabel: string, hideLabel: string, exitLabel: string): Promise<Result<null, SerializableError>>;
 /**
  * 把主窗口隐藏到系统托盘（桌面右下角）。
  *
  * 隐藏后刷新托盘菜单为「显示主窗口」，便于再从托盘恢复。
+ * macOS：仅隐藏窗口（菜单栏托盘已由 [`window_macos_ensure_tray`] 常驻）。
  */
   windowHideToTray(showLabel: string, hideLabel: string, exitLabel: string): Promise<Result<null, SerializableError>>;
+/**
+ * 确保 macOS 系统菜单栏常驻 SE 托盘图标存在（幂等）。
+ *
+ * 前端在启动早期（登录前后均可）按当前 UI 语言下发 `show_label` / `exit_label`
+ * 调用一次即可；托盘常驻直到应用退出，主窗口显示 / 隐藏都保持。宿主不做 i18n。
+ *
+ * 非 macOS 平台为 no-op（Windows/Linux 的关闭行为走 `window_hide_to_tray`
+ * 的按需托盘）。me-mac 上绑定名单与 handler 同一条链，带 specta；前端仍经
+ * `invokeCommand<void>` 调用。
+ */
+  windowMacosEnsureTray(showLabel: string, exitLabel: string): Promise<Result<null, SerializableError>>;
+/**
+ * 设置菜单栏托盘里的「合盖继续工作」勾选项（macOS 专属，保护清单 §47）。
+ *
+ * `label` 为空字符串 = 不显示该项（本机不支持）；`status_line` 是勾选项下的灰色状态行，
+ * 空 = 不显示。文案全由前端按 UI 语言下发；点击勾选项由宿主直接切换。
+ * 非 macOS no-op。
+ */
+  windowMacosTrayLid(label: string, statusLine: string, checked: boolean): Promise<Result<null, SerializableError>>;
 /**
  * 退出整个应用（所有窗口 + 宿主进程）。
  *
@@ -139,6 +161,14 @@ export interface CommandSignatures {
  * 本命令只负责"当前值"的一次性查询（前端启动 / 用户切回"跟随系统"时调用）。
  */
   windowGetSystemTheme(): Promise<Result<string, SerializableError>>;
+/**
+ * macOS 专用：下发 App 主题设置与「窗口背景」档位，并立刻把窗口外观同步过去。
+ *
+ * 前端 `ThemeBridge` 随后会调 `window_set_backdrop(dark)` 按档位重套 vibrancy；本命令
+ * 只记设置、设外观。非 macOS 只校验参数、不做任何事（Windows 行为不变）。前端经
+ * `invokeCommand<void>` 调用（me-mac 上绑定名单与 handler 同一条链，带 specta）。
+ */
+  windowMacosSetAppearance(mode: string, backdropStyle: string): Promise<Result<null, SerializableError>>;
 /**
  * 新建工作区窗口，返回其 label。`thread_id` 有值：对话登记到新窗口（原先在调用窗口就移过去），
  * 新窗口启动后打开它，当前项目 = 该对话的项目；`None`：空窗口，当前项目跟调用窗口。
@@ -322,6 +352,48 @@ export interface CommandSignatures {
  */
   desktopNotifyRetract(request: DesktopNotifyRetractRequest): Promise<Result<boolean, SerializableError>>;
 /**
+ * 查询系统通知授权状态。不触发授权请求，可安全用于渲染引导入口。
+ */
+  desktopNotificationAuthorization(): Promise<Result<NotificationAuthorization, SerializableError>>;
+/**
+ * 请求系统通知授权，返回用户响应后的状态。
+ *
+ * 只在 [`NotificationAuthorization::NotDetermined`] 时有意义：已经 `Denied` 的会原样
+ * 返回（系统不再弹框），此时调用方应改为引导用户去系统设置。
+ */
+  desktopNotificationRequestAuthorization(): Promise<Result<NotificationAuthorization, SerializableError>>;
+/**
+ * 打开系统的通知设置面板——授权被拒之后唯一的出路。
+ *
+ * 由宿主打开而不是前端调 `shell.open`：`tauri-plugin-shell` 对 JS 侧调用有默认的
+ * URL 校验（`^((mailto:\w+)|(tel:\w+)|(https?://\w+)).+`），上面两个 scheme 都不
+ * 匹配会被直接拒；而从 Rust 调用不过那道校验。放宽 capability 的 shell scope 也能
+ * 解决，但那等于把「打开任意系统设置 URL」交给前端，这里只需要一个固定目标。
+ */
+  desktopNotificationOpenSettings(): Promise<Result<null, SerializableError>>;
+/**
+ * 查询系统权限。不触发任何系统弹框，可安全用于渲染引导入口。
+ */
+  systemPrivacyStatus(): Promise<Result<SystemPrivacyStatus, SerializableError>>;
+/**
+ * 请求某项系统权限并返回最新状态。
+ *
+ * 辅助功能：系统弹框引导用户去设置里勾选（每次未授权时调用都会弹）。屏幕录制：
+ * 只有第一次会弹框并把应用加入设置列表，之后调用不再弹，调用方应改为
+ * [`system_privacy_open_settings`]。两者都不会等用户操作完成，返回的是调用当下的状态。
+ * 文件夹 / iCloud 云盘 / 自动化：等用户作答后返回；文件夹与 iCloud 云盘的结果记在进程内。
+ * App 自动化：App 没在运行时先在后台隐藏启动再问，问完（已授权时）再让它退出。
+ * 完全磁盘访问没有系统框，调用方应直接打开设置。
+ */
+  systemPrivacyRequest(kind: SystemPrivacyKind): Promise<Result<SystemPrivacyStatus, SerializableError>>;
+/**
+ * 打开系统设置里对应的隐私面板。
+ *
+ * 与 `desktop_notification_open_settings` 同理由宿主打开：`tauri-plugin-shell` 的 JS
+ * 侧 URL 校验不放行 `x-apple.systempreferences:`。
+ */
+  systemPrivacyOpenSettings(kind: SystemPrivacyKind): Promise<Result<null, SerializableError>>;
+/**
  * 打开系统的通知设置页，返回打开了没有。只有 Windows 有这个页面；其它平台和打开失败都回
  * `false`，前端退回只显示文字路径。
  */
@@ -335,6 +407,26 @@ export interface CommandSignatures {
  * 空列表表示没在展示任何对话（停在别的一级页面、对话栏隐藏、岛收成小球）。
  */
   desktopNotifyReportView(threadIds: string[]): Promise<Result<null, SerializableError>>;
+/**
+ * 当前状态（内存快照，不碰系统）。
+ */
+  lidAwakeStatus(): Promise<Result<LidAwakeStatus, SerializableError>>;
+/**
+ * 改设置（只改传入的字段）；打开时顺带登记后台助手。返回改完后的状态。
+ */
+  lidAwakeSet(patch: LidAwakeConfigPatch): Promise<Result<LidAwakeStatus, SerializableError>>;
+/**
+ * 打开「系统设置 › 通用 › 登录项」。
+ */
+  lidAwakeOpenLoginItems(): Promise<Result<null, SerializableError>>;
+/**
+ * 关掉功能并注销后台助手。
+ */
+  lidAwakeUninstall(): Promise<Result<LidAwakeStatus, SerializableError>>;
+/**
+ * 把一张 PNG（base64 正文，不带 `data:` 前缀）写进系统剪贴板，替换原有内容。
+ */
+  clipboardWriteImage(base64Png: string): Promise<Result<null, SerializableError>>;
 /**
  * 读取单个 UI 偏好；不存在返回 `None`。
  */
@@ -3701,9 +3793,28 @@ loginMode: LoginMode;
  */
 rememberedSites: number;
 /**
- * 当前生效后端：`edge_cdp`（系统 Edge headless）或 `webview2`（回落）。
+ * 当前生效后端：`edge_cdp`（系统 Chromium 系浏览器 headless）、`webview2`（回落）
+ * 或 `webkit_hidden`（macOS 隐藏 WKWebView）。
  */
 backend: BackendKind;
+/**
+ * CDP 后端实际启动的浏览器产品名（如 `Google Chrome`）；其它后端为 `None`。
+ * macOS 上 `edge_cdp` 可能是 Edge / Chrome / Brave 等任意一款，设置页据此显示。
+ */
+engineName: string | null;
+/**
+ * 当前后端能否与内嵌浏览器同步 Cookie（`auto` / `ask` 的「内嵌浏览器」来源是否生效）。
+ * `webkit_hidden` 为 `false` 但通过共用默认 data store 共享，前端需结合 `backend` 判断。
+ */
+cookieSyncSupported: boolean;
+/**
+ * 「询问」档能否提供「本机 Edge 登录态」来源（macOS 为 `false`）。
+ */
+systemEdgeImportSupported: boolean;
+/**
+ * 「不共享」时 agent 独立身份能否跨重启保留（macOS 14 以下的 `webkit_hidden` 为 `false`）。
+ */
+isolatedIdentityPersistent: boolean;
 /**
  * 当前 profile 根目录（随模式切换）。
  */
@@ -4069,9 +4180,14 @@ export type BackendKind =
  */
 "webview2" |
 /**
- * 系统 Edge headless 进程 + CDP（默认）。
+ * 系统 Edge headless 进程 + CDP（Windows 默认）。
  */
-"edge_cdp"
+"edge_cdp" |
+/**
+ * 隐藏 WKWebView 独立窗口（macOS 默认）。Safari 不支持 CDP，故本平台不走
+ * [`BackendKind::EdgeCdp`]，除非用户另外装了 Chromium 系浏览器。
+ */
+"webkit_hidden"
 /**
  * `thread_question_answer_batch` 的一条（字段同单条 `thread_question_answer`）。`handoff` 只对
  * 提问卡问题（`agent_card`）有意义：为真时先暂缓认领，留给前端转交给仍在等的卡片。
@@ -8541,6 +8657,75 @@ export type LegacyLogCleanupOutcome =
  */
 "failed"
 /**
+ * 本功能的设置。
+ */
+export type LidAwakeConfig = { enabled: boolean;
+/**
+ * 用电池时电量低于这个百分比就恢复睡眠；0 = 不限。
+ */
+batteryThreshold: number;
+/**
+ * Mac 过热（thermal state ≥ serious）时恢复睡眠。
+ */
+thermalGuard: boolean }
+/**
+ * 只改传入的字段。
+ */
+export type LidAwakeConfigPatch = { enabled: boolean | null; batteryThreshold: number | null; thermalGuard: boolean | null }
+/**
+ * 合盖继续工作此刻的效果。
+ */
+export type LidAwakeState = "unsupported" |
+/**
+ * 开关关着。
+ */
+"off" |
+/**
+ * 开关刚打开，还没拿到助手的回复。
+ */
+"starting" |
+/**
+ * 合盖不睡正在生效。
+ */
+"active" |
+/**
+ * 用电池且电量低于阈值，已恢复睡眠；接上电源后自动恢复。
+ */
+"paused_battery" |
+/**
+ * Mac 过热，已恢复睡眠；降温后自动恢复。
+ */
+"paused_thermal" |
+/**
+ * 后台助手还没被允许。
+ */
+"needs_approval" |
+/**
+ * 助手已允许但连不上（签名不符 / 助手异常）。
+ */
+"helper_unreachable"
+export type LidAwakeStatus = { supported: boolean;
+/**
+ * `not_macos` / `macos_version`（需要 macOS 13+）/ `unbundled`（开发态裸二进制）。
+ */
+unsupportedReason: string | null; config: LidAwakeConfig; helper: LidHelperStatus; state: LidAwakeState; hasBattery: boolean; batteryPercent: number | null; onAc: boolean }
+/**
+ * 后台助手在系统里的登记状态（SMAppService.status）。
+ */
+export type LidHelperStatus =
+/**
+ * 本机 / 本构建用不了（非 macOS、macOS 12、开发态裸二进制）。
+ */
+"unavailable" | "not_registered" |
+/**
+ * 已登记，等用户在「系统设置 › 通用 › 登录项」里允许。
+ */
+"requires_approval" | "enabled" |
+/**
+ * 包里找不到助手的 plist（打包缺件）。
+ */
+"not_found"
+/**
  * 关联对象的种类。
  */
 export type LinkKind = "thread" | "branch" | "commit" | "pr" | "reminder" | "external" | "url"
@@ -9259,6 +9444,14 @@ export type NotificationAction = {
  * `approve | reject`。
  */
 id: string; label: string | null; style: string | null; requires_reason: boolean }
+/**
+ * 系统通知授权状态。
+ *
+ * 引导 UI 靠它决定该做什么：只有 [`Self::NotDetermined`] 还能靠
+ * `requestAuthorization` 弹出系统授权框；一旦 [`Self::Denied`]，macOS 就再也不弹了，
+ * 只能引导用户自己去系统设置里开。
+ */
+export type NotificationAuthorization = "not_determined" | "authorized" | "denied" | "unsupported"
 export type NotificationItem = { id: string; kind: string;
 /**
  * `action | info`。
@@ -12059,6 +12252,41 @@ export type SystemOrigin =
  * 不算用户发言。
  */
 "scheduled_task"
+export type SystemPrivacyKind = "accessibility" | "screen_recording" |
+/**
+ * 桌面 / 文稿 / 下载文件夹。
+ */
+"files" |
+/**
+ * Apple Events 控制正在运行的浏览器（读取「当前页」）。
+ */
+"automation" |
+/**
+ * 完全磁盘访问（可选）。
+ */
+"full_disk_access" |
+/**
+ * iCloud 云盘文件夹。
+ */
+"icloud_drive" |
+/**
+ * 以下为可选的 App 自动化（Apple Events → 系统自带 App）。
+ */
+"photos" | "calendar" | "reminders" | "contacts" | "notes" | "mail" | "finder" |
+/**
+ * 麦克风（语音输入，可选）。
+ */
+"microphone"
+export type SystemPrivacyState = "granted" | "not_granted" | "unsupported" |
+/**
+ * 不弹框就查不到（文件夹）。
+ */
+"unknown" |
+/**
+ * 暂时无法判断也无法请求（自动化：没有正在运行的浏览器）。
+ */
+"unavailable"
+export type SystemPrivacyStatus = { accessibility: SystemPrivacyState; screen_recording: SystemPrivacyState; files: SystemPrivacyState; automation: SystemPrivacyState; full_disk_access: SystemPrivacyState; icloud_drive: SystemPrivacyState; photos: SystemPrivacyState; calendar: SystemPrivacyState; reminders: SystemPrivacyState; contacts: SystemPrivacyState; notes: SystemPrivacyState; mail: SystemPrivacyState; finder: SystemPrivacyState; microphone: SystemPrivacyState }
 /**
  * 前端传来的动作。
  */

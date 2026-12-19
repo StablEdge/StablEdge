@@ -1,3 +1,5 @@
+import { isMacOS } from "../../platform/os";
+
 /**
  * 设置页导航的单一真源：分组、二级页、顺序、搜索词条、旧 tab key 都在这里登记。
  *
@@ -9,6 +11,8 @@
  * - `legacy`：改版前的一级 tab key，旧深链按它落页；旧页签名 `nav.<key>` 兼作搜索别名（搜「岛」仍能找到）。
  * - `teamOnly`：只对团队有意义的页，`isTeamOnlyHidden()` 打开时整页隐藏。
  * - `danger`：导航上带红点的页（不可恢复的操作）。
+ * - `windowsOnly`：只在 Windows 有意义的页（如 PowerShell / CMD 默认终端），macOS 上整页隐藏
+ *   （mac 分支，保护清单 §36）。
  */
 import { AGENT_SAFETY_SEARCH } from "./navigationAgentSafetySearch";
 import { GENERAL_CHAT_SEARCH } from "./navigationChatSearch";
@@ -32,6 +36,7 @@ interface SettingsPageDef {
   readonly legacy?: readonly string[];
   readonly teamOnly?: boolean;
   readonly danger?: boolean;
+  readonly windowsOnly?: boolean;
 }
 
 interface SettingsGroupDef {
@@ -146,7 +151,8 @@ export const SETTINGS_GROUPS = [
   {
     id: "system",
     pages: [
-      { id: "system.terminal", legacy: ["system"], search: [] },
+      // windowsOnly：mac 分支（保护清单 §36），macOS 终端固定 zsh / Bash，这页整页隐藏。
+      { id: "system.terminal", legacy: ["system"], search: [], windowsOnly: true },
       { id: "system.openWith", legacy: ["openWith"], search: OPEN_WITH_SEARCH },
       { id: "system.plugins", legacy: ["plugins"], search: PLUGINS_PAGE_SEARCH },
     ],
@@ -156,7 +162,9 @@ export const SETTINGS_GROUPS = [
     separatorBefore: true,
     pages: [
       { id: "advanced.diagnostics", search: DIAGNOSTICS_SEARCH },
-      { id: "advanced.sandboxNetwork", search: ["agent.sandboxNetwork.title"] },
+      // windowsOnly：mac 分支（12-04 顺修），网络隔离组件只在 Windows 上有；macOS 的 Skill 脚本沙箱
+      // 走 Seatbelt、自带代理放行，这页在 mac 上只剩一行「当前系统不支持」，整页隐藏。
+      { id: "advanced.sandboxNetwork", search: ["agent.sandboxNetwork.title"], windowsOnly: true },
       {
         id: "advanced.pluginDev",
         search: [
@@ -187,6 +195,7 @@ export interface SettingsPageInfo {
   readonly legacy: readonly string[];
   readonly teamOnly: boolean;
   readonly danger: boolean;
+  readonly windowsOnly?: boolean;
 }
 
 export interface SettingsGroupInfo {
@@ -206,6 +215,7 @@ const GROUP_INFOS: readonly SettingsGroupInfo[] = SETTINGS_GROUPS.map(
       legacy: page.legacy ?? [],
       teamOnly: page.teamOnly ?? false,
       danger: page.danger ?? false,
+      windowsOnly: page.windowsOnly ?? false,
     })),
   }),
 );
@@ -279,17 +289,25 @@ export function settingsPageInfo(id: SettingsPageId): SettingsPageInfo {
   return info;
 }
 
-/** 可见的分组：隐藏团队页后变空的分组整组去掉。 */
-export function visibleSettingsGroups(hideTeamOnly: boolean): readonly SettingsGroupInfo[] {
-  if (!hideTeamOnly) return GROUP_INFOS;
+/** 可见的分组：隐藏团队页（与 macOS 上的 Windows 专属页）后变空的分组整组去掉。 */
+export function visibleSettingsGroups(
+  hideTeamOnly: boolean,
+  macOS: boolean = isMacOS(),
+): readonly SettingsGroupInfo[] {
+  if (!hideTeamOnly && !macOS) return GROUP_INFOS;
   return GROUP_INFOS.map((group) => ({
     ...group,
-    pages: group.pages.filter((page) => !page.teamOnly),
+    pages: group.pages.filter(
+      (page) => !(hideTeamOnly && page.teamOnly) && !(macOS && page.windowsOnly),
+    ),
   })).filter((group) => group.pages.length > 0);
 }
 
-export function visibleSettingsPages(hideTeamOnly: boolean): readonly SettingsPageInfo[] {
-  return visibleSettingsGroups(hideTeamOnly).flatMap((group) => group.pages);
+export function visibleSettingsPages(
+  hideTeamOnly: boolean,
+  macOS: boolean = isMacOS(),
+): readonly SettingsPageInfo[] {
+  return visibleSettingsGroups(hideTeamOnly, macOS).flatMap((group) => group.pages);
 }
 
 /**

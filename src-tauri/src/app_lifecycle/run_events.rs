@@ -15,7 +15,8 @@ pub(crate) fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent
         return;
     }
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-        // 系统发起的关闭（任务栏 / Alt+F4）不经前端；主窗口按「关闭行为」偏好处理。
+        // 系统发起的关闭（任务栏 / Alt+F4 / macOS 红灯）不经前端；主窗口按「关闭行为」偏好处理。
+        // macOS 原先在这里单独 `hide()`，已并入同一策略（默认「托盘」即隐藏），保护清单 §28。
         if commands::window_close_policy::is_main(window.label()) {
             api.prevent_close();
             commands::window_close_policy::on_main_close_requested(window);
@@ -43,15 +44,29 @@ pub(crate) fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent
         // `Window`：挂着浏览器标签时 `get_webview_window(MAIN)` 是 None，会静默跳过。
         commands::window::reapply_window_backdrop(window);
         let payload = commands::window::theme_wire_value(*theme);
+        // macOS：转发应用级 `NSApp.effectiveAppearance`（系统真实主题），不信任窗口自身
+        // 外观——它已被设成 App 主题（`commands::window_appearance`），否则会死循环。
+        #[cfg(target_os = "macos")]
+        let payload = commands::window_appearance::system_theme_wire().unwrap_or(payload);
         let _ = window.emit(ipc::constants::events::SYSTEM_THEME_CHANGED, payload);
     }
 }
 
 pub(crate) fn on_run_event(app_handle: &tauri::AppHandle, event: RunEvent) {
-    // macOS Dock 图标被点（应用已在运行）：岛形态下弹出岛。工作区形态沿用系统默认行为。
+    // macOS Dock 图标被点（应用已在运行）：岛形态下弹出岛；工作区形态下，红灯 / 托盘把窗口
+    // 都隐藏了（没有可见窗口）时把工作区窗口重新显示出来，有可见窗口则沿用系统默认行为。
+    // 两支互斥：`show_main_window` 自己也会先试 `reveal_island`，不能再调一次。
     #[cfg(target_os = "macos")]
-    if matches!(&event, RunEvent::Reopen { .. }) {
-        commands::window_form::reveal_island(app_handle);
+    if let RunEvent::Reopen {
+        has_visible_windows,
+        ..
+    } = &event
+    {
+        if !*has_visible_windows {
+            commands::window::show_main_window(app_handle);
+        } else {
+            commands::window_form::reveal_island(app_handle);
+        }
     }
     if matches!(&event, RunEvent::Resumed) {
         if let Some(state) = app_handle.try_state::<AppState>() {

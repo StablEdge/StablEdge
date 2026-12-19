@@ -51,6 +51,18 @@ fn the_initial_page_is_blank_and_comes_last() {
     }
 }
 
+/// macOS 必须带 `--use-mock-keychain`（否则可能弹钥匙串授权框）；Windows 不带，行为不变。
+/// mac 分支专属用例（保护清单 M3）。
+#[test]
+fn mock_keychain_flag_is_macos_only() {
+    for mode in [EdgeMode::Headless, EdgeMode::WindowedOffscreen] {
+        let args = build_args(Path::new("/p/edge"), mode);
+        let has = args.iter().any(|a| a == "--use-mock-keychain");
+        assert_eq!(has, cfg!(target_os = "macos"), "{mode:?}");
+        assert_eq!(args.last().map(String::as_str), Some("about:blank"));
+    }
+}
+
 #[test]
 fn startup_args_turn_on_stderr_logging() {
     for mode in [EdgeMode::Headless, EdgeMode::WindowedOffscreen] {

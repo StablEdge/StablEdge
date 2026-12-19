@@ -39,7 +39,11 @@ pub mod service;
 mod session;
 pub mod settings;
 mod startup;
+/// 系统浏览器接管（读取用户当前页面 / 截图）：进程与窗口枚举、标题清洗等辅助项
+/// 只服务于 `system_browser::windows`。非 Windows 下 `read_page` / `capture_png`
+/// 走同文件的不支持分支，这些辅助项随之无消费者，保留形态待其它平台后端接入。
 #[cfg(feature = "gui")]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub mod system_browser;
 pub mod system_edge;
 pub mod tab_memory;

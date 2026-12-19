@@ -75,6 +75,7 @@ fn system_env_searches_host_then_prefix_then_bundled() {
 
 /// 模拟升级：覆盖安装清掉了内置 node 目录，prefix 里装好的 CLI 仍能按名字找到。
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Windows 语义：按 .cmd + PATHEXT 解析，Unix 要求可执行位（保护清单 §51）")]
 fn installed_cli_survives_a_replaced_bundled_node() {
     let (res, user) = (
         tempfile::tempdir().expect("res"),

@@ -2,6 +2,7 @@
 //!
 //! 运行环境（是否 Windows、PATH、应用自带 Python 目录、npm 全局 prefix、安装脚本开关）经
 //! [`InstallEnv`] 注入，测试不依赖本机装了什么。非 Windows 一律 `LOCAL_CLI_INSTALL_FAILED`（W4b 只支持 Windows）。
+//! macOS 例外：`windows == false` 时安装器改由 `macos` 子模块（`resolve_macos.rs`）定位，其余流程与校验不变。
 
 use super::super::codes::CliResult;
 use super::super::validate;
@@ -19,6 +20,10 @@ use crate::mcp::constants_launch::{CMD_UNSAFE_CHARS, ENV_PATH, ENV_PATHEXT, PATH
 use crate::runtime_bin::npm_global_dir;
 use crate::runtime_path::compose_search_path;
 use std::path::{Path, PathBuf};
+
+#[cfg(target_os = "macos")]
+#[path = "resolve_macos.rs"]
+pub(crate) mod macos;
 
 /// 计划依赖的运行环境（全部可注入）。
 #[derive(Debug, Clone)]
@@ -42,6 +47,9 @@ impl InstallEnv {
     pub fn system(resource_dir: &Path, user_root: &Path) -> Self {
         let bundled = crate::runtime_bin::python_exe(resource_dir);
         let host = std::env::var_os(ENV_PATH);
+        // macOS：从访达启动时进程 PATH 只有系统目录，合并登录 shell 的 PATH（Homebrew / nvm 装的 npm、python3）。
+        #[cfg(target_os = "macos")]
+        let host = macos::merged_host_path(host);
         let search = compose_search_path(host.as_deref(), user_root, Some(resource_dir));
         Self {
             windows: cfg!(windows),
@@ -63,7 +71,7 @@ pub fn plan(
     raw_package: &str,
     env: &InstallEnv,
 ) -> CliResult<PendingInstall> {
-    if !env.windows {
+    if !env.windows && !cfg!(target_os = "macos") {
         return Err(failed("installing CLI tools is only supported on Windows"));
     }
     validate::name(name).map_err(|error| failed(error.message))?;
@@ -96,6 +104,12 @@ fn not_found(installer: &str) -> crate::cli::codes::CliError {
 }
 
 fn program(mode: InstallMode, env: &InstallEnv) -> CliResult<PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        if !env.windows {
+            return macos::program(mode, env);
+        }
+    }
     let on_path = |command: &str| {
         resolve_executable_on_disk(command, env.path_var.as_deref(), env.pathext.as_deref())
     };
@@ -188,6 +202,9 @@ pub fn check_allowlisted(mode: InstallMode, program: &Path) -> CliResult<()> {
         .iter()
         .find(|(name, _)| *name == source)
         .is_some_and(|(_, programs)| programs.contains(&stem.as_str()));
+    // macOS：pip 用 `python3`。
+    #[cfg(target_os = "macos")]
+    let allowed = allowed || macos::extra_allowlisted(source, &stem);
     if program.is_absolute() && allowed {
         Ok(())
     } else {

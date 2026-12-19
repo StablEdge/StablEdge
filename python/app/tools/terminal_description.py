@@ -3,7 +3,12 @@
 system 里只留「什么时候用、不能做什么」；here-string 写法、默认超时、截断日志、常驻终端用法、
 按端口查 PID、Windows 上 PowerShell / CMD 的选择都写在这里，随工具定义下发。
 按名杀进程的命令清单不再列举：网关本来就拦，<host_protection> 也已写明按 PID / 端口处理。
+
+macOS / Linux（mac 分支，保护清单 §36）下发独立的 bash / zsh 版本：不带 PowerShell / CMD 的 Shell
+选择与端口清理写法，改用 here-doc 与 lsof。按 ``sys.platform`` 在导入时定稿。
 """
+
+import sys
 
 from app.tools.shell_schema import (
     SHELL_CMD,
@@ -52,6 +57,30 @@ then Stop-Process -Id <pid>.
 - CMD: netstat -ano | findstr :<port>, then taskkill /PID <pid> /T /F.
 - SSH / bash: ss -ltnp | grep <port> or lsof -i :<port>, then kill <pid>."""
 
-TERMINAL_TOOL_DESCRIPTION = "\n\n".join([TERMINAL_TOOL_SUMMARY, _SHELL_CHOICE, _EXECUTE, _PERSISTENT, _PROCESS_CLEANUP])
+_SHELL_POSIX = """\
+Shell (macOS / Linux): commands run in bash / zsh; use POSIX syntax. For multi-line or quote-heavy Python \
+use a here-doc with a quoted delimiter (python - <<'PY' ... PY) or write a file and pass script_path."""
 
-__all__ = ["TERMINAL_TOOL_DESCRIPTION", "TERMINAL_TOOL_SUMMARY"]
+_PROCESS_CLEANUP_POSIX = """\
+Process cleanup: killing by name ends this conversation and the gateway blocks it. Confirm the PID is one \
+you started, then kill by PID or port:
+- Find the PID by port: lsof -nP -iTCP:<port> -sTCP:LISTEN (PID only: lsof -ti :<port>); check it with \
+ps -p <pid> -o pid,command, then kill <pid>; use kill -9 <pid> only if it does not exit.
+- For a process you started in the background, record $! and kill that PID."""
+
+TERMINAL_TOOL_DESCRIPTION_WINDOWS = "\n\n".join(
+    [TERMINAL_TOOL_SUMMARY, _SHELL_CHOICE, _EXECUTE, _PERSISTENT, _PROCESS_CLEANUP]
+)
+TERMINAL_TOOL_DESCRIPTION_POSIX = "\n\n".join(
+    [TERMINAL_TOOL_SUMMARY, _SHELL_POSIX, _EXECUTE, _PERSISTENT, _PROCESS_CLEANUP_POSIX]
+)
+TERMINAL_TOOL_DESCRIPTION = (
+    TERMINAL_TOOL_DESCRIPTION_WINDOWS if sys.platform == "win32" else TERMINAL_TOOL_DESCRIPTION_POSIX
+)
+
+__all__ = [
+    "TERMINAL_TOOL_DESCRIPTION",
+    "TERMINAL_TOOL_DESCRIPTION_POSIX",
+    "TERMINAL_TOOL_DESCRIPTION_WINDOWS",
+    "TERMINAL_TOOL_SUMMARY",
+]

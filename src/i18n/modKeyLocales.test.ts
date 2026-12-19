@@ -16,6 +16,13 @@ const LITERAL_CTRL_KEYS = new Set([
   "editor:office.xlsxPolish.zoom.out",
 ]);
 
+/**
+ * mac 分支（保护清单 §58、§62）：只在一个平台上显示、按平台挑键的文案可以写死修饰键：
+ * `…Mac` 结尾的键只在 macOS 上取（写 ⌘ / ⌃）；`hideShortcut.keyLabel` 只在 Windows 上取（Ctrl+H / Strg+H）。
+ */
+const isPlatformOnlyKey = (nsKey: string) =>
+  nsKey.endsWith("Mac") || nsKey === "shell:hideShortcut.keyLabel";
+
 const resources = buildI18nResources() as Record<string, Record<string, Record<string, string>>>;
 const countMod = (value: string) => value.split(MOD_PLACEHOLDER).length - 1;
 
@@ -25,7 +32,7 @@ describe("语言包快捷键文案按平台显示", () => {
     for (const [locale, namespaces] of Object.entries(resources)) {
       for (const [ns, entries] of Object.entries(namespaces)) {
         for (const [key, value] of Object.entries(entries)) {
-          if (LITERAL_CTRL_KEYS.has(`${ns}:${key}`)) continue;
+          if (LITERAL_CTRL_KEYS.has(`${ns}:${key}`) || isPlatformOnlyKey(`${ns}:${key}`)) continue;
           if (typeof value === "string" && LITERAL_MOD.test(value)) {
             offenders.push(`${locale}/${ns}:${key}`);
           }
@@ -57,10 +64,11 @@ describe("语言包快捷键文案按平台显示", () => {
       ["chat", "question.submitShortcut"],
       ["editor", "annotations.notePlaceholder"],
       ["settings", "search.shortcut"],
-      ["shell", "hideShortcut.title"],
       ["skills", "bundle.toolbar.hintMod"],
     ] as const) {
       expect(zh[ns][key]).toContain(MOD_PLACEHOLDER);
     }
+    // mac 分支：隐藏快捷键在 macOS 上是 ⌃⌘H，`{{mod}}+H` 表达不了，改由 `{{shortcut}}` 插值（hideShortcut.ts）。
+    expect(zh.shell["hideShortcut.title"]).toContain("{{shortcut}}");
   });
 });

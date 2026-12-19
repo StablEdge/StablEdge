@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => os.mac }));
 
 import { XlsxZoomControl } from "./XlsxZoomControl";
 
@@ -20,5 +23,27 @@ describe("XlsxZoomControl", () => {
     expect(screen.getAllByRole<HTMLButtonElement>("button")[2].disabled).toBe(true);
     rerender(<XlsxZoomControl zoom={0.1} onZoom={vi.fn()} />);
     expect(screen.getAllByRole<HTMLButtonElement>("button")[0].disabled).toBe(true);
+  });
+
+  describe("快捷键提示", () => {
+    afterEach(() => {
+      os.mac = false;
+    });
+
+    it("Windows 仍是 Ctrl+Alt 词条", () => {
+      render(<XlsxZoomControl zoom={1} onZoom={vi.fn()} />);
+      const [out, zoomIn] = screen.getAllByRole("button");
+      expect(out.title).not.toMatch(/⌘|outMac/);
+      expect(zoomIn.title).not.toMatch(/⌘|inMac/);
+    });
+
+    it("macOS 换成 ⌘= / ⌘- 词条", () => {
+      os.mac = true;
+      render(<XlsxZoomControl zoom={1} onZoom={vi.fn()} />);
+      const [out, zoomIn] = screen.getAllByRole("button");
+      expect(out.title).toMatch(/⌘-|outMac/);
+      expect(zoomIn.title).toMatch(/⌘=|inMac/);
+      expect(zoomIn.getAttribute("aria-label")).toBe(zoomIn.title);
+    });
   });
 });

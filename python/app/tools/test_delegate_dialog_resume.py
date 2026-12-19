@@ -88,7 +88,8 @@ class ResumeRefreshTests(unittest.IsolatedAsyncioTestCase):
         template = registry.find_idle(THREAD, "w1").template
         self.assertEqual(template.sub_model, "anthropic/sub-new")
         self.assertTrue(template.sub_supports_vision)
-        self.assertIn("换个角度再查", template.display_title)
+        # 追问沿用原标题加「· 追问」（mac 分支：唤醒标题保持单行、可被前端解析）。
+        self.assertTrue(template.display_title.endswith(" · 追问"))
 
     async def test_user_resume_uses_settings_snapshot_model(self) -> None:
         p = self._patches()

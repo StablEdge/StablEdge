@@ -8,6 +8,7 @@ import { SettingsLoadFailed } from "../../ui/SettingsLoadFailed";
 import { SettingsLearnMore } from "../../ui/SettingsLearnMore";
 import { SANDBOX_NETWORK_SECTIONS } from "../../settingsSections";
 import { useSettingsChanged } from "../../useSettingsChanged";
+import { isMacOS } from "../../../../platform/os";
 
 type SandboxNetworkAction = "install" | "repair" | "remove";
 
@@ -63,6 +64,8 @@ export function SandboxNetworkSection({ onError }: { onError: (message: string) 
   }
   if (!status) return null;
   if (!status.supported) {
+    // mac 分支：整页已按 windowsOnly 隐藏；深链进来也不显示「只在 Windows 上提供」这段。
+    if (isMacOS()) return null;
     return (
       <SettingsSection>
         <SettingsControlRow

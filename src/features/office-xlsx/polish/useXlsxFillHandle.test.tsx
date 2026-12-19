@@ -1,12 +1,19 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => os.mac }));
+
+afterEach(() => {
+  os.mac = false;
+});
 
 import type { XlsxSelectionAction } from "../interaction/selectionTypes";
 import type { XlsxGridApi, XlsxHit, XlsxRect } from "../ui/gridTypes";
 import { XLSX_FILL_MODE, XLSX_OP_FILL_RANGE } from "./constants";
 import { selectionOfRange } from "./fillHandle";
 import type { XlsxRunOps } from "./gridBridge";
-import { useXlsxFillHandle } from "./useXlsxFillHandle";
+import { isFillToggleModifier, useXlsxFillHandle } from "./useXlsxFillHandle";
 
 const CELL_W = 64;
 const CELL_H = 20;
@@ -78,6 +85,37 @@ describe("useXlsxFillHandle", () => {
       type: "set",
       selection: selectionOfRange({ r0: 0, c0: 0, r1: 4, c1: 0 }),
     });
+  });
+
+  it("切换键：Windows Ctrl、macOS ⌥", () => {
+    expect(isFillToggleModifier({ ctrlKey: true, altKey: false }, false)).toBe(true);
+    expect(isFillToggleModifier({ ctrlKey: false, altKey: true }, false)).toBe(false);
+    expect(isFillToggleModifier({ ctrlKey: false, altKey: true }, true)).toBe(true);
+    expect(isFillToggleModifier({ ctrlKey: true, altKey: false }, true)).toBe(false);
+  });
+
+  it("Windows 按下带 Alt 不接管（原口径）", () => {
+    const { result } = setup();
+    const press = pointer(CORNER_X - 1, CORNER_Y - 1, { altKey: true });
+    expect(result.current.interceptFill(hitAt(1, 0), press)).toBeNull();
+  });
+
+  it("macOS：按着 ⌥ 也接管，松手带 ⌥ 等同 Windows 的 Ctrl、带 ⌃ 等同不带", () => {
+    const released = (extra: MouseEventInit) => {
+      const { result, runOps } = setup();
+      const press = pointer(CORNER_X - 1, CORNER_Y - 1, { altKey: extra.altKey });
+      const drag = result.current.interceptFill(hitAt(1, 0), press);
+      expect(drag).not.toBeNull();
+      drag?.move(hitAt(4, 0), pointer(0, 0));
+      drag?.end(hitAt(4, 0), pointer(0, 0, extra));
+      return runOps.mock.calls[0]?.[0];
+    };
+    const winCtrl = released({ ctrlKey: true });
+    const winPlain = released({});
+    os.mac = true;
+    expect(released({ altKey: true })).toEqual(winCtrl);
+    expect(released({ ctrlKey: true })).toEqual(winPlain);
+    expect(winCtrl).not.toEqual(winPlain);
   });
 
   it("leaves presses away from the handle to the grid", () => {

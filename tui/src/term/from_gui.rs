@@ -23,6 +23,7 @@
 
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
+// mac 分支（保护清单 §66）：PathBuf 与 wt_handoff 模块名只在 Windows 分支用，非 Windows 上 lint:tui 报 unused。
 #[cfg(windows)]
 use std::path::PathBuf;
 

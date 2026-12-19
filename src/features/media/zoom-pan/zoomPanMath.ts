@@ -9,6 +9,13 @@ export const DEFAULT_ZOOM = 1;
 export const ZOOM_BUTTON_FACTOR = 1.25;
 /** 像素滚轮增量到指数缩放的灵敏度；兼容离散鼠标滚轮与高精度触控板。 */
 export const ZOOM_WHEEL_SENSITIVITY = 0.001;
+/**
+ * macOS 专用（保护清单 §45）：触控板捏合在 WKWebView 里是每次只有几个像素的 Ctrl+滚轮，
+ * 按 0.001 的灵敏度整套捏合才变一两成；带 Ctrl/Cmd 的滚轮提到 0.01，并把单次增量夹在 ±30 像素，
+ * 鼠标 Cmd+滚轮一格仍约 1.35 倍。不带修饰键的滚轮缩放沿用上面的灵敏度。
+ */
+export const MAC_ZOOM_WHEEL_SENSITIVITY = 0.01;
+export const MAC_ZOOM_WHEEL_STEP_LIMIT = 30;
 /** 图片四周留白（适应窗口时扣除）。 */
 export const VIEWPORT_PADDING = 32;
 /** 视口向内留出的距离，避免贴边滚动条与分栏 splitter 的透明命中区重叠。 */
@@ -151,6 +158,15 @@ export function isPannable(fitted: FittedSize | null, viewport: Size): boolean {
 /** 滚轮缩放后的倍率（指数曲线，夹在上下限内）。 */
 export function nextWheelZoom(current: number, pixelDelta: number, max = MAX_ZOOM): number {
   return clampZoom(current * Math.exp(-pixelDelta * ZOOM_WHEEL_SENSITIVITY), max);
+}
+
+/** macOS 的 Cmd/Ctrl+滚轮（含捏合合成的 Ctrl+滚轮）缩放：灵敏度更高、单次增量有上限（§45）。 */
+export function nextMacWheelZoom(current: number, pixelDelta: number, max = MAX_ZOOM): number {
+  const step = Math.max(
+    -MAC_ZOOM_WHEEL_STEP_LIMIT,
+    Math.min(MAC_ZOOM_WHEEL_STEP_LIMIT, pixelDelta),
+  );
+  return clampZoom(current * Math.exp(-step * MAC_ZOOM_WHEEL_SENSITIVITY), max);
 }
 
 /** 指针在图片内的相对位置（0–1）；图片尺寸为 0 时取中心。 */

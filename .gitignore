@@ -25,6 +25,15 @@ src-tauri/target-codegen/
 # 相对 target-dir 不会再嵌套出 src-tauri/src-tauri/）
 src-tauri/target-check/
 src-tauri/target-topbar-check/
+# 仓库被 StablEdge 当作项目打开时写入的标记与私有数据（两个构建形态）
+.sd
+.stabledge/
+.sd-internal
+.stabledge-internal/
+# 内部开发版（npm run build:internal）的独立 cargo 产物
+src-tauri/target-internal/
+src-tauri/target-internal-dev/
+dist-internal/
 src-tauri/target-structure-check/
 # e2e 布局用例的独立 target，同样只是本地构建产物
 src-tauri/target-e2e-layout/
@@ -59,7 +68,8 @@ src-tauri/tauri.e2e.conf.json
 .DS_Store
 Thumbs.db
 
-# Bundled CPython runtime (local build only, ~38 MB)
+# Bundled CPython runtime (provisioned locally per build machine; see
+# resources/python/README.md). Windows ~38 MB, macOS standalone ~72 MB.
 src-tauri/resources/python/*
 !src-tauri/resources/python/README.md
 
@@ -126,9 +136,14 @@ npm/stabledge/lib/*.generated.json
 npm/launcher-core/lib/**/*.generated.json
 plugin/official/signing-key.local.json
 
+# macOS 电脑控制插件的原生宿主（scripts/build-pc-control-macos.mjs 编译产物，不入库；14 版 / 12 版，保护清单 §39）
+plugin/com.stabledge.pc-control.macos/payload/worker/pc-host
+plugin/com.stabledge.pc-control.macos12/payload/worker/pc-host
+
 # StablEdge workspace-local cache (persistent terminal logs etc.), written into
 # the project root when this repo is opened as a StablEdge project.
 /.stabledge/
+/.stabledge-internal/
 
 # 本地调试产物：开发运行写出的 user.db 升级备份、调试截图、临时脚本
 src-tauri/upgrade_backups/

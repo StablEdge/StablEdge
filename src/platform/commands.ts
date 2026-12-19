@@ -138,6 +138,17 @@ export const CMD = {
   WINDOW_ENSURE_TRAY: "window_ensure_tray",
   /** 把主窗口隐藏到系统托盘（关闭行为 = 最小化到托盘）。菜单文案由前端按当前语言传入。 */
   WINDOW_HIDE_TO_TRAY: "window_hide_to_tray",
+  /**
+   * macOS 专用：确保系统菜单栏常驻 SE 托盘图标存在（幂等）。左键切换主窗口
+   * 显隐，右键菜单 显示/退出。菜单文案由前端按当前语言传入。非 macOS 为 no-op。
+   * 弱类型命令（不进 specta 强类型链），经 `invokeCommand<void>` 调用。
+   */
+  WINDOW_MACOS_ENSURE_TRAY: "window_macos_ensure_tray",
+  /**
+   * macOS 专用：菜单栏托盘里的「合盖继续工作」勾选项 + 状态行（保护清单 §47）。
+   * `label` 空 = 不显示。弱类型命令，经 `invokeCommand<void>` 调用。
+   */
+  WINDOW_MACOS_TRAY_LID: "window_macos_tray_lid",
   /** 退出整个应用（关闭行为 = 直接退出）。 */
   APP_EXIT: "app_exit",
   /** 回话托盘「退出」请求（`tray_exit_requested`）：waiting / exit / cancel。 */
@@ -156,6 +167,12 @@ export const CMD = {
    * 持续感知系统主题切换见 `EVENT.HOST.SYSTEM_THEME_CHANGED`。
    */
   WINDOW_GET_SYSTEM_THEME: "window_get_system_theme",
+  /**
+   * macOS 专用：下发 App 主题设置（system / light / dark）与「窗口背景」档位
+   * （clear / soft / solid），宿主据此设 `NSWindow.appearance` 并决定是否套 vibrancy。
+   * 非 macOS 为 no-op。弱类型命令（不进 specta 强类型链），经 `invokeCommand<void>` 调用。
+   */
+  WINDOW_MACOS_SET_APPEARANCE: "window_macos_set_appearance",
   THREAD_OPEN_IN_NEW_WINDOW: "thread_open_in_new_window",
   THREAD_FOCUS_OWNER_WINDOW: "thread_focus_owner_window",
   WINDOW_THREADS_SYNC: "window_threads_sync",
@@ -560,8 +577,34 @@ export const CMD = {
 
   // ---- desktop_notification 域（系统通知；Windows 走 WinRT toast，点击卡片聚焦主窗口） ----
   DESKTOP_NOTIFY: "desktop_notify",
-  DESKTOP_NOTIFY_RETRACT: "desktop_notify_retract", // 应用内处理后按 tag / group 撤回（仅 Windows）
-  DESKTOP_NOTIFY_OPEN_OS_SETTINGS: "desktop_notify_open_os_settings", // 只有 Windows 有，其它回 false
+  /** 查询系统通知授权状态，不触发授权请求。 */
+  DESKTOP_NOTIFICATION_AUTHORIZATION: "desktop_notification_authorization",
+  /** 主动请求系统通知授权（macOS 的系统授权框一辈子只弹一次）。 */
+  DESKTOP_NOTIFICATION_REQUEST_AUTHORIZATION: "desktop_notification_request_authorization",
+  /** 打开系统通知设置面板（深链 scheme 过不了 shell 插件对 JS 侧的 URL 校验）。 */
+  DESKTOP_NOTIFICATION_OPEN_SETTINGS: "desktop_notification_open_settings",
+
+  // ---- system_privacy 域（本电脑模式在 macOS 上需要的辅助功能 / 屏幕录制授权） ----
+  /** 查询辅助功能 / 屏幕录制授权，不弹系统框。 */
+  SYSTEM_PRIVACY_STATUS: "system_privacy_status",
+  /** 请求某项授权（辅助功能每次都弹；屏幕录制只首次弹）。 */
+  SYSTEM_PRIVACY_REQUEST: "system_privacy_request",
+  /** 打开系统设置对应的隐私面板。 */
+  SYSTEM_PRIVACY_OPEN_SETTINGS: "system_privacy_open_settings",
+  // ---- lid_awake 域（macOS 合盖继续工作，保护清单 §47） ----
+  /** 当前状态（内存快照）；非 macOS 恒为 unsupported。 */
+  LID_AWAKE_STATUS: "lid_awake_status",
+  /** 改设置（只改传入的字段）；打开时顺带登记后台助手。 */
+  LID_AWAKE_SET: "lid_awake_set",
+  /** 打开「系统设置 › 通用 › 登录项」。 */
+  LID_AWAKE_OPEN_LOGIN_ITEMS: "lid_awake_open_login_items",
+  /** 关掉功能并注销后台助手。 */
+  LID_AWAKE_UNINSTALL: "lid_awake_uninstall",
+  // ---- clipboard_image 域（macOS 复制图片，保护清单 §61） ----
+  /** 把 PNG（base64 正文）经 NSPasteboard 写进系统剪贴板；非 macOS 返回错误。 */
+  CLIPBOARD_WRITE_IMAGE: "clipboard_write_image",
+  DESKTOP_NOTIFY_RETRACT: "desktop_notify_retract", // 应用内处理后按 tag / group 撤回（Windows；mac 分支按 UN identifier）
+  DESKTOP_NOTIFY_OPEN_OS_SETTINGS: "desktop_notify_open_os_settings", // Windows 与 macOS（mac 分支）有，其它回 false
   DESKTOP_NOTIFY_REPORT_VIEW: "desktop_notify_report_view", // 上报本窗口正展示的对话（判断是否正盯着）
   NOTIFY_POLICY_GET: "notify_policy_get", // 企业通知内容上限（R9），null = 没有上限
 
@@ -1520,6 +1563,7 @@ import type { MediaCommandContracts } from "./mediaCommands";
 import type { QrCodeCommandContracts } from "./qrCodeCommands";
 import type { VoiceInputCommandContracts } from "./voiceInputCommands";
 import type { DesktopNotifyCommandContracts } from "./desktopNotifyCommands";
+import type { MacosCommandContracts } from "./macosCommands";
 import type { WindowThreadCommandContracts } from "./windowThreadCommands";
 import type { SyncCommandContracts } from "./syncCommands";
 import type { FsWatchCommandContracts } from "./fsWatchCommands";
@@ -2077,6 +2121,7 @@ export interface CommandContracts
     QrCodeCommandContracts,
     VoiceInputCommandContracts,
     DesktopNotifyCommandContracts,
+    MacosCommandContracts,
     WindowThreadCommandContracts,
     PluginWindowCommandContracts,
     PluginChipDragCommandContracts,
@@ -2869,7 +2914,8 @@ export interface CommandContracts
     result: GeneratedCommandResult<TerminalHistoryClearCommand>;
   };
 
-  // voice_input / desktop_notification 域契约见 voiceInputCommands.ts、desktopNotifyCommands.ts。
+  // voice_input / desktop_notification 域契约见 voiceInputCommands.ts、desktopNotifyCommands.ts；
+  // mac 分支专属命令（通知授权、system_privacy、lid_awake、clipboard_image）见 macosCommands.ts。
 
   // ---- focus ----
   [CMD.FOCUS_LIST_TARGETS]: {

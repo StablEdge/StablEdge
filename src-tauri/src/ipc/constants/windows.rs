@@ -16,6 +16,15 @@ pub const MAIN: &str = "main";
 /// eval）通信。Agent 浏览器复用同一前缀。
 pub const BROWSER_TAB_PREFIX: &str = "browser-tab-";
 
+/// agent 后台浏览器（macOS）隐藏窗口的 label 前缀。实际 label =
+/// `format!("{}{}", AGENT_HIDDEN_PREFIX, tab_id)`。
+///
+/// 这些窗口由 `agent_browser::backend::webkit_hidden` 在 Host 侧直接创建，
+/// 以 `visible(false)` 承载 agent 的后台浏览页面：前端不渲染、不感知，
+/// sidecar 只见不透明的 `tab_id`。因此**不进** [`ALL`]（那是前端 / sidecar
+/// 的 codegen 枚举源），避免把纯 Host 内部标识泄进跨进程契约。
+#[cfg(target_os = "macos")]
+pub const AGENT_HIDDEN_PREFIX: &str = "agent-hidden-";
 /// 读 Cookie 用的 1×1 隐藏子 WebView label 前缀（`browser-cookie-g<gen>-<uuid>`），
 /// 见 `agent_browser::cookies::webview`。同样会被注入 IPC，由 guard 全部拒绝。
 ///
@@ -110,6 +119,12 @@ pub fn is_untrusted_child_webview(label: &str) -> bool {
 /// `src/components/editor/constants.ts::BROWSER_WEBVIEW_LABEL_PREFIX` 一致。
 pub fn browser_tab_label(generation: u64, tab_id: &str) -> String {
     format!("{BROWSER_TAB_PREFIX}g{generation}-{tab_id}")
+}
+
+/// 生成 agent 后台浏览器隐藏窗口的完整 label（macOS）。
+#[cfg(target_os = "macos")]
+pub fn agent_hidden_label(tab_id: &str) -> String {
+    format!("{}{}", AGENT_HIDDEN_PREFIX, tab_id)
 }
 
 #[cfg(test)]

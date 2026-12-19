@@ -5,7 +5,11 @@ use super::*;
 #[test]
 fn plugin_creation_mode_unblocks_only_the_plugin_install_dir() {
     let tmp = tempdir().expect("tempdir");
-    let app_data = tmp.path();
+    // 根先规范化：macOS 的 tempdir 落在 /var/folders（symlink 到 /private/var），而
+    // `norm` 对尚未创建的 `com.demo` canonicalize 失败会原样保留 /var，与 scope 里
+    // 已解析成 /private/var 的前缀必然失配。
+    let app_data = FileSecurityGuard::norm(tmp.path());
+    let app_data = app_data.as_path();
     let user_root = app_data.join("users").join("abc");
     std::fs::create_dir_all(user_root.join(crate::state::paths::PLUGIN)).unwrap();
     let plugin_dir =
@@ -38,7 +42,9 @@ fn plugin_creation_mode_unblocks_only_the_plugin_install_dir() {
 #[test]
 fn legacy_product_allowlist_in_config_never_unblocks() {
     let tmp = tempdir().expect("tempdir");
-    let app_data = tmp.path();
+    // macOS tempdir 在 /var（→ /private/var）下，根不先规范化会与 scope 前缀失配（保护清单 §51）。
+    let tmp_root = FileSecurityGuard::norm(tmp.path());
+    let app_data = tmp_root.as_path();
     let user_root = app_data.join("users").join("abc");
     let plugin_root = user_root.join(crate::state::paths::PLUGIN);
     std::fs::create_dir_all(&plugin_root).unwrap();
@@ -65,7 +71,9 @@ fn legacy_product_allowlist_in_config_never_unblocks() {
 #[test]
 fn worktrees_dir_is_exempt_from_app_data_protection() {
     let tmp = tempdir().expect("tempdir");
-    let app_data = tmp.path();
+    // macOS tempdir 在 /var（→ /private/var）下，根不先规范化会与 scope 前缀失配。
+    let tmp_root = FileSecurityGuard::norm(tmp.path());
+    let app_data = tmp_root.as_path();
     let user_root = app_data.join("users").join("abc");
     let worktree = user_root
         .join(crate::state::paths::WORKTREES)

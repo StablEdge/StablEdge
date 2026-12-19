@@ -61,8 +61,12 @@ export const PATH_LINE_SUFFIX_SOURCE = String.raw`(?::\d+(?::\d+)?)?`;
  */
 export const PATH_END_BOUNDARY_SOURCE = `(?=$|[\\s${CJK_URL_STOP_CLASS}]|[)\\]}>'"]|[.,;:!?](?:$|[\\s${CJK_URL_STOP_CLASS}]))`;
 
-/** 在剩余文本里找下一个可能的盘符路径起点；前面紧挨字母数字的不算（`abcD:\…`）。 */
-export const WINDOWS_DRIVE_START_RE = new RegExp(`(?<![A-Za-z0-9])${WINDOWS_DRIVE_HEAD_SOURCE}`);
+/**
+ * 在剩余文本里找下一个可能的盘符路径起点；前面紧挨字母数字的不算（`abcD:\…`）。
+ * 第 1 组是前导字符（或空串），真正起点 = `match.index + match[1].length`。不用 lookbehind：
+ * macOS 12 的 WebKit 15 不支持，整段脚本会抛 SyntaxError 灰屏（mac 分支，保护清单 §36）。
+ */
+export const WINDOWS_DRIVE_START_RE = new RegExp(`(^|[^A-Za-z0-9])${WINDOWS_DRIVE_HEAD_SOURCE}`);
 
 /** marked 扩展名（token 类型）。 */
 export const MARKDOWN_LINK_TOKEN = {
