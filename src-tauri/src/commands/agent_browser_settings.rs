@@ -23,20 +23,46 @@ pub struct AgentBrowserSettings {
     pub login_mode: LoginMode,
     /// `ask` 模式下已记住选择的站点数。
     pub remembered_sites: u32,
-    /// 当前生效后端：`edge_cdp`（系统 Edge headless）或 `webview2`（回落）。
+    /// 当前生效后端：`edge_cdp`（系统 Chromium 系浏览器 headless）、`webview2`（回落）
+    /// 或 `webkit_hidden`（macOS 隐藏 WKWebView）。
     pub backend: BackendKind,
+    /// CDP 后端实际启动的浏览器产品名（如 `Google Chrome`）；其它后端为 `None`。
+    /// macOS 上 `edge_cdp` 可能是 Edge / Chrome / Brave 等任意一款，设置页据此显示。
+    pub engine_name: Option<String>,
+    /// 当前后端能否与内嵌浏览器同步 Cookie（`auto` / `ask` 的「内嵌浏览器」来源是否生效）。
+    /// `webkit_hidden` 为 `false` 但通过共用默认 data store 共享，前端需结合 `backend` 判断。
+    pub cookie_sync_supported: bool,
+    /// 「询问」档能否提供「本机 Edge 登录态」来源（macOS 为 `false`）。
+    pub system_edge_import_supported: bool,
+    /// 「不共享」时 agent 独立身份能否跨重启保留（macOS 14 以下的 `webkit_hidden` 为 `false`）。
+    pub isolated_identity_persistent: bool,
     /// 当前 profile 根目录（随模式切换）。
     pub profile_dir: String,
     /// 当前有 agent 浏览器会话的对话数。
     pub active_sessions: u32,
 }
 
-/// core 的状态补上 profile 目录（只有图形版显示）。
-fn with_profile_dir(state: &AppState, snapshot: AgentBrowserSnapshot) -> AgentBrowserSettings {
+/// core 的状态补上 profile 目录（只有图形版显示），以及 mac 分支的后端能力字段
+/// （引擎名、Cookie 同步、本机 Edge 导入、独立身份持久化，保护清单）。
+async fn with_profile_dir(state: &AppState, snapshot: AgentBrowserSnapshot) -> AgentBrowserSettings {
+    let (engine_name, cookie_sync_supported, isolated_identity_persistent) = {
+        let guard = state.agent_browser.read().await;
+        let backend = guard.backend();
+        (
+            backend.engine_name(),
+            backend.supports_cookie_sync(),
+            backend.isolated_identity_persistent(),
+        )
+    };
     AgentBrowserSettings {
         login_mode: snapshot.login_mode,
         remembered_sites: snapshot.remembered_sites,
         backend: snapshot.backend,
+        engine_name,
+        cookie_sync_supported,
+        system_edge_import_supported:
+            crate::agent_browser::system_edge::supported_on_this_platform(),
+        isolated_identity_persistent,
         profile_dir: profile::edge_profile_root_for(
             &state.user_root(),
             snapshot.login_mode.shares_profile(),
@@ -54,7 +80,7 @@ pub async fn agent_browser_settings_get(
     state: State<'_, AppState>,
 ) -> CommandResult<AgentBrowserSettings> {
     let snapshot = settings_core::get(&state).await;
-    Ok(with_profile_dir(&state, snapshot))
+    Ok(with_profile_dir(&state, snapshot).await)
 }
 
 /// 切换登录态模式（设置页入口；agent 侧入口是 Gateway `login_sharing`
@@ -69,7 +95,7 @@ pub async fn agent_browser_settings_set(
     let snapshot =
         settings_core::set_login_mode(&state, &scope_token, login_mode, SettingsInitiator::Desktop)
             .await?;
-    Ok(with_profile_dir(&state, snapshot))
+    Ok(with_profile_dir(&state, snapshot).await)
 }
 
 /// 清空 `ask` 模式下记住的全部站点选择（之后每个站点会重新询问）。
@@ -82,5 +108,5 @@ pub async fn agent_browser_login_choices_clear(
     let snapshot =
         settings_core::clear_login_choices(&state, &scope_token, SettingsInitiator::Desktop)
             .await?;
-    Ok(with_profile_dir(&state, snapshot))
+    Ok(with_profile_dir(&state, snapshot).await)
 }

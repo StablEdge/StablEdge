@@ -12,6 +12,12 @@
   ],
   "exceptions": [
     {
+      "path": "src-tauri/src/commands/window.rs",
+      "lines_at_registration": 674,
+      "category": "tightly_coupled",
+      "reason": "Windows/Linux 常驻托盘（main-tray）与 macOS 菜单栏托盘按 cfg 分治在同一组托盘命令里：window_ensure_tray / window_hide_to_tray 每条命令都带两套分支，Windows 托盘常量与 helper 逐项加了 cfg(not(macos)) 门控。上游 domode 原版 484 行，越线部分是 macOS 平台分支；若把 domode 的托盘实现整体迁出，每次合并上游都会在搬走的代码上重新冲突。下线条件：与上游协调把两套托盘拆成 window_tray 子模块后撤销本条。"
+    },
+    {
       "path": "src/platform/commands.ts",
       "lines_at_registration": 1331,
       "category": "registry",

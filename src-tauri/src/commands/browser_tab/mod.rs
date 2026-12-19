@@ -51,6 +51,8 @@ mod nav_cdp;
 mod nav_log;
 #[cfg(feature = "gui")]
 mod page_background;
+#[cfg(all(target_os = "macos", feature = "gui"))]
+mod page_background_macos;
 #[cfg(feature = "gui")]
 mod preview_nav;
 // 预览协议的读文件与大小策略也被 `html_preview::serve`、云盘预览复用，纯终端保留。
@@ -59,6 +61,8 @@ pub(crate) mod preview_protocol;
 mod reload;
 #[cfg(feature = "gui")]
 mod user_zoom;
+#[cfg(all(target_os = "macos", feature = "gui"))]
+mod zoom_macos;
 
 use serde::Deserialize;
 use specta::Type;

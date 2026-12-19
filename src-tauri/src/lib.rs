@@ -47,6 +47,21 @@ mod git_ops;
 mod git_status;
 mod git_worktree;
 mod global_worker;
+#[cfg(target_os = "macos")]
+mod macos_git_config;
+#[cfg(target_os = "macos")]
+mod macos_login_path;
+#[cfg(target_os = "macos")]
+mod macos_runloop_pump;
+#[cfg(target_os = "macos")]
+mod macos_staged_webkit;
+#[cfg(target_os = "macos")]
+pub use macos_staged_webkit::reexec_with_staged_webkit_if_needed;
+// 宿主结束时带走辅助子进程的守望进程（保护清单 §89），由 main.rs 分发。
+#[cfg(target_os = "macos")]
+pub use process::child_reaper_macos::{enable_child_reaper, run_child_reaper, CHILD_REAPER_ARG};
+#[cfg(target_os = "macos")]
+mod macos_version;
 mod governance;
 mod host;
 #[cfg(feature = "gui")]
@@ -56,6 +71,9 @@ mod install_source;
 pub mod ipc;
 mod issues;
 mod kb_client;
+// 合盖继续工作（mac 分支专属，保护清单 §47）：只有图形版。
+#[cfg(feature = "gui")]
+mod lid_awake;
 mod mcp;
 mod me_core;
 mod media_transcribe;
@@ -89,6 +107,8 @@ mod runtime_path;
 mod sac;
 mod sandbox_network_core;
 mod screen_capture;
+#[cfg(feature = "gui")]
+mod webview_url;
 // 输入框截图（框选窗口、全局快捷键），只有图形版有；纯终端截屏走 `screen_capture` + `/secure/screenshot`。
 #[cfg(feature = "gui")]
 mod screenshot;
@@ -126,6 +146,9 @@ mod update_staging;
 mod web_research;
 mod workspace_search;
 
+// mac 分支（保护清单 §36）：只有图形版主程序认这个探测参数；纯终端宿主不编 system_privacy。
+#[cfg(feature = "gui")]
+pub use commands::system_privacy::{screen_capture_probe_exit_code, SCREEN_CAPTURE_PROBE_ARG};
 #[cfg(test)]
 mod test_support;
 

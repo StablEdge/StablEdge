@@ -14,18 +14,19 @@
 //! 每条按 tag / group 独立，由 [`desktop_notify_retract`] 撤回。toast 见 [`toast`] / `windows_toast`
 //! （在 `crate::notify`，与纯终端宿主共用；去重表也在那里）。
 //!
-//! macOS 走 `mac-notification-sys`（`macos`，点击回调 + 按 tag 撤回）；其它平台走 plugin，撤回为空操作。
+//! macOS 走 [`macos`] 的 `UNUserNotificationCenter` + delegate（mac 分支专属，见保护清单 §36）：
+//! 点击回调、前台横幅、按 tag 撤回（identifier = tag/group），以及授权查询 / 请求；
+//! 没有 .app bundle 的进程（dev）回落到插件。其它平台走 plugin，撤回为空操作。
+//! domode 的 `mac-notification-sys`（NSUserNotificationCenter，已弃用）实现与 `mac_registry`
+//! 在 mac 分支不采用。
 //! 去重之后先过统一闸门（`gate`）；plugin 路径做不出静默和静音，只用改写后的文字。
 
 mod gate;
-mod mac_registry;
 pub mod os_settings;
 pub mod policy;
 pub use gate::DesktopNotifyOutcome;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(target_os = "macos")]
-use macos::{retract, show};
 
 use super::desktop_notification_view as view;
 use crate::commands::error::{CommandResult, SerializableError};
@@ -148,8 +149,8 @@ fn target_thread(target: Option<&DesktopNotifyTarget>) -> Option<&str> {
     }
 }
 
-/// Windows toast 的点击回调。
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+/// Windows toast / macOS delegate 的点击回调。
+#[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]
 fn on_activated(app: &AppHandle, owner: &str, target: Option<&DesktopNotifyTarget>) {
     tracing::debug!(target: "desktop_notification", ?target, owner, "toast activated");
     let payload = target.cloned().map(|target| ActivatedPayload { target });
@@ -247,9 +248,101 @@ fn retract(app: &AppHandle, identity: &toast::ToastIdentity) -> bool {
     }
 }
 
+/// macOS：通知以 tag/group 作 identifier 投递，按同一 identifier 从通知中心删除。
+#[cfg(target_os = "macos")]
+fn retract(_app: &AppHandle, identity: &toast::ToastIdentity) -> bool {
+    macos::available() && macos::retract(identity)
+}
+
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn retract(_: &AppHandle, _: &toast::ToastIdentity) -> bool {
     false
+}
+
+/// 系统通知授权状态。
+///
+/// 引导 UI 靠它决定该做什么：只有 [`Self::NotDetermined`] 还能靠
+/// `requestAuthorization` 弹出系统授权框；一旦 [`Self::Denied`]，macOS 就再也不弹了，
+/// 只能引导用户自己去系统设置里开。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum NotificationAuthorization {
+    NotDetermined,
+    Authorized,
+    Denied,
+    Unsupported,
+}
+
+/// 查询系统通知授权状态。不触发授权请求，可安全用于渲染引导入口。
+#[tauri::command]
+#[specta::specta]
+pub async fn desktop_notification_authorization() -> CommandResult<NotificationAuthorization> {
+    Ok(authorization().await)
+}
+
+/// 请求系统通知授权，返回用户响应后的状态。
+///
+/// 只在 [`NotificationAuthorization::NotDetermined`] 时有意义：已经 `Denied` 的会原样
+/// 返回（系统不再弹框），此时调用方应改为引导用户去系统设置。
+#[tauri::command]
+#[specta::specta]
+pub async fn desktop_notification_request_authorization(
+    app: AppHandle,
+) -> CommandResult<NotificationAuthorization> {
+    Ok(request_authorization(&app).await)
+}
+
+/// 系统通知设置面板的深链。macOS 13+ 用 `<pane>-Settings.extension` 形式。
+#[cfg(target_os = "macos")]
+const NOTIFICATION_SETTINGS_TARGET: &str =
+    "x-apple.systempreferences:com.apple.Notifications-Settings.extension";
+#[cfg(not(target_os = "macos"))]
+const NOTIFICATION_SETTINGS_TARGET: &str = "ms-settings:notifications";
+
+/// 打开系统的通知设置面板——授权被拒之后唯一的出路。
+///
+/// 由宿主打开而不是前端调 `shell.open`：`tauri-plugin-shell` 对 JS 侧调用有默认的
+/// URL 校验（`^((mailto:\w+)|(tel:\w+)|(https?://\w+)).+`），上面两个 scheme 都不
+/// 匹配会被直接拒；而从 Rust 调用不过那道校验。放宽 capability 的 shell scope 也能
+/// 解决，但那等于把「打开任意系统设置 URL」交给前端，这里只需要一个固定目标。
+#[tauri::command]
+#[specta::specta]
+pub fn desktop_notification_open_settings() -> CommandResult<()> {
+    // 不用 `tauri_plugin_shell::Shell::open`（自 2.1.0 起废弃）；domode 0.4.6 起全仓只能经
+    // `security::system_open` 调系统打开（守卫测试 `only_system_open_calls_the_open_crate`）。
+    crate::security::system_open::open_settings_link(NOTIFICATION_SETTINGS_TARGET).map_err(|error| {
+        tracing::warn!(
+            target: "desktop_notification",
+            %error,
+            "failed to open notification settings"
+        );
+        SerializableError::unavailable("NOTIFICATION_SETTINGS_OPEN_FAILED", error.to_string())
+    })
+}
+
+#[cfg(target_os = "macos")]
+async fn authorization() -> NotificationAuthorization {
+    macos::authorization().await
+}
+
+#[cfg(target_os = "macos")]
+async fn request_authorization(app: &AppHandle) -> NotificationAuthorization {
+    macos::request_authorization(app).await
+}
+
+/// 非 macOS：没有「请求授权」这一步。
+///
+/// Windows 的 WinRT toast 不需要授权，系统设置里那个开关也不对应用暴露查询接口；
+/// `tauri-plugin-notification` 的桌面端同理。查不到就明说查不到，不假装已授权——
+/// 否则引导 UI 会在 Windows 上显示一个永远无法满足的「去开启通知」。
+#[cfg(not(target_os = "macos"))]
+async fn authorization() -> NotificationAuthorization {
+    NotificationAuthorization::Unsupported
+}
+
+#[cfg(not(target_os = "macos"))]
+async fn request_authorization(_app: &AppHandle) -> NotificationAuthorization {
+    NotificationAuthorization::Unsupported
 }
 
 /// Windows toast 的 AppUserModelID。
@@ -280,13 +373,33 @@ fn show(app: &AppHandle, owner: &str, request: &NotifyRequest) -> Result<(), Str
     .map_err(|error| error.to_string())
 }
 
+/// macOS：优先走 `UNUserNotificationCenter`（可拿点击、可按 tag 撤回）；没有 .app bundle 的
+/// 进程用不了它，回落到插件。
+#[cfg(target_os = "macos")]
+fn show(app: &AppHandle, owner: &str, request: &DesktopNotifyRequest) -> Result<(), String> {
+    if macos::available() {
+        return macos::show(app, owner, request);
+    }
+    tracing::debug!(
+        target: "desktop_notification",
+        "no app bundle; falling back to plugin notification without click callback"
+    );
+    show_via_plugin(app, &request.title, &request.body)
+}
+
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn show(app: &AppHandle, _owner: &str, request: &NotifyRequest) -> Result<(), String> {
+    show_via_plugin(app, &request.title, &request.body)
+}
+
+/// `tauri-plugin-notification` 路径：能显示卡片，但桌面端拿不到点击回调。
+#[cfg(not(target_os = "windows"))]
+fn show_via_plugin(app: &AppHandle, title: &str, body: &str) -> Result<(), String> {
     use tauri_plugin_notification::NotificationExt;
     app.notification()
         .builder()
-        .title(&request.title)
-        .body(&request.body)
+        .title(title)
+        .body(body)
         .show()
         .map_err(|error| error.to_string())
 }

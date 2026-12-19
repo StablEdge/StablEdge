@@ -8,8 +8,15 @@
 //! - `v20` 前缀（应用绑定加密，新版 Edge 的默认）本进程解不开，跳过并计数，计入注入摘要；
 //!   所以这条路实际只对旧版（`v10` / `v11`）Cookie 有效，是降级来源；
 //! - 只读、不回写，只取覆盖目标主机的 Cookie，不碰密码等其它数据。
+//!
+//! macOS（保护清单 §85）：数据目录、取密钥与单条解密见 [`macos`]（钥匙串 + PBKDF2 +
+//! AES-128-CBC，会弹钥匙串授权框），其余流程与 Windows 共用。
 
 mod db_copy;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+use macos::{cookie_key, decrypt_value as decrypt_cookie, user_data_dir};
 
 use super::cookies::{cookie_covers_host, CookieRecord};
 use aes_gcm::aead::{Aead, KeyInit};
@@ -44,6 +51,17 @@ pub enum EdgeCookieError {
     NotInstalled,
     Locked,
     Unreadable(String),
+    /// 当前平台不支持（见 [`supported_on_this_platform`]）。
+    Unsupported,
+}
+
+/// 「读取本机 Edge 登录态」在当前平台是否可用。
+///
+/// macOS 曾不可用（M3），§85 补上了：数据在 `~/Library/Application Support/Microsoft Edge`，
+/// 密钥在钥匙串「Microsoft Edge Safe Storage」里（PBKDF2 + AES-128-CBC），导入时会弹钥匙串授权框
+/// （见 [`macos`]）。保留这个开关与 [`EdgeCookieError::Unsupported`]，将来哪个平台要关掉只改这里。
+pub const fn supported_on_this_platform() -> bool {
+    true
 }
 
 impl std::fmt::Display for EdgeCookieError {
@@ -52,6 +70,7 @@ impl std::fmt::Display for EdgeCookieError {
             Self::NotInstalled => f.write_str("本机没有找到 Microsoft Edge 的用户数据"),
             Self::Locked => f.write_str("Edge 正在运行，Cookie 文件被占用：请完全关闭 Edge 后重试"),
             Self::Unreadable(e) => write!(f, "读取 Edge Cookie 失败: {e}"),
+            Self::Unsupported => f.write_str("当前平台暂不支持读取本机 Edge 的登录态"),
         }
     }
 }
@@ -75,6 +94,7 @@ const WINDOWS_EPOCH_OFFSET_SECS: i64 = 11_644_473_600;
 const HASH_PREFIX_DB_VERSION: i64 = 24;
 const HASH_PREFIX_LEN: usize = 32;
 
+#[cfg(not(target_os = "macos"))]
 fn user_data_dir() -> Option<PathBuf> {
     Some(
         dirs::data_local_dir()?
@@ -95,6 +115,7 @@ fn last_used_profile(local_state: &serde_json::Value) -> String {
 }
 
 /// `os_crypt.encrypted_key`：base64 解码并去掉 `DPAPI` 前缀，得到仍被 DPAPI 保护的密钥。
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) fn wrapped_key(local_state: &serde_json::Value) -> Result<Vec<u8>, String> {
     let encoded = local_state
         .pointer("/os_crypt/encrypted_key")
@@ -109,6 +130,7 @@ pub(crate) fn wrapped_key(local_state: &serde_json::Value) -> Result<Vec<u8>, St
 }
 
 /// 解出一个 Cookie 值；`None` 表示这一格式本进程解不开（如 `v20`）。
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) fn decrypt_value(key: &[u8; 32], encrypted: &[u8], strip_hash: bool) -> Option<String> {
     let body = encrypted
         .strip_prefix(b"v10")
@@ -216,6 +238,9 @@ pub fn probe(host: &str) -> EdgeAvailability {
     if let Some(fixed) = *PROBE_OVERRIDE.lock().unwrap() {
         return fixed;
     }
+    if !supported_on_this_platform() {
+        return EdgeAvailability::Unavailable;
+    }
     let Ok(profile) = locate_profile() else {
         return EdgeAvailability::Unavailable;
     };
@@ -231,21 +256,23 @@ pub fn probe(host: &str) -> EdgeAvailability {
 
 /// 读取并解密 Edge 里覆盖 `host` 的 Cookie。
 pub fn import_for_host(host: &str) -> Result<EdgeImport, EdgeCookieError> {
+    if !supported_on_this_platform() {
+        return Err(EdgeCookieError::Unsupported);
+    }
     let profile = locate_profile()?;
     let copy = copy_cookie_db(&profile.profile_dir)?;
     let (rows, version) = read_rows(&copy.0, host)?;
     if rows.is_empty() {
         return Ok(EdgeImport::default());
     }
-    let wrapped = wrapped_key(&profile.local_state).map_err(EdgeCookieError::Unreadable)?;
-    let key = unprotect_key(&wrapped)?;
+    let key = cookie_key(&profile.local_state)?;
     let strip_hash = version >= HASH_PREFIX_DB_VERSION;
     let mut out = EdgeImport::default();
     for row in rows {
         let value = if row.encrypted.is_empty() {
             Some(row.value)
         } else {
-            decrypt_value(&key, &row.encrypted, strip_hash)
+            decrypt_cookie(&key, &row.encrypted, strip_hash)
         };
         let Some(value) = value else {
             out.skipped += 1;
@@ -264,6 +291,18 @@ pub fn import_for_host(host: &str) -> Result<EdgeImport, EdgeCookieError> {
         });
     }
     Ok(out)
+}
+
+/// 取解密密钥：`Local State` 里的密钥经 DPAPI 解开（macOS 见 [`macos::cookie_key`]）。
+#[cfg(not(target_os = "macos"))]
+fn cookie_key(local_state: &serde_json::Value) -> Result<[u8; 32], EdgeCookieError> {
+    let wrapped = wrapped_key(local_state).map_err(EdgeCookieError::Unreadable)?;
+    unprotect_key(&wrapped)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn decrypt_cookie(key: &[u8; 32], encrypted: &[u8], strip_hash: bool) -> Option<String> {
+    decrypt_value(key, encrypted, strip_hash)
 }
 
 #[cfg(windows)]
@@ -308,7 +347,7 @@ fn unprotect_key(wrapped: &[u8]) -> Result<[u8; 32], EdgeCookieError> {
         .map_err(|_| EdgeCookieError::Unreadable("Edge 密钥长度不是 32 字节".into()))
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn unprotect_key(_wrapped: &[u8]) -> Result<[u8; 32], EdgeCookieError> {
     Err(EdgeCookieError::NotInstalled)
 }
@@ -324,6 +363,13 @@ mod tests {
         out.extend_from_slice(&nonce);
         out.extend(cipher.encrypt(Nonce::from_slice(&nonce), plain).unwrap());
         out
+    }
+
+    /// macOS 也支持（§85）；「不支持」文案不再点名 macOS。
+    #[test]
+    fn import_is_supported_on_desktop_platforms() {
+        assert!(supported_on_this_platform());
+        assert!(!EdgeCookieError::Unsupported.to_string().contains("macOS"));
     }
 
     #[test]

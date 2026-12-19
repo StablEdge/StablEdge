@@ -70,6 +70,18 @@ pub async fn browser_tab_set_zoom(
     let label = state
         .browser_tab_label(&tab_id)
         .ok_or_else(|| op_err(OP, "account scope is switching"))?;
+    // macOS：body transform 会破坏站点的固定定位弹窗（§76），改用 WKWebView 原生 pageZoom。
+    #[cfg(target_os = "macos")]
+    if let Some(webview) = app.get_webview(&label) {
+        let (native, user) = super::zoom_macos::set_fit(&label, safe);
+        webview
+            .set_zoom(native)
+            .map_err(|e| op_err(OP, e.to_string()))?;
+        webview
+            .eval(super::zoom_macos::page_sync_script(safe, user))
+            .map_err(|e| op_err(OP, e.to_string()))?;
+        return Ok(());
+    }
     if let Some(webview) = app.get_webview(&label) {
         // 原生 zoom 固定回 1.0，真正的适配由页面级脚本完成，避免叠乘。
         webview
@@ -276,6 +288,8 @@ pub async fn browser_tab_close(
     let label = state
         .browser_tab_label(&tab_id)
         .ok_or_else(|| op_err(OP, "account scope is switching"))?;
+    #[cfg(target_os = "macos")]
+    super::zoom_macos::forget(&label);
     if let Some(webview) = app.get_webview(&label) {
         webview.close().map_err(|e| op_err(OP, e.to_string()))?;
         tracing::info!(
@@ -321,6 +335,8 @@ pub async fn browser_tab_reconcile(
         if !label.starts_with(win_labels::BROWSER_TAB_PREFIX) || active.contains(&label) {
             continue;
         }
+        #[cfg(target_os = "macos")]
+        super::zoom_macos::forget(&label);
         webview.close().map_err(|e| op_err(OP, e.to_string()))?;
         tracing::info!(
             target: "stabledge::browser_tab",

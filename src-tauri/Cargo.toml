@@ -249,6 +249,103 @@ me = ["stabledge-storage-locator/me", "stabledge-tui-client/me"]
 [target.'cfg(not(target_os = "windows"))'.dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 
+[target.'cfg(unix)'.dependencies]
+# 终端 kill 升级为 SIGKILL（terminal::backend_local）：portable-pty 的 killer 只发 SIGHUP。
+libc = "0.2"
+
+[target."cfg(target_os = \"macos\")".dependencies]
+# 内嵌浏览器原生 DOM 求值（agent_browser::dom）：复用 wry/tauri 已采用的
+# objc2 0.6 依赖族，通过 WKWebView.evaluateJavaScript 取得带返回值结果。
+# exception：截图覆盖层接住 AppKit 抛出的 Objective-C 异常（mac 分支 §73），依赖图里本就有 helper。
+objc2 = { version = "0.6", features = ["exception"] }
+block2 = "0.6"
+objc2-foundation = { version = "0.3", features = [
+    # 探测本进程有没有 .app bundle：没有 bundle 时 UNUserNotificationCenter 会抛
+    # NSInternalInconsistencyException（dev 下跑的是裸二进制）。
+    # 按 identifier 撤回通知（commands::desktop_notification::macos::retract）。
+    "NSArray",
+    "NSBundle",
+    "NSDate",
+    "NSData",
+    "NSDictionary",
+    "NSError",
+    # 内嵌浏览器 Cookie 读写（agent_browser::cookies::webkit，清单 §74）。
+    "NSHTTPCookie",
+    # 网页标签打开 WKWebView 的 drawsBackground（commands::browser_tab::page_background_macos，清单 §54）。
+    "NSKeyValueCoding",
+    "NSObjCRuntime",
+    "NSRunLoop",
+    # §80 清除缓存 / Cookie：removeDataOfTypes 的数据类型集合。
+    "NSSet",
+    "NSString",
+    # 专注模式纯色壁纸（focus::wallpaper::macos）。
+    "NSURL",
+    # §81 浏览器身份隔离：dataStoreForIdentifier 的标识（commands::browser_identity::store_macos）。
+    "NSUUID",
+    "NSValue",
+] }
+objc2-web-kit = { version = "0.3", features = [
+    "WKWebView",
+    "WKSnapshotConfiguration",
+    # §74 Cookie 同步：取标签 / 默认 data store 的 Cookie 仓库。
+    "WKHTTPCookieStore",
+    # §80 清除缓存 / Cookie：WKWebsiteDataType* 常量定义在这个 feature 里。
+    "WKWebsiteDataRecord",
+    "WKWebsiteDataStore",
+    "WKWebViewConfiguration",
+    # §75 用户标签写动作：callAsyncJavaScript 在页面 world 求值。
+    "WKContentWorld",
+    "WKFrameInfo",
+    "block2",
+] }
+objc2-app-kit = { version = "0.3", features = [
+    "NSAppearance",
+    "NSBitmapImageRep",
+    # 岛形态下隐藏红绿灯、把 titled 窗口背景置透明
+    # （commands::window_form::chrome）。
+    "NSButton",
+    "NSColor",
+    "NSControl",
+    # macOS 26+「窗口背景 = 液态玻璃」（commands::window_glass）。
+    "NSGlassEffectView",
+    "NSGraphics",
+    "NSImage",
+    "NSImageRep",
+    # 复制图片经宿主写剪贴板（commands::clipboard_image，清单 §61）。
+    "NSPasteboard",
+    "NSRunningApplication",
+    "NSView",
+    "NSWindow",
+    # 定位用户前台浏览器（agent_browser::system_browser::macos）。走 NSWorkspace 而
+    # 非 System Events 的进程查询：前者不需要辅助功能权限。
+    "NSWorkspace",
+    # 专注模式按屏换壁纸（focus::wallpaper::macos）。
+    "NSScreen",
+] }
+# NSScreen 只能在主线程用，后台线程经 run_on_main 转交；版本与 objc2 0.6 系列一致。
+dispatch2 = "0.3"
+objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNUserNotificationCenter", "UNNotificationRequest", "UNNotificationContent", "UNNotificationResponse", "UNNotification", "UNNotificationTrigger", "UNNotificationSettings"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = [
+    "std",
+    "CGWindow",
+    # 输入框截图原生覆盖层（screenshot::mac::overlay，清单 §71）：取帧、绘制、导出。
+    "CGBitmapContext",
+    "CGColor",
+    "CGColorSpace",
+    "CGContext",
+    "CGDataProvider",
+    "CGDirectDisplay",
+    "CGError",
+    "CGGeometry",
+    "CGImage",
+    "CGPath",
+] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFData", "CFDictionary", "CFNumber", "CFString"] }
+# macOS 显示器截图仍用 screenshots（CoreGraphics）。Windows 走 screen_capture::win32 自家
+# GDI 实现：该 crate 在 Windows 上自带 windows 0.51/0.52 两棵未审计依赖树，且每帧开销大。
+# 岛窗口的 FullScreenAuxiliary（commands::window_form::spaces）用上面同一个 objc2。
+screenshots = "0.8"
+
 [target."cfg(windows)".dependencies]
 webview2-com = { version = "0.38.2", optional = true }
 windows-core = "0.61.2"
@@ -335,18 +432,6 @@ rappct = "0.13.3"
 # crate 直接发（需要 tag / group 与系统按钮），这里只用它的 dev 期 PowerShell AUMID 常量。
 # 只有图形版发系统通知（`gui` 特性打开）；纯终端宿主不链接它。
 tauri-winrt-notification = { version = "0.7", optional = true }
-
-# macOS 显示器截图仍用 screenshots（CoreGraphics）。Windows 走 screen_capture::win32 自家
-# GDI 实现：该 crate 在 Windows 上自带 windows 0.51/0.52 两棵未审计依赖树，且每帧开销大。
-[target.'cfg(target_os = "macos")'.dependencies]
-screenshots = "0.8"
-# 岛窗口加 FullScreenAuxiliary 集合行为（commands::window_form::spaces）；tao 已依赖同一版本。
-objc2 = "0.6"
-# 系统通知的点击回调与常驻按钮（commands::desktop_notification::macos）。两者都已是
-# tauri-plugin-notification → notify-rust 在 macOS 上的传递依赖，版本与 Cargo.lock 一致，不引入新依赖树；
-# objc2-foundation 只用于按内容在通知中心已投递列表里撤回。
-mac-notification-sys = "0.6.15"
-objc2-foundation = "0.3"
 
 # 上游 tauri#15408 未修复：tao 在 Windows 上用非原子 Rc 共享事件循环 runner，而
 # tauri-runtime-wry 会在非主线程 clone/drop 它，计数竞态导致宿主堆损坏闪退。

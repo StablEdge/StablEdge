@@ -21,6 +21,8 @@ mod actions;
 pub mod antibot;
 pub mod backend;
 pub mod cdp;
+// macOS：domode 的 child / launcher 是 Windows 专用实现，mac 换同接口的 POSIX 版（保护清单 §51）。
+#[cfg_attr(target_os = "macos", path = "child_macos.rs")]
 mod child;
 mod codes;
 mod cookie_inject;
@@ -32,6 +34,7 @@ mod install_probe;
 mod isolation;
 pub mod keys;
 mod launch_plan;
+#[cfg_attr(target_os = "macos", path = "launcher_macos.rs")]
 mod launcher;
 mod leftover;
 pub mod locate;
@@ -70,22 +73,64 @@ pub fn select_backend(
         );
         return fallback();
     }
+    // macOS：装了 Chromium 系浏览器时默认仍走 CDP（真实按键 / 点击），但允许用环境变量
+    // 强制内置 WebKit（登录态与内嵌浏览器天然共享、不碰用户的浏览器）。
+    #[cfg(target_os = "macos")]
+    if forced.as_deref() == Some(locate::FORCE_WEBKIT) {
+        tracing::info!(
+            target: "stabledge::agent_browser",
+            "agent browser backend forced to hidden wkwebview by env"
+        );
+        return fallback_backend(profile_dir);
+    }
+    #[cfg(target_os = "macos")]
+    let fallback_profile_dir = profile_dir.clone();
     match locate::locate_edge() {
         Some(install) => {
             tracing::info!(
                 target: "stabledge::agent_browser",
                 exe = %install.exe.display(),
                 major = ?install.major_version,
+                product = locate::product_name_for_exe(&install.exe),
                 "agent browser backend: edge cdp"
             );
             EdgeCdpBackend::with_file_judge(install.exe, profile_dir, file_judge)
         }
-        None => {
-            tracing::warn!(
-                target: "stabledge::agent_browser",
-                "system Edge not found or too old; using fallback backend"
-            );
-            fallback()
-        }
+        None => fallback_backend(
+            #[cfg(target_os = "macos")]
+            fallback_profile_dir,
+        ),
+    }
+}
+
+/// Chromium 系不可用时的承载后端。
+///
+/// macOS 上这**不是降级**：系统自带的 Safari 不支持 CDP（只有 WebKit Inspector /
+/// `safaridriver`，后者不支持 headless 且会抢占用户的 Safari），所以隐藏 WKWebView
+/// 就是本平台的正式后端；只有用户另装了 Chromium 系浏览器时才升级到 CDP。
+///
+/// 纯终端宿主（未开 `gui`）没有 WebView，mac 上也走 [`fallback`] 的占位后端。
+fn fallback_backend(
+    #[cfg(target_os = "macos")] profile_dir: ProfileDirProvider,
+) -> Arc<dyn BrowserBackend> {
+    #[cfg(all(target_os = "macos", feature = "gui"))]
+    {
+        tracing::info!(
+            target: "stabledge::agent_browser",
+            "agent browser backend: hidden wkwebview"
+        );
+        Arc::new(super::backend::webkit_hidden::WebkitHiddenBackend::new(
+            profile_dir,
+        ))
+    }
+    #[cfg(not(all(target_os = "macos", feature = "gui")))]
+    {
+        #[cfg(target_os = "macos")]
+        let _ = profile_dir;
+        tracing::warn!(
+            target: "stabledge::agent_browser",
+            "system Edge not found or too old; using fallback backend"
+        );
+        fallback()
     }
 }

@@ -11,9 +11,9 @@ use crate::state::AppState;
 use super::system_metrics::{net_blob_error, PluginHostServiceInvokeRequest};
 
 // 与正式路径同一组错误码，取值集中在 `plugin/codes.rs`。
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 use crate::plugin::codes::{PLUGIN_HOST_SERVICE_FAILED, SYSTEM_METRICS_SAMPLE_FAILED};
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 use crate::plugin::codes::{SYSTEM_METRICS_UNSUPPORTED, SYSTEM_METRICS_UNSUPPORTED_MESSAGE};
 
 /// 这次调用是否由预览分支处理（见 `PluginWorkspaceService::routes_to_studio_preview`）。
@@ -68,7 +68,16 @@ fn sample_json() -> CommandResult<String> {
         .map_err(|error| SerializableError::new(PLUGIN_HOST_SERVICE_FAILED, error.to_string()))
 }
 
-#[cfg(not(target_os = "windows"))]
+// macOS 采样（保护清单 §87）。
+#[cfg(target_os = "macos")]
+fn sample_json() -> CommandResult<String> {
+    let sample = super::system_metrics_macos::sample_macos()
+        .map_err(|message| SerializableError::retryable(SYSTEM_METRICS_SAMPLE_FAILED, message))?;
+    serde_json::to_string(&sample)
+        .map_err(|error| SerializableError::new(PLUGIN_HOST_SERVICE_FAILED, error.to_string()))
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn sample_json() -> CommandResult<String> {
     Err(SerializableError::new(
         SYSTEM_METRICS_UNSUPPORTED,

@@ -3,6 +3,8 @@ import { CheckCheck, CircleX, Redo2, Undo2 } from "../../../../shared/ui/icons";
 import { useTranslation } from "react-i18next";
 
 import type { DocxRevision } from "../../../../generated/commands";
+import { localizeShortcutText } from "../../../../i18n/modKey";
+import { isMacOS } from "../../../../platform/os";
 import { ConfirmModal } from "../../../../components/Layout/projectFiles/ConfirmModal";
 import { ActionButton } from "../../../../shared/ui/ActionButton";
 import { ACTION_BUTTON_VARIANT } from "../../../../shared/ui/actionButtonConstants";
@@ -83,7 +85,7 @@ export function DocxReviewToolbar({
           <ActionButton
             variant={ACTION_BUTTON_VARIANT.GHOST}
             disabled={editing.busy || !history.canUndo}
-            title={t("office.docx.history.undoTitle")}
+            title={localizeShortcutText(t("office.docx.history.undoTitle"))}
             icon={<Undo2 size={ICON_SIZE} aria-hidden />}
             onClick={() => void history.undo()}
           >
@@ -92,7 +94,9 @@ export function DocxReviewToolbar({
           <ActionButton
             variant={ACTION_BUTTON_VARIANT.GHOST}
             disabled={editing.busy || !history.canRedo}
-            title={t("office.docx.history.redoTitle")}
+            title={t(
+              isMacOS() ? "office.docx.history.redoTitleMac" : "office.docx.history.redoTitle",
+            )}
             icon={<Redo2 size={ICON_SIZE} aria-hidden />}
             onClick={() => void history.redo()}
           >

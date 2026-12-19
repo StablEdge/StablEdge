@@ -231,8 +231,7 @@ pub async fn fs_open_in_external_editor(
                 format!("{} 未安装或不在 PATH 中", spec.name),
             )
         })?;
-        let mut cmd = std::process::Command::new(exe);
-        cmd.args(goto_args(spec.style, &target, line));
+        let mut cmd = launch_command(spec.style, &exe, &target, line);
         crate::process::no_window::apply_std(&mut cmd);
         cmd.spawn()?;
         Ok(())
@@ -241,6 +240,10 @@ pub async fn fs_open_in_external_editor(
     .map_err(|e| fs_err(OP, "join", e))?
     .map_err(|e| fs_err(OP, "spawn", e))
 }
+
+#[path = "external_editor_launch.rs"]
+mod launch;
+use launch::launch_command;
 
 #[cfg(test)]
 #[path = "external_editor_tests.rs"]

@@ -104,7 +104,12 @@ fn web_view(build: &WebBuild<'_>) -> Result<WebviewBuilder<tauri::Wry>, Serializ
     .on_navigation(move |target| {
         // 这里导航还没提交，不写目标地址的标题：页面可以发起一个永远不提交的导航，让标题
         // 显示别人的域名而内容还是自己的。标题只在提交及之后写（见下面的 `on_page_load`）。
+        #[cfg(not(target_os = "macos"))]
         let decision = policy::decide_main_frame(target.as_str(), &nav_scope);
+        // macOS：WKWebView 对 iframe 导航也走这里（保护清单 §76、§88），按子框架规则判定：
+        // 只多放行 about:srcdoc（主框架不会导航到它），其余与主框架同一套白名单。
+        #[cfg(target_os = "macos")]
+        let decision = policy::decide_frame_navigation(target.as_str(), &nav_scope);
         if !decision.allowed() {
             nav_context.on_blocked(target.to_string());
         }
@@ -140,8 +145,17 @@ fn platform_storage(
     builder.data_directory(data_dir.to_path_buf())
 }
 
-/// 非 Windows：macOS < 14 没有按标识隔离的持久存储，统一用非持久存储（仅编译验证）。
-#[cfg(not(windows))]
+/// macOS：14+ 按插件持久、更旧的系统非持久（保护清单 §88）。
+#[cfg(target_os = "macos")]
+fn platform_storage(
+    builder: WebviewBuilder<tauri::Wry>,
+    data_dir: &std::path::Path,
+) -> WebviewBuilder<tauri::Wry> {
+    super::platform_macos::platform_storage(builder, data_dir)
+}
+
+/// 其它平台：统一用非持久存储（仅编译验证）。
+#[cfg(not(any(windows, target_os = "macos")))]
 fn platform_storage(
     builder: WebviewBuilder<tauri::Wry>,
     _data_dir: &std::path::Path,
@@ -159,6 +173,7 @@ pub(super) fn build(build: WebBuild<'_>) -> Result<Window, SerializableError> {
         let _ = window.destroy();
         codes::open_failed(step, error)
     };
+    // macOS 的持久 store 由 WebKit 自己管理，目录只用来哈希标识，不必建。
     if cfg!(windows) {
         std::fs::create_dir_all(&build.data_dir).map_err(|error| fail("data_dir", &error))?;
     }
@@ -207,8 +222,20 @@ fn start(child: &tauri::Webview, build: &WebBuild<'_>) -> tauri::Result<()> {
     })
 }
 
-/// 非 Windows 没有 WebView2 加固项（风险见方案 §3.1），直接导航。
-#[cfg(not(windows))]
+/// macOS：拒摄像头 / 麦克风请求后再离开 about:blank（保护清单 §88）。
+#[cfg(target_os = "macos")]
+fn start(child: &tauri::Webview, build: &WebBuild<'_>) -> tauri::Result<()> {
+    let navigate_to = child.clone();
+    let url = build.start_url.clone();
+    super::platform_macos::harden(child, move || {
+        if let Err(error) = navigate_to.navigate(url) {
+            tracing::warn!(%error, "plugin web start navigation failed");
+        }
+    })
+}
+
+/// 其它平台没有 WebView2 加固项（风险见方案 §3.1），直接导航。
+#[cfg(not(any(windows, target_os = "macos")))]
 fn start(child: &tauri::Webview, build: &WebBuild<'_>) -> tauri::Result<()> {
     child.navigate(build.start_url.clone())
 }

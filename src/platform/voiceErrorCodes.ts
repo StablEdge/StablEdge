@@ -38,6 +38,8 @@ export const VOICE_ERROR = {
   VOICE_INPUT_SAMPLE_FORMAT_UNSUPPORTED: "VOICE_INPUT_SAMPLE_FORMAT_UNSUPPORTED",
   /** 处理跟不上采集，为免录音缺段已停止。 */
   VOICE_INPUT_BUFFER_OVERFLOW: "VOICE_INPUT_BUFFER_OVERFLOW",
+  /** 系统没有允许本应用使用麦克风（macOS 隐私与安全性 › 麦克风被拒 / 受限，或没在授权框里允许）。 */
+  VOICE_INPUT_PERMISSION_DENIED: "VOICE_INPUT_PERMISSION_DENIED",
 
   // ---- 听写专用 ----
   /** 录音编码成上传格式失败。 */

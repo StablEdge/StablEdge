@@ -19,7 +19,8 @@ fn guard_with_report(tmp: &Path) -> (FileSecurityGuard, PathBuf) {
 #[test]
 fn report_is_readable_by_owner_thread_only() {
     let tmp = tempdir().expect("tempdir");
-    let (guard, report) = guard_with_report(tmp.path());
+    // macOS tempdir 在 /var（→ /private/var）下，根不先规范化会与 scope 前缀失配。
+    let (guard, report) = guard_with_report(&FileSecurityGuard::norm(tmp.path()));
     let path = report.to_str().unwrap();
 
     assert!(guard.validate_path_for_thread(path, Some("t-1")).is_ok());

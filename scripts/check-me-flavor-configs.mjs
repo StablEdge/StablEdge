@@ -13,6 +13,15 @@ const SRC_TAURI = path.join(ROOT, "src-tauri");
 export const BASE_CONF = path.join(SRC_TAURI, "tauri.conf.json");
 export const ME_CONF = path.join(SRC_TAURI, "tauri.me.conf.json");
 const ME_DEV_CONF = path.join(SRC_TAURI, "tauri.me.dev.conf.json");
+/**
+ * mac 分支（保护清单 §98）：tauri 先把 tauri.macos.conf.json 合进基础配置，再叠 `--config`，所以
+ * tauri.me.conf.json 的 windows / targets 会盖掉团队版的 mac 设置。Me 在 mac 上再叠这一份，与同平台的
+ * 团队版配置比。
+ */
+export const MACOS_CONF = path.join(SRC_TAURI, "tauri.macos.conf.json");
+export const ME_MACOS_CONF = path.join(SRC_TAURI, "tauri.me.macos.conf.json");
+/** 合盖助手（§47）：团队版与 Me 各自的助手文件名，和 scripts/macos-bundle-signing.mjs 的 LID_HELPER_NAME 一致。 */
+export const LID_HELPER_FILE = { team: "stabledge-lid-helper", me: "stabledge-lid-helper-me" };
 const DEV_SCRIPT = path.join(ROOT, "scripts", "dev-me.mjs");
 const WIN_TRIPLE = "x86_64-pc-windows-msvc";
 /**
@@ -50,6 +59,76 @@ export function meUpdaterFailures(updater, teamKeys = []) {
     failures.push("tauri.me.conf.json updater.pubkey 与团队版更新公钥相同，两边不能混用");
   if (updater.dangerousInsecureTransportProtocol)
     failures.push("tauri.me.conf.json updater 不得开 dangerousInsecureTransportProtocol");
+  return failures;
+}
+
+/** 合盖助手 LaunchDaemon 在 .app 里的相对路径（bundle.macOS.files 的键）。 */
+export const lidPlistKey = (identifier) => `Library/LaunchDaemons/${identifier}.lidhelper.plist`;
+
+/** 取 plist 里 `<key>name</key>` 后面紧跟的第一个 `<string>`（助手 plist 是手写的平铺结构）。 */
+function plistString(text, name) {
+  return new RegExp(
+    `<key>${name}</key>\\s*(?:<array>\\s*|<dict>\\s*<key>)?(?:<string>)?([^<]+)<`,
+  ).exec(text)?.[1];
+}
+
+/**
+ * Me 的 mac 叠加配置：窗口与 targets 跟团队版 mac 配置一致（除 title）；合盖助手去掉团队版那一份、
+ * 换成 Me 自己的名字（Label / MachServices / 助手文件名都是系统级名字，两个产品同机安装不能重名）。
+ * `read` 可换：单测用内存里的文件。
+ */
+export function macosConfigFailures(
+  flavor,
+  read = (rel) => fs.readFileSync(path.join(SRC_TAURI, rel), "utf-8"),
+) {
+  const failures = [];
+  const fail = (message) => failures.push(message);
+  const team = JSON.parse(read(path.basename(MACOS_CONF)));
+  const me = JSON.parse(read(path.basename(ME_MACOS_CONF)));
+  const norm = (w) => JSON.stringify({ ...w, title: undefined });
+  const tw = team.app?.windows ?? [];
+  const mw = me.app?.windows ?? [];
+  if (tw.length !== mw.length || tw.some((w, i) => norm(w) !== norm(mw[i])))
+    fail(
+      "tauri.me.macos.conf.json app.windows 与 tauri.macos.conf.json 不一致（除 title 外必须相同）",
+    );
+  for (const w of mw)
+    if (w.title !== flavor.me.DISPLAY_NAME)
+      fail(`tauri.me.macos.conf.json 窗口 ${w.label} 的 title 应为 ${flavor.me.DISPLAY_NAME}`);
+  if (JSON.stringify(me.bundle?.targets) !== JSON.stringify(team.bundle?.targets))
+    fail("tauri.me.macos.conf.json bundle.targets 应与 tauri.macos.conf.json 相同");
+
+  const teamFiles = team.bundle?.macOS?.files ?? {};
+  const meFiles = me.bundle?.macOS?.files ?? {};
+  const teamHelper = `MacOS/${LID_HELPER_FILE.team}`;
+  const meHelper = `MacOS/${LID_HELPER_FILE.me}`;
+  const teamPlist = lidPlistKey(flavor.team.APP_IDENTIFIER);
+  const mePlist = lidPlistKey(flavor.me.APP_IDENTIFIER);
+  for (const key of [teamHelper, teamPlist])
+    if (key in teamFiles && meFiles[key] !== null)
+      fail(`tauri.me.macos.conf.json 必须把团队版的 ${key} 置 null`);
+  if (meFiles[meHelper] !== `binaries/${LID_HELPER_FILE.me}`)
+    fail(`tauri.me.macos.conf.json 应打包 ${meHelper}（binaries/${LID_HELPER_FILE.me}）`);
+  const plistSource = meFiles[mePlist];
+  if (typeof plistSource !== "string") fail(`tauri.me.macos.conf.json 应打包 ${mePlist}`);
+  else {
+    const text = read(plistSource);
+    const label = `${flavor.me.APP_IDENTIFIER}.lidhelper`;
+    if (plistString(text, "Label") !== label) fail(`${plistSource} 的 Label 应为 ${label}`);
+    if (plistString(text, "MachServices") !== label)
+      fail(`${plistSource} 的 MachServices 应为 ${label}`);
+    if (plistString(text, "BundleProgram") !== `Contents/${meHelper}`)
+      fail(`${plistSource} 的 BundleProgram 应为 Contents/${meHelper}`);
+    if (plistString(text, "AssociatedBundleIdentifiers") !== flavor.me.APP_IDENTIFIER)
+      fail(`${plistSource} 的 AssociatedBundleIdentifiers 应为 ${flavor.me.APP_IDENTIFIER}`);
+  }
+  const before = me.build?.beforeBuildCommand ?? "";
+  if (!before.includes(`build-lid-helper-macos.mjs --name ${LID_HELPER_FILE.me}`))
+    fail(`tauri.me.macos.conf.json beforeBuildCommand 应编 ${LID_HELPER_FILE.me}`);
+  if (before.includes("check:release"))
+    fail(
+      "tauri.me.macos.conf.json beforeBuildCommand 不跑团队版发布门禁（build-me 自己跑 check:me）",
+    );
   return failures;
 }
 
@@ -134,6 +213,8 @@ export function tauriConfigFailures(flavor) {
       fail(`${hooksRel} 不得按进程名结束进程，会杀掉并行运行的团队版`);
     if (/--uninstall-service/.test(hooks)) fail(`${hooksRel} 不得卸载 wfp-helper 系统服务`);
   }
+
+  failures.push(...macosConfigFailures(flavor));
 
   const port = (url) => new URL(url).port;
   const meDevPort = port(meDev.build.devUrl);

@@ -30,6 +30,11 @@ use tauri::State;
 /// 与前端 `browserIdentityConstants.ts::DEFAULT_BROWSER_IDENTITY_ID` 严格一致。
 pub use crate::agent_browser::profile::DEFAULT_IDENTITY_ID;
 
+/// macOS：身份 → WKWebsiteDataStore 隔离（清单 §81）。
+#[cfg(target_os = "macos")]
+#[path = "browser_identity_store_macos.rs"]
+pub(crate) mod store_macos;
+
 pub mod codes {
     pub const QUERY_FAILED: &str = "BROWSER_IDENTITY_QUERY_FAILED";
     pub const WRITE_FAILED: &str = "BROWSER_IDENTITY_WRITE_FAILED";
@@ -235,6 +240,8 @@ pub async fn browser_identity_delete(
         return Err(SerializableError::new(codes::NOT_FOUND, "身份不存在"));
     }
 
+    #[cfg(target_os = "macos")]
+    store_macos::forget(&id);
     let dir = state.browser_identities_dir().join(&id);
     if let Err(e) = std::fs::remove_dir_all(&dir) {
         if e.kind() != std::io::ErrorKind::NotFound {

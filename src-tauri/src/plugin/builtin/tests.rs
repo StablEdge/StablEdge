@@ -4,7 +4,15 @@ use crate::plugin::trust::TRUST_BUILTIN;
 pub(super) const PC_CONTROL: &str = "com.stabledge.pc-control";
 
 pub(super) fn bundled_source() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugin/com.stabledge.pc-control")
+    // macOS 打包的是独立的 mac 版目录（tauri.macos.conf.json 覆盖资源映射），
+    // Windows 版清单的 platforms 不含 macOS，会被 sync_one 判为 UnsupportedPlatform。
+    // 见 docs/MacOS-only/macos-merge-protection-checklist.md §10。
+    let dir = if cfg!(target_os = "macos") {
+        "../plugin/com.stabledge.pc-control.macos"
+    } else {
+        "../plugin/com.stabledge.pc-control"
+    };
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(dir)
 }
 
 pub(super) struct Fixture {

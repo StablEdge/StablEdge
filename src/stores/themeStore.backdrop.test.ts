@@ -4,6 +4,7 @@ import { PERSIST_KEY } from "../platform/storage";
 import {
   BACKDROP_STYLES,
   DEFAULT_BACKDROP_STYLE,
+  availableBackdropStyles,
   effectiveBackdropStyle,
   isExpectedBackdropReason,
   resolveBackdropStyle,
@@ -28,8 +29,10 @@ describe("窗口背景档位", () => {
     localStorage.clear();
   });
 
-  it("只有三档，没有液态玻璃；默认弱透明，老用户外观不变", async () => {
-    expect([...BACKDROP_STYLES]).toEqual(["clear", "soft", "solid"]);
+  it("Windows 只有三档，没有液态玻璃；默认弱透明，老用户外观不变", async () => {
+    // mac 分支：档位全集多一个 glass（§25），非 macOS 设置页不列出。
+    expect([...BACKDROP_STYLES]).toEqual(["clear", "soft", "solid", "glass"]);
+    expect([...availableBackdropStyles(false)]).toEqual(["clear", "soft", "solid"]);
     expect(DEFAULT_BACKDROP_STYLE).toBe("soft");
     const { useThemeStore } = await loadStoreModule();
     expect(useThemeStore.getState().backdropStyle).toBe("soft");
@@ -82,5 +85,37 @@ describe("窗口背景档位", () => {
     expect(isExpectedBackdropReason("disabled")).toBe(true);
     expect(isExpectedBackdropReason("apply_failed")).toBe(false);
     expect(isExpectedBackdropReason(null)).toBe(false);
+  });
+});
+
+// ---- mac 分支（合并保护清单 §22 / §25）：以下用例显式传平台，不依赖 jsdom 的 UA。
+describe("窗口背景档位（macOS）", () => {
+  it("macOS 多一档液态玻璃，默认透明", async () => {
+    const { platformBackdropStyles, platformDefaultBackdropStyle } = await loadStoreModule();
+    expect([...platformBackdropStyles(true)]).toEqual(["clear", "soft", "solid", "glass"]);
+    expect(platformDefaultBackdropStyle(true)).toBe("clear");
+  });
+
+  it("macOS 升级用户（存储里没有该字段）与损坏值都回落透明，glass 保留", () => {
+    expect(resolveBackdropStyle(undefined, true)).toBe("clear");
+    expect(resolveBackdropStyle("opaque", true)).toBe("clear");
+    expect(resolveBackdropStyle(3, true)).toBe("clear");
+    expect(resolveBackdropStyle("soft", true)).toBe("soft");
+    expect(resolveBackdropStyle("glass", true)).toBe("glass");
+    expect(resolveBackdropStyle("glass", false)).toBe("soft");
+  });
+});
+
+describe("系统主题来源", () => {
+  it("macOS 宿主里不信任 prefers-color-scheme（窗口外观已按 App 主题设置）", async () => {
+    const { shouldTrustMatchMedia } = await loadStoreModule();
+    expect(shouldTrustMatchMedia(true, true)).toBe(false);
+  });
+
+  it("Windows 宿主、web 预览 / 单测照旧信任", async () => {
+    const { shouldTrustMatchMedia } = await loadStoreModule();
+    expect(shouldTrustMatchMedia(false, true)).toBe(true);
+    expect(shouldTrustMatchMedia(true, false)).toBe(true);
+    expect(shouldTrustMatchMedia(false, false)).toBe(true);
   });
 });

@@ -84,11 +84,12 @@ pub fn purge_service(
 /// 当前平台的系统凭据库。
 pub struct SystemCredentials;
 
-/// 非 Windows 平台的失败说明：只有 Windows 卸载程序会调用 `--purge-credentials`。
-#[cfg(not(windows))]
+/// 其余平台的失败说明：只有 Windows 卸载程序会调用 `--purge-credentials`；
+/// macOS 的钥匙串实现在 `keyring_purge_macos.rs`（§93）。
+#[cfg(not(any(windows, target_os = "macos")))]
 const UNSUPPORTED_PLATFORM: &str = "credential purge is only implemented on Windows";
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 impl CredentialBackend for SystemCredentials {
     fn list(&self) -> Result<Vec<CredentialRecord>, PurgeError> {
         Err(PurgeError::List(String::from(UNSUPPORTED_PLATFORM)))
@@ -176,6 +177,11 @@ mod windows_store {
         }
     }
 }
+
+// macOS：按本形态服务名清钥匙串通用密码（§93）。
+#[cfg(target_os = "macos")]
+#[path = "keyring_purge_macos.rs"]
+mod macos_store;
 
 #[cfg(test)]
 #[path = "keyring_purge_tests.rs"]

@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import sys
 import time
 from collections import OrderedDict
 from collections.abc import Mapping
@@ -236,6 +237,23 @@ async def run_commit(
     return json.dumps({**result.data, RESULT_NOTE_KEY: _note_for(result.data)}, ensure_ascii=False)
 
 
+_DESCRIPTION_WINDOWS = (
+    "Install a command-line tool on this Windows computer with winget, npm (global, or register an npx "
+    "on-demand CLI) or pip, and register it in Abilities › CLI. Always call action='preview' first with "
+    "name, source and package; then call action='commit' with the returned preview_token, which asks the "
+    "user to approve. Registered CLIs start disabled until the user enables them."
+)
+#: macOS（保护清单 §83）：宿主在 mac 上只支持 npm 与 pip（python3），winget 不存在，Homebrew 暂未接入。
+_DESCRIPTION_MACOS = (
+    "Install a command-line tool on this Mac with npm (global, or register an npx on-demand CLI) or pip "
+    "(python3 -m pip install --user), and register it in Abilities › CLI. winget does not exist on macOS and "
+    "Homebrew is not supported by this tool: for Homebrew formulas ask the user to run `brew install` in "
+    "Terminal instead. Always call action='preview' first with name, source and package; then call "
+    "action='commit' with the returned preview_token, which asks the user to approve. Registered CLIs start "
+    "disabled until the user enables them."
+)
+
+
 class CliInstallTool(BaseTool):
     """经宿主两段式安装本地 CLI（winget / npm / pip），装好后登记进能力页的 CLI 清单。
 
@@ -252,12 +270,7 @@ class CliInstallTool(BaseTool):
     """
 
     name: str = CLI_INSTALL_TOOL_NAME
-    description: str = (
-        "Install a command-line tool on this Windows computer with winget, npm (global, or register an npx "
-        "on-demand CLI) or pip, and register it in Abilities › CLI. Always call action='preview' first with "
-        "name, source and package; then call action='commit' with the returned preview_token, which asks the "
-        "user to approve. Registered CLIs start disabled until the user enables them."
-    )
+    description: str = _DESCRIPTION_MACOS if sys.platform == "darwin" else _DESCRIPTION_WINDOWS
     args_schema: type[BaseModel] = CliInstallToolInput
 
     def _run(self, *args: Any, **kwargs: Any) -> str:

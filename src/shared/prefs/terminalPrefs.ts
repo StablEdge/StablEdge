@@ -1,4 +1,5 @@
 import type { TerminalShellKind } from "../../generated/commands";
+import { isMacOS } from "../../platform/os";
 
 /** 默认终端 shell（新建终端 / agent 未显式指定时使用）。值为 `TerminalShellKind`。 */
 export const PREF_KEY_TERMINAL_DEFAULT_SHELL = "terminal.shell.defaultKind";
@@ -14,8 +15,14 @@ export const DEFAULT_TERMINAL_CMD_COMMAND_LINE = "cmd.exe /Q /K";
 const LEGACY_TERMINAL_POWERSHELL_COMMAND_LINE = "powershell.exe -NoLogo -NoProfile -NoExit";
 const LEGACY_TERMINAL_CMD_COMMAND_LINE = "cmd.exe /Q /D /K";
 
-/** 从 UI 偏好解析「默认终端 shell」；非法 / 缺省回退 PowerShell。 */
+/**
+ * 从 UI 偏好解析「默认终端 shell」；非法 / 缺省回退 PowerShell。
+ *
+ * macOS 不支持 PowerShell / CMD（Windows 专属），一律用 Bash——无视 UI 偏好里
+ * 可能残留的 Windows shell 值，避免新建终端时去起不存在的解释器导致失败。
+ */
 export function defaultTerminalShell(values: Record<string, string>): TerminalShellKind {
+  if (isMacOS()) return "bash";
   const raw = values[PREF_KEY_TERMINAL_DEFAULT_SHELL];
   if (raw === "cmd" || raw === "power_shell" || raw === "bash") return raw;
   return DEFAULT_TERMINAL_SHELL;

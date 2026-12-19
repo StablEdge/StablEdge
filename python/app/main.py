@@ -63,6 +63,7 @@ if _sidecar_log_path is not None:
     )
 
 from app.config import config, scrub_secret_env
+from app.host_watch import start_host_watch
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
@@ -256,6 +257,8 @@ def main() -> None:
     scrub_secret_env()  # 令牌已读进内存，之后起的子进程继承不到
     rpc_in, rpc_out = _PIPE_FDS
     _boot_me_core()
+    # 宿主异常消失时 sidecar 自行退出（mac 分支，onefile 下强杀只杀到 bootloader；Windows 不启用）。
+    start_host_watch()
     asyncio.run(sidecar_pipe_serve.serve(app, rpc_in, rpc_out))
 
 

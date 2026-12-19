@@ -21,6 +21,9 @@ export const DEPENDENCY_FILES = [
   "python/requirements-build.txt",
   "python/requirements.txt",
   "scripts/me-sidecar-constraints.txt",
+  // mac 分支（保护清单 §98）：macOS 各架构自己冻的快照
+  "scripts/me-sidecar-constraints.macos-arm64.txt",
+  "scripts/me-sidecar-constraints.macos-x86_64.txt",
 ];
 export const BUILD_PY = "python/build.py";
 export const REQUIRED_EXCLUDES = [

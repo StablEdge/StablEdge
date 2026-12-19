@@ -3,7 +3,7 @@
 //!
 //! 安全边界：
 //! - 子 WebView 没有 bridge、没有壳页；label 前缀 `plugin-web-` 在 `guard` 里拒绝全部命令；
-//! - 存储按账号 + 插件隔离（Windows 独立数据目录；其他平台非持久存储）；
+//! - 存储按账号 + 插件隔离（Windows 独立数据目录；macOS 14+ 按标识的持久 store，更旧的 mac 与其他平台非持久存储）；
 //! - 只放行 https，白名单外 / 私网 / 其他协议的主框架、子框架导航一律拦截并在标题提示；
 //! - 下载先拦截再由宿主对话框确认后交给系统浏览器；弹窗全部拒绝（白名单内改为本窗口打开）；
 //! - 证书错误硬失败、网页权限请求默认拒绝、DevTools 与自动填充关闭（`platform_win`）；
@@ -16,6 +16,9 @@ mod builder;
 mod notice;
 #[cfg(feature = "gui")]
 pub(super) mod open;
+// macOS 持久登录 + 加固（保护清单 §88）。
+#[cfg(all(target_os = "macos", feature = "gui"))]
+pub(crate) mod platform_macos;
 #[cfg(all(windows, feature = "gui"))]
 mod platform_win;
 pub(crate) mod policy;

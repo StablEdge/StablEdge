@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "正常退出",
   "lastExit.reason.user_exit": "用戶退出",
   "lastExit.reason.tray_exit": "從托盤菜單退出",
+  "lastExit.reason.tray_exitMac": "從選單列圖示退出",
   "lastExit.reason.relaunch": "應用重啟",
   "lastExit.reason.update_restart": "安裝更新後重啟",
   "lastExit.reason.panic": "程序崩潰",

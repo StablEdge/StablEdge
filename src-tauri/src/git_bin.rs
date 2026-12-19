@@ -25,13 +25,34 @@ const PORTABLE_CANDIDATES: &[&str] = &[
     "resources/git/cmd/git.exe",
     "resources/git/bin/git.exe",
 ];
-#[cfg(not(target_os = "windows"))]
+// macOS `.app` 布局：可执行在 `Contents/MacOS/`，bundle 资源在
+// `Contents/Resources/`（`resources/git/` → `Contents/Resources/git/`）。故便携
+// git 相对 exe 目录是 `../Resources/git/bin/git`。`..` 由 OS 在 `is_file()` 的
+// stat 时解析；命中后 git 以自身 realpath 反推 `libexec/git-core` exec-path，
+// 无需额外设 GIT_EXEC_PATH。另保留 `resources/git/...` 兜底（资源与 exe 同级
+// 的非 bundle 布局，如某些 dev / Linux 场景）。
+#[cfg(target_os = "macos")]
+const PORTABLE_CANDIDATES: &[&str] = &[
+    "../Resources/git/bin/git",
+    "git/bin/git",
+    "resources/git/bin/git",
+];
+#[cfg(all(unix, not(target_os = "macos")))]
 const PORTABLE_CANDIDATES: &[&str] = &["git/bin/git", "resources/git/bin/git"];
 
 static RESOLVED: OnceLock<PathBuf> = OnceLock::new();
 
 /// 系统 PATH 上的 git 是否可用（`git --version` 成功）。
 fn system_git_available() -> bool {
+    // macOS：`/usr/bin/git` 在没装命令行工具时是占位程序，一调用就弹「安装命令行开发者工具」，
+    // 先排除它，再去跑 `git --version`。
+    #[cfg(target_os = "macos")]
+    {
+        if !macos_shim::system_git_safe_to_probe() {
+            tracing::info!(target: "git_bin", "skip /usr/bin/git: Command Line Tools not installed");
+            return false;
+        }
+    }
     let mut cmd = std::process::Command::new(GIT_BIN_FALLBACK);
     cmd.arg("--version")
         .stdin(Stdio::null())
@@ -39,6 +60,133 @@ fn system_git_available() -> bool {
         .stderr(Stdio::null());
     crate::process::no_window::apply_std(&mut cmd);
     cmd.status().map(|s| s.success()).unwrap_or(false)
+}
+
+/// macOS 的 `/usr/bin/git` 占位程序判定（Windows / Linux 不编译）。
+#[cfg(target_os = "macos")]
+mod macos_shim {
+    use std::ffi::OsStr;
+    use std::path::{Path, PathBuf};
+    use std::process::{Command, Stdio};
+
+    /// 系统自带、未装命令行工具时会弹安装框的占位程序所在目录。
+    const APPLE_SHIM_DIR: &str = "/usr/bin";
+
+    /// PATH 上第一个 `git` 是否可以放心去跑 `git --version`（不会弹安装框）。
+    pub(super) fn system_git_safe_to_probe() -> bool {
+        let path = std::env::var_os("PATH");
+        let first = path
+            .as_deref()
+            .and_then(|p| first_in_path(p, super::GIT_BIN_FALLBACK));
+        safe_to_probe(first.as_deref(), command_line_tools_installed)
+    }
+
+    /// PATH 上找不到 git 时返回 true（让 `git --version` 自己失败）；命中 `/usr/bin/git`
+    /// 时只有命令行工具已安装才返回 true；其它位置（Homebrew、Xcode 等）都是真 git。
+    pub(super) fn safe_to_probe(
+        first_git: Option<&Path>,
+        clt_installed: impl FnOnce() -> bool,
+    ) -> bool {
+        match first_git {
+            Some(p) if is_apple_shim(p) => clt_installed(),
+            _ => true,
+        }
+    }
+
+    pub(super) fn is_apple_shim(path: &Path) -> bool {
+        path.parent() == Some(Path::new(APPLE_SHIM_DIR))
+    }
+
+    /// 按 PATH 顺序找第一个存在的 `name` 文件（与 `Command::new` 的解析顺序一致）。
+    pub(super) fn first_in_path(path_var: &OsStr, name: &str) -> Option<PathBuf> {
+        std::env::split_paths(path_var)
+            .filter(|dir| !dir.as_os_str().is_empty())
+            .map(|dir| dir.join(name))
+            .find(|cand| cand.is_file())
+    }
+
+    /// `xcode-select -p` 本身不会弹框：成功且打印的目录真实存在，才说明占位程序有真 git 可转发。
+    fn command_line_tools_installed() -> bool {
+        let out = Command::new("/usr/bin/xcode-select")
+            .arg("-p")
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output();
+        match out {
+            Ok(o) => developer_dir_usable(o.status.success(), &o.stdout, |p| p.is_dir()),
+            Err(_) => false,
+        }
+    }
+
+    /// `xcode-select -p` 的结论：退出码成功、输出一个非空路径、且该目录存在
+    /// （命令行工具被手动删掉时路径仍会被打印出来）。
+    pub(super) fn developer_dir_usable(
+        success: bool,
+        stdout: &[u8],
+        dir_exists: impl FnOnce(&Path) -> bool,
+    ) -> bool {
+        if !success {
+            return false;
+        }
+        let text = String::from_utf8_lossy(stdout);
+        let dir = text.trim();
+        !dir.is_empty() && dir_exists(Path::new(dir))
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod macos_shim_tests {
+    use super::macos_shim::*;
+    use std::ffi::OsString;
+    use std::path::Path;
+
+    #[test]
+    fn usr_bin_git_requires_command_line_tools() {
+        let shim = Path::new("/usr/bin/git");
+        assert!(is_apple_shim(shim));
+        assert!(!safe_to_probe(Some(shim), || false));
+        assert!(safe_to_probe(Some(shim), || true));
+    }
+
+    #[test]
+    fn other_git_locations_are_probed_without_asking_xcode_select() {
+        let never = || -> bool { panic!("不应调用 xcode-select") };
+        for p in [
+            "/opt/homebrew/bin/git",
+            "/usr/local/bin/git",
+            "/Applications/Xcode.app/Contents/Developer/usr/bin/git",
+        ] {
+            assert!(!is_apple_shim(Path::new(p)), "{p}");
+            assert!(safe_to_probe(Some(Path::new(p)), never));
+        }
+        assert!(safe_to_probe(None, never));
+    }
+
+    #[test]
+    fn developer_dir_needs_success_non_empty_and_existing() {
+        let clt: &[u8] = b"/Library/Developer/CommandLineTools\n";
+        let exists = |_: &Path| true;
+        assert!(developer_dir_usable(true, clt, exists));
+        assert!(!developer_dir_usable(false, clt, exists));
+        assert!(!developer_dir_usable(true, b"  \n", exists));
+        assert!(!developer_dir_usable(true, clt, |_| false));
+    }
+
+    #[test]
+    fn first_in_path_follows_path_order_and_skips_missing() {
+        let tmp = std::env::temp_dir().join(format!("git_bin_shim_{}", std::process::id()));
+        let (a, b) = (tmp.join("a"), tmp.join("b"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(b.join("git"), b"").unwrap();
+        let path: OsString =
+            std::env::join_paths([tmp.join("missing"), a.clone(), b.clone()]).unwrap();
+        assert_eq!(first_in_path(&path, "git"), Some(b.join("git")));
+        std::fs::write(a.join("git"), b"").unwrap();
+        assert_eq!(first_in_path(&path, "git"), Some(a.join("git")));
+        assert_eq!(first_in_path(&path, "no-such-tool"), None);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 }
 
 /// 探测一次：系统优先 → exe 同级便携 → 短名兜底。

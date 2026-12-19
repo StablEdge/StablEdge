@@ -35,12 +35,8 @@ import {
   OFFICE_FIND_BAR_WIDTH_PX,
   OFFICE_FIND_EDGE_GAP_PX,
   OFFICE_FIND_ICON_SIZE,
-  OFFICE_FIND_KEY_HINT_CLOSE,
-  OFFICE_FIND_KEY_HINT_MATCH_CASE,
-  OFFICE_FIND_KEY_HINT_NEXT,
-  OFFICE_FIND_KEY_HINT_PREV,
-  OFFICE_FIND_KEY_HINT_WHOLE_WORD,
   OFFICE_FIND_TOGGLE_ICON_SIZE,
+  officeFindKeyHints,
 } from "./constants";
 import { OfficeFindButton, OfficeFindDivider, OfficeFindToggle } from "./OfficeFindBarParts";
 import { OfficeFindReplaceRow, type OfficeFindReplaceProps } from "./OfficeFindReplaceRow";
@@ -110,6 +106,7 @@ export function OfficeFindBar(props: OfficeFindBarProps) {
     typeof props.counter === "object" && props.counter !== null && props.counter.total > 0;
   const wholeWordLabel = props.wholeWordLabel ?? t("office.find.wholeWord");
   const tip = (label: string, keys: string) => t("office.find.withShortcut", { label, keys });
+  const hints = officeFindKeyHints();
   const matchCaseLabel = t("office.find.matchCase");
   const prevLabel = t("office.find.prev");
   const nextLabel = t("office.find.next");
@@ -210,7 +207,7 @@ export function OfficeFindBar(props: OfficeFindBarProps) {
         <OfficeFindToggle
           active={props.matchCase}
           label={matchCaseLabel}
-          title={tip(matchCaseLabel, OFFICE_FIND_KEY_HINT_MATCH_CASE)}
+          title={tip(matchCaseLabel, hints.matchCase)}
           onClick={props.onToggleMatchCase}
         >
           <CaseSensitive size={OFFICE_FIND_TOGGLE_ICON_SIZE} />
@@ -218,7 +215,7 @@ export function OfficeFindBar(props: OfficeFindBarProps) {
         <OfficeFindToggle
           active={props.wholeWord}
           label={wholeWordLabel}
-          title={tip(wholeWordLabel, OFFICE_FIND_KEY_HINT_WHOLE_WORD)}
+          title={tip(wholeWordLabel, hints.wholeWord)}
           onClick={props.onToggleWholeWord}
         >
           <WholeWord size={OFFICE_FIND_TOGGLE_ICON_SIZE} />
@@ -237,7 +234,7 @@ export function OfficeFindBar(props: OfficeFindBarProps) {
         {!compact && <OfficeFindDivider />}
         <OfficeFindButton
           label={prevLabel}
-          title={tip(prevLabel, OFFICE_FIND_KEY_HINT_PREV)}
+          title={tip(prevLabel, hints.prev)}
           onClick={props.onPrev}
           disabled={!navigable}
         >
@@ -245,7 +242,7 @@ export function OfficeFindBar(props: OfficeFindBarProps) {
         </OfficeFindButton>
         <OfficeFindButton
           label={nextLabel}
-          title={tip(nextLabel, OFFICE_FIND_KEY_HINT_NEXT)}
+          title={tip(nextLabel, hints.next)}
           onClick={props.onNext}
           disabled={!navigable}
         >
@@ -253,7 +250,7 @@ export function OfficeFindBar(props: OfficeFindBarProps) {
         </OfficeFindButton>
         <OfficeFindButton
           label={closeLabel}
-          title={tip(closeLabel, OFFICE_FIND_KEY_HINT_CLOSE)}
+          title={tip(closeLabel, hints.close)}
           onClick={props.onClose}
         >
           <X size={OFFICE_FIND_ICON_SIZE} />

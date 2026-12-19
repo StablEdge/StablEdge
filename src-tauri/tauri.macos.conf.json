@@ -1,0 +1,51 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nicegui/tauri-v2/refs/heads/main/src-tauri/.schema/desktop-schema.json",
+  "build": {
+    "beforeDevCommand": "node scripts/build-pc-control-macos.mjs && npm run dev",
+    "beforeBuildCommand": "node scripts/build-pc-control-macos.mjs && node scripts/build-lid-helper-macos.mjs && npm run check:release && npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "StablEdge",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 1100,
+        "minHeight": 600,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true,
+        "transparent": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["app"],
+    "macOS": {
+      "entitlements": "entitlements.plist",
+      "minimumSystemVersion": "12.0",
+      "files": {
+        "MacOS/stabledge-lid-helper": "binaries/stabledge-lid-helper",
+        "Library/LaunchDaemons/com.agent-desktop.app.lidhelper.plist": "lid-helper/com.agent-desktop.app.lidhelper.plist"
+      }
+    },
+    "resources": {
+      "resources/ripgrep/": null,
+      "resources/ripgrep-macos/": "ripgrep/",
+      "resources/git-macos/": "git-macos/",
+      "resources/ffmpeg/": null,
+      "resources/ffmpeg-macos/": "ffmpeg/",
+      "../plugin/com.stabledge.pc-control/plugin.json": null,
+      "../plugin/com.stabledge.pc-control/payload/": null,
+      "../plugin/com.stabledge.pc-control.macos/plugin.json": "builtin-plugins/com.stabledge.pc-control/plugin.json",
+      "../plugin/com.stabledge.pc-control.macos/payload/": "builtin-plugins/com.stabledge.pc-control/payload/",
+      "../plugin/com.stabledge.pc-control.macos12/plugin.json": "builtin-plugins/com.stabledge.pc-control.macos12/plugin.json",
+      "../plugin/com.stabledge.pc-control.macos12/payload/worker/pc-host": "builtin-plugins/com.stabledge.pc-control.macos12/payload/worker/pc-host",
+      "../plugin/com.stabledge.pc-control.macos/payload/worker/main.mjs": "builtin-plugins/com.stabledge.pc-control.macos12/payload/worker/main.mjs",
+      "../plugin/com.stabledge.pc-control.macos/payload/agent/SKILL.md": "builtin-plugins/com.stabledge.pc-control.macos12/payload/agent/SKILL.md"
+    }
+  }
+}

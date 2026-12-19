@@ -121,6 +121,16 @@ pub(super) fn build(
                 env: Vec::new(),
             })
         }
+        // macOS 用户终端起 zsh（系统默认 shell），环境变量见 `bootstrap::build_shell_command`。
+        #[cfg(target_os = "macos")]
+        TerminalShellKind::Bash if owner == TerminalOwner::User => Ok(IntegratedShell {
+            argv: super::zsh_integration::argv(),
+            env: if preload_history.is_empty() {
+                Vec::new()
+            } else {
+                vec![(ENV_TERMINAL_HISTORY, encode_history_lines(preload_history))]
+            },
+        }),
         TerminalShellKind::Bash => {
             let integration_path = resource_dir.join(BASH_INTEGRATION_RELATIVE_PATH);
             if !integration_path.is_file() {

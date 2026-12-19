@@ -13,7 +13,7 @@ pub(super) fn manager(root: &Path) -> TerminalSessionManager {
         user_root: root.to_path_buf(),
         ..Default::default()
     }));
-    TerminalSessionManager::new(root.to_path_buf(), scope)
+    TerminalSessionManager::new(super::test_resource_dir(root), scope)
 }
 
 /// 等输出静默时的轮询间隔和最多轮数。

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use super::{
-    build, finish_message, overlay_id, read_records, settle, strip_root, worktrees_root,
+    build, finish_message, overlay_id, read_records, settle, under_root, worktrees_root,
     write_meta, WorktreeError, WorktreeFinished, WorktreeOverlay, ERROR_NOT_FOUND,
 };
 
@@ -72,7 +72,7 @@ pub fn session_roots_within(roots: &[PathBuf]) -> Vec<PathBuf> {
         .filter(|overlay| {
             roots
                 .iter()
-                .any(|root| strip_root(&overlay.origin_root, root).is_some())
+                .any(|root| under_root(&overlay.origin_root, root))
         })
         .map(|overlay| overlay.project_root.clone())
         .collect();

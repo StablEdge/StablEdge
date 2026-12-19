@@ -1,4 +1,5 @@
 use super::*;
+#[cfg(windows)]
 use std::time::Instant;
 
 const ROOT: u32 = 100;
@@ -7,6 +8,7 @@ const GRANDCHILD: u32 = 300;
 const UNRELATED: u32 = 900;
 const SYSTEM_PID: u32 = 4;
 /// 真实快照除了时限本身，再给调度留的余量。
+#[cfg(windows)]
 const CAPTURE_SLACK: Duration = Duration::from_millis(500);
 
 fn entry(pid: u32, parent_pid: u32, name: &str) -> ProcessEntry {
@@ -104,6 +106,8 @@ fn summaries_prefer_full_paths() {
     assert_eq!(ProcessSnapshot::default().tree_summary(), "");
 }
 
+// 真拍 Toolhelp 快照，只有 Windows 有（mac 分支加门控，保护清单 §62）。
+#[cfg(windows)]
 #[tokio::test]
 async fn capturing_our_own_process_tree_is_read_only_and_bounded() {
     let active = Some(3);

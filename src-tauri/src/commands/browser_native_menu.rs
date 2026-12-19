@@ -12,16 +12,14 @@
 //!
 //! 选中菜单项后经 [`spawn_workspace_download`] 走宿主下载（带页面 Referer），
 //! 与注入式兜底菜单（非 Windows，见 `browser_context_menu`）共用同一落盘与
-//! `browser_tab_downloaded` 事件语义。文案常量真相源在 `browser_context_menu`。
+//! `browser_tab_downloaded` 事件语义。文案常量真相源在 `browser_menu_spec`。
 //!
 //! 非 Windows 平台本模块的 [`install_context_menu`] 为 no-op：WKWebView 没有
 //! 等价的原生菜单定制回调，由注入脚本兜底。
 //!
 //! [`spawn_workspace_download`]: crate::commands::browser_download::spawn_workspace_download
 
-use crate::commands::browser_context_menu::{
-    MENU_LABEL_SAVE_IMAGE, MENU_LABEL_SAVE_LINK, MENU_LABEL_SAVE_PAGE,
-};
+use crate::commands::browser_menu_spec::{menu_label, BrowserSaveMenuTarget};
 use std::path::PathBuf;
 #[cfg(feature = "gui")]
 use tauri::AppHandle;
@@ -44,6 +42,7 @@ use windows_core::{Interface, BOOL, HSTRING, PWSTR};
 const LOG_TARGET: &str = "stabledge::browser_native_menu";
 
 /// 宿主下载只支持的 URL 前缀；目标不在此列时不显示菜单项，避免注定失败的入口。
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 const DOWNLOADABLE_URL_PREFIXES: &[&str] = &["http://", "https://"];
 
 /// 根据右键目标推导应插入的「保存到工作区」菜单条目（纯逻辑，跨平台可测）。
@@ -51,6 +50,7 @@ const DOWNLOADABLE_URL_PREFIXES: &[&str] = &["http://", "https://"];
 /// 推导顺序：图片源 → 链接地址 → 兜底当前页面；最后按
 /// [`DOWNLOADABLE_URL_PREFIXES`] 过滤掉宿主无法下载的目标（`javascript:` /
 /// `data:` / `file:` 等）。
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn save_menu_entries(
     is_image: bool,
     source_uri: Option<String>,
@@ -60,14 +60,17 @@ fn save_menu_entries(
     let mut entries: Vec<(&'static str, String)> = Vec::new();
     if is_image {
         if let Some(source) = source_uri {
-            entries.push((MENU_LABEL_SAVE_IMAGE, source));
+            entries.push((menu_label(BrowserSaveMenuTarget::Image), source));
         }
     }
     if let Some(link) = link_uri {
-        entries.push((MENU_LABEL_SAVE_LINK, link));
+        entries.push((menu_label(BrowserSaveMenuTarget::Link), link));
     }
     if entries.is_empty() {
-        entries.push((MENU_LABEL_SAVE_PAGE, page_uri.to_string()));
+        entries.push((
+            menu_label(BrowserSaveMenuTarget::Page),
+            page_uri.to_string(),
+        ));
     }
     entries.retain(|(_, url)| DOWNLOADABLE_URL_PREFIXES.iter().any(|p| url.starts_with(p)));
     entries
@@ -239,6 +242,9 @@ unsafe fn append_save_items(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::browser_menu_spec::{
+        MENU_LABEL_SAVE_IMAGE, MENU_LABEL_SAVE_LINK, MENU_LABEL_SAVE_PAGE,
+    };
 
     const PAGE: &str = "https://example.com/article";
 

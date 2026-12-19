@@ -21,6 +21,9 @@ pathspec>=0.12
 # --- PDF ---
 # `pdf_read` 与知识库 PDF 抽取（app/tools/pdf_backend.py）。BSD-3-Clause / Apache-2.0；wheel 自带
 # pdfium 动态库，PyInstaller 由 pyinstaller-hooks-contrib 的 hook 收进包里。
+# macOS 12：5.12.0 起 macOS wheel 的 libpdfium.dylib 要求 macOS 13，所以 mac 包另带一份兼容版
+# （版本见 app/tools/pdfium_compat.py 的 COMPAT_PYPDFIUM2_VERSION，由 pdfium_compat_build.py 收进 sidecar /
+# 随包 CPython，只在 macOS < 13 时启用；保护清单 §40）。升级这里的主版本不用动兼容版。
 pypdfium2==5.14.0
 
 # --- Image (multimodal attachment compression; see image_payload_store.py) ---
@@ -39,7 +42,12 @@ lark-oapi==1.7.2
 # cryptography：微信 CDN 的媒体字节是客户端自己 AES-128-ECB 加解密的（providers/wechat_media.py）。
 # 开发环境里它是别的包的传递依赖，打包 venv 里没有——缺它时微信收发图片 / 文件全部失败，且入站
 # 侧被吞成"附件没能取到"，看不出是缺包。
-cryptography>=42
+# Intel Mac（保护清单 §38）：cryptography 49 起不再发 macOS x86_64 wheel，锁 48.0.1（wheel 最低 macOS 12）；
+# 其它平台不受影响。
+# Me 的 mac 分支（保护清单 §98，用户 12-17 定）：MH 的 macos-x86_64 锁要 51.0.1，Intel 上从源码编
+# （静态链 OpenSSL、最低 macOS 12），编好的 wheel 经 PIP_FIND_LINKS 提供，hash 补进 x86_64 锁。
+cryptography>=42; sys_platform != "darwin" or platform_machine != "x86_64"
+cryptography==51.0.1; sys_platform == "darwin" and platform_machine == "x86_64"
 # socksio / python-socks：SOCKS5 代理（connector_app/net_proxy.py，Slack / Discord 共用）。httpx 与
 # websockets 都在用到 socks 时才动态导入它们，打包版缺了只会在用户填了 socks5 代理时才炸；
 # 连接器在 start 时检测并报 CHANNEL_PROXY_URL_INVALID，自检（self_check）也会点名。

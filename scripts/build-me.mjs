@@ -5,11 +5,12 @@
  * 用法：
  *   node scripts/build-me.mjs [--skip-sidecar] [--resources-from <checkout>] [--mh-from <dir>]
  *                             [--mh-release-base <url|dir>] [--no-sign] [--compress]
- *                             [--extra-config <file>]
+ *                             [--extra-config <file>] [--sidecar-from <dir>]
  *
  *   --skip-sidecar    复用 src-tauri/binaries 下已有的 sidecar / connector，跳过 `python build.py`。
  *   --resources-from  src-tauri/resources 下的便携运行时（python/node/git）不进 git；
  *                     本 checkout 缺失时从另一个 checkout 复制。
+ *   --sidecar-from    （macOS 交叉编译）从该目录复制目标 triple 的 agent-sidecar / channel-connector（团队版名字）。
  *   --mh-from         先把 MH 的 dist/stabledge-mh/ 整个拷到 src-tauri/resources/stabledge-mh/（不进 git）。
  *                     不给且该目录不存在时，用仓库里的 mh/ 源码 `pip wheel` 编出组件，按 scripts/me-mh-pin.json 核
  *                     内容指纹和清单（用户 12-17 定：MH wheel 不挂 Release）。没有 mh/ 时（内部仓库）用 --mh-from。
@@ -34,6 +35,23 @@
  * 产物：<target>/release/bundle/nsis/StablEdge Me_<version>_x64-setup.exe，复制一份到 dist-me/。
  * cargo 产物默认写 src-tauri/target-me，可用 STABLEDGE_ME_TARGET_DIR 改到别的盘。
  *
+ * macOS（me-mac 分支，保护清单 §98）：与团队版 / 内部版 mac 同一套流程，配置再叠 tauri.me.macos.conf.json
+ * （原生交通灯窗口、只出 .app、合盖助手换 Me 的名字），再由 pkg-macos.mjs 封 PKG：
+ *   - 产物：<target>/[<triple>/]release/bundle/pkg/StablEdge Me_<version>_<arch>.pkg（安装到 /Applications），
+ *     以及应用内更新包 StablEdge Me_<version>_<arch>.app.tar.gz（不签：Me 的更新私钥在 Windows 发版机上，
+ *     拷过去 `tauri signer sign` 出 .sig 再写进 latest.json）。都复制到 dist-me/。
+ *   - 钥匙串里有 Developer ID Application / Installer 证书时签名（可用 APPLE_DEVELOPER_ID_APPLICATION /
+ *     APPLE_DEVELOPER_ID_INSTALLER 指定），并公证 + staple PKG（keychain profile 取 APPLE_NOTARYTOOL_PROFILE，
+ *     默认 stabledge-notary）；`--no-sign` 出未签名的本机自测包。
+ *   - 目标架构 `STABLEDGE_MACOS_TARGET=aarch64|x86_64`（不设 = 本机）。交叉编译（arm 本机打 Intel）照 release.mjs
+ *     的做法（§53/§64/§65）：必须 --skip-sidecar，用 `--sidecar-from <目录>` 放入 Intel 机器上打好的团队版名字
+ *     sidecar / connector；`--resources-from` 给含目标架构便携运行时的 checkout（现有运行时架构不对时整份换掉）；
+ *     skill-runtime 换目标架构 esbuild；本机门禁（check:me 等）挤到 check-bundle --pre 之后，期间临时放本机
+ *     triple 的 sidecar 占位并把随包 Node 换成本机 Node，跑完还原。别的 triple 的 sidecar 副本先挪到
+ *     <target>/parked-binaries/（check-bundle --pre 把它们当过期产物），反过来再打本机包也一样。
+ *   - sidecar 约束按平台取 me-sidecar-constraints.<macos-arm64|macos-x86_64>.txt（MH 的对应平台锁对着它编）。
+ *   - 解释器：`python build.py` 用 STABLEDGE_PYTHON（不设则 python3），须是 CPython 3.12。
+ *
  * 与 release.mjs 的差别：
  *   - Rust 以 `--features me` 编译（独立 identifier / 数据目录 / 凭据服务名 / deep-link）；
  *   - 配置叠加 src-tauri/tauri.me.conf.json，只出 NSIS，安装钩子不按进程名杀团队版；
@@ -46,14 +64,40 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  applyMacosCrossHostLinker,
+  applyMacosLinkerWorkaround,
+} from "./macos-linker-workaround.mjs";
+import {
+  assertBundledMacosPython,
+  buildMacosLidHelper,
+  buildMacosPcControlHost,
+  ensureMacosTrackedExecutables,
+  LID_HELPER_NAME,
+  MACOS_GUARD_TESTS,
+  signBundledMacosPython,
+} from "./macos-bundle-signing.mjs";
+import {
+  checkBinaryArch,
+  describeMacosTarget,
+  EXTERNAL_BIN_SIDECARS,
+  hostSidecarPlaceholderNames,
+  resolveMacosTargetOrExit,
+} from "./macos-target.mjs";
+import { tarCreateArgs } from "./macos-updater-archive.mjs";
 import { syncMeBinaries } from "./me-binaries.mjs";
 import { MH_BUNDLE_REL, MH_PACKAGE, verifyMhBundle } from "./me-mh-bundle.mjs";
 import {
   buildMhFromSource,
+  currentLockPlatform,
   fetchMhBundle,
   installMhFrom,
   MH_RELEASE_BASE,
 } from "./me-mh-fetch.mjs";
+import {
+  BUNDLE_TARGET as LICENSES_BUNDLE_DIR,
+  LICENSE_FILES,
+} from "./gen-third-party-licenses.mjs";
 import { bundleSignDirs } from "./sign-bundled-pe.mjs";
 import { resolveWindowsSigningMode, signtoolArgs, verifyWindowsFile } from "./windows-sign.mjs";
 
@@ -82,8 +126,35 @@ const ENV_EXTRA_REQUIREMENTS = "STABLEDGE_SIDECAR_EXTRA_REQUIREMENTS";
 const ENV_COLLECT = "STABLEDGE_SIDECAR_COLLECT";
 const ENV_COLLECT_NO_SOURCE = "STABLEDGE_SIDECAR_COLLECT_NO_SOURCE";
 const ENV_BASE_CONSTRAINTS = "STABLEDGE_SIDECAR_BASE_CONSTRAINTS";
-// sidecar 基础依赖的版本快照；MH 的 lock 对着它编，两边要一起改。
-const SIDECAR_CONSTRAINTS = path.join(DESKTOP_ROOT, "scripts", "me-sidecar-constraints.txt");
+// sidecar 基础依赖的版本快照；MH 的 lock 对着它编，两边要一起改。Windows 用不带平台后缀的那份，
+// macOS 各架构自己冻一份（mac 分支，保护清单 §98）。
+const WINDOWS_LOCK_PLATFORM = "win_amd64";
+/** 约束按目标架构取：mac 交叉编译时 `STABLEDGE_MACOS_TARGET` 优先于本机架构。 */
+function targetLockPlatform() {
+  const macosArch = { aarch64: "arm64", x86_64: "x64" }[process.env.STABLEDGE_MACOS_TARGET ?? ""];
+  return process.platform === "darwin" && macosArch
+    ? currentLockPlatform("darwin", macosArch)
+    : currentLockPlatform();
+}
+
+function sidecarConstraints(lockPlatform = targetLockPlatform()) {
+  const suffix = lockPlatform && lockPlatform !== WINDOWS_LOCK_PLATFORM ? `.${lockPlatform}` : "";
+  return path.join(DESKTOP_ROOT, "scripts", `me-sidecar-constraints${suffix}.txt`);
+}
+// macOS
+const ME_MACOS_CONFIG = path.join(DESKTOP_ROOT, "src-tauri", "tauri.me.macos.conf.json");
+const SIGN_CONFIG = path.join(DESKTOP_ROOT, "src-tauri", ".tauri-me-sign.json");
+const PRODUCT_NAME = "StablEdge Me";
+const DEFAULT_NOTARY_PROFILE = "stabledge-notary";
+// 让 tauri bundler 自动公证 .app 的 ENV：只公证最终的 PKG（pkg-macos 会加固并 re-seal .app）。
+const NOTARIZE_ENV_KEYS = [
+  "APPLE_ID",
+  "APPLE_PASSWORD",
+  "APPLE_TEAM_ID",
+  "APPLE_API_KEY",
+  "APPLE_API_ISSUER",
+  "APPLE_API_KEY_PATH",
+];
 
 const argv = process.argv.slice(2);
 const skipSidecar = argv.includes("--skip-sidecar");
@@ -91,6 +162,8 @@ const noSign = argv.includes("--no-sign");
 const compress = argv.includes("--compress");
 const resourcesFromIndex = argv.indexOf("--resources-from");
 const resourcesFrom = resourcesFromIndex >= 0 ? argv[resourcesFromIndex + 1] : null;
+const sidecarFromIndex = argv.indexOf("--sidecar-from");
+const sidecarFrom = sidecarFromIndex >= 0 ? argv[sidecarFromIndex + 1] : null;
 const mhFromIndex = argv.indexOf("--mh-from");
 const mhFrom = mhFromIndex >= 0 ? argv[mhFromIndex + 1] : null;
 const mhBaseIndex = argv.indexOf("--mh-release-base");
@@ -203,21 +276,53 @@ function hasRuntime(root) {
   return fs.existsSync(path.join(root, RESOURCES_REL, "python", exe));
 }
 
-function prepareResources() {
+/** 这份便携运行时的 python / node 不含目标架构时返回原因（只在 macOS 传 target）。 */
+function runtimeArchProblem(root, target) {
+  if (!target) return null;
+  for (const rel of ["python/bin/python3.12", "node/bin/node"]) {
+    const file = path.join(root, RESOURCES_REL, rel);
+    if (!fs.existsSync(file)) return `缺 ${rel}`;
+    const problem = checkBinaryArch(file, target);
+    if (problem) return `${rel} ${problem}`;
+  }
+  return null;
+}
+
+function prepareResources(target = null) {
   if (hasRuntime(DESKTOP_ROOT)) {
-    info("resources: 本 checkout 已有便携运行时");
-    return;
+    const problem = runtimeArchProblem(DESKTOP_ROOT, target);
+    if (!problem) {
+      info("resources: 本 checkout 已有便携运行时");
+      return;
+    }
+    if (!resourcesFrom) {
+      fail(
+        `现有便携运行时不含 ${target.swiftArch}（${problem}）：用 --resources-from 指向含该架构运行时的 checkout`,
+      );
+    }
+    // python / node / git 不进 git（只有 README），整份换成目标架构；源 checkout 里同样有 README。
+    info(`resources: 现有运行时架构不对（${problem}），换成 ${resourcesFrom} 的`);
+    for (const dir of ["python", "node", "git"]) {
+      fs.rmSync(path.join(DESKTOP_ROOT, RESOURCES_REL, dir), { recursive: true, force: true });
+    }
   }
   if (!resourcesFrom) {
     fail(`${RESOURCES_REL} 缺少便携运行时。用 --resources-from <已有运行时的 checkout> 复制一份`);
   }
   const sourceRoot = path.resolve(DESKTOP_ROOT, resourcesFrom);
   if (!hasRuntime(sourceRoot)) fail(`${sourceRoot} 下也没有便携运行时`);
+  const sourceProblem = runtimeArchProblem(sourceRoot, target);
+  if (sourceProblem) fail(`${sourceRoot} 的便携运行时不含目标架构：${sourceProblem}`);
   for (const dir of RUNTIME_DIRS) {
     const from = path.join(sourceRoot, RESOURCES_REL, dir);
     if (!fs.existsSync(from)) continue;
     info(`resources: 复制 ${dir}/`);
-    fs.cpSync(from, path.join(DESKTOP_ROOT, RESOURCES_REL, dir), { recursive: true });
+    // verbatimSymlinks：原样保留相对软链（mac 的 npm / python3 / git-core 等），否则会改写成指向源 checkout
+    // 的绝对路径，pkg-macos 封包时拒绝。
+    fs.cpSync(from, path.join(DESKTOP_ROOT, RESOURCES_REL, dir), {
+      recursive: true,
+      verbatimSymlinks: true,
+    });
   }
   const tap = path.join(sourceRoot, RESOURCES_REL, "tap.json");
   if (fs.existsSync(tap)) fs.copyFileSync(tap, path.join(DESKTOP_ROOT, RESOURCES_REL, "tap.json"));
@@ -273,8 +378,16 @@ async function prepareMhBundle() {
     [ENV_EXTRA_REQUIREMENTS]: bundle.requirementsPath,
     [ENV_COLLECT]: thirdParty.join(","),
     [ENV_COLLECT_NO_SOURCE]: MH_PACKAGE,
-    [ENV_BASE_CONSTRAINTS]: SIDECAR_CONSTRAINTS,
+    [ENV_BASE_CONSTRAINTS]: requireConstraints(),
   };
+}
+
+function requireConstraints() {
+  const file = sidecarConstraints();
+  if (!fs.existsSync(file))
+    fail(`缺 ${path.relative(DESKTOP_ROOT, file)}：本平台要先在干净 build venv 里冻一份约束快照`);
+  info(`sidecar: 约束 ${path.relative(DESKTOP_ROOT, file)}`);
+  return file;
 }
 
 /** 形态配置之后再叠一个 --config：tauri 按传入顺序合并，后者覆盖前者。 */
@@ -303,6 +416,392 @@ function collectInstallers(startedAt) {
   return { bundleDir, installers };
 }
 
+/** 钥匙串里第一张匹配的证书 CN；ENV 显式指定时以 ENV 为准。 */
+function findIdentity(envKey, policy, prefix) {
+  if (process.env[envKey]) return process.env[envKey];
+  const r = spawnSync("security", ["find-identity", "-v", "-p", policy], { encoding: "utf-8" });
+  const match = (r.stdout || "").match(new RegExp(`"(${prefix}[^"]+)"`));
+  return match ? match[1] : null;
+}
+
+function compareVersions(a, b) {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** 保护清单 §38：随包原生运行时 / sidecar 必须含目标架构，最低系统不高于 tauri.macos.conf.json。 */
+function assertMacosTargetArch(target) {
+  const bin = path.join(DESKTOP_ROOT, "src-tauri", "binaries");
+  const files = [
+    path.join(DESKTOP_ROOT, RESOURCES_REL, "python", "bin", "python3.12"),
+    path.join(DESKTOP_ROOT, RESOURCES_REL, "node", "bin", "node"),
+    path.join(DESKTOP_ROOT, RESOURCES_REL, "git", "bin", "git"),
+    path.join(bin, `agent-sidecar-me-${target.rustTriple}`),
+    path.join(bin, `channel-connector-me-${target.rustTriple}`),
+    path.join(bin, LID_HELPER_NAME.me),
+  ];
+  // 合盖助手用 SMAppService，部署目标就是 macOS 13（build-lid-helper-macos.mjs）；macOS 12 上 App 不注册它、
+  // 合盖功能显示「需要 macOS 13」，所以只核架构不核最低系统（与团队版一致）。
+  const minOsExempt = new Set([path.join(bin, LID_HELPER_NAME.me)]);
+  const minOs = JSON.parse(
+    fs.readFileSync(path.join(DESKTOP_ROOT, "src-tauri", "tauri.macos.conf.json"), "utf-8"),
+  ).bundle?.macOS?.minimumSystemVersion;
+  for (const file of files) {
+    const rel = path.relative(DESKTOP_ROOT, file);
+    if (!fs.existsSync(file)) fail(`缺少 ${target.rustTriple} 产物：${rel}`);
+    const problem = checkBinaryArch(file, target);
+    if (problem) fail(`${rel} 架构不符：${problem}`);
+    if (!minOs || minOsExempt.has(file)) continue;
+    const r = spawnSync("vtool", ["-arch", target.swiftArch, "-show-build", file], {
+      encoding: "utf-8",
+    });
+    const minos = (r.stdout || "").match(/minos (\d+(?:\.\d+)*)/)?.[1];
+    if (minos && compareVersions(minos, minOs) > 0) {
+      const message = `${rel} 的 ${target.swiftArch} 切片要求 macOS ${minos}，高于最低系统 ${minOs}`;
+      if (target.explicit) fail(message);
+      console.warn(`[build-me] WARN ${message}`);
+    }
+  }
+  info(`arch: ${files.length} 个原生产物均含 ${target.swiftArch}，最低系统 ≤ ${minOs ?? "?"}`);
+}
+
+const BINARIES_DIR = path.join(DESKTOP_ROOT, "src-tauri", "binaries");
+const PARKED_BINARIES_DIR = path.join(TARGET_DIR, "parked-binaries");
+/** agent-sidecar / channel-connector（含 -me / -internal 改名副本）后面的 triple。 */
+const SIDECAR_TRIPLE_RE = new RegExp(
+  `^(?:${EXTERNAL_BIN_SIDECARS.join("|")})(?:-me|-internal)?-((?:aarch64|x86_64)-apple-darwin)$`,
+);
+
+/** 别的 triple 的 sidecar 副本挪到 parked-binaries/（check-bundle --pre 把它们当过期产物）；返回挪走的文件名。 */
+function parkOtherTripleSidecars(target) {
+  if (!fs.existsSync(BINARIES_DIR)) return [];
+  const parked = [];
+  for (const name of fs.readdirSync(BINARIES_DIR)) {
+    const triple = name.match(SIDECAR_TRIPLE_RE)?.[1];
+    if (!triple || triple === target.rustTriple) continue;
+    const abs = path.join(BINARIES_DIR, name);
+    // 上次交叉编译被强杀时留下的本机 triple 空占位：直接删，别把 parked 里的真产物覆盖掉。
+    if (fs.statSync(abs).size === 0) {
+      fs.rmSync(abs, { force: true });
+      continue;
+    }
+    fs.mkdirSync(PARKED_BINARIES_DIR, { recursive: true });
+    fs.renameSync(path.join(BINARIES_DIR, name), path.join(PARKED_BINARIES_DIR, name));
+    parked.push(name);
+  }
+  return parked;
+}
+
+/** `--sidecar-from`：复制目标 triple 的团队版名字 sidecar / connector（syncMeBinaries 再复制成 -me 名字）。 */
+function installSidecarFrom(target) {
+  const source = path.resolve(DESKTOP_ROOT, sidecarFrom);
+  for (const stem of EXTERNAL_BIN_SIDECARS) {
+    const name = `${stem}-${target.rustTriple}`;
+    const from = path.join(source, name);
+    if (!fs.existsSync(from)) fail(`--sidecar-from 里缺 ${name}`);
+    const problem = checkBinaryArch(from, target);
+    if (problem) fail(`--sidecar-from 的 ${name} 架构不符：${problem}`);
+    const to = path.join(BINARIES_DIR, name);
+    fs.copyFileSync(from, to);
+    fs.chmodSync(to, 0o755);
+    // 拷来的文件 mtime 比本次构建早；更新时间戳，check-bundle 才不会当成 stale。
+    const now = new Date();
+    fs.utimesSync(to, now, now);
+    info(`sidecar: 放入 ${name}（来自 ${source}）`);
+  }
+}
+
+/** 随包 Node（交叉编译时本机门禁期间临时换成本机 Node，见 release.mjs §53）。 */
+const BUNDLED_NODE_BIN = path.join(DESKTOP_ROOT, RESOURCES_REL, "node", "bin", "node");
+const BUNDLED_NODE_ASIDE = `${BUNDLED_NODE_BIN}.cross-target-aside`;
+
+function restoreBundledNodeIfLeftAside() {
+  if (!fs.existsSync(BUNDLED_NODE_ASIDE)) return false;
+  fs.rmSync(BUNDLED_NODE_BIN, { force: true });
+  fs.renameSync(BUNDLED_NODE_ASIDE, BUNDLED_NODE_BIN);
+  return true;
+}
+
+/**
+ * 保护清单 §53（照 release.mjs::createCrossHostShims）：交叉编译时本机 cargo 构建 / 测试要本机 triple 的
+ * externalBin（放空占位）和能在本机执行的随包 Node（临时放本机 Node 副本）。返回还原函数；非交叉什么都不做。
+ */
+function createCrossHostShims(target) {
+  const names = hostSidecarPlaceholderNames(target);
+  if (names.length === 0) return () => {};
+  const created = [];
+  for (const name of names) {
+    const abs = path.join(BINARIES_DIR, name);
+    if (fs.existsSync(abs)) continue;
+    fs.writeFileSync(abs, "", { mode: 0o755 });
+    created.push(abs);
+  }
+  let nodeSwapped = false;
+  if (fs.existsSync(BUNDLED_NODE_BIN)) {
+    fs.renameSync(BUNDLED_NODE_BIN, BUNDLED_NODE_ASIDE);
+    fs.copyFileSync(process.execPath, BUNDLED_NODE_BIN);
+    fs.chmodSync(BUNDLED_NODE_BIN, 0o755);
+    nodeSwapped = true;
+  }
+  const cleanup = () => {
+    for (const abs of created.splice(0)) fs.rmSync(abs, { force: true });
+    if (nodeSwapped) {
+      nodeSwapped = false;
+      restoreBundledNodeIfLeftAside();
+    }
+  };
+  process.on("exit", cleanup);
+  info(
+    `cross build: 本机门禁占位 [${created.map((p) => path.basename(p)).join(", ")}]` +
+      (nodeSwapped ? ` · resources/node/bin/node → 本机 node ${process.version}` : ""),
+  );
+  return cleanup;
+}
+
+/**
+ * 随包许可（同 Windows 分支 main() 的许可 P0-1 那几步）：生成到 resources/me-licenses/，叠加
+ * tauri.me.licenses.conf.json 打进 .app 的 Contents/Resources/licenses/。Python 段读本机 sidecar 构建 venv；
+ * 交叉编 Intel 时 sidecar 是 Intel 机打的，包集合与本机 venv 相同、个别版本号不同（如 cryptography），许可文本不变。
+ */
+function generateMacosLicenses() {
+  if (!fs.existsSync(BUILD_VENV_PYTHON))
+    fail(
+      `许可汇总要读 sidecar 构建 venv：${path.relative(DESKTOP_ROOT, BUILD_VENV_PYTHON)} 不在，` +
+        "先在本机跑一次不带 --skip-sidecar 的构建（或 python build.py）",
+    );
+  const licVenv = path.join(TARGET_DIR, "pip-licenses-venv");
+  const licPython = path.join(licVenv, "bin", "python");
+  if (!fs.existsSync(licPython))
+    run("pip-licenses venv", BUILD_VENV_PYTHON, ["-m", "venv", licVenv]);
+  run("pip-licenses", licPython, [
+    "-m",
+    "pip",
+    "install",
+    "--disable-pip-version-check",
+    "-q",
+    PIP_LICENSES_SPEC,
+  ]);
+  for (const manifest of ["src-tauri/Cargo.toml", "tui/Cargo.toml"])
+    run(`cargo fetch (${manifest})`, "cargo", ["fetch", "--locked", "--manifest-path", manifest]);
+  run("licenses", "node", [
+    "scripts/gen-third-party-licenses.mjs",
+    "--python",
+    BUILD_VENV_PYTHON,
+    "--pip-licenses-python",
+    licPython,
+  ]);
+  run("check:licenses", "node", ["scripts/check-release-me-licenses.mjs", "--require-files"]);
+}
+
+/** 叠加配置和 mac 配置合并后 .app 里确实有 licenses/ 四个文件且不空（check-bundle 不核这一项）。 */
+function assertMacosLicensesBundled(appPath) {
+  const dir = path.join(appPath, "Contents", "Resources", LICENSES_BUNDLE_DIR);
+  const missing = LICENSE_FILES.filter((name) => {
+    const file = path.join(dir, name);
+    return !fs.existsSync(file) || fs.statSync(file).size === 0;
+  });
+  if (missing.length > 0) fail(`.app 里缺许可文件（${dir}）：${missing.join("、")}`);
+  info(`licenses: .app 内 ${LICENSES_BUNDLE_DIR} ${LICENSE_FILES.length} 个文件 ✓`);
+}
+
+/** 本机门禁：Me 形态检查（含 cargo）、mac 防回退测试、pc-host 测试。 */
+function runMacosGates() {
+  run("check:me (full)", "node", ["scripts/check-me-flavor.mjs", "--full"]);
+  run("test:macos-guards", "npx", ["vitest", "run", ...MACOS_GUARD_TESTS]);
+  run("test:pc-host", "node", ["scripts/build-pc-control-macos.mjs", "--test"]);
+}
+
+/**
+ * macOS（保护清单 §98）：静态门禁 → 运行时与组件 → sidecar → 随包 node_modules、不签名先编 pc-host / 合盖助手 →
+ * 本机门禁 → 随包许可 → 预签名随包原生程序 →
+ * tauri build（.app，核 licenses/）→ pkg-macos 封 PKG → 签名时公证 → 用封包后的 .app 打应用内更新包 →
+ * check-bundle --post。
+ */
+async function buildMacos() {
+  const linkerFix = applyMacosLinkerWorkaround(process.env);
+  if (linkerFix) info(`macOS linker workaround: ${linkerFix}=${process.env[linkerFix]}`);
+  // §98：公开导出树经 Windows 后丢了可执行位，随包 rg / ffmpeg 与交叉链接包装要补回来。
+  for (const rel of ensureMacosTrackedExecutables(DESKTOP_ROOT)) info(`chmod +x ${rel}`);
+  const startedAt = Date.now();
+  const target = resolveMacosTargetOrExit("build-me");
+  info(`macOS target: ${describeMacosTarget(target)}`);
+  if (target.cross && !skipSidecar) {
+    fail(
+      `交叉编译 ${target.rustTriple} 必须带 --skip-sidecar：PyInstaller 只出本机架构，` +
+        "先在目标架构机器上打好 sidecar / connector，用 --sidecar-from 放进来。",
+    );
+  }
+  if (sidecarFrom && !skipSidecar) fail("--sidecar-from 要与 --skip-sidecar 同用");
+  // 保护清单 §53：交叉编译时 RUSTFLAGS 不到本机 proc-macro，改用本机 triple 的 linker 包装补 -no_fixup_chains。
+  const hostLinker = applyMacosCrossHostLinker(
+    process.env,
+    target,
+    path.dirname(fileURLToPath(import.meta.url)),
+  );
+  if (hostLinker) info(`macOS cross host linker: ${hostLinker}=${process.env[hostLinker]}`);
+  if (restoreBundledNodeIfLeftAside()) info("cross build: 还原了上次遗留的目标架构 Node");
+  const appIdentity = noSign
+    ? null
+    : findIdentity("APPLE_DEVELOPER_ID_APPLICATION", "codesigning", "Developer ID Application: ");
+  const installerIdentity = noSign
+    ? null
+    : findIdentity("APPLE_DEVELOPER_ID_INSTALLER", "basic", "Developer ID Installer: ");
+  const signed = Boolean(appIdentity && installerIdentity);
+  if (extraConfig && signed) fail("--extra-config 的测试包请带 --no-sign，不签名、不公证");
+  info(
+    signed
+      ? `signing: Developer ID + 公证 · ${appIdentity}`
+      : noSign
+        ? "signing: --no-sign，出未签名包"
+        : "signing: 钥匙串缺 Developer ID Application / Installer 证书，出未签名包",
+  );
+
+  // 同 Windows 分支：先只跑静态检查和发版门禁；含 cargo 的 --full 要等 sidecar 就位（见下）。
+  run("check:me", "node", ["scripts/check-me-flavor.mjs"]);
+  run("check:release:me", "npm", ["run", "check:release:me"]);
+  prepareResources(target);
+  const sidecarEnv = { ...process.env, ...(await prepareMhBundle()), STABLEDGE_FLAVOR: "me" };
+  const parked = parkOtherTripleSidecars(target);
+  if (parked.length > 0)
+    info(`binaries: 其它 triple 的副本挪到 parked-binaries/：${parked.join(", ")}`);
+  if (skipSidecar) {
+    if (sidecarFrom) installSidecarFrom(target);
+    info("sidecar: 复用 src-tauri/binaries 现有产物（须是用同一份组件打的）");
+  } else {
+    const python = process.env.STABLEDGE_PYTHON || "python3";
+    run("python build.py", python, ["build.py"], { cwd: PYTHON_DIR, env: sidecarEnv });
+  }
+  for (const name of syncMeBinaries(DESKTOP_ROOT)) info(`binaries: ${name}`);
+  // office-worker 与 skill-runtime 的 node_modules 不入 git 却随包分发，按 lockfile 重装；
+  // 本机门禁的 cargo check 要它们在（tauri 配置列为资源），所以放在门禁之前（§98：干净导出树里先前缺这一步）。
+  run("office-worker:install", "npm", ["run", "office-worker:install"]);
+  run("skill-runtime:install", "npm", ["run", "skill-runtime:install"]);
+  // 保护清单 §65：交叉编 Intel 时 npm ci 装的是本机架构的 esbuild，换成目标架构。
+  if (target.cross)
+    run("skill-runtime-macos-cross", "node", ["scripts/skill-runtime-macos-cross.mjs"]);
+  // pc-host 与合盖助手是 gitignore 的本机产物，tauri.macos 配置按单文件列出，cargo check 缺了就失败；
+  // 门禁前先不签名编一份，下面预签名步骤会 --force 重编并签名（§98）。
+  buildMacosPcControlHost(DESKTOP_ROOT, null);
+  buildMacosLidHelper(DESKTOP_ROOT, null, LID_HELPER_NAME.me);
+  // 交叉编译时本机门禁要等 check-bundle --pre 之后加占位再跑（见下）。
+  if (!target.cross) runMacosGates();
+  // 内置技能的 Python 依赖钉版本装进 resources/python（交叉时按目标平台取 wheel，§64），必须早于下面的预签名。
+  run("python-skill-deps:install", "npm", ["run", "python-skill-deps:install"]);
+  run("check-bundle --pre", "node", ["scripts/check-bundle.mjs", "--pre", "darwin"]);
+  if (target.cross) {
+    const removeHostShims = createCrossHostShims(target);
+    try {
+      runMacosGates();
+    } finally {
+      removeHostShims();
+    }
+  }
+  generateMacosLicenses();
+
+  try {
+    info(`bundled CPython ✓ (${assertBundledMacosPython(DESKTOP_ROOT)})`);
+    if (signed)
+      info(
+        `bundled CPython 预签名 ${signBundledMacosPython(DESKTOP_ROOT, appIdentity)} 个 Mach-O ✓`,
+      );
+    buildMacosPcControlHost(DESKTOP_ROOT, signed ? appIdentity : null);
+    buildMacosLidHelper(DESKTOP_ROOT, signed ? appIdentity : null, LID_HELPER_NAME.me);
+  } catch (e) {
+    fail(e.message);
+  }
+  assertMacosTargetArch(target);
+
+  const env = {
+    ...process.env,
+    CARGO_TARGET_DIR: TARGET_DIR,
+    STABLEDGE_BUILD_CHANNEL: "me",
+    VITE_STABLEDGE_FLAVOR: "me",
+    VITE_STABLEDGE_UPDATER_ENABLED: "1",
+  };
+  delete env[ENV_POLICY_URL];
+  for (const key of NOTARIZE_ENV_KEYS) delete env[key];
+  const tauriArgs = ["run", "tauri", "build", "--", "--ci", "--features", "me"];
+  tauriArgs.push("--config", ME_CONFIG, "--config", ME_MACOS_CONFIG, "--config", LICENSES_CONFIG);
+  if (signed) {
+    // 证书 CN 是公开值；私钥留在钥匙串，不经过参数或文件。
+    fs.writeFileSync(
+      SIGN_CONFIG,
+      JSON.stringify({ bundle: { macOS: { signingIdentity: appIdentity } } }),
+    );
+    tauriArgs.push("--config", SIGN_CONFIG);
+  } else tauriArgs.push("--no-sign");
+  if (extraConfig) {
+    const policyUrl = testUpdatePolicyUrl(extraConfig);
+    if (policyUrl) env[ENV_POLICY_URL] = policyUrl;
+    info(`config: 叠加 ${extraConfig}（测试用，这个包不对外）；策略地址 ${policyUrl ?? "官方"}`);
+    tauriArgs.push("--config", extraConfig);
+  }
+  if (target.explicit) tauriArgs.push("--target", target.rustTriple);
+  try {
+    run("tauri build", "npm", tauriArgs, { env });
+  } finally {
+    fs.rmSync(SIGN_CONFIG, { force: true });
+  }
+
+  const version = JSON.parse(
+    fs.readFileSync(path.join(DESKTOP_ROOT, "package.json"), "utf-8"),
+  ).version;
+  const bundleDir = path.join(
+    TARGET_DIR,
+    ...(target.explicit ? [target.rustTriple] : []),
+    "release",
+    "bundle",
+  );
+  const appPath = path.join(bundleDir, "macos", `${PRODUCT_NAME}.app`);
+  assertMacosLicensesBundled(appPath);
+  const pkgName = `${PRODUCT_NAME}_${version}_${target.pkgArch}.pkg`;
+  const pkgPath = path.join(bundleDir, "pkg", pkgName);
+  const signEnv = signed
+    ? {
+        ...process.env,
+        STABLEDGE_RELEASE_SIGNED: "1",
+        APPLE_DEVELOPER_ID_APPLICATION: appIdentity,
+        APPLE_DEVELOPER_ID_INSTALLER: installerIdentity,
+      }
+    : { ...process.env, STABLEDGE_RELEASE_SIGNED: "0" };
+  // 关组件重定位：本机已登记同 identifier 的 .app（哪怕在构建目录里）时，Installer 会原地覆盖它而不装进 /Applications。
+  run("pkg-macos", "node", ["scripts/pkg-macos.mjs", "--no-relocate", appPath, pkgPath], {
+    env: signEnv,
+  });
+  if (signed) {
+    const profile = process.env.APPLE_NOTARYTOOL_PROFILE || DEFAULT_NOTARY_PROFILE;
+    run("notarize-macos", "node", ["scripts/notarize-macos.mjs", pkgPath], {
+      env: { ...signEnv, APPLE_NOTARYTOOL_PROFILE: profile },
+    });
+  }
+  // 应用内更新包：用 pkg-macos 修好软链、re-seal 之后的同一份 .app 打（§46）；不签，带到 Windows 发版机签。
+  const archiveName = `${PRODUCT_NAME}_${version}_${target.pkgArch}.app.tar.gz`;
+  const archivePath = path.join(bundleDir, "macos", archiveName);
+  fs.rmSync(archivePath, { force: true });
+  run("updater archive", "tar", tarCreateArgs(appPath, archivePath));
+  run("check-bundle --post", "node", ["scripts/check-bundle.mjs", "--post", "darwin"], {
+    env: {
+      ...signEnv,
+      CARGO_TARGET_DIR: TARGET_DIR,
+      STABLEDGE_BUNDLE_FLAVOR: "me",
+      STABLEDGE_BUILD_START_MS: String(startedAt),
+      STABLEDGE_UPDATER_REQUIRED: "0",
+    },
+  });
+
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  for (const file of [pkgPath, archivePath]) {
+    fs.copyFileSync(file, path.join(OUTPUT_DIR, path.basename(file)));
+    info(`OK · ${path.join(OUTPUT_DIR, path.basename(file))}`);
+  }
+  info(`耗时 ${Math.round((Date.now() - startedAt) / 1000)}s`);
+}
+
 /**
  * 随包分发、但不入 git 的依赖按各自 lockfile 重装（同 release.mjs 第 3 步）：office-worker、
  * skill-runtime（tsx/esbuild，缺了正式包启动即报 RESOURCE_BUNDLED_TSX_MISSING）、内置技能的 Python 依赖。
@@ -319,7 +818,8 @@ function installBundledDeps() {
 }
 
 async function main() {
-  if (process.platform !== "win32") fail("Me 目前只出 Windows NSIS 安装包");
+  if (process.platform === "darwin") return buildMacos();
+  if (process.platform !== "win32") fail("Me 只出 Windows NSIS 安装包与 macOS PKG");
   const signed = !noSign;
   if (signed) checkSigningSetup();
 

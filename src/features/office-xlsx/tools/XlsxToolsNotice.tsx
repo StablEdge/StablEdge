@@ -5,6 +5,7 @@
 import { X } from "../../../shared/ui/icons";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { localizeShortcutText } from "../../../i18n/modKey";
 import { ICON_BUTTON_CLASS } from "../../../shared/ui/fieldControlStyles";
 
 export const XLSX_TOOLS_NOTICE_MS = 6000;
@@ -47,7 +48,7 @@ export function XlsxToolsNotice({
           notice.tone === "error" ? "text-danger" : "text-fg-secondary"
         }`}
       >
-        <span className="min-w-0">{t(notice.key, notice.params)}</span>
+        <span className="min-w-0">{localizeShortcutText(t(notice.key, notice.params))}</span>
         <button
           type="button"
           aria-label={t("office.xlsxTools.notice.dismiss")}

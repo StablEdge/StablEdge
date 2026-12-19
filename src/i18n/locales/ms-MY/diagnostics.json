@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "Keluar biasa",
   "lastExit.reason.user_exit": "Keluar oleh pengguna",
   "lastExit.reason.tray_exit": "Keluar dari menu dulang",
+  "lastExit.reason.tray_exitMac": "Keluar daripada ikon bar menu",
   "lastExit.reason.relaunch": "Aplikasi dimulakan semula",
   "lastExit.reason.update_restart": "Dimulakan semula selepas kemas kini dipasang",
   "lastExit.reason.panic": "Aplikasi terhempas",

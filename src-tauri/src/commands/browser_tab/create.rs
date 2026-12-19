@@ -106,6 +106,8 @@ pub async fn browser_tab_create(
     let nav_label = label.clone();
     let nav_page = CurrentPage::default();
     let load_page = nav_page.clone();
+    #[cfg(target_os = "macos")]
+    let (load_app, load_tab) = (app.clone(), tab_id.clone());
     let title_app = app.clone();
     let title_tab = tab_id.clone();
     let open_app = app.clone();
@@ -140,6 +142,17 @@ pub async fn browser_tab_create(
             ) {
                 return false;
             }
+            // macOS：页内用户缩放信令（§76），改原生 pageZoom 后拦下这次伪导航。
+            #[cfg(target_os = "macos")]
+            if let Some(user) = super::zoom_macos::parse_signal(target) {
+                if let (Some(user), Some(webview)) = (user, nav_app.get_webview(&nav_label)) {
+                    let native = super::zoom_macos::set_user(&nav_label, user);
+                    tauri::async_runtime::spawn(async move {
+                        let _ = webview.set_zoom(native);
+                    });
+                }
+                return false;
+            }
             // 页内链接不经创建 / navigate 命令：file: 目标在此补做 scope 校验并改走预览协议，
             // 预览 URL 只放行宿主发起或预览页内的跳转。
             let current = current_page(&nav_page);
@@ -160,6 +173,9 @@ pub async fn browser_tab_create(
             }
             // 路径与参数名入日志（不记参数值），同一标签的快速连跳合并，便于看出登录死循环。
             nav_log::navigating(OP, &nav_tab, target);
+            // macOS：WKWebView 对 iframe 导航也走这个回调（WebView2 的 NavigationStarting 只有主框架），
+            // 在这里回传会把地址栏 / 历史改成 iframe 地址；改由 on_page_load（只有主框架）回传（§76）。
+            #[cfg(not(target_os = "macos"))]
             let _ = nav_app.emit_to(
                 win_labels::MAIN,
                 events::BROWSER_TAB_NAVIGATED,
@@ -211,6 +227,18 @@ pub async fn browser_tab_create(
             if payload.event() == PageLoadEvent::Started {
                 record_page(&load_page, payload.url());
                 apply_committed_page_background(OP, &webview, payload.url());
+            }
+            // macOS：主框架导航开始 / 完成（完成时是重定向后的最终地址）回传前端，同地址前端幂等。
+            #[cfg(target_os = "macos")]
+            {
+                let _ = load_app.emit_to(
+                    win_labels::MAIN,
+                    events::BROWSER_TAB_NAVIGATED,
+                    BrowserTabNavigatedPayload {
+                        tab_id: load_tab.clone(),
+                        url: url_for_frontend(OP, payload.url()),
+                    },
+                );
             }
         })
         .on_document_title_changed(move |_webview, title| {
@@ -276,9 +304,15 @@ pub async fn browser_tab_create(
             true
         });
     builder = with_browser_profile(builder, identity_data_dir);
+    // macOS：WKWebView 不认 data_directory，自建身份改绑独立 WKWebsiteDataStore（§81）。
+    #[cfg(target_os = "macos")]
+    let builder = crate::commands::browser_identity::store_macos::apply(builder, &identity_id);
     #[cfg(not(windows))]
     let builder =
         builder.initialization_script(crate::commands::browser_context_menu::context_menu_script());
+    // macOS WKWebView 默认 UA 被站点风控误判，覆盖成完整 Safari UA（见常量注释）。
+    #[cfg(target_os = "macos")]
+    let builder = builder.user_agent(super::constants::MACOS_BROWSER_USER_AGENT);
     // 上方复用检查与这里之间隔着多个 await，同一 tab 的两路并发创建都可能穿过检查；
     // 后到者在此撞上同名 label 时改按复用处理，不把竞态暴露成"页面加载失败"。
     // 先到者可能带着另一个 URL，这里重定位 + 显示，并在当前 URL 与目标不同时导航过去。

@@ -43,6 +43,14 @@ export const DEP_DIRS = Object.freeze([
 ]);
 const RESOURCE_DIR = "src-tauri/resources";
 const BINARIES_DIR = "src-tauri/binaries";
+/**
+ * macOS（保护清单 §98）：tauri.macos.conf.json 按单个文件列出的本机编译产物（gitignore，导出树里没有），
+ * build script 缺了就失败；只在 darwin 上从依赖仓库拷过来，跑完连同为它建的空目录一起删掉。
+ */
+export const MACOS_DEP_FILES = Object.freeze([
+  "plugin/com.stabledge.pc-control.macos/payload/worker/pc-host",
+  "plugin/com.stabledge.pc-control.macos12/payload/worker/pc-host",
+]);
 
 export function parseArgs(argv) {
   const opts = { root: null, depsFrom: null, python: null, only: [...STEPS] };
@@ -76,7 +84,7 @@ function link(target, source) {
 }
 
 /** 把导出树缺的依赖目录链接到依赖仓库；返回建了哪些链接。 */
-export function linkDeps(root, depsFrom) {
+export function linkDeps(root, depsFrom, platform = process.platform) {
   const made = [];
   const want = [...DEP_DIRS];
   const resSrc = path.join(depsFrom, RESOURCE_DIR);
@@ -104,7 +112,27 @@ export function linkDeps(root, depsFrom) {
       }
     }
   }
+  if (platform === "darwin") {
+    for (const rel of MACOS_DEP_FILES) {
+      const target = path.join(root, rel);
+      const source = path.join(depsFrom, rel);
+      if (fs.existsSync(target) || !fs.existsSync(source)) continue;
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(source, target);
+      made.push(rel);
+    }
+  }
   return made;
+}
+
+/** 删掉 rel 所在的、已经变空的上级目录（不越过导出树根），导出树恢复原样、哈希不变。 */
+function pruneEmptyParents(root, rel) {
+  let dir = path.dirname(path.join(root, rel));
+  const stop = path.resolve(root);
+  while (path.resolve(dir) !== stop && fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
+    fs.rmdirSync(dir);
+    dir = path.dirname(dir);
+  }
 }
 
 /** 拆掉 linkDeps 建的链接和拷贝：链接只删链接本身（不递归、不碰源），导出树恢复成不带依赖的样子。 */
@@ -115,6 +143,7 @@ export function unlinkDeps(root, made) {
     if (!st) continue;
     if (st.isSymbolicLink()) fs.unlinkSync(target);
     else if (st.isFile()) fs.rmSync(target);
+    if (MACOS_DEP_FILES.includes(rel)) pruneEmptyParents(root, rel);
   }
   const binDst = path.join(root, BINARIES_DIR);
   if (fs.existsSync(binDst) && fs.readdirSync(binDst).length === 0) fs.rmdirSync(binDst);

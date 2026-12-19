@@ -44,9 +44,20 @@ pub(crate) fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::
             tracing::warn!(%error, "failed to reveal centered main window");
         }
     }
-    // 常驻托盘：进程启动即挂上（登录前 / 启动失败页均可右键退出）；
+    // Windows/Linux：常驻托盘，进程启动即挂上（登录前 / 启动失败页均可右键退出）；
     // 前端壳层稍后按 UI 语言刷新菜单文案，绝不移除图标。
+    // macOS：菜单栏托盘由 `window_macos_ensure_tray`（前端 `useMacOSMenubarTray`）
+    // 单独负责，不在此安装通用 `main-tray`，避免菜单栏出现重复图标。
+    #[cfg(not(target_os = "macos"))]
     commands::window::install_resident_tray(app.handle());
+    // macOS 合盖继续工作（保护清单 §47）：按本机设置连后台助手、定时报平安；其它平台 no-op。
+    crate::lid_awake::start(app.handle());
+    // macOS 开机启动从旧式 LaunchAgent 迁到 SMAppService 登录项（保护清单 §48）；其它平台 no-op。
+    #[cfg(target_os = "macos")]
+    std::thread::spawn(crate::autostart::migrate_legacy_login_item);
+    // macOS：WebKit 交给主线程的回包 / 图层提交偶发叫不醒主线程，后台定时补唤醒（保护清单 §77）。
+    #[cfg(target_os = "macos")]
+    crate::macos_runloop_pump::start();
     // 上次专注时崩溃、壁纸还是纯色：按备份换回。换壁纸会广播设置变更，不挡启动。
     std::thread::spawn(crate::focus::wallpaper::restore_now);
     // **P4-5：启动期资源存在性检查。** 必须发生在 `AppState::initialize`

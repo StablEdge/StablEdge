@@ -44,6 +44,14 @@ pub(super) const FAVICON_USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
+/// macOS 内嵌 WKWebView 的默认 UA 缺少结尾的 `Version/<x> Safari/605.1.15` 标记
+/// （形如 `...AppleWebKit/605.1.15 (KHTML, like Gecko)` 即截断），百度、B 站等站点的
+/// 风控会据此把它判成未知/自动化客户端，返回空白页或强制跳转验证码/登录墙。补齐成
+/// 完整 Safari UA 后即按正常桌面浏览器对待。WebKit token `605.1.15` 为 Safari 固定值，
+/// 与 `Version` 解耦，仅 macOS 需要覆盖（Windows 用 WebView2、Linux 用 WebKitGTK 各自正常）。
+#[cfg(target_os = "macos")]
+pub(super) const MACOS_BROWSER_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15";
+
 /// 解析页面 `<link rel=icon>` 时最多扫描的 HTML 字节数（图标声明都在 <head>，
 /// 256 KiB 足够覆盖且避免把整页大文档读进内存）。
 pub(super) const FAVICON_HTML_SCAN_MAX_BYTES: usize = 256 * 1024;

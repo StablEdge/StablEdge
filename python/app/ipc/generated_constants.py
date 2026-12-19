@@ -73,6 +73,7 @@ HOST_EVENT_ISSUE_SYNC_CHANGED: Final[str] = "issue_sync_changed"
 HOST_EVENT_ISSUE_INTAKE_CHANGED: Final[str] = "issue_intake_changed"
 HOST_EVENT_SYNC_DOMAIN_UPDATED: Final[str] = "sync_domain_updated"
 HOST_EVENT_FS_WATCH_CHANGED: Final[str] = "fs_watch_changed"
+HOST_EVENT_LID_AWAKE_STATUS_CHANGED: Final[str] = "lid_awake_status_changed"
 HOST_EVENT_PLUGIN_SURFACE_MESSAGE: Final[str] = "plugin_surface_message"
 HOST_EVENT_PLUGIN_WINDOW_WEB_NAVIGATED: Final[str] = "plugin_window_web_navigated"
 HOST_EVENT_INBOX_CHANGED: Final[str] = "inbox_changed"
@@ -181,6 +182,7 @@ HOST_EVENT_NAMES: Final[tuple[str, ...]] = (
     HOST_EVENT_ISSUE_INTAKE_CHANGED,
     HOST_EVENT_SYNC_DOMAIN_UPDATED,
     HOST_EVENT_FS_WATCH_CHANGED,
+    HOST_EVENT_LID_AWAKE_STATUS_CHANGED,
     HOST_EVENT_PLUGIN_SURFACE_MESSAGE,
     HOST_EVENT_PLUGIN_WINDOW_WEB_NAVIGATED,
     HOST_EVENT_INBOX_CHANGED,

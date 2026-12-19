@@ -480,6 +480,8 @@ fn v3_static_topbar_needs_no_workspace_worker_or_payload() {
     assert!(manifest.validate().is_ok());
 }
 
+/// perf-monitor 只声明 `windows-x86_64`，其它平台解析即 `UnsupportedPlatform`。
+#[cfg(target_os = "windows")]
 #[test]
 fn perf_monitor_uses_the_generic_sandbox_surface_contract() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

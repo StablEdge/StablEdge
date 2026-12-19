@@ -44,6 +44,8 @@ function stubStore() {
 }
 
 async function finish(user: ReturnType<typeof userEvent.setup>) {
+  // mac 分支多一步通知授权（StepNotification，保护清单 §51）：路径 → 范围 → 通知 → 确认。
+  await user.click(screen.getByTestId("onboarding-next"));
   await user.click(screen.getByTestId("onboarding-next"));
   await user.click(screen.getByTestId("onboarding-next"));
   await user.click(screen.getByTestId("onboarding-finish"));

@@ -13,6 +13,7 @@ import { OFFICE_EDITOR_ATTR } from "../office-save/constants";
 import { useConversationFindStore } from "../conversation-find/conversationFindStore";
 import { openConversationSearchModal } from "../conversation-search";
 import { useFileSearchStore } from "../file-search/fileSearchStore";
+import { isMacOS } from "../../platform/os";
 import { useChatStore } from "../../stores/chatStore";
 import { useEditorStore } from "../../stores/editorStore";
 import { useUiPreferences } from "../../stores/uiPreferencesStore";
@@ -106,8 +107,7 @@ export function resolveSearchTarget(): SearchTarget {
 
 /** Ctrl/Cmd+F：按当前聚焦栏分发；Monaco / 终端自带查找时让位。 */
 export function handleWorkspaceFindShortcut(event: KeyboardEvent): boolean {
-  const isMac = navigator.platform.toLowerCase().includes("mac");
-  const mod = isMac ? event.metaKey : event.ctrlKey;
+  const mod = isMacOS() ? event.metaKey : event.ctrlKey;
   if (!mod || event.altKey || event.key.toLowerCase() !== "f") return false;
 
   if (event.shiftKey) {

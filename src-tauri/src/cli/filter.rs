@@ -27,6 +27,11 @@ pub fn invocation(entry: &CliToolEntry) -> String {
     if super::shim::eligible(entry) {
         return entry.name.clone();
     }
+    // macOS（mac 分支）：登记路径所在目录不在 Agent PATH 上，只写文件名找不到，改给绝对路径。
+    #[cfg(target_os = "macos")]
+    if let Some(path) = super::shim_macos::path_invocation(entry) {
+        return path;
+    }
     entry
         .path
         .as_deref()

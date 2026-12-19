@@ -119,6 +119,17 @@ pub(crate) fn completed(result: &str) -> Result<AsrReply, AsrError> {
 }
 
 pub(crate) fn bundled_ffmpeg() -> PathBuf {
+    // mac 源码树里的通用二进制在 resources/ffmpeg-macos/ffmpeg（打包时才映射到 ffmpeg/，保护清单 §51）。
+    #[cfg(target_os = "macos")]
+    {
+        let mac = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("ffmpeg-macos")
+            .join("ffmpeg");
+        assert!(mac.is_file(), "bundled ffmpeg in src-tauri/resources/ffmpeg-macos");
+        return mac;
+    }
+    #[allow(unreachable_code)]
     let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources");
     ffmpeg::resolve_ffmpeg(&resources).expect("bundled ffmpeg in src-tauri/resources/ffmpeg")
 }

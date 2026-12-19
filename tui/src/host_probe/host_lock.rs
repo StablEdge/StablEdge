@@ -57,13 +57,14 @@ fn from_probe(probe: io::Result<LockProbe>, lock: &Path) -> LockState {
     }
 }
 
-#[cfg(windows)]
+// mac 分支 §63：macOS 的宿主锁是 flock，同样用共享的 probe_shared。
+#[cfg(any(windows, target_os = "macos"))]
 fn probe(lock: &Path) -> io::Result<LockProbe> {
     stabledge_storage_locator::probe_shared(lock)
 }
 
 /// 其他平台的锁由各平台分支以新文件补；这里只看在不在，不探有没有人拿着（行为和以前一样）。
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn probe(lock: &Path) -> io::Result<LockProbe> {
     Ok(if lock.is_file() {
         LockProbe::Free

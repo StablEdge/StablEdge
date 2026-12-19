@@ -46,6 +46,10 @@ def test_only_the_team_sidecar_runs_the_team_route_self_check(
         patch.object(build.subprocess, "run") as run,
         patch.object(build.shutil, "copytree"),
         patch.object(build, "run_self_check") as self_check,
+        # mac 分支：本机是 macOS 时 build_sidecar 还会改写手册、准备 macOS 12 兼容版 pdfium（保护清单 §52 / §40），
+        # 这里只测形态分支，两步都替身掉。
+        patch.object(build, "apply_macos_overlay", return_value=[]),
+        patch.object(build, "macos12_pdfium_compat_args", return_value=[]),
     ):
         build.build_sidecar("py", "x86_64-test", build_extras.Extras())
     run.assert_called_once()

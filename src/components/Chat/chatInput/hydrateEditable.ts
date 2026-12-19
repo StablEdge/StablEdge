@@ -103,8 +103,10 @@ function hintTokenRegExp(hints: ChipHints | undefined): RegExp | null {
     ...(hints?.mentions ?? []).map((name) => MENTION_SIGIL + name),
   ].sort((a, b) => b.length - a.length);
   if (tokens.length === 0) return null;
+  // 不用 lookbehind（macOS 12 的 WebKit 15 不支持）：前一个字符用 `(^|[^\w#@])` 吃进来，
+  // 调用方取第 2 组作为 token，并把 lastIndex 退回 token 末字符，等价于不消耗前缀。
   return new RegExp(
-    `(?<![\\w${SKILL_SIGIL}${MENTION_SIGIL}])(${tokens.map(escapeRegExp).join("|")})(?![\\w.-])`,
+    `(^|[^\\w${SKILL_SIGIL}${MENTION_SIGIL}])(${tokens.map(escapeRegExp).join("|")})(?![\\w.-])`,
     "g",
   );
 }
@@ -119,13 +121,16 @@ function appendTextWithHintChips(
     return;
   }
   let last = 0;
-  for (const match of part.matchAll(hintRe)) {
-    const index = match.index ?? 0;
+  hintRe.lastIndex = 0;
+  for (let match = hintRe.exec(part); match; match = hintRe.exec(part)) {
+    const token = match[2];
+    const index = match.index + match[1].length;
     if (index > last) append(document.createTextNode(part.slice(last, index)));
-    const token = match[1];
     const name = token.slice(1);
     append(token.startsWith(SKILL_SIGIL) ? createSkillChip(name) : createMentionChip(name, name));
     last = index + token.length;
+    // token 末字符可能就是下一个 token 合法的前导字符（如 `#a)#b`），退回一位重新参与匹配。
+    hintRe.lastIndex = Math.max(last - 1, match.index + 1);
   }
   if (last < part.length) append(document.createTextNode(part.slice(last)));
 }

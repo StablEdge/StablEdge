@@ -195,8 +195,29 @@ def subagent_recursion_limit(max_iterations: int) -> int:
 
 
 def subagent_display_title(title: str, task: str) -> str:
-    """子任务卡片标题：优先用模型给的短标题，没给时退回 task 开头。"""
-    return (title.strip() or task.strip())[:SUBAGENT_TITLE_MAX_CHARS]
+    """子任务卡片标题：优先用模型给的短标题，没给时退回 task 开头。
+
+    标题会写进单行的唤醒标题（``### 名称「标题」· …``），先把换行、制表等空白压成单个空格再截断。
+    """
+    return (single_line(title or "") or single_line(task or ""))[:SUBAGENT_TITLE_MAX_CHARS]
+
+
+def single_line(text: str) -> str:
+    """所有空白（含换行、制表）压成单个空格并去掉首尾空白。"""
+    return " ".join(text.split())
+
+
+SUBAGENT_FOLLOWUP_SUFFIX = " · 追问"
+
+
+def subagent_followup_title(previous: str, text: str) -> str:
+    """追问续跑的标题：沿用原标题加「· 追问」后缀（多次追问不叠加）；没有原标题才退回追问正文开头。"""
+    base = single_line(previous or "")
+    while base.endswith(SUBAGENT_FOLLOWUP_SUFFIX):
+        base = base[: -len(SUBAGENT_FOLLOWUP_SUFFIX)].rstrip()
+    if not base:
+        return subagent_display_title("", text)
+    return base[: SUBAGENT_TITLE_MAX_CHARS - len(SUBAGENT_FOLLOWUP_SUFFIX)].rstrip() + SUBAGENT_FOLLOWUP_SUFFIX
 
 
 def _instance_thread_id(

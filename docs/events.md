@@ -1851,7 +1851,6 @@ type ConversationCreatedPayload = {
 - `thread_id`：记忆所属对话 id。
 - 类型：生成的 `ThreadMemoryChangedPayload`（源头 `src-tauri/src/recall/thread_memory.rs`）；名称常量真相源：
   `src-tauri/src/ipc/constants.rs::events::THREAD_MEMORY_CHANGED` ↔ 生成的 `HOST_EVENT.THREAD_MEMORY_CHANGED`。
-
 ### 2.31 手机随行：`mobile_pair_request` / `mobile_pair_resolved` / `mobile_devices_changed` / `mobile_inbound` / `mobile_relay_state`
 
 - **来源**：宿主 `src-tauri/src/mobile/server.rs`、`service.rs`、`commands.rs`（方案见 `docs/手机随行配对方案.md`）。
@@ -2524,7 +2523,7 @@ Worker 在一次 `worker.invoke` 的处理过程中用 `context.progress(value, 
 | `countdown` | 快自动结束了：空闲退出前 10 秒、整场上限前 1 分钟起每整秒发一条；又有人说话 / 打字时发一条 `remainingMs` 为空的表示清掉 | `code`：`IDLE` = 太久没说话，`SESSION_LIMIT` = 到整场时长上限；`remainingMs` |
 | `finishing` | 不再收音，等剩下的段转完 | `code`：空 = 用户停止，`IDLE` / `SESSION_LIMIT` = 自动结束 |
 | `ended` / `cancelled` | 会话正常结束（所有段都已出结果）/ 被取消（没转完的段丢掉，之后不再发该会话的任何事件） | `ended` 的 `code` 同 `finishing` |
-| `error` | 会话出错结束：麦克风故障（先把正在说的段切出转完）、开麦 5 秒收不到音频帧（`VOICE_INPUT_NO_AUDIO`）、整场没有说话声（`VOICE_INPUT_NO_SPEECH`） | `code` / `text` |
+| `error` | 会话出错结束：麦克风故障（先把正在说的段切出转完）、开麦 5 秒收不到音频帧（`VOICE_INPUT_NO_AUDIO`）、整场没有说话声（`VOICE_INPUT_NO_SPEECH`）、macOS 麦克风没授权（`VOICE_INPUT_PERMISSION_DENIED`，等系统授权框期间还没发 `ready`） | `code` / `text` |
 
 - 断句与退出规则（阈值都是 `contracts.rs` 常量）：连续有声 200 ms 才算开口；说完停顿 `autoStopSilenceMs`（设置里 1–5 秒，默认 3 秒）切一段；单段上限 60 秒与模型 `max_duration_seconds` 取小；每段前留 300 ms；说话不足 300 ms 的段丢弃；同时最多 2 段在转写；最后一次说话或打字后 60 秒退出；整场 10 分钟上限。
 - `voice_input_activity`（无参、无事件）：听写中用户在输入框打字时前端节流调用，重置空闲退出计时。没有会话时返回 false。
@@ -2905,6 +2904,15 @@ type ContentAuditNotice = {
 
 - 名称常量真相源：`sync/content_audit/notice.rs::CONTENT_AUDIT_NOTICE_CHANGED`（`HOST_EVENTS` 经 `codegen_ipc::host_events`
   并入 `HOST_EVENT`）。不进插件窗口转发白名单。改动后需重跑 `codegen:ipc` 与 `codegen:commands`。
+### 2.77 `lid_awake_status_changed`（macOS 专属，保护清单 §47）
+
+合盖继续工作的状态变了：开关、阈值、后台助手登记状态（待允许 / 已允许），或助手报来的效果（生效 / 电量低暂停 / 过热暂停 / 连不上）。
+
+- **来源**：宿主 `src-tauri/src/lid_awake/macos/mod.rs` 的 `lid-awake` 后台线程，每轮快照与上一轮不同时发；托盘勾选项切换后也会走到这里。
+- **发送方式**：`app.emit(...)` 全窗口广播；best-effort，失败只记 warn。Windows / Linux 从不发。
+- **payload**：`LidAwakeStatus`（与命令 `lid_awake_status` 返回值相同，specta 生成到 `src/generated/commands.ts`）。
+- **监听方**：`src/features/mac-lid/useLidAwakeStatus.ts`（设置 › 窗口与启动、授权向导第 2 步）；`useLidAwakeTraySync.ts`（菜单栏托盘勾选项与状态行、电量低 / 过热暂停时的系统通知，仅 mac 主窗口挂载）。
+- 名称常量真相源：`src-tauri/src/ipc/constants/lid_awake_events.rs::LID_AWAKE_STATUS_CHANGED`（由 `ipc/constants.rs::events` 重导出并列入 `events::ALL`）↔ 生成的 `HOST_EVENT.LID_AWAKE_STATUS_CHANGED`。
 
 ### 2.77 `me_core_status_changed`（StablEdge Me 本地模型核心，D3b）
 

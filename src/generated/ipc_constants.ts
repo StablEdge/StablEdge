@@ -69,6 +69,7 @@ export const HOST_EVENT = {
   ISSUE_INTAKE_CHANGED: "issue_intake_changed",
   SYNC_DOMAIN_UPDATED: "sync_domain_updated",
   FS_WATCH_CHANGED: "fs_watch_changed",
+  LID_AWAKE_STATUS_CHANGED: "lid_awake_status_changed",
   PLUGIN_SURFACE_MESSAGE: "plugin_surface_message",
   PLUGIN_WINDOW_WEB_NAVIGATED: "plugin_window_web_navigated",
   INBOX_CHANGED: "inbox_changed",

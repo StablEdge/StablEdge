@@ -25,6 +25,7 @@ import {
   CHAT_OPTION_CLASS,
   CHAT_OPTION_SELECTED_CLASS,
 } from "../../../features/chat/surface/chatSurfaceStyles";
+import { localizeModKeyText } from "../../../i18n/modKey";
 
 function parseStoredAnswers(
   answer: string | undefined,
@@ -256,7 +257,7 @@ function AskQuestionForm({
         ? multi
           ? t("question.missing", { count: missing })
           : t("question.pickOrType")
-        : t("question.submitShortcut"),
+        : localizeModKeyText(t("question.submitShortcut")),
     canSubmit,
     onSubmit: handleSubmit,
     t,

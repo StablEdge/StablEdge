@@ -124,6 +124,8 @@ fn windows_shells_submit_with_carriage_return_only() {
     );
 }
 
+// mac 分支 M7：macOS / Linux 的 Agent Bash 不写 `cd`，见 `bootstrap_unix_tests.rs`（保护清单）。
+#[cfg(target_os = "windows")]
 #[test]
 fn bootstrap_appends_user_command_after_cd_for_bash() {
     let cwd = PathBuf::from(r"C:\ws");
@@ -172,7 +174,8 @@ fn user_bash_env_keeps_invoking_directory() {
     assert_eq!(command.get_cwd().map(PathBuf::from), Some(cwd));
 }
 
-/// Agent Bash 会话照写启动 `cd`：它跑完才报第一次「命令结束」。
+/// Agent Bash 会话照写启动 `cd`：它跑完才报第一次「命令结束」。（mac 分支 M7：仅 Windows。）
+#[cfg(target_os = "windows")]
 #[test]
 fn agent_bash_bootstrap_still_writes_cd() {
     let cwd = PathBuf::from(r"C:\ws");

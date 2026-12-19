@@ -17,7 +17,11 @@ import {
   chipHintsFromMetadata,
 } from "./chatInput";
 import { modelImageAttachmentsOf } from "./modelImageAttachments";
-import { isComposingKey, isSubmitEnter } from "../../features/chat/composer/composerKeys";
+import {
+  isComposingKey,
+  isSubmitEnter,
+  swallowImeConfirmEnter,
+} from "../../features/chat/composer/composerKeys";
 import { liveAttachedFiles } from "../../features/chat/composer/composerPayload";
 import { bubbleResendReferences } from "./bubbleResendReferences";
 import {
@@ -283,7 +287,11 @@ export function useBubbleEditSession({
 
   const handleEditKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (isComposingKey(e, composingRef)) return;
+      if (isComposingKey(e, composingRef)) {
+        // macOS 输入法确认选词的 Enter 不吞掉会在 contentEditable 里多插一个换行（§51）。
+        swallowImeConfirmEnter(e, composingRef);
+        return;
+      }
       if (isSubmitEnter(e, composingRef)) {
         e.preventDefault();
         void handleEditConfirm();

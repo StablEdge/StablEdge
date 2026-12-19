@@ -8,6 +8,7 @@ CLI 不是可调用的工具：条目只告诉模型「有这个命令、怎么�
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 from typing import Any
 
@@ -18,7 +19,7 @@ from app.cli.visibility import cli_visible
 from app.runtime.context import current_thread_id
 
 #: 每条 CLI 条目的用法说明：只经 terminal、按 shell 授权档位审批，不暗示任何免审批途径。
-CLI_SEARCH_USAGE = (
+_CLI_SEARCH_USAGE_WINDOWS = (
     f"Local CLI, not a tool: run it with the {TERMINAL_TOOL_NAME} tool using the invocation "
     "(or the path, if the name is not found or an argument contains & | < > ^ %); "
     "it is approved per the user's shell authorization level. "
@@ -26,6 +27,23 @@ CLI_SEARCH_USAGE = (
     "以用户本人账号登录的平台 CLI：查询直接执行，写操作每次弹确认卡；"
     "外部会话里不可用，也不要尝试；不要读取或打印它的令牌和配置。"
 )
+#: macOS / Linux（mac 分支）：shim 是 ``#!/bin/sh`` + ``exec``，没有 cmd 的二次解释，参数按 bash / zsh 正常加引号。
+_CLI_SEARCH_USAGE_POSIX = (
+    f"Local CLI, not a tool: run it with the {TERMINAL_TOOL_NAME} tool using the invocation "
+    "(or the path, if the name is not found); quote arguments as you normally would in bash / zsh; "
+    "it is approved per the user's shell authorization level. "
+    # 0.4.6 合并：本人身份平台 CLI 的口径与平台无关，照 Windows 版带上（逐字同上）。
+    "以用户本人账号登录的平台 CLI：查询直接执行，写操作每次弹确认卡；"
+    "外部会话里不可用，也不要尝试；不要读取或打印它的令牌和配置。"
+)
+
+
+def _search_usage_for(platform: str) -> str:
+    """按平台取用法说明：Windows 是 domode 原文，其余是 POSIX 版。"""
+    return _CLI_SEARCH_USAGE_WINDOWS if platform == "win32" else _CLI_SEARCH_USAGE_POSIX
+
+
+CLI_SEARCH_USAGE = _search_usage_for(sys.platform)
 _THREAD_ID_KEY = "thread_id"
 _PATH_KEY = "path"
 

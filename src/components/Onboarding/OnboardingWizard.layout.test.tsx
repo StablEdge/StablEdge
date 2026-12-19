@@ -60,6 +60,8 @@ describe("OnboardingWizard 布局", () => {
     const next = screen.getByTestId("onboarding-next");
     expect(next).toBeEnabled();
     await user.click(next);
+    // mac 分支：第 3 步是通知授权（StepNotification，保护清单 §51），再下一步才到确认页。
+    await user.click(screen.getByTestId("onboarding-next"));
     expect(screen.getByTestId("onboarding-finish")).toBeInTheDocument();
   });
 
@@ -89,6 +91,8 @@ describe("OnboardingWizard 布局", () => {
     const input = screen.getByTestId("onboarding-kb-path");
     await user.clear(input);
     await user.type(input, "C:\\Users\\demo");
+    // mac 分支多一步通知授权（§51）：路径 → 范围 → 通知 → 确认。
+    await user.click(screen.getByTestId("onboarding-next"));
     await user.click(screen.getByTestId("onboarding-next"));
     await user.click(screen.getByTestId("onboarding-next"));
     await user.click(screen.getByTestId("onboarding-finish"));

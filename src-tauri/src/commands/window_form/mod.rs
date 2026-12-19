@@ -9,7 +9,19 @@
 //! 内嵌浏览器还是用户的系统浏览器。
 //! 几何约定：岛的锚点是小球**右下角**的物理像素坐标；orb ↔ capsule 切换时锚点不动，
 //! 胶囊向左上生长，并夹紧在锚点所在显示器的工作区内。
+//!
+//! # 为什么全模块用 [`Window`] 而不是 `WebviewWindow`
+//!
+//! `WebviewWindow` 作为命令参数注入时，Tauri 会要求「该窗口挂着的每个 webview 的 label
+//! 都等于窗口自己的 label」（`Window::is_webview_window`）。而编辑工作区的浏览器标签是
+//! 通过 `Window::add_child` 挂进**主窗口**的子 webview（`browser-tab-<uuid>`），所以用户
+//! 一旦打开过任意一个浏览器标签，主窗口就不再满足这个条件，本域所有命令都会以
+//! `current webview is not a WebviewWindow` 注入失败——表现为点岛图标只闪一下、进不了岛。
+//!
+//! `Window` 的注入没有这个前提，且窗口几何 API（尺寸 / 位置 / 置顶 / 阴影 / 原生句柄）
+//! 本来就都在 `Window` 上，`WebviewWindow` 只是转发，因此改用 `Window` 没有任何能力损失。
 mod backdrop;
+mod chrome;
 mod geometry;
 mod placement;
 mod reveal;
@@ -274,6 +286,8 @@ fn enter_island(window: &Window, anchor: Option<PhysicalPoint>) -> CommandResult
         .map_err(|e| step_err(OP, "set_resizable", e))?;
     // 透明窗口的矩形阴影会在小球四周露出一圈方框。
     let _ = window.set_shadow(false);
+    // macOS：红绿灯与 titled 窗口背景会跟着缩进小球里，按下去。
+    chrome::set_suppressed(window, true);
     clear_backdrop(window);
     set_rounded_corners(window, false);
     set_layout(IslandLayout::Orb);
@@ -325,6 +339,7 @@ fn leave_island(window: &Window) -> CommandResult<()> {
         let _ = window.center();
     }
     let _ = window.set_shadow(true);
+    chrome::set_suppressed(window, false);
     set_rounded_corners(window, false);
     // 先改形态再套毛玻璃：`apply_window_backdrop` 在「岛 + 小球」下会拒绝重套。
     set_layout(IslandLayout::Orb);
@@ -342,6 +357,8 @@ pub(crate) fn leave_island_before_exit(app: &tauri::AppHandle) {
     if current() != AppForm::Island {
         return;
     }
+    // 用 `get_window` 而不是 `get_webview_window`：后者要求窗口只挂着一个同名 webview，
+    // 主窗口一旦开过内嵌浏览器标签就不满足，会拿不到窗口。见本模块顶部注释。
     let Some(window) = app.get_window(crate::ipc::constants::windows::MAIN) else {
         return;
     };

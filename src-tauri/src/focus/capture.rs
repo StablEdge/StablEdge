@@ -8,6 +8,8 @@
 //!
 //! 枚举与取帧只在 `focus-screen` 特性下编译；没开时（纯终端宿主）只剩目标的类型。
 
+#[cfg(all(target_os = "macos", feature = "focus-screen"))]
+mod macos;
 #[cfg(all(target_os = "windows", feature = "focus-screen"))]
 mod win32;
 
@@ -73,14 +75,18 @@ impl std::fmt::Display for CaptureError {
     }
 }
 
-/// 当前可以锁定的应用窗口（按 Z 序，最上面的在前）。非 Windows 平台为空。
+/// 当前可以锁定的应用窗口（按 Z 序，最上面的在前）。Windows、macOS 以外的平台为空。
 #[cfg(feature = "focus-screen")]
 pub fn list_windows() -> Vec<WindowInfo> {
     #[cfg(target_os = "windows")]
     {
         win32::list_windows(std::process::id())
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::list_windows(std::process::id())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Vec::new()
     }
@@ -194,11 +200,15 @@ fn capture_window(hwnd: i64) -> Result<image::RgbaImage, CaptureError> {
     {
         win32::capture_window(hwnd)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::capture_window(hwnd)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = hwnd;
         Err(CaptureError::Gone(
-            "锁定应用窗口目前只支持 Windows".to_owned(),
+            "锁定应用窗口目前只支持 Windows 和 macOS".to_owned(),
         ))
     }
 }

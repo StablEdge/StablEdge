@@ -7,7 +7,12 @@ import {
   CONTEXT_MENU_MIN_WIDTH_CLASS,
   ContextMenuShell,
 } from "../../shared/ui/overlay";
-import { EditMenuItem, EDIT_MENU_BOUNDARY_PADDING, editShortcut } from "../../shared/ui/editMenu";
+import {
+  EditMenuItem,
+  EDIT_MENU_BOUNDARY_PADDING,
+  editShortcut,
+  redoShortcut,
+} from "../../shared/ui/editMenu";
 import type { PasteEventLike } from "../../features/chat/composer/composerPaste";
 import {
   installAppClipboardMirror,
@@ -125,7 +130,7 @@ export function useEditableTextContextMenu({
       <EditMenuItem
         icon={Redo2}
         label={t("editorMenu.redo")}
-        shortcut={editShortcut("Y")}
+        shortcut={redoShortcut()}
         onClick={run((active) => command(active, "redo", "historyRedo"))}
       />
       <div className={CONTEXT_MENU_DIVIDER_CLASS} />

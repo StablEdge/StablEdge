@@ -5,7 +5,8 @@
 //! 不开 IPC / WebMessage；`Input.dispatch*` 在渲染器内合成，不经 OS 输入队列，因此不会被
 //! 接手钩子（`input_watch`）当成用户输入。
 //!
-//! 非 Windows 平台返回 `Unsupported`。
+//! macOS（mac 分支 §75）：同一组协议调用由 [`super::webkit`] 翻译成 WKWebView 调用；
+//! 其它平台返回 `Unsupported`。
 
 use super::codes::{coded, BROWSER_USER_ACTION_TIMEOUT, BROWSER_USER_CDP_FAILED};
 use crate::agent_browser::{capture, AgentBrowserError};
@@ -81,7 +82,16 @@ pub fn timed_out(limit: Duration) -> AgentBrowserError {
     ))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn call_blocking(
+    webview: &tauri::Webview,
+    method: &'static str,
+    params: &Value,
+) -> Result<Value, AgentBrowserError> {
+    super::webkit::call_blocking(webview, method, params)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn call_blocking(
     webview: &tauri::Webview,
     method: &'static str,

@@ -25,7 +25,8 @@ pub(super) fn navigate_or_reload(
     webview: &tauri::Webview,
     target: &Url,
 ) -> Result<bool, SerializableError> {
-    let current = webview.url().ok();
+    // 不能直接 `webview.url()`：mac 上空白新标签会在主线程 panic 退出（清单 §49）。
+    let current = crate::webview_url::current(webview);
     if should_force_reload(current.as_ref(), target) {
         force_reload(op, webview)?;
         return Ok(true);
@@ -44,7 +45,7 @@ pub(super) fn navigate_if_diverged(
     webview: &tauri::Webview,
     target: &Url,
 ) -> Result<bool, SerializableError> {
-    let current = webview.url().ok();
+    let current = crate::webview_url::current(webview);
     if current.as_ref() == Some(target) {
         return Ok(false);
     }

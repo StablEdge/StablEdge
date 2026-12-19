@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "Cierre normal",
   "lastExit.reason.user_exit": "Cierre por el usuario",
   "lastExit.reason.tray_exit": "Cierre desde el menú de la bandeja",
+  "lastExit.reason.tray_exitMac": "Cierre desde el icono de la barra de menús",
   "lastExit.reason.relaunch": "Reinicio de la aplicación",
   "lastExit.reason.update_restart": "Reinicio tras instalar una actualización",
   "lastExit.reason.panic": "Bloqueo del programa",

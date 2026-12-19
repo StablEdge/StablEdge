@@ -18,6 +18,11 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 
+/// macOS 的 agent 后台浏览器：隐藏 WKWebView 独立窗口（本平台图形版默认后端）。
+#[cfg(all(target_os = "macos", feature = "gui"))]
+pub mod webkit_hidden;
+#[cfg(all(target_os = "macos", feature = "gui"))]
+mod webkit_store;
 #[cfg(not(feature = "gui"))]
 pub mod unavailable;
 #[cfg(feature = "gui")]
@@ -52,8 +57,11 @@ pub enum BackendKind {
     // 前端按 `webview2` 判断，三处对不上，设置页回落时把引擎误显示成 Edge。
     #[serde(rename = "webview2")]
     WebView2,
-    /// 系统 Edge headless 进程 + CDP（默认）。
+    /// 系统 Edge headless 进程 + CDP（Windows 默认）。
     EdgeCdp,
+    /// 隐藏 WKWebView 独立窗口（macOS 默认）。Safari 不支持 CDP，故本平台不走
+    /// [`BackendKind::EdgeCdp`]，除非用户另外装了 Chromium 系浏览器。
+    WebkitHidden,
 }
 
 /// `open` 的结果。
@@ -159,6 +167,22 @@ pub trait BrowserBackend: Send + Sync + std::fmt::Debug {
     /// 是否支持 Cookie 导入 / 导出（内嵌 WebView2 与用户共享同一 Profile，无需同步）。
     fn supports_cookie_sync(&self) -> bool {
         false
+    }
+
+    /// 实际承载的浏览器产品名（如 `Google Chrome`），供设置页显示。
+    ///
+    /// 只有 CDP 后端有意义：macOS 上它可能是 Edge / Chrome / Brave 等任意一款，而
+    /// [`BackendKind`] 一律记作 `EdgeCdp`。其它后端返回 `None`。
+    fn engine_name(&self) -> Option<String> {
+        None
+    }
+
+    /// 「不共享」时 agent 的独立身份能否跨标签 / 重启保留。
+    ///
+    /// 默认 `true`（Edge 用独立 user-data-dir）。macOS 14 以下的隐藏 WKWebView 只能用
+    /// 非持久 data store 隔离，返回 `false`，设置页据此提示。
+    fn isolated_identity_persistent(&self) -> bool {
+        true
     }
 
     /// 向该 thread 的浏览器注入 Cookie，返回成功 / 失败条数。不支持的后端返回全 0。

@@ -1,4 +1,6 @@
 /** Office 编辑器（PPT / Word / Excel）共用查找条的常量。 */
+import { formatShortcutCombo } from "../../i18n/modKey";
+import { isMacOS } from "../../platform/os";
 
 /** 命中计数上限：数到就停，计数显示「999+」。三个编辑器共用，保持一致。 */
 export const OFFICE_FIND_MATCH_CAP = 999;
@@ -58,3 +60,54 @@ export const CODE_REPLACE = "KeyH";
 export const OFFICE_FIND_KEY_HINT_OPEN_REPLACE = "Ctrl+H";
 export const CODE_MATCH_CASE = "KeyC";
 export const CODE_WHOLE_WORD = "KeyW";
+/** macOS：⌥⌘F 打开替换（按物理键位）、⌘G / ⇧⌘G 下一个 / 上一个。 */
+export const CODE_REPLACE_MAC = "KeyF";
+export const KEY_FIND_NEXT_MAC = "g";
+
+export interface OfficeFindKeyHints {
+  next: string;
+  prev: string;
+  close: string;
+  matchCase: string;
+  wholeWord: string;
+  replace: string;
+  replaceAll: string;
+  /** 打开替换的快捷键提示。 */
+  openReplace: string;
+}
+
+const WINDOWS_KEY_HINTS: OfficeFindKeyHints = {
+  next: OFFICE_FIND_KEY_HINT_NEXT,
+  prev: OFFICE_FIND_KEY_HINT_PREV,
+  close: OFFICE_FIND_KEY_HINT_CLOSE,
+  matchCase: OFFICE_FIND_KEY_HINT_MATCH_CASE,
+  wholeWord: OFFICE_FIND_KEY_HINT_WHOLE_WORD,
+  replace: OFFICE_FIND_KEY_HINT_REPLACE,
+  replaceAll: OFFICE_FIND_KEY_HINT_REPLACE_ALL,
+  openReplace: OFFICE_FIND_KEY_HINT_OPEN_REPLACE,
+};
+
+function macKeyHints(): OfficeFindKeyHints {
+  const mac = (combo: Parameters<typeof formatShortcutCombo>[0]) =>
+    formatShortcutCombo(combo, true);
+  const enter = mac({ key: KEY_ENTER });
+  const shiftEnter = mac({ key: KEY_ENTER, shift: true });
+  return {
+    next: `${enter} / ${mac({ key: KEY_FIND_NEXT_MAC, mod: true })}`,
+    prev: `${shiftEnter} / ${mac({ key: KEY_FIND_NEXT_MAC, mod: true, shift: true })}`,
+    close: OFFICE_FIND_KEY_HINT_CLOSE,
+    matchCase: mac({ key: "C", alt: true }),
+    wholeWord: mac({ key: "W", alt: true }),
+    replace: enter,
+    replaceAll: mac({ key: KEY_ENTER, ctrl: true, alt: true }),
+    openReplace: mac({ key: "F", mod: true, alt: true }),
+  };
+}
+
+/**
+ * 查找条各按钮悬停提示里的快捷键：Windows 就是上面这组常量（文案不变）；macOS 按菜单符号显示
+ * （↩ / ⌘G、⇧↩ / ⇧⌘G、⌥C、⌥W、⌃⌥↩、⌥⌘F），与实际生效的按键一致。
+ */
+export function officeFindKeyHints(mac: boolean = isMacOS()): OfficeFindKeyHints {
+  return mac ? macKeyHints() : WINDOWS_KEY_HINTS;
+}

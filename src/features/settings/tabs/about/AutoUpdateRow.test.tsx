@@ -1,6 +1,6 @@
 /**
  * 设置 → 关于 → 自动更新开关：默认开、切换后写入设备级存储、写不进去时界面不变、
- * 没配更新通道的构建不显示。
+ * 没配更新通道的构建不显示；macOS 不支持后台下载与退出时安装，也不显示。
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +9,9 @@ import { STORAGE_KEY } from "../../../../platform/storage";
 import { AutoUpdateRow } from "./AutoUpdateRow";
 
 const updater = vi.hoisted(() => ({ enabled: true }));
+const platform = vi.hoisted(() => ({ mac: false }));
+
+vi.mock("../../../../platform/os", () => ({ isMacOS: () => platform.mac }));
 
 vi.mock("../../../../platform/updater", () => ({
   isUpdaterEnabled: () => updater.enabled,
@@ -25,6 +28,7 @@ describe("AutoUpdateRow", () => {
   beforeEach(async () => {
     await initI18n("zh-CN");
     updater.enabled = true;
+    platform.mac = false;
     localStorage.removeItem(KEY);
   });
 
@@ -73,6 +77,13 @@ describe("AutoUpdateRow", () => {
 
   it("没配更新通道的构建不显示开关", () => {
     updater.enabled = false;
+    render(<AutoUpdateRow />);
+
+    expect(screen.queryByRole("switch", { name: TOGGLE_NAME })).toBeNull();
+  });
+
+  it("macOS 不显示开关（宿主不支持后台下载与退出时静默安装）", () => {
+    platform.mac = true;
     render(<AutoUpdateRow />);
 
     expect(screen.queryByRole("switch", { name: TOGGLE_NAME })).toBeNull();

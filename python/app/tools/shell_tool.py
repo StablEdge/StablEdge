@@ -11,6 +11,7 @@ access scope (Restricted/Full) and blocks dangerous commands in Restricted mode.
   ``shell_wait`` / ``shell_read`` / ``shell_write`` / ``shell_kill`` 观察与控制。
 """
 
+import sys
 import time
 import uuid
 from typing import Any
@@ -158,6 +159,36 @@ async def _shell_execute(
         return label + format_oneshot(result)
     except Exception as e:
         return append_error_shell_end(execute_error(e, timeout), e)
+
+
+#: 说明里的 Windows 写法 → macOS / Linux（bash / zsh）写法。Windows 上原文不动。
+_POSIX_DOC_REPLACEMENTS = (
+    (
+        "；PowerShell 下包含多行或嵌套引号的短脚本，\n"
+        "      用单引号 here-string 管道：`@'` 换行、Python 代码、换行 `'@ | python -`。\n"
+        # docstring 里的 `\"` 不是原始字符串，运行期就是一个双引号。
+        '      PowerShell 不支持 POSIX 的 `"` 引号转义。',
+        "；bash / zsh 下包含多行或嵌套引号的短脚本，\n"
+        "      用带引号定界符的 here-doc：`python - <<'PY'` 换行、Python 代码、换行 `PY`。",
+    ),
+    (
+        "（PowerShell\n            ``$env:NAME``、CMD ``%NAME%``、远端 sh ``$NAME``）",
+        '（bash / zsh\n            ``"$NAME"``、远端 sh ``$NAME``）',
+    ),
+)
+
+
+def _posix_doc(doc: str) -> str:
+    for windows, posix in _POSIX_DOC_REPLACEMENTS:
+        doc = doc.replace(windows, posix)
+    return doc
+
+
+#: Windows 原文（测试用来核对替换锚点仍然存在）。
+_SHELL_EXECUTE_DOC_WINDOWS = _shell_execute.__doc__ or ""
+
+if sys.platform != "win32":
+    _shell_execute.__doc__ = _posix_doc(_SHELL_EXECUTE_DOC_WINDOWS)
 
 
 def _remember_cursor(shell_id: str, result: dict) -> int | None:

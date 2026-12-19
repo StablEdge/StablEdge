@@ -216,7 +216,7 @@ pub(super) fn rank_manifest_icon_srcs(manifest: &serde_json::Value) -> Vec<Strin
             Some((width, src.to_string()))
         })
         .collect();
-    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+    candidates.sort_by_key(|(width, _)| std::cmp::Reverse(*width));
     candidates.into_iter().map(|(_, src)| src).collect()
 }
 

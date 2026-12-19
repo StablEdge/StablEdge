@@ -166,7 +166,9 @@
     }
   ],
   "platforms": [
-    "windows-x86_64"
+    "windows-x86_64",
+    "macos-aarch64",
+    "macos-x86_64"
   ],
   "files": {
     "payload/agent/SKILL.md": "aa039307165c69a2a57d0d6b2433c030806d238369c5fdfa9c4998a036af618f",
@@ -179,14 +181,15 @@
     "payload/worker/conn.mjs": "1d9b971e9529daa1aeb5031f7271219d8d217f312ea80a612609daf2890489c6",
     "payload/worker/errors.mjs": "3ab8f018d86272ee08a8ae88332df09c97c402edf5c8134995f1b53104f02c14",
     "payload/worker/imap.mjs": "2170be957a42af4ca01a715e331b6f4060113d874b6cf2b379cb55cc76f2e15c",
+    "payload/worker/keychain.mjs": "4f469a7fbb8201b58e4c26e9fe82bf9e00cfed877eab050084b6aec192065dd3",
     "payload/worker/main.mjs": "870f92a860876e781dd0c9b9750a95f7a35c4d4914e977ddbce9ca0a925573c2",
     "payload/worker/mime.mjs": "8aaeffc6464de96152fdbdddf018aa9615b04db42267f5687d0fec508061e78f",
-    "payload/worker/ops.mjs": "9ba3062cc1f03e10d484decfbbc268a6168a87c1b308186852e1522a06d4828f",
+    "payload/worker/ops.mjs": "ccd95d7aa6482b3732487d0f4704b7b2536c2e0708a7342092d8f453a5e06b28",
     "payload/worker/providers.mjs": "3840efc2231177c906cc4ebcada9731e5e4bbdc8c9af93b1327a2a5c7b0c1f03",
     "payload/worker/rules.mjs": "84d20adb9bfc89b3597414a64e48d1e4c0344acb67e6d1ae2731eace69d9f43d",
-    "payload/worker/service.mjs": "b23ed71eb382fc14a12de5f9719603ce6ddbd4c81f6f05cf17033f43795d5a08",
+    "payload/worker/service.mjs": "a35ea6a1a617a800523339bc1a584ff3b5bebbb3ecb0bfb159007d879738392c",
     "payload/worker/smtp.mjs": "685bf5e30b01edc8e8eaedee11f9e43e1c9c4fd90d8a6d6fd539421950de8268",
-    "payload/worker/store.mjs": "b4e2fdb441d658778567e8ad48632eb29e1265c7dbfed27a9add29ee4a013da9",
+    "payload/worker/store.mjs": "289dfe9997a24735cda7285fab6f4a5e1cb43d500adf1e26627b61756357647a",
     "payload/worker/sync.mjs": "9f1a4565912f09da0e978267ceb61772b1ca47e18ddbac581e72eb38c89a8a2d"
   },
   "publisher": "StablEdge"

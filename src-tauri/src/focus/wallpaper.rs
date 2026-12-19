@@ -5,8 +5,8 @@
 //!
 //! # 换回来这件事必须可靠
 //!
-//! - 只改本次登录会话：`SystemParametersInfo` 不带 `SPIF_UPDATEINIFILE`、`SetSysColors` 本身
-//!   不落注册表，所以哪怕进程被强杀，注销或重启后壁纸也会回来；
+//! - Windows 只改本次登录会话：`SystemParametersInfo` 不带 `SPIF_UPDATEINIFILE`、`SetSysColors` 本身
+//!   不落注册表，所以哪怕进程被强杀，注销或重启后壁纸也会回来；macOS 的修改会落盘，全靠下一条；
 //! - 换之前把原壁纸路径与背景色写进 [`BACKUP_FILE`]，换回后删掉。启动时发现它还在，说明上次
 //!   没来得及换回（崩溃、断电），立即按它恢复；
 //! - 多个盯梢共用一份：第一个开的负责换，最后一个停的负责换回。
@@ -186,14 +186,32 @@ fn set_wallpaper(path: &str) -> Result<(), String> {
     .map_err(|e| format!("设置壁纸失败：{e}"))
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+mod macos;
+
+#[cfg(target_os = "macos")]
 impl Desktop for SystemDesktop {
     fn current(&self) -> Result<Backup, String> {
-        Err("纯色壁纸目前只支持 Windows".to_owned())
+        macos::current()
+    }
+
+    fn apply_solid(&self, rgb: [u8; 3]) -> Result<(), String> {
+        macos::apply_solid(rgb)
+    }
+
+    fn restore(&self, backup: &Backup) -> Result<(), String> {
+        macos::restore(backup)
+    }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+impl Desktop for SystemDesktop {
+    fn current(&self) -> Result<Backup, String> {
+        Err("纯色壁纸目前只支持 Windows 和 macOS".to_owned())
     }
 
     fn apply_solid(&self, _rgb: [u8; 3]) -> Result<(), String> {
-        Err("纯色壁纸目前只支持 Windows".to_owned())
+        Err("纯色壁纸目前只支持 Windows 和 macOS".to_owned())
     }
 
     fn restore(&self, _backup: &Backup) -> Result<(), String> {

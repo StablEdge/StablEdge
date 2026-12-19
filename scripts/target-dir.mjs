@@ -11,6 +11,8 @@
 
 import path from "node:path";
 
+import { macosTauriTargetTriple } from "./macos-target.mjs";
+
 /**
  * 返回绝对路径：各调用方的根不一样（check-bundle 从 `__dirname` 推，
  * beforeBundleCommand 只有 cwd），相对路径无法互通。
@@ -25,7 +27,22 @@ export function resolveTargetDir(repoRoot) {
   return override ? path.resolve(repoRoot, override) : path.join(repoRoot, "src-tauri", "target");
 }
 
-/** `<target>/release`：发布链路要的都是 release profile 那一层。 */
-export function resolveReleaseDir(repoRoot) {
-  return path.join(resolveTargetDir(repoRoot), "release");
+/**
+ * `<target>/release`：发布链路要的都是 release profile 那一层。
+ *
+ * macOS 显式设置了 `STABLEDGE_MACOS_TARGET` 时，release.mjs 会给 `tauri build` 传
+ * `--target <triple>`，cargo 产物随之落到 `<target>/<triple>/release`，这里同步返回带
+ * triple 的那一层（见 macos-target.mjs 与保护清单 §38）。未设该变量、或非 darwin，路径与
+ * 引入交叉编译前完全一致——Windows 不进这个分支。
+ *
+ * `opts` 只为单测注入：`platform` 默认 `process.platform`，`env` 默认 `process.env`。
+ */
+export function resolveReleaseDir(repoRoot, opts = {}) {
+  const platform = opts.platform ?? process.platform;
+  const base = resolveTargetDir(repoRoot);
+  if (platform === "darwin") {
+    const triple = macosTauriTargetTriple({ env: opts.env ?? process.env });
+    if (triple) return path.join(base, triple, "release");
+  }
+  return path.join(base, "release");
 }

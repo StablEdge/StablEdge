@@ -242,3 +242,27 @@ fn local_launcher_errors_pass_through() {
     let result = open_path_with(Path::new("report.docx"), launch);
     assert_eq!(result.expect_err("fails").kind(), io::ErrorKind::NotFound);
 }
+
+// mac 分支（保护清单 §51）：系统设置深链只放行两个固定前缀。
+#[test]
+fn settings_links_only_accept_known_prefixes() {
+    let ok = "x-apple.systempreferences:com.apple.preference.notifications";
+    let mut seen = None;
+    open_settings_link_with(ok, |t| {
+        seen = Some(t.to_owned());
+        Ok(())
+    })
+    .expect("allowed");
+    assert_eq!(seen.as_deref(), Some(ok));
+    assert!(open_settings_link_with("ms-settings:notifications", |_| Ok(())).is_ok());
+    for bad in [
+        "https://example.com",
+        "file:///etc/passwd",
+        "x-apple.systempreferences:",
+        "x-apple.systempreferences:a b",
+        "ms-settings:a\"&calc",
+    ] {
+        let result = open_settings_link_with(bad, |_| panic!("must not launch {bad}"));
+        assert!(result.is_err(), "{bad}");
+    }
+}

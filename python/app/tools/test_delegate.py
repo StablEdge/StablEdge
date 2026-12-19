@@ -47,7 +47,9 @@ from app.tools.delegate_constants import (
     SUBAGENT_TITLE_MAX_CHARS,
     SUBAGENT_TOOL_NAME,
 )
-from app.tools.delegate_contracts import subagent_display_title
+from app.agent.nodes.background_inbox import format_background_results
+from app.tools.delegate_background import KIND_QUESTION
+from app.tools.delegate_contracts import subagent_display_title, subagent_followup_title
 from app.tools.report_tool import REPORT_RESULT_TOOL_NAME, REPORT_SECTION_CONCLUSION
 
 
@@ -244,6 +246,31 @@ class SubagentDisplayTitleTests(unittest.TestCase):
     def test_long_title_is_clamped(self) -> None:
         title = "标" * (SUBAGENT_TITLE_MAX_CHARS + 5)
         self.assertEqual(len(subagent_display_title(title, "task")), SUBAGENT_TITLE_MAX_CHARS)
+
+    def test_whitespace_collapses_to_single_line(self) -> None:
+        self.assertEqual(subagent_display_title("", "第一行\n\n第二行\t`code`"), "第一行 第二行 `code`")
+        self.assertEqual(subagent_display_title(" 短\n标题 ", "task"), "短 标题")
+        clamped = subagent_display_title("", "a\n" * SUBAGENT_TITLE_MAX_CHARS)
+        self.assertNotIn("\n", clamped)
+        self.assertLessEqual(len(clamped), SUBAGENT_TITLE_MAX_CHARS)
+
+    def test_followup_keeps_original_title_without_stacking_suffix(self) -> None:
+        first = subagent_followup_title("调研模型链路", "再查一下\n`B` 的情况")
+        self.assertEqual(first, "调研模型链路 · 追问")
+        self.assertEqual(subagent_followup_title(first, "又一次"), first)
+        self.assertEqual(subagent_followup_title("", "再查一下\nB"), "再查一下 B")
+        long = subagent_followup_title("标" * SUBAGENT_TITLE_MAX_CHARS, "x")
+        self.assertEqual(len(long), SUBAGENT_TITLE_MAX_CHARS)
+        self.assertTrue(long.endswith(" · 追问"))
+        self.assertEqual(subagent_followup_title(long, "x"), long)
+
+
+class BackgroundInboxHeadingTests(unittest.TestCase):
+    def test_heading_title_stays_on_one_line(self) -> None:
+        item = {"name": "researcher", "title": "第一行\n\n`第二行`", "status": "done", "worker_id": "w1"}
+        text = format_background_results([item, {**item, "kind": KIND_QUESTION, "answer": "问？"}])
+        self.assertIn('### researcher "第一行 `第二行`" · done · took 0:00\nworker_id: w1', text)
+        self.assertIn('### researcher "第一行 `第二行`" asks\nworker_id: w1', text)
 
 
 class DelegateContextIsolationTests(unittest.IsolatedAsyncioTestCase):

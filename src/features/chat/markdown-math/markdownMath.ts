@@ -32,11 +32,20 @@ const BLOCK_RULES: readonly RegExp[] = [
 ];
 const BLOCK_START = /(?:^|\n) {0,3}(?:\$\$|\\\[)/;
 
+/**
+ * 单 `$` 行内公式。结尾 `$` 前不能是空白：原写法是 `(?<!\s)\$`，但 macOS 12 自带 WebKit 15.x
+ * （Safari < 16.4）不支持 lookbehind，且该常量在模块顶层，会让首屏 JS 直接抛 SyntaxError。
+ * 改为要求公式体的最后一个单元（`\x` 转义对或单个普通字符）以非空白字符结尾；单元切分是确定的
+ * （`\` 总与下一字符成对），懒匹配仍停在第一个可闭合的 `$`，匹配结果与原正则逐字相同
+ * （等价性测试见 inlineDollarRule.test.ts）。
+ */
+export const INLINE_DOLLAR_RULE = /^\$(?![\s$])((?:\\[\s\S]|[^\\$\n])*?(?:\\\S|[^\\$\s]))\$(?!\d)/;
+
 const INLINE_RULES: ReadonlyArray<{ rule: RegExp; displayMode: boolean }> = [
   { rule: /^\$\$((?:\\[\s\S]|[^\\$])+?)\$\$/, displayMode: true },
   { rule: /^\\\[([\s\S]+?)\\\]/, displayMode: true },
   { rule: /^\\\(([\s\S]+?)\\\)/, displayMode: false },
-  { rule: /^\$(?![\s$])((?:\\[\s\S]|[^\\$\n])+?)(?<!\s)\$(?!\d)/, displayMode: false },
+  { rule: INLINE_DOLLAR_RULE, displayMode: false },
 ];
 const INLINE_START = /\$|\\\(|\\\[/;
 

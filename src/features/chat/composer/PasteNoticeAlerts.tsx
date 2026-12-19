@@ -40,6 +40,8 @@ export function PasteNoticeAlerts({ pasteKey, dismissButton }: PasteNoticeAlerts
     {
       shown: virtualFileFailed,
       testId: "virtual-file-paste-unsupported",
+      // macOS 宿主已能读访达复制的文件路径（清单 §79），走到这里的是别的应用放的、没有路径的
+      // 文件（照片、邮件附件等承诺文件），与 Windows 同用原文。
       textKey: "input.virtualFilePasteUnsupported",
       onDismiss: () => dismissVirtualFile(pasteKey),
     },

@@ -6,7 +6,9 @@
  * Ctrl+点行号 / 列号（A.8「11-19 18:4x」）：发 selectRows / selectCols{append:true}，归约在末尾追加整行 / 整列块并切到
  * rows / cols 模式，之后的 drag 按模式只扩活动块。块数上限只在这里查，归约不重复查。
  * 不接管：非左键、同时按 Shift（交给归约当 Shift+点击）、编辑中（公式点选另管）、点在对象 / 角落 / 筛选按钮上。
+ * macOS：追加选区用 ⌘+单击（同 Mac 版 Excel）；⌃+单击在 macOS 上是右键，不当多选（gridPointer 把它当右键按下）。
  */
+import { isMacOS } from "../../../platform/os";
 import type { XlsxCellPos, XlsxSelection } from "../interaction/selectionTypes";
 import type { XlsxGridApi, XlsxHit, XlsxHitArea, XlsxPointerDrag } from "../ui/gridTypes";
 import {
@@ -57,12 +59,24 @@ function reject(deps: CtrlSelectDeps, error: XlsxMultiRangeError): XlsxPointerDr
   return INERT_DRAG;
 }
 
+/**
+ * 这次按下是否带「追加选区」修饰键：Windows 只认 Ctrl（原口径不变）；macOS 只认 ⌘，
+ * 同时按着 ⌃ 的不算（⌃+点击是右键）。
+ */
+export function isAppendSelectModifier(
+  e: Pick<MouseEvent, "ctrlKey" | "metaKey">,
+  mac: boolean = isMacOS(),
+): boolean {
+  return mac ? Boolean(e.metaKey) && !e.ctrlKey : e.ctrlKey;
+}
+
 export function interceptCtrlSelect(
   deps: CtrlSelectDeps,
   hit: XlsxHit,
   e: PointerEvent,
 ): XlsxPointerDrag | null {
-  if (!e.ctrlKey || e.shiftKey || e.altKey || e.button !== XLSX_PRIMARY_BUTTON) return null;
+  if (!isAppendSelectModifier(e) || e.shiftKey || e.altKey || e.button !== XLSX_PRIMARY_BUTTON)
+    return null;
   if (!DRAG_AREAS.has(hit.area) || deps.isEditing()) return null;
   const { api } = deps;
   const before = api.selection();

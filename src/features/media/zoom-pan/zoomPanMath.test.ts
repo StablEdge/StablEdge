@@ -12,6 +12,7 @@ import {
   innerViewportSize,
   isPannable,
   maxZoomForFit,
+  nextMacWheelZoom,
   nextWheelZoom,
   normalizeRotation,
   resolveWheelAction,
@@ -146,5 +147,12 @@ describe("zoomPanMath", () => {
   it("anchors to center when the image has no size", () => {
     expect(anchorRatio(10, 0, 0)).toBe(0.5);
     expect(anchorRatio(25, 0, 100)).toBe(0.25);
+  });
+
+  it("macOS: makes Cmd/Ctrl+wheel pinches responsive and caps a mouse notch (§45)", () => {
+    expect(nextMacWheelZoom(1, -10, MAX_ZOOM)).toBeCloseTo(Math.exp(0.1));
+    // 鼠标一格的大增量夹在 30 像素。
+    expect(nextMacWheelZoom(1, -100, MAX_ZOOM)).toBeCloseTo(Math.exp(0.3));
+    expect(nextMacWheelZoom(30, -30, 32)).toBe(32);
   });
 });

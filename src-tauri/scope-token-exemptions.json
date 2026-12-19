@@ -16,9 +16,29 @@
       "reason": "只写本机当前 OS 用户的开机启动项（HKCU Run），与安装器共用，不写账号存储域"
     },
     {
+      "name": "lid_awake_set",
+      "kind": "not-account-data",
+      "reason": "macOS 合盖继续工作：本机级设置（数据根 lid_awake.json）+ 登记系统后台助手，未登录时也要生效，不写账号存储域"
+    },
+    {
+      "name": "lid_awake_uninstall",
+      "kind": "not-account-data",
+      "reason": "macOS 合盖继续工作：关闭本机级设置并注销系统后台助手，不写账号存储域"
+    },
+    {
+      "name": "clipboard_write_image",
+      "kind": "not-account-data",
+      "reason": "macOS 复制图片：只把前端给的 PNG 写进系统剪贴板，不读写文件，不写账号存储域"
+    },
+    {
       "name": "window_set_backdrop",
       "kind": "not-account-data",
       "reason": "只改窗口/视图/会话运行态，不写账号存储域"
+    },
+    {
+      "name": "window_macos_set_appearance",
+      "kind": "not-account-data",
+      "reason": "macOS 专用：只改窗口外观（NSWindow.appearance）与进程内背景档位运行态，不写账号存储域"
     },
     {
       "name": "window_set_form",

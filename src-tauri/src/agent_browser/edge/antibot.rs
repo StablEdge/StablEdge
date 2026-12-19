@@ -147,6 +147,11 @@ impl AntibotTracker {
         if current_mode == EdgeMode::WindowedOffscreen {
             return Verdict::Blocked { hits };
         }
+        // 藏不住窗口的平台（macOS）不升级：升级等于弹窗抢焦点，见
+        // [`super::process::OFFSCREEN_WINDOW_SUPPORTED`]。
+        if !super::process::OFFSCREEN_WINDOW_SUPPORTED {
+            return Verdict::Blocked { hits };
+        }
         if hits >= ESCALATE_AFTER || self.sticky_hosts.contains(&domain) {
             self.sticky_hosts.insert(domain);
             Verdict::Escalate { hits }
@@ -161,9 +166,13 @@ impl AntibotTracker {
     }
 
     /// 新会话应采用的模式：目标主机黏住则直接真实窗口。
+    ///
+    /// 藏不住窗口的平台上恒为 headless（`observe` 也不会把主机黏住）。
     pub fn preferred_mode(&self, host: Option<&str>) -> EdgeMode {
         match host {
-            Some(h) if self.is_sticky(h) => EdgeMode::WindowedOffscreen,
+            Some(h) if super::process::OFFSCREEN_WINDOW_SUPPORTED && self.is_sticky(h) => {
+                EdgeMode::WindowedOffscreen
+            }
             _ => EdgeMode::Headless,
         }
     }
@@ -212,6 +221,9 @@ mod tests {
         ));
     }
 
+    // 升级要靠「窗口能藏起来」，只在支持的平台上成立；macOS 的行为由
+    // `never_escalates_when_windows_cannot_be_hidden` 覆盖。
+    #[cfg(not(target_os = "macos"))]
     #[test]
     fn escalates_after_threshold_and_sticks_host() {
         let mut t = AntibotTracker::default();
@@ -268,6 +280,23 @@ mod tests {
         assert_eq!(registrable_domain("Example.COM."), "example.com");
     }
 
+    /// macOS：连续命中也只计数，绝不升级成真实窗口——否则会当着用户弹一扇浏览器窗口。
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn never_escalates_when_windows_cannot_be_hidden() {
+        const { assert!(!super::super::process::OFFSCREEN_WINDOW_SUPPORTED) };
+        let mut t = AntibotTracker::default();
+        for hits in 1..=(ESCALATE_AFTER + 2) {
+            assert_eq!(
+                t.observe("t1", "a.com", EdgeMode::Headless, true),
+                Verdict::Blocked { hits }
+            );
+        }
+        assert!(!t.is_sticky("a.com"));
+        assert_eq!(t.preferred_mode(Some("a.com")), EdgeMode::Headless);
+    }
+
+    #[cfg(not(target_os = "macos"))]
     #[test]
     fn sticky_is_shared_across_subdomains() {
         let mut t = AntibotTracker::default();

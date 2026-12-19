@@ -5,7 +5,7 @@ import type { DocxRevision } from "../../../../generated/commands";
 import { useAuthStore } from "../../../../stores/authStore";
 import { DOCX_REVIEW_VIEW } from "../../constants";
 import type { DocxReviewEditing } from "../../ui/review/docxReviewContext";
-import { DocxReviewToolbar } from "../../ui/review/DocxReviewToolbar";
+import { DocxReviewToolbar, type DocxHistoryControls } from "../../ui/review/DocxReviewToolbar";
 import { commentTargetOfSelection } from "../../ui/review/docxSelectionTarget";
 import {
   DOCX_REVIEW_NOTICE_TONE,
@@ -22,6 +22,9 @@ vi.mock("react-i18next", () => {
     options ? `${key}:${JSON.stringify(options)}` : key;
   return { useTranslation: () => ({ t, i18n: { language: "zh-CN" } }) };
 });
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../../platform/os", () => ({ isMacOS: () => os.mac }));
 
 const pendingTarget = vi.hoisted(() => ({ change: undefined as unknown }));
 vi.mock("../../../editor/pending-edits/usePendingEditTarget", () => ({
@@ -61,6 +64,7 @@ function renderToolbar(
     notice?: DocxReviewNotice | null;
     onRevisionModeChange?: (next: boolean) => void;
     onAuthorChange?: (name: string) => void;
+    history?: DocxHistoryControls;
   } = {},
 ) {
   const editing = props.editing ?? editingMock();
@@ -75,12 +79,14 @@ function renderToolbar(
       onAuthorChange={props.onAuthorChange ?? vi.fn()}
       notice={props.notice ?? null}
       scrollRootRef={{ current: document.body }}
+      history={props.history}
     />,
   );
   return editing;
 }
 
 beforeEach(() => {
+  os.mac = false;
   pendingTarget.change = undefined;
   useDocxRevisionAuthorStore.setState({ override: null });
 });
@@ -129,6 +135,40 @@ describe("review toolbar", () => {
     const buttons = screen.getAllByText(label);
     fireEvent.click(buttons[buttons.length - 1]!);
     expect(editing.run).toHaveBeenCalledWith({ kind });
+  });
+
+  it("redo / undo tooltips on Windows keep the original keys", () => {
+    const history: DocxHistoryControls = {
+      canUndo: true,
+      canRedo: true,
+      undo: vi.fn(async () => true),
+      redo: vi.fn(async () => true),
+    };
+    renderToolbar({ history });
+    expect(screen.getByText("office.docx.history.redo").closest("button")).toHaveAttribute(
+      "title",
+      "office.docx.history.redoTitle",
+    );
+    expect(screen.getByText("office.docx.history.undo").closest("button")).toHaveAttribute(
+      "title",
+      "office.docx.history.undoTitle",
+    );
+  });
+
+  it("redo tooltip on macOS", () => {
+    os.mac = true;
+    renderToolbar({
+      history: {
+        canUndo: true,
+        canRedo: true,
+        undo: vi.fn(async () => true),
+        redo: vi.fn(async () => true),
+      },
+    });
+    expect(screen.getByText("office.docx.history.redo").closest("button")).toHaveAttribute(
+      "title",
+      "office.docx.history.redoTitleMac",
+    );
   });
 
   it("shows the conversation conflict hint and write notices", () => {

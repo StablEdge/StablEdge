@@ -4,6 +4,7 @@
  */
 import { AlertTriangle, Trash2 } from "../../../shared/ui/icons";
 import { useTranslation } from "react-i18next";
+import { localizeShortcutText } from "../../../i18n/modKey";
 import {
   AppModal,
   AppModalBody,
@@ -58,7 +59,7 @@ export function XlsxConfirmDialog({
                 index === 0 ? "text-body text-fg-secondary" : "mt-2 text-caption text-fg-muted"
               }
             >
-              {t(key, state.params)}
+              {localizeShortcutText(t(key, state.params))}
             </p>
           ))}
         </AppModalBody>

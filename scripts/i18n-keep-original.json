@@ -18873,6 +18873,15 @@
     "note": "单位符号，各语种沿用"
   },
   {
+    "locale": "ar-EG",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
+  },
+  {
     "locale": "ko-KR",
     "ns": "chat",
     "key": "composer.capMenu.kind.mcp",
@@ -18943,6 +18952,15 @@
     "basis": "en-US",
     "reason_category": "unit-symbol",
     "note": "单位符号，各语种沿用"
+  },
+  {
+    "locale": "ko-KR",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
   },
   {
     "locale": "ja-JP",
@@ -19096,6 +19114,15 @@
     "basis": "en-US",
     "reason_category": "unit-symbol",
     "note": "单位符号，各语种沿用"
+  },
+  {
+    "locale": "bn-BD",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
   },
   {
     "locale": "ms-MY",
@@ -19278,6 +19305,15 @@
     "note": "单位符号，各语种沿用"
   },
   {
+    "locale": "th-TH",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
+  },
+  {
     "locale": "de-DE",
     "ns": "chat",
     "key": "composer.capMenu.tab.plugin",
@@ -19420,6 +19456,15 @@
     "basis": "en-US",
     "reason_category": "unit-symbol",
     "note": "单位符号，各语种沿用"
+  },
+  {
+    "locale": "ja-JP",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
   },
   {
     "locale": "ja-JP",
@@ -19935,6 +19980,15 @@
     "note": "支付渠道品牌名，当地通行写法即英文原名，按原文显示"
   },
   {
+    "locale": "es-ES",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
+  },
+  {
     "locale": "fr-FR",
     "ns": "shell",
     "key": "recharge.channel.wechat",
@@ -19951,6 +20005,15 @@
     "basis": "en-US",
     "reason_category": "brand",
     "note": "支付渠道品牌名，当地通行写法即英文原名，按原文显示"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
   },
   {
     "locale": "ms-MY",
@@ -19971,6 +20034,15 @@
     "note": "支付渠道品牌名，当地通行写法即英文原名，按原文显示"
   },
   {
+    "locale": "ms-MY",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
+  },
+  {
     "locale": "pt-BR",
     "ns": "shell",
     "key": "recharge.channel.wechat",
@@ -19989,6 +20061,15 @@
     "note": "支付渠道品牌名，当地通行写法即英文原名，按原文显示"
   },
   {
+    "locale": "pt-BR",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
+  },
+  {
     "locale": "ru-RU",
     "ns": "shell",
     "key": "recharge.channel.wechat",
@@ -20005,6 +20086,15 @@
     "basis": "en-US",
     "reason_category": "brand",
     "note": "支付渠道品牌名，当地通行写法即英文原名，按原文显示"
+  },
+  {
+    "locale": "ru-RU",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
   },
   {
     "locale": "fr-FR",
@@ -21834,6 +21924,33 @@
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
   },
   {
+    "locale": "pt-BR",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "pt-BR",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "pt-BR",
+    "ns": "settings",
+    "key": "macPermissions.row.mail.title",
+    "value": "Mail",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
     "locale": "de-DE",
     "ns": "settings",
     "key": "about.brandMeta",
@@ -21850,6 +21967,33 @@
     "basis": "en-US",
     "reason_category": "brand",
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
+  },
+  {
+    "locale": "de-DE",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "de-DE",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "de-DE",
+    "ns": "settings",
+    "key": "macPermissions.row.mail.title",
+    "value": "Mail",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
   },
   {
     "locale": "ru-RU",
@@ -21870,6 +22014,24 @@
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
   },
   {
+    "locale": "ru-RU",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "ru-RU",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
     "locale": "ar-EG",
     "ns": "settings",
     "key": "about.brandMeta",
@@ -21888,6 +22050,24 @@
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
   },
   {
+    "locale": "ar-EG",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "ar-EG",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
     "locale": "ko-KR",
     "ns": "settings",
     "key": "about.brandMeta",
@@ -21904,6 +22084,24 @@
     "basis": "en-US",
     "reason_category": "brand",
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
+  },
+  {
+    "locale": "ko-KR",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "ko-KR",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
   },
   {
     "locale": "ja-JP",
@@ -21942,6 +22140,24 @@
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
   },
   {
+    "locale": "bn-BD",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "bn-BD",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
     "locale": "ms-MY",
     "ns": "settings",
     "key": "about.brandMeta",
@@ -21960,6 +22176,33 @@
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
   },
   {
+    "locale": "ms-MY",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "ms-MY",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "ms-MY",
+    "ns": "settings",
+    "key": "macPermissions.row.mail.title",
+    "value": "Mail",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
     "locale": "th-TH",
     "ns": "settings",
     "key": "about.brandMeta",
@@ -21976,6 +22219,24 @@
     "basis": "en-US",
     "reason_category": "brand",
     "note": "「Powered by」是品牌方的产品标语句，按白标要求作为专名原样显示，不做翻译；与 en-US 同形属预期"
+  },
+  {
+    "locale": "th-TH",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "th-TH",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
   },
   {
     "locale": "en-US",
@@ -25065,6 +25326,33 @@
     "note": "单位符号按国际写法原样使用"
   },
   {
+    "locale": "es-ES",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "es-ES",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "es-ES",
+    "ns": "settings",
+    "key": "macPermissions.row.mail.title",
+    "value": "Mail",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
     "locale": "fr-FR",
     "ns": "settings",
     "key": "agent.cardTimeout.unit",
@@ -25072,6 +25360,69 @@
     "basis": "en-US",
     "reason_category": "unit-symbol",
     "note": "单位符号按国际写法原样使用"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "settings",
+    "key": "macPermissions.row.contacts.title",
+    "value": "Contacts",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "settings",
+    "key": "macPermissions.row.mail.title",
+    "value": "Mail",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "settings",
+    "key": "macPermissions.row.notes.title",
+    "value": "Notes",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "settings",
+    "key": "macPermissions.row.notification.title",
+    "value": "Notifications",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "fr-FR",
+    "ns": "settings",
+    "key": "macPermissions.row.photos.title",
+    "value": "Photos",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
   },
   {
     "locale": "pt-BR",
@@ -25108,6 +25459,33 @@
     "basis": "zh-CN",
     "reason_category": "unit-symbol",
     "note": "日语时间单位「秒」与中文同形"
+  },
+  {
+    "locale": "ja-JP",
+    "ns": "settings",
+    "key": "macPermissions.row.finder.title",
+    "value": "Finder",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "ja-JP",
+    "ns": "settings",
+    "key": "macPermissions.row.icloud_drive.title",
+    "value": "iCloud Drive",
+    "basis": "en-US",
+    "reason_category": "product",
+    "note": "Apple 系统 App / 服务在该语种的官方名称与原文同形，按系统显示"
+  },
+  {
+    "locale": "ja-JP",
+    "ns": "settings",
+    "key": "macPermissions.row.notification.title",
+    "value": "通知",
+    "basis": "zh-CN",
+    "reason_category": "cognate",
+    "note": "该语种本族语对应写法与原文完全同形，属正确译文；繁体为繁体正字"
   },
   {
     "locale": "en-US",
@@ -25765,5 +26143,14 @@
     "basis": "en-US",
     "reason_category": "unit-symbol",
     "note": "单位符号，各语种沿用"
+  },
+  {
+    "locale": "en-US",
+    "ns": "shell",
+    "key": "hideShortcut.keyLabel",
+    "value": "Ctrl+H",
+    "basis": "zh-CN",
+    "reason_category": "code-literal",
+    "note": "代码、命令、路径或快捷键字面量，不译"
   }
 ]

@@ -32,7 +32,7 @@ from app.tools import delegate_background_launch as bg_launch
 from app.tools import delegate_constants as dc
 from app.tools import delegate_queue, delegate_worktree
 from app.tools.delegate_admin import subagent_error
-from app.tools.delegate_contracts import subagent_display_title
+from app.tools.delegate_contracts import subagent_display_title, subagent_followup_title
 from app.tools.delegate_lease import acquire_with_retry
 from app.tools.delegate_overrides import tier_model_or
 from app.tools.delegate_run import SubagentRun
@@ -184,14 +184,14 @@ def _slot_model(meta: dict[str, Any], from_user: bool, fallback: str, tier: str)
 
 
 async def _fresh_fields(template: SubagentRun, text: str, meta: dict[str, Any], from_user: bool) -> dict[str, Any]:
-    """续跑时按当前设置重新取的字段：标题（这一轮的追问）、报告快照、子代理模型、项目规则。
+    """续跑时按当前设置重新取的字段：标题（沿用原标题加「· 追问」）、报告快照、子代理模型、项目规则。
 
     主 Agent 的追问带着新请求的 metadata，模型槽与项目规则快照都从这里取；用户续聊没有请求，
     模型取设置页当前的 subagent 槽（没设就沿用上一轮），项目规则沿用快照——子代理写文件前的
     规则 preflight 会发现规则已变并先刷新。``spec.model`` 钉死的模型不动。
     """
     fields: dict[str, Any] = {
-        "display_title": subagent_display_title("", text),
+        "display_title": subagent_followup_title(template.display_title, text),
         "report_snapshot": report_draft(template.parent_thread_id, template.report_key),
     }
     model = template.spec.model or _slot_model(meta, from_user, template.sub_model, template.spec.tier)

@@ -6,7 +6,8 @@
 //! - [`actions`]：click / type / press_key / js / navigate / scroll（scroll 的脚本在 `agent_browser::scroll`）；
 //! - [`codes`]：错误码（消息格式 `CODE: 说明`）；
 //! - [`acting`]：租约簿记（开始 / 步骤 / 停止 / 接手 / 结束，PAGE_CHANGED 判定），纯逻辑；
-//! - [`input_watch`]：用户接手检测（Win32 低级输入钩子 + 非注入标志 + 命中 HWND）；
+//! - [`input_watch`]：用户接手检测（Win32 低级输入钩子 + 非注入标志 + 命中 HWND；macOS 为
+//!   NSEvent 本地监听 + 视图链命中）；
 //! - [`events`]：指示条事件发送与簿记 / 钩子接线。
 //!
 //! 岛形态下用户页面仍只读（`BROWSER_USER_TAB_READONLY_SURFACE`），读取见
@@ -31,6 +32,9 @@ pub mod input_watch;
 #[cfg(feature = "gui")]
 pub mod scripts;
 pub mod target;
+// macOS：用户标签写动作的 WKWebView 翻译层（mac 分支 §75）。
+#[cfg(all(target_os = "macos", feature = "gui"))]
+mod webkit;
 pub mod write;
 
 #[cfg(feature = "gui")]

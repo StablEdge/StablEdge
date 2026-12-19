@@ -1,10 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => os.mac }));
 
 import { initialSelection } from "../interaction/selectionModel";
 import type { XlsxSelection, XlsxSelectionAction } from "../interaction/selectionTypes";
 import type { XlsxGridApi, XlsxHit } from "../ui/gridTypes";
 import { XLSX_MULTI_RANGE_ERROR, XLSX_MULTI_RANGE_MAX } from "./constants";
-import { appendCellBlock, interceptCtrlSelect } from "./ctrlMultiSelect";
+import { appendCellBlock, interceptCtrlSelect, isAppendSelectModifier } from "./ctrlMultiSelect";
 
 function fakeApi(start: XlsxSelection) {
   const actions: XlsxSelectionAction[] = [];
@@ -19,8 +22,34 @@ function fakeApi(start: XlsxSelection) {
 
 const cellHit = (row: number, col: number): XlsxHit => ({ area: "cell", row, col, pane: "main" });
 /** jsdom 未必有 PointerEvent，只给被读到的字段。 */
-const press = (init: Partial<Pick<PointerEvent, "ctrlKey" | "shiftKey" | "altKey" | "button">>) =>
-  ({ button: 0, ctrlKey: false, shiftKey: false, altKey: false, ...init }) as PointerEvent;
+const press = (
+  init: Partial<Pick<PointerEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey" | "button">>,
+) =>
+  ({
+    button: 0,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...init,
+  }) as PointerEvent;
+
+afterEach(() => {
+  os.mac = false;
+});
+
+describe("isAppendSelectModifier", () => {
+  it("Windows 只认 Ctrl", () => {
+    expect(isAppendSelectModifier({ ctrlKey: true, metaKey: false }, false)).toBe(true);
+    expect(isAppendSelectModifier({ ctrlKey: false, metaKey: true }, false)).toBe(false);
+  });
+
+  it("macOS 只认 ⌘，⌃（右键）不算", () => {
+    expect(isAppendSelectModifier({ ctrlKey: false, metaKey: true }, true)).toBe(true);
+    expect(isAppendSelectModifier({ ctrlKey: true, metaKey: false }, true)).toBe(false);
+    expect(isAppendSelectModifier({ ctrlKey: true, metaKey: true }, true)).toBe(false);
+  });
+});
 
 describe("appendCellBlock", () => {
   it("keeps existing blocks, appends the new cell as active and clears the object", () => {
@@ -115,6 +144,27 @@ describe("interceptCtrlSelect", () => {
       { type: "selectCols", from: 3, to: 3, append: true },
       { type: "drag", pos: { row: 0, col: 3 } },
     ]);
+  });
+
+  it("Windows 上 Win(meta)+单击不追加", () => {
+    const { api, actions } = fakeApi(initialSelection());
+    expect(
+      interceptCtrlSelect({ api, isEditing: () => false }, cellHit(1, 1), press({ metaKey: true })),
+    ).toBeNull();
+    expect(actions).toEqual([]);
+  });
+
+  it("macOS：⌘+单击追加选区，⌃+单击（右键）不接管", () => {
+    os.mac = true;
+    const { api, actions } = fakeApi(initialSelection());
+    const deps = { api, isEditing: () => false };
+    expect(interceptCtrlSelect(deps, cellHit(3, 2), press({ ctrlKey: true }))).toBeNull();
+    expect(actions).toEqual([]);
+    const drag = interceptCtrlSelect(deps, cellHit(3, 2), press({ metaKey: true }));
+    expect(drag).not.toBeNull();
+    expect(actions.map((a) => a.type)).toEqual(["set", "drag"]);
+    interceptCtrlSelect(deps, { ...cellHit(0, 4), area: "colHeader" }, press({ metaKey: true }));
+    expect(actions[2]).toEqual({ type: "selectCols", from: 4, to: 4, append: true });
   });
 
   it("swallows the press and reports when the limit is reached", () => {

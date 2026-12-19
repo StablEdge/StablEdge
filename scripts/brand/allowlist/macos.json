@@ -1,0 +1,67 @@
+{
+  "description": "mac 分支专属文件里的「StablEdge」字面量（保护清单 §62）。单独成文件，不改 domode 的 core.json 以免合并冲突。mac 目前只出默认品牌（身份层 0.4.6 锁定，Internal 的显示名由 flavor 决定），这些系统授权 / 错误提示里的产品名与 brand::DISPLAY_NAME 恒等；mac 开放白标时改读品牌显示名并删掉对应条目。",
+  "scope": ["src/**", "src-tauri/src/**"],
+  "skip": [],
+  "entries": [
+    {
+      "file": "src-tauri/src/commands/desktop_notification/macos.rs",
+      "match": "#[name = \"StablEdgeNotificationDelegate\"]",
+      "category": "identity",
+      "reason": "向 Objective-C 运行时注册的类名，进程内唯一即可，与显示名无关；改名不影响用户"
+    },
+    {
+      "file": "src-tauri/src/plugin/window/web/platform_macos.rs",
+      "match": "const DENY_CAPTURE_CLASS_PREFIX: &str = \"StablEdgePluginWebUIDelegate_\";",
+      "category": "identity",
+      "reason": "插件网页窗口 UI 代理在 Objective-C 运行时注册的类名前缀，进程内唯一即可，与显示名无关"
+    },
+    {
+      "file": "src-tauri/src/screenshot/mac/overlay/view.rs",
+      "match": "#[name = \"StablEdgeScreenshotOverlayView\"]",
+      "category": "identity",
+      "reason": "截图遮罩视图在 Objective-C 运行时注册的类名，进程内唯一即可，与显示名无关"
+    },
+    {
+      "file": "src-tauri/src/screenshot/mac/overlay/window.rs",
+      "match": "#[name = \"StablEdgeScreenshotOverlayWindow\"]",
+      "category": "identity",
+      "reason": "截图遮罩窗口在 Objective-C 运行时注册的类名，进程内唯一即可，与显示名无关"
+    },
+    {
+      "file": "src-tauri/src/autostart/launch_agent.rs",
+      "match": "StablEdge is running from a translocated location",
+      "category": "display-default",
+      "reason": "mac 登录项注册失败（App Translocation）的错误文案；mac 只出默认品牌，开放白标时改读 brand::DISPLAY_NAME"
+    },
+    {
+      "file": "src-tauri/src/commands/desktop_notification/macos.rs",
+      "match": "允许 StablEdge 发送通知",
+      "category": "display-default",
+      "reason": "mac 系统通知授权被拒的指引；mac 只出默认品牌，开放白标时改读 brand::DISPLAY_NAME"
+    },
+    {
+      "file": "src-tauri/src/commands/voice_input/mic_permission.rs",
+      "match": "StablEdge",
+      "category": "display-default",
+      "reason": "mac 麦克风授权状态说明；mac 只出默认品牌，开放白标时改读 brand::DISPLAY_NAME"
+    },
+    {
+      "file": "src-tauri/src/focus/capture/macos.rs",
+      "match": "允许 StablEdge",
+      "category": "display-default",
+      "reason": "mac 窗口截图失败时的屏幕录制授权指引；mac 只出默认品牌，开放白标时改读 brand::DISPLAY_NAME"
+    },
+    {
+      "file": "src/platform/legacyWebKitNotice.ts",
+      "match": "StablEdge",
+      "category": "display-default",
+      "reason": "macOS 12/13 旧 WebKit 提示（保护清单 §41）里的「重新打开」应用名；mac 只出默认品牌，开放白标时改读 BRAND.displayName"
+    },
+    {
+      "file": "src/platform/legacyWebKitNotice.ts",
+      "match": "Update Safari in System Preferences",
+      "category": "display-default",
+      "reason": "同上一条的英文文案；行太长，门禁截断后看不到完整产品名，按句首匹配"
+    }
+  ]
+}

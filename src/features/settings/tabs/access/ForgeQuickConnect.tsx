@@ -14,7 +14,11 @@ import { ExternalLink, KeyRound, Terminal } from "../../../../shared/ui/icons";
 import type { ForgeOAuthStart, ForgePlatform } from "../../../../generated/commands";
 import { InlineAlert } from "../../../../shared/ui/InlineAlert";
 import { RingSpinner } from "../../../../shared/ui/RingSpinner";
-import { CLI_IMPORT_TEXT, type ImportFallback } from "../../../git-actions/forgeCliImport";
+import {
+  CLI_IMPORT_TEXT,
+  cliImportHintKey,
+  type ImportFallback,
+} from "../../../git-actions/forgeCliImport";
 import { startDeviceFlow } from "../../../git-actions/forgeOnboard";
 import { openUrl } from "../../../git-actions/forgeStore";
 import type { GitNotice } from "../../../git-actions/gitActionsNotice";
@@ -99,7 +103,7 @@ export function ForgeQuickConnect({
             disabled={busy || !cli.ready}
             onClick={runImport}
             className={LINK_BTN}
-            title={t(CLI_IMPORT_TEXT[cli.tool].hint)}
+            title={t(cliImportHintKey(cli.tool))}
           >
             {cli.busy ? <RingSpinner size={ICON_SIZE} /> : <Terminal size={ICON_SIZE} />}
             {t(CLI_IMPORT_TEXT[cli.tool].label)}

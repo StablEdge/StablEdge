@@ -4,6 +4,7 @@
  */
 import type { ForgePlatform } from "../../generated/commands";
 import { ERROR_CODE } from "../../platform/errorCodes";
+import { isMacOS } from "../../platform/os";
 import type { GitNotice } from "./gitActionsNotice";
 
 /** 本机命令行工具：GitHub CLI、GitLab CLI。 */
@@ -26,6 +27,17 @@ export const CLI_IMPORT_TEXT: Record<ForgeCliTool, { label: string; hint: string
   gh: { label: "forge.quick.ghImport", hint: "forge.quick.ghImportHint" },
   glab: { label: "forge.quick.glabImport", hint: "forge.quick.glabImportHint" },
 };
+
+/** macOS 上令牌存进钥匙串，说明改用 `*Mac` 词条；Windows 仍是「系统凭据管理器」原文。 */
+const CLI_IMPORT_HINT_MAC: Record<ForgeCliTool, string> = {
+  gh: "forge.quick.ghImportHintMac",
+  glab: "forge.quick.glabImportHintMac",
+};
+
+/** 导入按钮说明的词条（`settings` 命名空间），按平台取。 */
+export function cliImportHintKey(tool: ForgeCliTool, mac: boolean = isMacOS()): string {
+  return mac ? CLI_IMPORT_HINT_MAC[tool] : CLI_IMPORT_TEXT[tool].hint;
+}
 
 /** 命令行工具里是它自己定期更换的短期令牌：不导入，当场换一个办法（Q-151）。 */
 const EXPIRING_KEYS: ReadonlySet<string> = new Set([

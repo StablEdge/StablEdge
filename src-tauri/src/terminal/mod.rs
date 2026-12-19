@@ -25,6 +25,8 @@ mod session;
 pub mod settings;
 mod shell_integration;
 mod types;
+#[cfg(target_os = "macos")]
+mod zsh_integration;
 
 pub use manager::{CreateParams, RemoteTerminalTarget, TerminalSessionManager};
 pub use types::{
@@ -32,8 +34,21 @@ pub use types::{
     TerminalShellKind, TerminalStatus, TerminalWaitResult, TerminalWaitUntil,
 };
 
+/// 测试用 resource 根：非 Windows 默认 shell 是 Bash，要在其下读到
+/// `terminal/bash-integration.sh`（mac 分支，保护清单 §36）；Windows 用临时目录即可。
+#[cfg(test)]
+pub(crate) fn test_resource_dir(root: &std::path::Path) -> std::path::PathBuf {
+    if cfg!(windows) {
+        root.to_path_buf()
+    } else {
+        std::path::PathBuf::from("resources")
+    }
+}
+
 #[cfg(test)]
 mod agent_grant_tests;
+#[cfg(all(test, unix))]
+mod bash_command_done_tests;
 #[cfg(test)]
 mod bash_history_session_tests;
 #[cfg(all(test, target_os = "windows"))]
@@ -58,7 +73,10 @@ mod tests {
     use std::time::Duration;
 
     fn manager(root: &Path) -> TerminalSessionManager {
-        TerminalSessionManager::new(root.to_path_buf(), scope("user-a", root.to_path_buf()))
+        TerminalSessionManager::new(
+            super::test_resource_dir(root),
+            scope("user-a", root.to_path_buf()),
+        )
     }
 
     fn scope(user_id: &str, user_root: PathBuf) -> Arc<AccountScope> {
@@ -121,6 +139,13 @@ mod tests {
 
         // 日志文件落在工作区 .stabledge/.cache/terminal_log 下。
         assert!(info.log_path.contains("terminal_log"));
+
+        // 必须收尾：持久 shell 不会自己退出，PTY 读取的 blocking task 就一直卡在
+        // read 上，tokio runtime drop 会等它而永久挂起（ConPTY 下 read 返回 EOF，
+        // 所以只有类 Unix 平台会挂）。
+        mgr.kill(&info.shell_id, TerminalOwner::Agent)
+            .await
+            .expect("kill");
     }
 
     #[tokio::test]
@@ -185,6 +210,46 @@ mod tests {
         );
     }
 
+    /// shell 不响应 SIGHUP（启动阶段丢信号同理）时，kill 必须升级为 SIGKILL，
+    /// 否则进程残留，PTY 读取任务卡住，runtime drop 永久挂起。
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn kill_escalates_when_shell_ignores_sighup() {
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = manager(dir.path());
+        let info = mgr
+            .create(CreateParams {
+                owner: TerminalOwner::Agent,
+                kind: TerminalKind::Local,
+                shell: TerminalShellKind::default_for_platform(),
+                shell_command_line: None,
+                command: "trap '' HUP; echo hup_ignored".into(),
+                cwd: dir.path().to_path_buf(),
+                remote: None,
+            })
+            .await
+            .expect("create");
+        let pid = info.process_id.expect("local shell has pid") as libc::pid_t;
+        let _ = mgr
+            .wait(&info.shell_id, 10, Some("hup_ignored"), 0)
+            .await
+            .expect("wait");
+
+        mgr.kill(&info.shell_id, TerminalOwner::Agent)
+            .await
+            .expect("kill");
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while unsafe { libc::kill(pid, 0) } == 0 && std::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_ne!(
+            unsafe { libc::kill(pid, 0) },
+            0,
+            "shell ignoring SIGHUP must be killed"
+        );
+    }
+
     #[tokio::test]
     async fn wait_pattern_only_matches_output_after_cursor() {
         let dir = tempfile::tempdir().unwrap();
@@ -219,6 +284,10 @@ mod tests {
             !second.matched,
             "pattern from old output must not match after cursor"
         );
+
+        mgr.kill(&info.shell_id, TerminalOwner::Agent)
+            .await
+            .expect("kill");
     }
 
     #[tokio::test]
@@ -269,6 +338,10 @@ mod tests {
             .expect("read chunk from cursor");
         assert!(second.data_base64.is_empty());
         assert_eq!(second.cursor, first.cursor);
+
+        mgr.kill(&info.shell_id, TerminalOwner::Agent)
+            .await
+            .expect("kill");
     }
 
     #[tokio::test]
@@ -281,7 +354,8 @@ mod tests {
     async fn scope_change_hides_old_sessions_and_teardown_clears_them() {
         let dir = tempfile::tempdir().unwrap();
         let account_scope = scope("user-a", dir.path().join("a"));
-        let mgr = TerminalSessionManager::new(dir.path().to_path_buf(), Arc::clone(&account_scope));
+        let mgr =
+            TerminalSessionManager::new(super::test_resource_dir(dir.path()), Arc::clone(&account_scope));
         let info = mgr
             .create(CreateParams {
                 owner: TerminalOwner::Agent,

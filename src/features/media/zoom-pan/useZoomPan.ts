@@ -7,6 +7,7 @@ import {
   useState,
   type SyntheticEvent,
 } from "react";
+import { isMacOS } from "../../../platform/os";
 import { useNativeWheel } from "./useNativeWheel";
 import { usePointerPan, type PointerPanHandlers } from "./usePointerPan";
 import {
@@ -20,6 +21,7 @@ import {
   innerViewportSize,
   isPannable,
   maxZoomForFit,
+  nextMacWheelZoom,
   nextWheelZoom,
   normalizeRotation,
   resolveWheelAction,
@@ -36,6 +38,15 @@ interface PendingZoomAnchor {
 
 const EMPTY_SIZE: Size = { width: 0, height: 0 };
 const HALF = 2;
+
+/** WebKit 的触控板捏合事件（`gesturestart/change/end`，非标准，DOM 类型库里没有；macOS §45）。 */
+interface WebKitGestureEvent extends Event {
+  scale: number;
+  clientX: number;
+  clientY: number;
+}
+const GESTURE_EVENTS = ["gesturestart", "gesturechange", "gestureend"] as const;
+const NON_PASSIVE: AddEventListenerOptions = { passive: false };
 
 /** 已经解码完的图片直接读原图尺寸；还没加载完（或加载失败）时为空，等 load 再量。 */
 function decodedSize(image: HTMLImageElement | null): Size {
@@ -75,6 +86,7 @@ export interface ZoomPanState {
  * `resetKey` 变化（换图）时回到初始状态。
  */
 export function useZoomPan(resetKey: string): ZoomPanState {
+  const mac = isMacOS();
   const frameRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -82,6 +94,8 @@ export function useZoomPan(resetKey: string): ZoomPanState {
   const pendingAnchorRef = useRef<PendingZoomAnchor | null>(null);
   const pendingRecenterRef = useRef(false);
   const maxZoomRef = useRef(MAX_ZOOM);
+  /** macOS：捏合手势进行中，同时到来的 Ctrl+滚轮不再重复缩放。 */
+  const gestureRef = useRef(false);
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [rotation, setRotation] = useState(0);
   const [naturalSize, setNaturalSize] = useState<Size>(EMPTY_SIZE);
@@ -105,18 +119,33 @@ export function useZoomPan(resetKey: string): ZoomPanState {
     if (!frame) return;
     // 必须测量不受内层滚动条影响的固定 frame。若观察 viewport.clientWidth，
     // 滚动条出现会让 fit 变小并消失，随后 fit 又变大，形成无限缩放振荡。
-    const update = () =>
-      setViewportSize(innerViewportSize({ width: frame.clientWidth, height: frame.clientHeight }));
+    const update = (box?: Size) =>
+      setViewportSize(
+        innerViewportSize(box ?? { width: frame.clientWidth, height: frame.clientHeight }),
+      );
     update();
+    // macOS（§45）：clientWidth/Height 是取整后的，分栏宽高带小数时会大出不到 1px，刚好适应窗口的图
+    // 也会溢出、出现滚动条；改用 ResizeObserver 给的未取整尺寸向下取整。
     const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => update());
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver((entries) => {
+            const border = mac ? entries[0]?.borderBoxSize?.[0] : undefined;
+            update(
+              border
+                ? { width: Math.floor(border.inlineSize), height: Math.floor(border.blockSize) }
+                : undefined,
+            );
+          });
     observer?.observe(frame);
-    window.addEventListener("resize", update);
+    const onResize = () => update();
+    const listenResize = !(mac && observer);
+    if (listenResize) window.addEventListener("resize", onResize);
     return () => {
       observer?.disconnect();
-      window.removeEventListener("resize", update);
+      if (listenResize) window.removeEventListener("resize", onResize);
     };
-  }, []);
+  }, [mac]);
 
   const fittedSize = useMemo(
     () => computeFittedSize(naturalSize, viewportSize, rotation, zoom),
@@ -190,17 +219,46 @@ export function useZoomPan(resetKey: string): ZoomPanState {
     const page = { width: viewport.clientWidth, height: viewport.clientHeight };
     const action = resolveWheelAction(event, page);
     if (action.kind === "zoom") {
-      setAnchoredZoom(
-        nextWheelZoom(zoomRef.current, action.pixelDelta, maxZoomRef.current),
-        event.clientX,
-        event.clientY,
-      );
+      const modified = event.ctrlKey || event.metaKey;
+      // macOS（§45）：捏合手势进行中由 gesture 事件缩放，同时合成的 Ctrl+滚轮不再叠加。
+      if (mac && gestureRef.current) return;
+      const next =
+        mac && modified
+          ? nextMacWheelZoom(zoomRef.current, action.pixelDelta, maxZoomRef.current)
+          : nextWheelZoom(zoomRef.current, action.pixelDelta, maxZoomRef.current);
+      setAnchoredZoom(next, event.clientX, event.clientY);
     } else if (action.kind === "pan") {
       viewport.scrollLeft += action.dx;
       viewport.scrollTop += action.dy;
     }
   };
   useNativeWheel(frameRef, onWheel, resetKey);
+
+  // macOS（§45）：WKWebView 的触控板捏合走 WebKit 手势事件，不一定有 Ctrl+滚轮，只听滚轮时
+  // 捏合时灵时不灵；按手势的 scale 相对起始倍率、以手指位置为锚点缩放。
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!mac || !frame) return;
+    let startZoom = DEFAULT_ZOOM;
+    const onGesture = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const gesture = event as WebKitGestureEvent;
+      if (event.type === "gesturestart") {
+        gestureRef.current = true;
+        startZoom = zoomRef.current;
+      } else if (event.type === "gestureend") {
+        gestureRef.current = false;
+      } else if (Number.isFinite(gesture.scale) && gesture.scale > 0) {
+        setAnchoredZoom(startZoom * gesture.scale, gesture.clientX, gesture.clientY);
+      }
+    };
+    for (const type of GESTURE_EVENTS) frame.addEventListener(type, onGesture, NON_PASSIVE);
+    return () => {
+      for (const type of GESTURE_EVENTS) frame.removeEventListener(type, onGesture);
+      gestureRef.current = false;
+    };
+  }, [mac, resetKey, setAnchoredZoom]);
 
   const rotateBy = useCallback((delta: number) => {
     pendingRecenterRef.current = true;

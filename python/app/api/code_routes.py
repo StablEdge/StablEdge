@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import secrets
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -59,6 +60,8 @@ HOST_UNREACHABLE_MESSAGE = "宿主代码执行不可达，未执行"
 _SCRUBBED_ENV_PREFIXES = ("AGENT_",)
 _PYTHON_ROOT = Path(__file__).resolve().parents[2]
 _STDERR_TAIL_CHARS = 2000
+#: POSIX 上 SIGTERM 之后等进程组自行退出的秒数，超时再 SIGKILL。
+_POSIX_TERM_GRACE_SECONDS = 2.0
 
 
 class SnippetTimeoutError(Exception):
@@ -82,6 +85,16 @@ def _worker_env() -> dict[str, str]:
     return env
 
 
+def _popen_session_kwargs() -> dict[str, Any]:
+    """POSIX 上让工作进程自成一个会话 / 进程组，超时时才能按组整体清理。
+
+    Windows 不加任何参数，启动方式与原来完全一致（靠 taskkill /T 清理进程树）。
+    """
+    if sys.platform == "win32":
+        return {}
+    return {"start_new_session": True}
+
+
 def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
     # 打包版的可执行文件可能先起一层引导进程，只杀直接子进程会留下真正跑片段的那一个。
     if sys.platform == "win32":
@@ -92,7 +105,37 @@ def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
             **no_window_kwargs(),
         )
     else:
+        _kill_process_group(proc)
+
+
+def _kill_process_group(proc: subprocess.Popen[bytes], grace_seconds: float = _POSIX_TERM_GRACE_SECONDS) -> None:
+    """POSIX：先 SIGTERM 整个进程组，宽限内不退就 SIGKILL。
+
+    PyInstaller onefile 在 mac / Linux 上同样是「引导进程 + 子进程」两层，片段自己也可能再起
+    子进程；只对父进程 `kill()` 会留下孤儿继续跑，而且它们握着 stdout 管道，后面的
+    `communicate()` 会一直等到它们自己结束。进程由 `start_new_session=True` 启动，组号就是它的 PID。
+    """
+    pgid = proc.pid
+    if not _signal_group(pgid, signal.SIGTERM):
         proc.kill()
+        return
+    try:
+        proc.wait(timeout=grace_seconds)
+    except subprocess.TimeoutExpired:
+        pass
+    # 组长退了不代表组里没人：忽略 SIGTERM 的孙进程一并 SIGKILL；组已空时会得到 ESRCH。
+    _signal_group(pgid, signal.SIGKILL)
+
+
+def _signal_group(pgid: int, sig: int) -> bool:
+    """向进程组发信号；组已不存在返回 True（无事可做），没有权限等其它错误返回 False。"""
+    try:
+        os.killpg(pgid, sig)
+    except ProcessLookupError:
+        return True
+    except OSError:
+        return False
+    return True
 
 
 def _run_in_subprocess(
@@ -115,6 +158,7 @@ def _run_in_subprocess(
         stderr=subprocess.PIPE,
         env=_worker_env(),
         **no_window_kwargs(),
+        **_popen_session_kwargs(),
     )
     try:
         stdout, stderr = proc.communicate(payload, timeout=timeout_seconds)

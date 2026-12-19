@@ -41,6 +41,11 @@ pub fn sync(resource_dir: &Path, roots: &BuiltinRoots<'_>) -> Vec<String> {
         if !source.is_dir() {
             continue;
         }
+        // 保护清单 §38：macOS 12 / 13 不同步电脑控制（pc-host 需要 macOS 14）。
+        #[cfg(target_os = "macos")]
+        if macos_gate::skip(&source) {
+            continue;
+        }
         match sync_one(&source, roots) {
             Ok(Some(plugin_id)) => changed.push(plugin_id),
             Ok(None) => {}
@@ -110,6 +115,10 @@ fn needs_install(installed: Option<&PluginRecord>, bundled: &str) -> bool {
         _ => record.version != bundled,
     }
 }
+
+#[cfg(target_os = "macos")]
+#[path = "builtin/macos_gate.rs"]
+mod macos_gate;
 
 #[cfg(test)]
 #[path = "builtin/tests.rs"]

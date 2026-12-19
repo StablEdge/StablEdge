@@ -15,7 +15,7 @@ import { useChatAttachments } from "../../../components/Chat/useChatAttachments"
 import { useEditableTextContextMenu } from "../../../components/Chat/EditableTextContextMenu";
 import { useQueuedMessageStore, type QueuedMessage } from "../../../stores/queuedMessageStore";
 import { ComposerEditable } from "../composer/ComposerEditable";
-import { isComposingKey, isSubmitEnter } from "../composer/composerKeys";
+import { isComposingKey, isSubmitEnter, swallowImeConfirmEnter } from "../composer/composerKeys";
 import {
   COMPOSER_FRAME_BASE_CLASS,
   COMPOSER_FRAME_COMPACT_PADDING_CLASS,
@@ -140,7 +140,10 @@ export function QueuedEditor({
         onPaste={attachments.handlePaste}
         onContextMenu={editableMenu.onContextMenu}
         onKeyDown={(event) => {
-          if (isComposingKey(event, composingRef)) return;
+          if (isComposingKey(event, composingRef)) {
+            swallowImeConfirmEnter(event, composingRef);
+            return;
+          }
           if (isSubmitEnter(event, composingRef)) {
             event.preventDefault();
             save();

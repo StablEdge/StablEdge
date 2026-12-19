@@ -59,6 +59,9 @@ pub fn listen(
 ) -> Result<Listened, String> {
     let mut last_level_at: Option<Instant> = None;
     let mut countdown = CountdownEmitter::default();
+    // mac：开头连续几秒全是精确 0.0 的帧（TCC 拒绝时的表现）提前结束，不等满 60 秒空闲。
+    #[cfg(target_os = "macos")]
+    let mut zero_audio = crate::commands::voice_input::mic_permission::ZeroAudioGuard::default();
     loop {
         loop {
             match control_rx.try_recv() {
@@ -110,6 +113,10 @@ pub fn listen(
             }
         };
         let now = Instant::now();
+        #[cfg(target_os = "macos")]
+        if zero_audio.observe(&frame, now) {
+            return Err(crate::commands::voice_input::mic_permission::zero_audio_error_now());
+        }
         let level = rms(&frame);
         if !matches!(last_level_at, Some(at) if now.duration_since(at) < LEVEL_EMIT_INTERVAL) {
             emitter.level(level);

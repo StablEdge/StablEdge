@@ -16,17 +16,20 @@ pub(super) fn clear(window: &Window) {
 
 #[cfg(target_os = "macos")]
 pub(super) fn clear(window: &Window) {
-    let _ = window_vibrancy::clear_vibrancy(window);
+    // 不直接调 `clear_vibrancy`：窗口上可能叠着多层背板，要全部藏起来；而且只显隐不摘除
+    // （摘掉释放后 AppKit 仍引用旧视图会崩，保护清单 §37）。
+    super::super::window_backdrop::clear_all(window);
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub(super) fn clear(_window: &Window) {}
 
 pub(super) fn restore(window: &Window) {
-    #[cfg(target_os = "windows")]
+    // macOS 也走 reapply：它带着最近一次 App 明暗与「窗口背景」档位重套（M1/M2）。
+    // 原先固定传 `dark=false`，现在 `apply` 会据此记明暗、设窗口外观，传死值会把深色
+    // App 的窗口外观压回浅色。
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     super::super::window::reapply_window_backdrop(window);
-    #[cfg(target_os = "macos")]
-    let _ = super::super::window::apply_window_backdrop(window, false);
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let _ = window;
 }

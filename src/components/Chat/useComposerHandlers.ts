@@ -12,7 +12,7 @@
 import { useCallback } from "react";
 import type React from "react";
 import { useChatAutocomplete } from "./useChatAutocomplete";
-import { isComposingKey } from "../../features/chat/composer/composerKeys";
+import { isComposingKey, swallowImeConfirmEnter } from "../../features/chat/composer/composerKeys";
 import { useComposerSubmit, type UseComposerSubmitParams } from "./useComposerSubmit";
 import { dispatchCapabilityMenuKey } from "../../features/chat/capability-mention/composer/composerCapabilityRegistry";
 
@@ -47,7 +47,11 @@ export function useComposerHandlers({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (isComposingKey(e, composingRef)) return;
+      // IME 组字中 / 确认候选的 Enter：不发送、不导航菜单；mac 上吞掉确认 Enter 防多插换行（§51）。
+      if (isComposingKey(e, composingRef)) {
+        swallowImeConfirmEnter(e, composingRef);
+        return;
+      }
 
       // 「/」能力菜单（技能 / 插件 / MCP / CLI）打开时，方向键 / Enter / Tab / Esc 交给菜单。
       if (dispatchCapabilityMenuKey(e)) return;

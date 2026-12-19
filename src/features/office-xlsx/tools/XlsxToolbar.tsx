@@ -29,7 +29,8 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { XlsxStylePatch } from "../../../generated/commands";
-import { modShortcut } from "../../../i18n/modKey";
+import { localizeShortcutText } from "../../../i18n/modKey";
+import { editShortcut } from "../../../shared/ui/editMenu/constants";
 import { ResponsiveToolbar, ToolbarLabel } from "../../../shared/ui/toolbar";
 import {
   borderMenu,
@@ -273,7 +274,7 @@ export function XlsxToolbar({
       {onFind ? (
         <button
           type="button"
-          title={L("findHint")}
+          title={localizeShortcutText(L("findHint"))}
           onMouseDown={(event) => event.preventDefault()}
           onClick={onFind}
           className={TOOLBAR_BUTTON_CLASS}
@@ -282,7 +283,9 @@ export function XlsxToolbar({
           {narrow ? null : <ToolbarLabel>{L("find")}</ToolbarLabel>}
           {narrow ? null : (
             <ToolbarLabel>
-              <kbd className="text-micro text-fg-subtle">{modShortcut(XLSX_FIND_SHORTCUT_KEY)}</kbd>
+              <kbd className="text-micro text-fg-subtle">
+                {editShortcut(XLSX_FIND_SHORTCUT_KEY)}
+              </kbd>
             </ToolbarLabel>
           )}
         </button>

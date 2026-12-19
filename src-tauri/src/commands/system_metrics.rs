@@ -3,7 +3,10 @@ use crate::plugin::workspace::PluginWorkspaceError;
 use crate::state::AppState;
 use tauri::State;
 
+/// 采样有 Windows（[`sample_windows`]）与 macOS（`system_metrics_macos`，§87）实现，但类型必须跨平台参与 specta
+/// 导出，否则 macOS 生成的 TS 会缺这一条、`check:codegen` 直接失配。
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub struct SystemMetricsSample {
     pub sampled_at: String,
     pub cpu_percent: f64,
@@ -166,7 +169,17 @@ pub async fn plugin_host_service_invoke(
                     SerializableError::new("PLUGIN_HOST_SERVICE_FAILED", error.to_string())
                 })
             }
-            #[cfg(not(target_os = "windows"))]
+            // macOS 采样见 system_metrics_macos（保护清单 §87）。
+            #[cfg(target_os = "macos")]
+            {
+                let sample = super::system_metrics_macos::sample_macos().map_err(|message| {
+                    SerializableError::retryable("SYSTEM_METRICS_SAMPLE_FAILED", message)
+                })?;
+                serde_json::to_string(&sample).map_err(|error| {
+                    SerializableError::new("PLUGIN_HOST_SERVICE_FAILED", error.to_string())
+                })
+            }
+            #[cfg(not(any(target_os = "windows", target_os = "macos")))]
             {
                 Err(SerializableError::new(
                     "SYSTEM_METRICS_UNSUPPORTED",

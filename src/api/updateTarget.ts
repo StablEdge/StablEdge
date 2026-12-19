@@ -27,6 +27,21 @@ export interface UpdateTarget {
 
 const DECIMAL_DIGITS = /^\d+$/;
 
+/** macOS 认不出架构时的值：不能当 Intel 去拿 x86_64 包（mac 分支，保护清单 §38）。 */
+const MACOS_ARCH_UNKNOWN = "unknown";
+const MACOS_ARM_PATTERN = /(^|[-_])(aarch64|arm64)($|[-_])/;
+const MACOS_INTEL_PATTERN = /(^|[-_])(x86_64|x64)($|[-_])/;
+
+/**
+ * macOS 平台串（宿主 `app_version_info` 给的 `macos-<std::env::consts::ARCH>`）里的架构。
+ * macOS 两个架构各出独立安装包（保护清单 §38），所以显式匹配；Windows / Linux 不走这里。
+ */
+function resolveMacosArch(normalized: string): string {
+  if (MACOS_ARM_PATTERN.test(normalized)) return UPDATE_ARCH.AARCH64;
+  if (MACOS_INTEL_PATTERN.test(normalized)) return UPDATE_ARCH.X86_64;
+  return MACOS_ARCH_UNKNOWN;
+}
+
 /**
  * 从 `app_version_info.os_version`（如 `10.0.22631.4317`）取出 Windows build。
  * 取不到（非 Windows、格式不对、字段缺失）返回 `null`，调用方按 Windows 11 处理。
@@ -60,7 +75,7 @@ export function resolveUpdateTarget(
     normalized.startsWith(PLATFORM_PREFIX.DARWIN) ||
     normalized.startsWith(PLATFORM_PREFIX.MACOS)
   ) {
-    return { target: UPDATE_TARGET.MACOS, arch };
+    return { target: UPDATE_TARGET.MACOS, arch: resolveMacosArch(normalized) };
   }
   return { target: UPDATE_TARGET.LINUX, arch };
 }

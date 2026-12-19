@@ -130,6 +130,11 @@ fn run_in_fresh_home(
     not(unix),
     ignore = "needs Git Bash as `bash` on PATH; run with --ignored"
 )]
+// mac 分支（保护清单 §62）：macOS 的用户终端起 zsh，不走 Bash 集成，这条不适用。
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "macOS user terminals run zsh, not the Bash integration"
+)]
 fn preloaded_commands_stay_out_of_the_users_history_file() {
     let preload: Vec<String> = PRELOADED.iter().map(|item| item.to_string()).collect();
     let (stdout, saved) = run_in_fresh_home(
@@ -211,6 +216,12 @@ async fn reported_commands(mgr: &TerminalSessionManager, shell_id: &str) -> Vec<
 #[cfg_attr(
     not(unix),
     ignore = "needs Git Bash as `bash` on PATH; run with --ignored"
+)]
+// mac 分支（保护清单 M7、§62）：macOS 宿主用环境变量静默切目录，不往终端写 `cd`，首个提示符也不报
+// 命令结束，这条「启动只跑宿主发的切目录」的前提不成立。
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "macOS hosts change directory silently (M7); no startup cd is reported"
 )]
 async fn agent_bash_session_reports_only_its_own_commands() {
     let dir = tempfile::tempdir().unwrap();

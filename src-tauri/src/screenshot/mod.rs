@@ -18,9 +18,18 @@ mod win;
 #[cfg(target_os = "windows")]
 use win as imp;
 
-#[cfg(not(target_os = "windows"))]
+// macOS：系统 `screencapture` 框选 + Carbon 快捷键（mac 分支，保护清单 §70）。
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(target_os = "macos")]
+use mac as imp;
+// 复用的 `win/hotkey/manager_tests.rs` 按 `screenshot::win::hotkey` 引用解析器。
+#[cfg(all(test, target_os = "macos"))]
+use mac as win;
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 mod unsupported;
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 use unsupported as imp;
 
 /// 只给 codegen 登记类型用。

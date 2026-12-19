@@ -10,6 +10,7 @@ import {
   type AgentBrowserLoginMode,
   type AgentBrowserSettings,
 } from "../../../../platform/agentBrowser";
+import { isMacOS } from "../../../../platform/os";
 import {
   SettingsActionButton,
   SettingsControlRow,
@@ -20,6 +21,7 @@ import {
 import { SettingsLearnMore } from "../../ui/SettingsLearnMore";
 import { SETTINGS_DANGER_SLOT_BUTTON_CLASS } from "../../ui/settingsStyles";
 import { AgentBrowserAccountsList } from "./AgentBrowserAccountsList";
+import { selectAgentBrowserCopy, type CopyRef } from "./agentBrowserCopy";
 import { SETTINGS_SECTION, useSettingsChanged } from "../../useSettingsChanged";
 
 const LOGIN_MODES: AgentBrowserLoginMode[] = ["auto", "ask", "off"];
@@ -72,17 +74,16 @@ export function AgentBrowserSection({ part }: { part?: AgentBrowserPart } = {}) 
 
   const loginMode = settings?.loginMode ?? "auto";
   const rememberedSites = settings?.rememberedSites ?? 0;
-  const backendLabel =
-    settings?.backend === "webview2"
-      ? t("browser.agent.backend.webview2")
-      : t("browser.agent.backend.edgeCdp");
+  const copy = selectAgentBrowserCopy(settings, isMacOS());
+  const tr = (ref: CopyRef) => t(ref.key, ref.params);
+  const backendLabel = settings ? tr(copy.backend) : "…";
 
   return (
     <SettingsSection
       // 诊断页只放运行状态：标题按诊断口径写，不重复设置页的用途说明。
       // 「Agent 用浏览器」页上不再挂几乎同名的「Agent 浏览器」小节标题（12-01）。
       title={showMain ? undefined : t("browser.agent.diagnosticsTitle")}
-      description={showMain ? t("browser.agent.desc") : undefined}
+      description={showMain ? tr(copy.desc) : undefined}
       icon={showMain ? undefined : <Bot size={16} />}
     >
       {showMain && (
@@ -91,19 +92,22 @@ export function AgentBrowserSection({ part }: { part?: AgentBrowserPart } = {}) 
           description={
             loginMode === "ask" ? (
               <>
-                {t("browser.agent.loginMode.ask.desc")}
+                {tr(copy.modeDesc.ask)}
                 <SettingsLearnMore title={t("browser.agent.loginMode.ask.label")}>
                   <p>{t("browser.agent.loginMode.ask.detail")}</p>
                 </SettingsLearnMore>
               </>
             ) : (
-              t(`browser.agent.loginMode.${loginMode}.desc`)
+              tr(copy.modeDesc[loginMode])
             )
           }
           value={loginMode}
           options={LOGIN_MODES.map((mode) => ({
             value: mode,
             label: t(`browser.agent.loginMode.${mode}.label`),
+            badge: copy.modeUnsupported[mode]
+              ? t("browser.agent.loginMode.unsupportedBadge")
+              : undefined,
           }))}
           disabled={saving || settings === null}
           ariaLabel={t("browser.agent.loginMode.title")}

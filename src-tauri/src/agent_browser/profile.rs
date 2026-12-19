@@ -50,6 +50,18 @@ pub fn edge_profile_root_for(user_root: &Path, login_sharing: bool) -> PathBuf {
     }
 }
 
+/// 给定的 profile 根目录是否处于「登录态共享」态。
+///
+/// macOS 的 agent 后台浏览器没有 user-data-dir 可用（WKWebView 用
+/// `WKWebsiteDataStore` 而不是目录），只能靠 [`edge_profile_root_for`] 的产物反推该
+/// 用哪个 data store。判定依据放在本模块，与生成路径的函数贴在一起，避免约定散落。
+pub fn is_shared_profile_root(root: &Path) -> bool {
+    // 独立身份走 `browser_identities/agent/...`，共享走 `agent_browser/shared/...`。
+    !root
+        .components()
+        .any(|c| c.as_os_str() == AGENT_IDENTITY_ID)
+}
+
 /// 关闭共享时清空共享 profile（防止用户 Cookie 残留在 agent 可达的目录）。
 /// 目录不存在视为成功。
 pub fn purge_shared_profile(user_root: &Path) -> std::io::Result<()> {
@@ -76,6 +88,14 @@ mod tests {
         let external = external_profile_dir(root, "thread:1");
         assert!(external.ends_with(Path::new("agent_browser/external/edge/thread-1")));
         assert!(!external.starts_with(&shared) && !external.starts_with(&agent));
+    }
+
+    /// macOS 后端据此选 data store，判反了会让「关闭登录态共享」形同虚设。
+    #[test]
+    fn detects_sharing_from_profile_root() {
+        let root = Path::new("/u");
+        assert!(is_shared_profile_root(&edge_profile_root_for(root, true)));
+        assert!(!is_shared_profile_root(&edge_profile_root_for(root, false)));
     }
 
     #[test]

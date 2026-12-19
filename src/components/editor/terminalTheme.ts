@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ITheme } from "@xterm/xterm";
+import { isMacOS } from "../../platform/os";
 import { getFontSizePx, useThemeStore } from "../../stores/themeStore";
 import { THEME_TOKEN, readThemeHexColor } from "../../shared/theme/themeTokens";
 import { useUserThemeStore } from "../../features/theme/store/userThemeStore";
@@ -10,8 +11,25 @@ import {
   type TypeScaleTier,
 } from "../../stores/typeScale";
 
-/** xterm 字体与全局 mono 同栈，末尾带中文回退。 */
-export const TERMINAL_FONT_FAMILY = cssFontStack(MONO_FONT_STACK);
+/**
+ * macOS 专属终端字体栈：全局 mono 栈里的 Consolas / Cascadia / 雅黑 mac 上都没有，会一路
+ * 落到「苹方」——比例字体放进 xterm 等宽格子，窄字母两侧留出大空隙。这里先取用户装的编程
+ * 字体，再落 mac 自带等宽的 SF Mono / Menlo / Monaco，中文最后才交给苹方。
+ */
+const MACOS_TERMINAL_FONT_STACK = [
+  "JetBrains Mono",
+  "Fira Code",
+  "SF Mono",
+  "Menlo",
+  "Monaco",
+  "PingFang SC",
+  "monospace",
+];
+
+/** xterm 字体：Windows 与全局 mono 同栈，macOS 用上面的 mac 栈；末尾都带中文回退。 */
+export const TERMINAL_FONT_FAMILY = cssFontStack(
+  isMacOS() ? MACOS_TERMINAL_FONT_STACK : MONO_FONT_STACK,
+);
 
 /**
  * xterm 画在 canvas 上、读不到 CSS 变量，这里直接按显示设置取对应档的整数字号，

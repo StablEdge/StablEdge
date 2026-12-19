@@ -59,8 +59,116 @@ fn search_path_skips_missing_dirs_and_empty_host_segments() {
     assert_eq!(split(&joined), vec![host.path().to_path_buf()]);
 }
 
+/// 宿主段合并（mac 分支 §55）：进程 PATH 原样在前，登录 shell 的目录只追加还没有的，顺序保持。
+#[test]
+fn merge_keeps_current_order_and_appends_only_new_dirs() {
+    let current = std::env::join_paths(["/usr/bin", "/bin", "/usr/sbin"]).unwrap();
+    let extra = [
+        PathBuf::from("/opt/homebrew/bin"),
+        PathBuf::from("/usr/bin"),
+        PathBuf::from("/Users/me/.local/bin"),
+        PathBuf::from("/opt/homebrew/bin"),
+        PathBuf::new(),
+    ];
+    let merged = merge_path_dirs(Some(&current), &extra).unwrap();
+    assert_eq!(
+        split(&merged),
+        vec![
+            PathBuf::from("/usr/bin"),
+            PathBuf::from("/bin"),
+            PathBuf::from("/usr/sbin"),
+            PathBuf::from("/opt/homebrew/bin"),
+            PathBuf::from("/Users/me/.local/bin"),
+        ]
+    );
+}
+
+/// 从终端启动时进程 PATH 已含登录 shell 的目录：合并结果逐字节不变（MCP 指纹、检测结果都不受影响）。
+#[test]
+fn merge_without_new_dirs_returns_current_verbatim() {
+    let sep = crate::mcp::constants_launch::PATH_LIST_SEPARATOR;
+    let current = OsString::from(format!("/opt/homebrew/bin{sep}{sep}/usr/bin{sep}"));
+    let extra = [
+        PathBuf::from("/usr/bin"),
+        PathBuf::from("/opt/homebrew/bin/"),
+    ];
+    assert_eq!(
+        merge_path_dirs(Some(&current), &extra),
+        Some(current.clone())
+    );
+    assert_eq!(merge_path_dirs(Some(&current), &[]), Some(current));
+    assert_eq!(merge_path_dirs(None, &[]), None);
+}
+
+#[test]
+fn merge_without_process_path_uses_extra_dirs() {
+    let extra = [
+        PathBuf::from("/opt/homebrew/bin"),
+        PathBuf::from("/usr/bin"),
+    ];
+    let merged = merge_path_dirs(None, &extra).unwrap();
+    assert_eq!(split(&merged), extra.to_vec());
+}
+
+/// 合并后的宿主段仍在 npm 全局 prefix 与内置运行时之前。
+#[test]
+fn merged_host_dirs_stay_ahead_of_npm_prefix_and_bundled() {
+    let (res, user, host, login) = (
+        tempdir().unwrap(),
+        tempdir().unwrap(),
+        tempdir().unwrap(),
+        tempdir().unwrap(),
+    );
+    let bundled = fake_bundled(res.path());
+    let prefix = npm_global_bin_dir(user.path());
+    std::fs::create_dir_all(&prefix).unwrap();
+    let merged = merge_path_dirs(Some(&host_path(host.path())), &[login.path().to_path_buf()]);
+    let joined = compose_search_path(merged.as_deref(), user.path(), Some(res.path()));
+    let mut expected = vec![
+        host.path().to_path_buf(),
+        login.path().to_path_buf(),
+        prefix,
+    ];
+    expected.extend(bundled);
+    assert_eq!(split(&joined), expected);
+}
+
+/// Windows / Linux：宿主 PATH 就是进程 PATH，不追加任何目录（domode 行为不变）。
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn host_path_is_the_process_path_off_macos() {
+    assert_eq!(host_path_var(), std::env::var_os(ENV_PATH));
+    let user = tempdir().unwrap();
+    assert_eq!(
+        host_search_path(user.path()),
+        compose_search_path(
+            std::env::var_os(ENV_PATH).as_deref(),
+            user.path(),
+            registered_resource_dir()
+        )
+        .into_string()
+        .ok()
+        .filter(|joined| !joined.is_empty())
+    );
+}
+
+/// macOS：宿主 PATH 以进程 PATH 开头，其后是登录 shell（单测里为回退目录）里还没有的目录。
+#[cfg(target_os = "macos")]
+#[test]
+fn host_path_on_macos_starts_with_the_process_path() {
+    let process: Vec<PathBuf> = std::env::var_os(ENV_PATH)
+        .map(|path| split(&path))
+        .unwrap_or_default();
+    let host = host_path_var().map(|path| split(&path)).unwrap_or_default();
+    assert_eq!(&host[..process.len()], process.as_slice());
+    for dir in crate::macos_login_path::search_dirs() {
+        assert!(host.contains(&dir), "{} missing", dir.display());
+    }
+}
+
 /// 模拟升级：安装目录里的 node 目录被清空后，装在 npm 全局 prefix 里的工具仍能找到。
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Windows 语义：按 .cmd + PATHEXT 解析，Unix 要求可执行位（保护清单 §51）")]
 fn tools_in_npm_prefix_survive_a_replaced_bundled_runtime() {
     let (res, user, host) = (tempdir().unwrap(), tempdir().unwrap(), tempdir().unwrap());
     fake_bundled(res.path());

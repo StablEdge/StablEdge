@@ -245,7 +245,9 @@ class DelegateDialogTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("第一轮结论", history)
             self.assertIn("再查一下 B", history[-1])
             self.assertEqual(self.states[1]["subagent_instance_id"], self.states[0]["subagent_instance_id"])
-            self.assertIn("追问答复", bg.take_finished(THREAD)[0]["answer"])
+            delivered = bg.take_finished(THREAD)[0]
+            self.assertIn("追问答复", delivered["answer"])
+            self.assertEqual(delivered["title"], "调研 · 追问")
 
             instance = self.states[0]["subagent_instance_id"]
             by_user = json.loads(await delegate_dialog.message(THREAD, instance, "用户追问", source=FROM_USER))

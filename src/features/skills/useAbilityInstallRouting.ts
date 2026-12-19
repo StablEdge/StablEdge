@@ -69,10 +69,19 @@ export function useAbilityInstallRouting({
   /** 顶部「安装能力」：技能域 / 插件域各自的安装按钮行为不变。 */
   const installByFile = async () => {
     if (routingInstall) return;
-    const path = await pickFilePath({
-      title: t("install.abilityDialogTitle"),
-      filters: [{ name: "StablEdge Ability", extensions: ABILITY_ARCHIVE_EXTENSIONS }],
-    });
+    setInstallRouteError(null);
+    let path: string | null;
+    try {
+      path = await pickFilePath({
+        title: t("install.abilityDialogTitle"),
+        filters: [{ name: "StablEdge Ability", extensions: ABILITY_ARCHIVE_EXTENSIONS }],
+      });
+    } catch (reason) {
+      // 对话框自己起不来时也要有话说，否则按钮只是"点了没反应"。
+      logger.error("[AbilityCenter] 安装能力：文件对话框失败", reason);
+      setInstallRouteError(pluginErrorMessage(reason, tKb));
+      return;
+    }
     if (!path) return;
     await installFromPath(path);
   };

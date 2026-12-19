@@ -150,13 +150,23 @@ pub fn any_workspace_window_visible(app: &AppHandle) -> bool {
 }
 
 /// 托盘「隐藏」：收起全部工作区窗口。
+///
+/// Windows 由通用托盘调用；macOS 由菜单栏托盘左键调用（`window::toggle_main_window_visibility`），
+/// tao 的 `hide` 在 mac 上就是 `NSWindow orderOut:`。
 pub fn hide_workspace_windows(app: &AppHandle) {
     for window in workspace_windows(app) {
+        // macOS：全屏窗口先退出全屏再隐藏，否则留下黑屏的全屏空间（保护清单 §67）。
+        #[cfg(target_os = "macos")]
+        let _ = super::window_hide_macos::hide_window(&window);
+        #[cfg(not(target_os = "macos"))]
         let _ = window.hide();
     }
 }
 
 /// 托盘恢复：显示全部工作区窗口，最近聚焦的那个放到最前。
+///
+/// macOS 由菜单栏托盘 / 程序坞图标调用（`window::show_main_window`）；`set_focus` 在 mac 上是
+/// `makeKeyAndOrderFront:` + 激活应用，与 Windows 的前台化语义一致。
 pub fn reveal_workspace_windows(app: &AppHandle) {
     for window in workspace_windows(app) {
         let _ = window.show();
@@ -243,15 +253,17 @@ pub(crate) fn build_workspace_window(
     caller: &Window,
     label: &str,
 ) -> CommandResult<()> {
-    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::default())
+    let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::default())
         .title(crate::product::DISPLAY_NAME)
         .inner_size(DEFAULT_WIDTH, DEFAULT_HEIGHT)
         .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .resizable(true)
-        .decorations(false)
         .transparent(true)
         .shadow(true)
         .visible(false);
+    // 与主窗口的 `tauri.conf.json` / `tauri.macos.conf.json` 对齐：macOS 原生交通灯 +
+    // Overlay 标题栏，其它平台无系统装饰、由前端自绘按钮（mac 分支）。
+    let mut builder = crate::commands::window::apply_native_window_chrome(builder);
     if let Ok(origin) = caller.outer_position() {
         let logical = origin.to_logical::<f64>(caller.scale_factor().unwrap_or(1.0));
         builder = builder.position(logical.x + CASCADE_OFFSET, logical.y + CASCADE_OFFSET);

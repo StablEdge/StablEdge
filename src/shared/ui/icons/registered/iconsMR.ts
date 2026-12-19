@@ -6,6 +6,7 @@
 import * as L from "lucide-react";
 import { themedIcon } from "../themedIcon";
 
+export const Mail = themedIcon("Mail", L.Mail);
 export const MapPin = themedIcon("MapPin", L.MapPin);
 export const Maximize = themedIcon("Maximize", L.Maximize);
 export const Maximize2 = themedIcon("Maximize2", L.Maximize2);
@@ -24,7 +25,9 @@ export const Mic = themedIcon("Mic", L.Mic);
 export const Minus = themedIcon("Minus", L.Minus);
 export const Monitor = themedIcon("Monitor", L.Monitor);
 export const MonitorCheck = themedIcon("MonitorCheck", L.MonitorCheck);
+export const MonitorUp = themedIcon("MonitorUp", L.MonitorUp);
 export const Moon = themedIcon("Moon", L.Moon);
+export const MoonStar = themedIcon("MoonStar", L.MoonStar);
 export const MoreHorizontal = themedIcon("MoreHorizontal", L.MoreHorizontal);
 export const MousePointer2 = themedIcon("MousePointer2", L.MousePointer2);
 export const MousePointerClick = themedIcon("MousePointerClick", L.MousePointerClick);

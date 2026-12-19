@@ -113,7 +113,10 @@ pub fn navigate_url(raw: &str) -> Result<url::Url, AgentBrowserError> {
 
 /// 当前页面 URL（取不到时为空串）。
 pub fn current_url(webview: &tauri::Webview) -> String {
-    webview.url().map(|u| u.to_string()).unwrap_or_default()
+    // 不能直接 `webview.url()`：mac 上空白新标签会在主线程 panic 退出（清单 §49）。
+    crate::webview_url::current(webview)
+        .map(|u| u.to_string())
+        .unwrap_or_default()
 }
 
 async fn eval(tab: &UserTab, expression: &str) -> Result<Value, AgentBrowserError> {

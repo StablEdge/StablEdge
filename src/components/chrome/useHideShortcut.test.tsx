@@ -11,6 +11,8 @@ import { PREF_KEY_HIDE_SHORTCUT_BEHAVIOR } from "./hideShortcut";
 import { CLEAN_MODE_CLASS, useHideShortcut } from "./useHideShortcut";
 
 const invokeCommand = vi.hoisted(() => vi.fn());
+const isMacOS = vi.hoisted(() => vi.fn(() => false));
+vi.mock("../../platform/os", () => ({ isMacOS }));
 vi.mock("../../platform/invoke", () => ({
   invokeCommand,
   invokeCmd: vi.fn(() => Promise.resolve()),
@@ -58,6 +60,30 @@ describe("useHideShortcut", () => {
     invokeCommand.mockResolvedValue(undefined);
     useUiPreferences.setState({ values: {} });
     document.documentElement.classList.remove(CLEAN_MODE_CLASS);
+    isMacOS.mockReturnValue(false);
+  });
+
+  it("macOS：⌃⌘H 触发；⌘H 不拦截、不 preventDefault，交给系统「隐藏」", () => {
+    isMacOS.mockReturnValue(true);
+    useUiPreferences.setState({ values: { [PREF_KEY_HIDE_SHORTCUT_BEHAVIOR]: "minimize" } });
+    renderHook(() => useHideShortcut());
+
+    const cmdH = new KeyboardEvent("keydown", {
+      key: "h",
+      code: "KeyH",
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      window.dispatchEvent(cmdH);
+    });
+    expect(cmdH.defaultPrevented).toBe(false);
+    press(CTRL_H);
+    expect(invokeCommand).not.toHaveBeenCalled();
+
+    press({ ...CTRL_H, metaKey: true });
+    expect(invokeCommand).toHaveBeenCalledWith(CMD.WINDOW_MINIMIZE);
   });
 
   it("首次按下询问；选「只留磨砂背景」后记住并进入极简态，再按恢复", () => {

@@ -146,6 +146,21 @@ pub fn log_launch_failure(exe: &Path, failure: &LaunchFailure, evidence: &Update
     );
 }
 
+// 非 Windows 没有 Toolhelp 进程快照：拍不到就是 `None`（mac 分支，保护清单 §62）。
+#[cfg(not(windows))]
+mod win {
+    use super::ProcessEntry;
+
+    pub(super) fn list_processes() -> Option<Vec<ProcessEntry>> {
+        None
+    }
+
+    pub(super) fn image_path(_pid: u32) -> Option<String> {
+        None
+    }
+}
+
+#[cfg(windows)]
 mod win {
     use super::ProcessEntry;
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};

@@ -23,7 +23,10 @@ pub(crate) const KIND_MEDIA_FFMPEG: &str = "media_ffmpeg";
 pub(crate) fn adopt_tokio(child: &tokio::process::Child, kind: &str) {
     #[cfg(target_os = "windows")]
     windows::adopt_tokio(child, kind);
-    #[cfg(not(target_os = "windows"))]
+    // macOS：登记给子进程守望进程（保护清单 §89）。
+    #[cfg(target_os = "macos")]
+    super::child_reaper_macos::adopt(child.id(), kind);
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let _ = (child, kind);
 }
 
@@ -31,7 +34,9 @@ pub(crate) fn adopt_tokio(child: &tokio::process::Child, kind: &str) {
 pub(crate) fn adopt_pid(pid: Option<u32>, kind: &str) {
     #[cfg(target_os = "windows")]
     windows::adopt_pid(pid, kind);
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    super::child_reaper_macos::adopt(pid, kind);
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let _ = (pid, kind);
 }
 

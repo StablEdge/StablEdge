@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { isZoomWheel } from "../../../shared/localZoomInput";
 import { useThemeStore } from "../../../stores/themeStore";
 import {
   resetChatColumnWidth,
@@ -84,10 +85,10 @@ function previewColumnWidth(root: HTMLElement, px: number): void {
 /**
  * 手柄条是滚动容器的兄弟节点，滚轮落在上面不会滚到消息列表，这里转给它：先在容器上派发一份
  * wheel（useChatScroll 据此记一次用户滚动、上翻时锁住贴底跟随，和直接在列表上滚一致），再按增量滚动。
- * Ctrl + 滚轮是缩放，不转。
+ * Ctrl + 滚轮是缩放，不转（macOS 上 ⌘ + 滚轮同样是缩放）。
  */
 function forwardWheel(overlay: HTMLElement | null, event: WheelEvent<HTMLDivElement>): void {
-  if (event.ctrlKey) return;
+  if (isZoomWheel(event)) return;
   const scrollSelector = `[${CHAT_SCROLL_ROOT_ATTR}]`;
   const scroller = overlay?.parentElement?.querySelector<HTMLElement>(scrollSelector);
   if (!scroller) return;

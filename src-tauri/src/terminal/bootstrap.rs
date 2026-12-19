@@ -3,7 +3,7 @@
 //! 只服务本地 PTY 后端（SSH 后端由远端 shell 自带交互环境，cwd 经
 //! `cd` bootstrap 注入，见 `backend_ssh`）。
 
-use super::constants::{CHERE_INVOKING_KEEP_CWD, ENV_CHERE_INVOKING};
+use super::constants::{CHERE_INVOKING_KEEP_CWD, ENV_CHERE_INVOKING, ENV_TERMINAL_CWD};
 use super::cwd::shell_path_display;
 use super::shell_integration;
 use super::types::{TerminalOwner, TerminalShellKind};
@@ -36,6 +36,7 @@ pub(super) fn build_shell_command(
         let integrated = shell_integration::build(resource_dir, shell, owner, preload_history)?;
         (integrated.argv, integrated.env)
     };
+    let integrated_bash = shell == TerminalShellKind::Bash && configured.is_none();
     let (program, args) = argv
         .split_first()
         .ok_or_else(|| SecurityError::Validation("terminal shell command line is empty".into()))?;
@@ -47,6 +48,15 @@ pub(super) fn build_shell_command(
         // 登录式 Git Bash 不跳回主目录，工作目录只由上面的 cwd 决定（用户终端因此不再写 `cd`）。
         cmd.env(ENV_CHERE_INVOKING, CHERE_INVOKING_KEEP_CWD);
     }
+    if integrated_bash && !cfg!(target_os = "windows") {
+        // M7（mac 分支）：工作目录交给集成脚本静默切换，不再往 PTY 写 `cd` 行（见 `change_directory_payload`）。
+        cmd.env(ENV_TERMINAL_CWD, shell_path_display(cwd));
+    }
+    // macOS 用户终端是 zsh（见 `shell_integration::build`）：指向宿主生成的 ZDOTDIR。
+    #[cfg(target_os = "macos")]
+    if integrated_bash && owner == TerminalOwner::User {
+        super::zsh_integration::apply_env(&mut cmd)?;
+    }
     // 告知 CLI 当前 PTY/xterm 的颜色能力。若没有这些变量，部分跨平台工具会把
     // 嵌入式终端误判成低能力或非彩色终端，从而主动移除 ANSI 色彩序列。
     cmd.env("TERM", "xterm-256color");
@@ -54,6 +64,14 @@ pub(super) fn build_shell_command(
     cmd.env("CLICOLOR", "1");
     cmd.env("TERM_PROGRAM", "StablEdge");
     cmd.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
+    #[cfg(target_os = "macos")]
+    for (key, value) in macos_utf8_locale_env(
+        &std::env::var("LC_ALL").unwrap_or_default(),
+        &std::env::var("LC_CTYPE").unwrap_or_default(),
+        &std::env::var("LANG").unwrap_or_default(),
+    ) {
+        cmd.env(key, value);
+    }
     if owner == TerminalOwner::Agent {
         for (key, value) in agent_shell_env_from_host(resource_dir, user_root) {
             cmd.env(key, value);
@@ -65,6 +83,37 @@ pub(super) fn build_shell_command(
         cmd.env(key, value);
     }
     Ok(cmd)
+}
+
+/// macOS 兜底的 UTF-8 locale。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const MACOS_UTF8_LOCALE: &str = "en_US.UTF-8";
+
+/// macOS：从 Finder / 程序坞启动的 App 没有 `LANG`，PTY 里的 bash 3.2 落到 C locale，
+/// readline 会把中文 UTF-8 的每个高位字节当成 Meta 组合键（如 `目` = M-g M-ESC M-.，
+/// 触发补全并插入上一条命令的末参数），中文输入被替换成别的内容。
+/// 生效的字符集（LC_ALL > LC_CTYPE > LANG 中第一个非空值）不是 UTF-8 时补齐；
+/// 显式设置了 LC_ALL 的不覆盖，尊重用户。Windows 走 `chcp 65001` / PowerShell UTF-8，不需要。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn macos_utf8_locale_env(
+    lc_all: &str,
+    lc_ctype: &str,
+    lang: &str,
+) -> Vec<(&'static str, &'static str)> {
+    let effective = [lc_all, lc_ctype, lang]
+        .into_iter()
+        .map(str::trim)
+        .find(|value| !value.is_empty())
+        .unwrap_or("");
+    let lower = effective.to_ascii_lowercase();
+    if lower.contains("utf-8") || lower.contains("utf8") || !lc_all.trim().is_empty() {
+        return Vec::new();
+    }
+    let mut patch = vec![("LC_CTYPE", MACOS_UTF8_LOCALE)];
+    if lang.trim().is_empty() {
+        patch.push(("LANG", MACOS_UTF8_LOCALE));
+    }
+    patch
 }
 
 /// Windows CMD：在 `/K` 启动命令中静默切换 UTF-8；工作目录直接交给
@@ -216,8 +265,12 @@ pub(super) fn bootstrap_terminal_start(
 /// - **Bash 用户终端**：不写。进程已在这个目录启动（`build_shell_command` 的 `cmd.cwd`），
 ///   登录式 Git Bash / MSYS2 靠 `CHERE_INVOKING` 不跳回主目录；而在 bash 起来之前写进去的 `cd`
 ///   会被终端和 readline 各回显一遍（U-07）。不分平台。
-/// - **Bash Agent 会话**：照写。它靠这条 `cd` 跑完报第一次「命令结束」，空闲回收和从游标 0
+/// - **Bash Agent 会话（Windows）**：照写。它靠这条 `cd` 跑完报第一次「命令结束」，空闲回收和从游标 0
 ///   等命令结束都依赖它。
+/// - **Bash Agent 会话（macOS / Linux，M7，mac 分支）**：不写 `cd` 行。可见的 `cd` 本身是一条命令，
+///   它回到提示符时的「命令结束」标记会让 agent 的 `wait(until=command_done)` 在真正的命令
+///   还在跑时就返回。工作目录改由 `STABLEDGE_TERMINAL_CWD` 交给集成脚本在 profile
+///   之后静默切换（见 `build_shell_command` 与 `resources/terminal/bash-integration.sh`）。
 fn change_directory_payload(
     cwd: &Path,
     shell: TerminalShellKind,
@@ -228,7 +281,9 @@ fn change_directory_payload(
         TerminalShellKind::Cmd if cfg!(target_os = "windows") => None,
         TerminalShellKind::PowerShell if cfg!(target_os = "windows") => None,
         TerminalShellKind::Bash if owner == TerminalOwner::User => None,
-        TerminalShellKind::Bash => Some(format!("cd \"{}\"\n", path.replace('"', "\\\""))),
+        TerminalShellKind::Bash if cfg!(target_os = "windows") => {
+            Some(format!("cd \"{}\"\n", path.replace('"', "\\\"")))
+        }
         _ => None,
     }
 }
@@ -274,3 +329,7 @@ pub(super) fn normalize_agent_input(input: &str, shell: TerminalShellKind) -> St
 #[cfg(test)]
 #[path = "bootstrap_tests.rs"]
 mod tests;
+// mac 分支专属测试（M7 / UTF-8 locale）。
+#[cfg(all(test, unix))]
+#[path = "bootstrap_unix_tests.rs"]
+mod unix_tests;

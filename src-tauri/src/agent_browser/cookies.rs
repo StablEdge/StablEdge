@@ -24,6 +24,9 @@ pub mod source;
 mod webview;
 #[cfg(all(windows, feature = "gui"))]
 mod webview_codec;
+// macOS：内嵌 WKWebView 的 WKHTTPCookieStore（mac 分支 §74）。
+#[cfg(all(target_os = "macos", feature = "gui"))]
+mod webkit;
 
 use super::AgentBrowserError;
 use serde::{Deserialize, Serialize};
@@ -98,7 +101,15 @@ pub fn read_site_cookies(
         let all = webview::read_all(source, &fallback_urls(url, &host))?;
         Ok(cdp::filter_for_site(all, &host))
     }
-    #[cfg(not(all(windows, feature = "gui")))]
+    #[cfg(all(target_os = "macos", feature = "gui"))]
+    {
+        let _ = fallback_urls(url, &host);
+        Ok(cdp::filter_for_site(webkit::read_all(source)?, &host))
+    }
+    #[cfg(not(any(
+        all(windows, feature = "gui"),
+        all(target_os = "macos", feature = "gui")
+    )))]
     {
         let _ = (source, fallback_urls(url, &host));
         Ok(Vec::new())
@@ -123,7 +134,15 @@ pub fn read_cookies_covering(
     {
         Ok(filter_for_hosts(webview::read_all(source, &urls)?, hosts))
     }
-    #[cfg(not(all(windows, feature = "gui")))]
+    #[cfg(all(target_os = "macos", feature = "gui"))]
+    {
+        let _ = urls;
+        Ok(filter_for_hosts(webkit::read_all(source)?, hosts))
+    }
+    #[cfg(not(any(
+        all(windows, feature = "gui"),
+        all(target_os = "macos", feature = "gui")
+    )))]
     {
         let _ = (source, urls);
         Ok(Vec::new())
@@ -142,7 +161,14 @@ pub fn write_cookies(
     {
         webview::write(source, records).map(|o| (o.written, o.failed))
     }
-    #[cfg(not(all(windows, feature = "gui")))]
+    #[cfg(all(target_os = "macos", feature = "gui"))]
+    {
+        webkit::write(source, records).map(|o| (o.written, o.failed))
+    }
+    #[cfg(not(any(
+        all(windows, feature = "gui"),
+        all(target_os = "macos", feature = "gui")
+    )))]
     {
         let _ = source;
         Ok((0, 0))

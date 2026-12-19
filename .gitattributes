@@ -14,6 +14,8 @@ plugin/**/payload/** -text
 public/licenses/** -text
 # 随包 ffmpeg：许可原文和构建记录按编译脚本产出的字节原样入库（源码包里也有同一份 build-info.txt）。
 src-tauri/resources/ffmpeg/** -text
+# mac 分支专属（保护清单 §51）：mac 版 ffmpeg 同样按字节原样入库。
+src-tauri/resources/ffmpeg-macos/** -text
 # 随包 Windows Terminal 便携版：官方 zip 原件（NOTICE.html、defaults.json 是 CRLF 带 BOM）逐字节入库，
 # SHA256SUMS 按原件字节核对，禁止 EOL 转换。
 src-tauri/resources/wt/** -text

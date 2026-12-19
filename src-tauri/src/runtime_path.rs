@@ -69,9 +69,46 @@ pub fn compose_search_path(
     std::env::join_paths(entries).unwrap_or_else(|_| existing.unwrap_or_default().to_os_string())
 }
 
-/// [`compose_search_path`] 的宿主版：系统 PATH 取当前进程环境，资源目录取启动时登记的那个。
+/// 宿主 PATH：Windows / Linux 就是当前进程的 PATH。macOS 再把用户登录 shell 的 PATH 合并在后面
+/// （去重，进程 PATH 在前）：从访达 / 程序坞启动时进程 PATH 只有系统目录，Homebrew、uv、nvm 等装的命令
+/// 都找不到（见 `crate::macos_login_path`，mac 分支保护清单 §55）。从终端启动时进程 PATH 已含这些目录，合并不变。
+pub fn host_path_var() -> Option<OsString> {
+    let current = std::env::var_os(ENV_PATH);
+    #[cfg(target_os = "macos")]
+    {
+        merge_path_dirs(current.as_deref(), &crate::macos_login_path::search_dirs())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        current
+    }
+}
+
+/// `current` 原样在前，`extra` 里还没出现过的目录按顺序追加在后（已在 `current` 里或重复的跳过）。没有要追加的目录时原样返回
+/// `current`（不重新拼接），所以从终端启动、进程 PATH 已完整时结果逐字节不变。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn merge_path_dirs(current: Option<&OsStr>, extra: &[PathBuf]) -> Option<OsString> {
+    let mut entries: Vec<PathBuf> = current
+        .map(|path| std::env::split_paths(path).collect())
+        .unwrap_or_default();
+    let mut appended = false;
+    for dir in extra {
+        if !dir.as_os_str().is_empty() && !entries.contains(dir) {
+            entries.push(dir.clone());
+            appended = true;
+        }
+    }
+    if !appended {
+        return current.map(OsStr::to_os_string);
+    }
+    std::env::join_paths(entries)
+        .ok()
+        .or_else(|| current.map(OsStr::to_os_string))
+}
+
+/// [`compose_search_path`] 的宿主版：系统 PATH 取当前进程环境（[`host_path_var`]），资源目录取启动时登记的那个。
 pub fn host_search_path(user_root: &Path) -> Option<String> {
-    let existing = std::env::var_os(ENV_PATH);
+    let existing = host_path_var();
     compose_search_path(existing.as_deref(), user_root, registered_resource_dir())
         .into_string()
         .ok()
@@ -93,6 +130,12 @@ pub fn agent_shell_env(
             tracing::debug!(%error, "create app CLI dir failed");
         }
     }
+    // Unix 的 npm 全局 bin 是 prefix 下的 `bin/`（Windows 就是 prefix 根）：不先建好，PATH 只收存在的目录，
+    // 终端里第一次 `npm i -g` 装的命令要重开终端才找得到（mac 分支，保护清单 §51）。
+    #[cfg(not(target_os = "windows"))]
+    if let Err(error) = std::fs::create_dir_all(npm_global_bin_dir(user_root)) {
+        tracing::debug!(%error, "create npm global bin dir failed");
+    }
     vec![
         (
             ENV_PATH,
@@ -105,16 +148,13 @@ pub fn agent_shell_env(
     ]
 }
 
-/// 与 [`agent_shell_env`] 相同，系统 PATH 取当前进程环境。
+/// 与 [`agent_shell_env`] 相同，系统 PATH 取当前进程环境（[`host_path_var`]；macOS 含登录 shell 的 PATH，
+/// 仍排在内置运行时之后）。
 pub fn agent_shell_env_from_host(
     resource_dir: &Path,
     user_root: &Path,
 ) -> Vec<(&'static str, OsString)> {
-    agent_shell_env(
-        resource_dir,
-        user_root,
-        std::env::var_os(ENV_PATH).as_deref(),
-    )
+    agent_shell_env(resource_dir, user_root, host_path_var().as_deref())
 }
 
 /// 取 [`agent_shell_env`] 结果里的 PATH：推送检查探测 git 等程序时，须与执行子进程看到同一份 PATH。

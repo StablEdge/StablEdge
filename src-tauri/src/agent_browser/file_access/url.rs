@@ -6,9 +6,13 @@
 
 use super::codes::{
     DEVICE_DETECTION_DECODES, DEVICE_PATH_MARKERS, FILE_SCHEME, FORBIDDEN_ENCODED_SEQUENCES,
-    FORBIDDEN_PATH_CHARS, MAX_PATH_LEADING_SLASHES, MAX_URL_LEADING_SLASHES, RESERVED_DEVICE_NAMES,
+    FORBIDDEN_PATH_CHARS, MAX_PATH_LEADING_SLASHES, MAX_URL_LEADING_SLASHES,
 };
-use std::path::{Component, Path, PathBuf, Prefix};
+#[cfg(not(target_os = "macos"))]
+use super::codes::RESERVED_DEVICE_NAMES;
+#[cfg(not(target_os = "macos"))]
+use std::path::Prefix;
+use std::path::{Component, Path, PathBuf};
 use url::Url;
 
 /// 把 `file://` URL 转成本地绝对路径；不合规时返回拒绝原因（不带错误码前缀）。
@@ -45,6 +49,8 @@ pub fn file_url_to_path(raw: &str) -> Result<PathBuf, String> {
     }
     // 只有盘符一段（`file:///C:`）时 url 库会产出不带根的 `C:`（相对当前目录），
     // debug 构建下还会触发它内部的断言，所以转换前先拒。
+    // macOS 没有盘符：`file:///Users` 只有一段也是绝对路径，不做这项检查（保护清单 §51）。
+    #[cfg(not(target_os = "macos"))]
     if url.path_segments().map_or(0, |segments| segments.count()) < 2 {
         return Err("file URL must include a root after the drive letter".to_string());
     }
@@ -90,6 +96,7 @@ fn reject_device_forms(text: &str, max_leading_slashes: usize) -> Result<(), Str
 /// 路径前缀只能是盘符（`C:\`）或其免解析写法（`\\?\C:\`）；设备命名空间（`\\.\`）、
 /// UNC、`\\?\UNC\` / `\\?\GLOBALROOT\` 等一律拒。给直接拿本地路径的入口用（fs_guard 浏览器判定），
 /// 要在碰文件系统之前调：canonicalize 一个管道或 UNC 路径本身就会去连接它。
+#[cfg(not(target_os = "macos"))]
 pub fn check_drive_prefix(path: &Path) -> Result<(), String> {
     match path.components().next() {
         Some(Component::Prefix(prefix))
@@ -103,7 +110,45 @@ pub fn check_drive_prefix(path: &Path) -> Result<(), String> {
     }
 }
 
+/// macOS：没有盘符 / UNC / 设备命名空间前缀，要求是以根 `/` 开头的绝对路径（保护清单 §51）。
+/// 范围（含 `/dev`、其它账号目录）仍由 fs_guard 判定。
+#[cfg(target_os = "macos")]
+pub fn check_drive_prefix(path: &Path) -> Result<(), String> {
+    match path.components().next() {
+        Some(Component::RootDir) => Ok(()),
+        _ => Err("only absolute paths are allowed".to_string()),
+    }
+}
+
+/// macOS：根 + 只含普通段；段内规则只留控制字符与保留字符（Windows 的末尾点 / 空格、保留设备名
+/// 在 APFS 上不会产生别名，不适用）。
+#[cfg(target_os = "macos")]
+pub fn check_local_path(path: &Path) -> Result<(), String> {
+    let mut components = path.components();
+    if components.next() != Some(Component::RootDir) {
+        return Err("only absolute paths are allowed".to_string());
+    }
+    for component in components {
+        match component {
+            Component::Normal(name) => {
+                let name = name.to_string_lossy();
+                if name
+                    .chars()
+                    .any(|c| c.is_control() || FORBIDDEN_PATH_CHARS.contains(&c))
+                {
+                    return Err(format!(
+                        "path segment `{name}` contains a reserved character (wildcard / control)"
+                    ));
+                }
+            }
+            _ => return Err("path contains relative or prefix segments".to_string()),
+        }
+    }
+    Ok(())
+}
+
 /// 本地路径的形态检查：盘符 + 根 + 只含普通段。
+#[cfg(not(target_os = "macos"))]
 pub fn check_local_path(path: &Path) -> Result<(), String> {
     let mut components = path.components();
     let drive = matches!(
@@ -125,6 +170,7 @@ pub fn check_local_path(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(target_os = "macos"))]
 fn check_segment(name: &str) -> Result<(), String> {
     if name
         .chars()

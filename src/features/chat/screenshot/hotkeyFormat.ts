@@ -14,6 +14,20 @@ import {
   HOTKEY_PRIMARY_MODIFIERS,
   type HotkeyModifier,
 } from "./constants";
+import { isMacOS } from "../../../platform/os";
+
+/** mac 上按系统习惯显示修饰键：规范写法里的 `Win` 在 mac 上就是 ⌘，`Alt` 是 ⌥（保护清单 §70）。 */
+const MAC_MODIFIER_LABELS: Readonly<Record<HotkeyModifier, string>> = {
+  Ctrl: "⌃",
+  Alt: "⌥",
+  Shift: "⇧",
+  Win: "⌘",
+};
+
+function displayPart(part: string): string {
+  if (!isMacOS()) return part;
+  return MAC_MODIFIER_LABELS[part as HotkeyModifier] ?? part;
+}
 
 export interface HotkeyKeyEvent {
   code: string;
@@ -85,10 +99,10 @@ export function captureHotkey(event: HotkeyKeyEvent): HotkeyCapture {
 /** 「Alt+A」→「Alt + A」；不用快捷键时返回空串，由调用方显示「未设置」。 */
 export function formatHotkey(hotkey: string): string {
   if (hotkey === HOTKEY_NONE) return "";
-  return hotkey.split(HOTKEY_JOINER).join(HOTKEY_DISPLAY_JOINER);
+  return hotkey.split(HOTKEY_JOINER).map(displayPart).join(HOTKEY_DISPLAY_JOINER);
 }
 
 /** 只按住修饰键时的提示：「Ctrl + Alt + …」。 */
 export function formatPendingHotkey(modifiers: readonly HotkeyModifier[]): string {
-  return [...modifiers, HOTKEY_PENDING_SUFFIX].join(HOTKEY_DISPLAY_JOINER);
+  return [...modifiers.map(displayPart), HOTKEY_PENDING_SUFFIX].join(HOTKEY_DISPLAY_JOINER);
 }
