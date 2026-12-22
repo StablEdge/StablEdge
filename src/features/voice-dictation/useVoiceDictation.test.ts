@@ -156,6 +156,21 @@ describe("useVoiceDictation", () => {
     expect(result.current.state.phase).toBe("idle");
   });
 
+  it("keeps the microphone permission error visible even when sending (mac)", async () => {
+    // 宿主在等系统授权框时还没发 ready；被拒后报权限错误，不能像「没听到说话」那样被吞掉。
+    invokeCmdMock.mockResolvedValue({ sessionId: "s1" });
+    const action = vi.fn();
+    const { result } = renderHook(() => useVoiceDictation({ enabled: true, onText: vi.fn() }));
+    await waitFor(() => expect(handlers).toHaveLength(1));
+    await act(() => result.current.start());
+    expect(result.current.state.phase).toBe("starting");
+    act(() => result.current.finishThen(action));
+    emit("error", { code: ERROR_CODE.VOICE_INPUT_PERMISSION_DENIED, text: "denied" });
+    expect(result.current.state.phase).toBe("error");
+    expect(result.current.state.errorCode).toBe(ERROR_CODE.VOICE_INPUT_PERMISSION_DENIED);
+    expect(result.current.sendPending).toBe(false);
+  });
+
   it("cancel drops a pending send", async () => {
     const action = vi.fn();
     const { result } = await recordingHook();

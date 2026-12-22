@@ -20,8 +20,13 @@ pub mod codes {
     pub const CLEAR_FAILED: &str = "BROWSER_DATA_CLEAR_FAILED";
 }
 
+/// macOS 实现：隐藏 WebView 的 WKWebsiteDataStore 上 removeDataOfTypes（清单 §80）。
+#[cfg(target_os = "macos")]
+#[path = "browser_data_clear_macos.rs"]
+mod macos;
+
 /// 原生清除完成的等待上限（含 WebView2 内部落盘 + 回调）。
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 const CLEAR_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// 前端下发的清除维度勾选项。至少一项为 `true` 才会触发原生调用。
@@ -123,7 +128,15 @@ fn clear_browsing_data(
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn clear_browsing_data(
+    webview: &tauri::Webview,
+    kinds: BrowserDataClearKinds,
+) -> Result<(), String> {
+    macos::clear_browsing_data(webview, kinds, CLEAR_TIMEOUT)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn clear_browsing_data(
     _webview: &tauri::Webview,
     _kinds: BrowserDataClearKinds,

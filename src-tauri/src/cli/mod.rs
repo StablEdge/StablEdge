@@ -36,6 +36,14 @@ pub mod service;
 #[cfg(test)]
 mod service_tests;
 pub mod shim;
+// mac 分支：`shim_macos` 是 POSIX shim（`shim.rs` 的 macos 钩子选用）；两个 `*_macos_tests` 是
+// mac 上 ignore 掉的 Windows 用例的对应版本。
+#[cfg(all(test, target_os = "macos"))]
+mod npm_prefix_macos_tests;
+#[cfg(target_os = "macos")]
+pub mod shim_macos;
+#[cfg(all(test, target_os = "macos"))]
+mod shim_macos_tests;
 #[cfg(test)]
 mod shim_tests;
 #[cfg(test)]

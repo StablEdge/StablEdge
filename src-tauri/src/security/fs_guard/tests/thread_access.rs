@@ -112,7 +112,9 @@ fn restricted_override_wins_over_global_full() {
     assert!(!fx.validate(Some(THREAD)));
     assert!(!fx.guard.allowed_roots_for_thread(Some(THREAD)).is_empty());
     // 白名单里的目录照常可用。
-    let kb_file = FileSecurityGuard::norm(&fx.root.path().join("kb").join("a.md"));
+    // 先规范化已存在的 kb 目录再拼文件名：macOS tempdir 在 /var（→ /private/var），尚未创建的
+    // a.md canonicalize 失败会原样保留 /var，与白名单前缀失配（mac 分支，保护清单 §51）。
+    let kb_file = FileSecurityGuard::norm(&fx.root.path().join("kb")).join("a.md");
     assert_eq!(
         fx.guard
             .classify_resolved_path_for_thread(&kb_file, Some(THREAD)),

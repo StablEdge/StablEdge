@@ -154,6 +154,8 @@ pub(crate) fn decide_navigation(raw: &str, scope: &WebScope) -> NavigationDecisi
 
 /// 主框架在实际回调里的判定：创建时的占位页 `about:blank` 放行，其余见 [`decide_navigation`]。
 #[cfg(feature = "gui")]
+// macOS 的导航回调改用子框架规则（保护清单 §88），这里只在其它平台被调用（单测仍覆盖）。
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) fn decide_main_frame(raw: &str, scope: &WebScope) -> NavigationDecision {
     if raw == BLANK_URL {
         return NavigationDecision::Allow;

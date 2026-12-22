@@ -117,8 +117,8 @@ fn boot() {
     tracing::info!(target: HOST_LOG_TARGET, version = env!("CARGO_PKG_VERSION"), "Starting terminal host...");
 }
 
-/// 拿宿主锁；被别的宿主拿着时返回 `Err(75)`。
-#[cfg(windows)]
+/// 拿宿主锁；被别的宿主拿着时返回 `Err(75)`。macOS 是 flock（mac 分支 §63）。
+#[cfg(any(windows, target_os = "macos"))]
 fn acquire_lock() -> Result<(), i32> {
     use super::lock::AcquireOutcome;
     match super::lock::acquire_for_host() {
@@ -130,8 +130,8 @@ fn acquire_lock() -> Result<(), i32> {
     }
 }
 
-/// 非 Windows 还没有宿主锁（Linux 的 flock 实现在后续步骤）：照常启动。
-#[cfg(not(windows))]
+/// Windows / macOS 以外还没有宿主锁（Linux 的 flock 实现在后续步骤）：照常启动。
+#[cfg(not(any(windows, target_os = "macos")))]
 fn acquire_lock() -> Result<(), i32> {
     tracing::warn!(target: HOST_LOG_TARGET, "host lock is not implemented on this platform; starting without it");
     Ok(())

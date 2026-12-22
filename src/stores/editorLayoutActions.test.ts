@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EditorTab } from "./editorTabs";
+import type { TabKindPaneBinding } from "./editorSplitLayout";
 import { createLayoutActions, reorderTabsForPaneDrop } from "./editorLayoutActions";
 
 const tab = (id: string): EditorTab => ({ id, kind: "home", loading: false, error: null });
@@ -40,7 +41,7 @@ describe("reorderTabsForPaneDrop", () => {
       panes: Array<{ id: string; activeTabId: string | null }>;
       activePaneId: string;
       tabPaneId: Record<string, string>;
-      tabKindPane: Partial<Record<EditorTab["kind"], string>>;
+      tabKindPane: TabKindPaneBinding;
     } = {
       tabs: [tab("a"), tab("b"), tab("c")],
       activeKey: "a",

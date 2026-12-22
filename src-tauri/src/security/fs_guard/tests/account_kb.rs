@@ -31,7 +31,9 @@ fn command_for(path: &Path) -> String {
 #[test]
 fn current_account_default_kb_is_exempt_from_app_data_protection() {
     let tmp = tempdir().expect("tempdir");
-    let app_data = tmp.path();
+    // macOS tempdir 在 /var（→ /private/var）下，根不先规范化会与 scope 前缀失配（保护清单 §51）。
+    let tmp_root = FileSecurityGuard::norm(tmp.path());
+    let app_data = tmp_root.as_path();
     let user_root = app_data.join("users").join("abc");
     let kb = default_kb_path(&user_root);
     let guard = guard_with_kb(app_data, &user_root, &kb);
@@ -51,7 +53,9 @@ fn current_account_default_kb_is_exempt_from_app_data_protection() {
 #[test]
 fn other_account_kb_and_rest_of_user_root_stay_protected() {
     let tmp = tempdir().expect("tempdir");
-    let app_data = tmp.path();
+    // macOS tempdir 在 /var（→ /private/var）下，根不先规范化会与 scope 前缀失配（保护清单 §51）。
+    let tmp_root = FileSecurityGuard::norm(tmp.path());
+    let app_data = tmp_root.as_path();
     let user_root = app_data.join("users").join("abc");
     let other_kb = default_kb_path(&app_data.join("users").join("other"));
     std::fs::create_dir_all(&other_kb).unwrap();
@@ -85,9 +89,11 @@ fn other_account_kb_and_rest_of_user_root_stay_protected() {
 #[test]
 fn account_default_dir_is_not_exempt_when_kb_is_external() {
     let tmp = tempdir().expect("tempdir");
-    let app_data = tmp.path().join("app");
+    // macOS tempdir 在 /var（→ /private/var）下，根不先规范化会与 scope 前缀失配（保护清单 §51）。
+    let tmp_root = FileSecurityGuard::norm(tmp.path());
+    let app_data = tmp_root.join("app");
     let user_root = app_data.join("users").join("abc");
-    let external = tmp.path().join("external-kb");
+    let external = tmp_root.join("external-kb");
     let guard = guard_with_kb(&app_data, &user_root, &external);
 
     let stale = FileSecurityGuard::norm(&default_kb_path(&user_root).join(DOC));

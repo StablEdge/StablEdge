@@ -41,6 +41,10 @@ fn packaged_examples_verify() {
     {
         verify_packaged_source(relative);
     }
+    // perf-monitor 依赖只有 Windows 实现的 `system.metrics.read`，`platforms` 只声明
+    // `windows-x86_64`；其它平台连清单解析都是 `UnsupportedPlatform`。
+    #[cfg(target_os = "windows")]
+    verify_packaged_source("../plugin/com.stabledge.perf-monitor");
 }
 
 #[test]

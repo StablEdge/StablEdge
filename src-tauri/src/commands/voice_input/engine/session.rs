@@ -10,7 +10,8 @@
 //! - 太久没说话 / 会话到上限：同上，`code` 为 `IDLE` / `SESSION_LIMIT`；
 //! - 取消（×、Esc、切换会话、关窗口）：没转完的段丢掉，已经发出的结果前端保留；
 //! - 麦克风出错：先把已经切出的段转完，再报错；
-//! - 整个会话没开过口：报 `VOICE_INPUT_NO_SPEECH`。
+//! - 整个会话没开过口：报 `VOICE_INPUT_NO_SPEECH`；
+//! - mac 麦克风授权被拒 / 受限 / 没允许：开麦前报 `VOICE_INPUT_PERMISSION_DENIED`（见 `mic_permission`）。
 //!
 //! 收尾期间麦克风已经关了，等转写期间仍响应取消。
 
@@ -35,6 +36,12 @@ pub fn run(
     control_rx: mpsc::Receiver<VoiceControl>,
     config: SessionConfig,
 ) -> Result<(), String> {
+    // mac：开麦前先过 TCC 麦克风授权（被拒时 CoreAudio 不报错只送全零帧），见 mic_permission。
+    #[cfg(target_os = "macos")]
+    if !crate::commands::voice_input::mic_permission::ensure_access(&control_rx)? {
+        SessionEmitter::new(sink, session_id, Instant::now()).kind(Kind::Cancelled);
+        return Ok(());
+    }
     let mic = open_microphone()?;
     let started = Instant::now();
     let emitter = SessionEmitter::new(sink, session_id, started);

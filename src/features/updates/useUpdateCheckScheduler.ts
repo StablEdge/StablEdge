@@ -5,7 +5,7 @@ import { logger } from "../../platform/log";
 import { isUpdaterEnabled } from "../../platform/updater";
 import { isMainWindow } from "../../platform/windowIdentity";
 import { useSystemReminderStore } from "../system-reminders";
-import { isAutoUpdateEnabled } from "./autoUpdatePreference";
+import { isAutoUpdateEnabled, isBackgroundUpdateSupported } from "./autoUpdatePreference";
 import { startExitInstallRegistration } from "./exitInstallRegistration";
 import { useUpdateStore, type UpdateStatus } from "./updateStore";
 
@@ -40,6 +40,11 @@ export interface UpdateFollowUpInput {
   inRollout: boolean;
   /** 服务端把这一版设成只提示：应用内不下载不安装。 */
   notifyOnly: boolean;
+  /**
+   * 宿主能不能后台下载安装包（只有 Windows 能）。不传按能；macOS 传 false，
+   * 不管「自动更新」开关的存值都按手动模式弹窗。
+   */
+  backgroundSupported?: boolean;
 }
 
 /**
@@ -48,6 +53,7 @@ export interface UpdateFollowUpInput {
  * - 没轮到放量：既不下载也不弹窗。这里只管自动检查，用户手动检查更新不经过这里，照常能更新。
  * - 只提示的版本：没有安装包可下，不看「自动更新」开关，一律弹窗引导去下载页；放量照样管它。
  * - 「自动更新」关：维持手动模式，弹窗。
+ * - 宿主不支持后台下载（macOS）：同「自动更新」关，弹窗。
  * - 「自动更新」开：主窗口后台下载；其它窗口不重复下载也不弹窗，等主窗口下好。
  * - 弹窗已经开着：用户正在看，由他决定，不在背后另起下载。
  * - 已就绪且非强制：标题栏已有提示，不再打扰。
@@ -59,7 +65,8 @@ export function decideUpdateFollowUp(input: UpdateFollowUpInput): UpdateFollowUp
   if (input.status !== "available") return UPDATE_FOLLOW_UP.NONE;
   if (input.forceUpdate) return UPDATE_FOLLOW_UP.PRESENT;
   if (!input.inRollout) return UPDATE_FOLLOW_UP.NONE;
-  if (input.notifyOnly || !input.autoUpdate) return UPDATE_FOLLOW_UP.PRESENT;
+  const manual = !input.autoUpdate || input.backgroundSupported === false;
+  if (input.notifyOnly || manual) return UPDATE_FOLLOW_UP.PRESENT;
   if (input.modalOpen || !input.mainWindow) return UPDATE_FOLLOW_UP.NONE;
   return UPDATE_FOLLOW_UP.BACKGROUND_DOWNLOAD;
 }
@@ -76,6 +83,7 @@ export async function checkAndFollowUp(trigger: "startup" | "periodic"): Promise
     mainWindow: isMainWindow(),
     inRollout: store.inRollout,
     notifyOnly: store.updateMode === UPDATE_MODE.NOTIFY,
+    backgroundSupported: isBackgroundUpdateSupported(),
   });
   if (followUp === UPDATE_FOLLOW_UP.PRESENT) {
     store.requestPresent();
@@ -92,7 +100,10 @@ export async function checkAndFollowUp(trigger: "startup" | "periodic"): Promise
 export function useUpdateCheckScheduler(enabled: boolean): void {
   useEffect(() => {
     if (!enabled || !isUpdaterEnabled()) return;
-    const stopExitInstallRegistration = startExitInstallRegistration();
+    // macOS 没有后台安装包，也就没有「退出时静默安装」可登记。
+    const stopExitInstallRegistration = isBackgroundUpdateSupported()
+      ? startExitInstallRegistration()
+      : () => {};
     let disposed = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
 

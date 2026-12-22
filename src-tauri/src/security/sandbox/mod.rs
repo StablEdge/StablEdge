@@ -197,13 +197,19 @@ pub enum SandboxError {
     WorkspaceProtected,
     #[error("SANDBOX_UNAVAILABLE")]
     Unavailable,
+    // 这三个变体只由 `windows_wfp`（Windows Filtering Platform 网络围栏）构造；
+    // 非 Windows 沙箱后端不走 WFP 路径，但 `skill_script` 的错误映射仍需覆盖它们，
+    // 故保留变体形态。
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     #[error("SANDBOX_NETWORK_SETUP_REQUIRED")]
     NetworkSetupRequired,
     /// 联网助手服务在跑但协议版本过旧（新宿主 + 老助手），需要到设置里修复。
     #[error("SANDBOX_NETWORK_HELPER_OUTDATED")]
     NetworkHelperOutdated,
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     #[error("SANDBOX_WFP_SETUP_FAILED at {stage}: {os_code}")]
     WfpSetupFailed { stage: String, os_code: u32 },
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     #[error("SANDBOX_SETUP_FAILED")]
     Setup,
     #[error("SANDBOX_SPAWN_FAILED")]

@@ -20,6 +20,8 @@ pub mod verdict;
 pub(crate) mod test_judge;
 #[cfg(test)]
 mod tests;
+#[cfg(all(test, target_os = "macos"))]
+mod tests_macos;
 
 use super::backend::BoxFuture;
 use std::path::{Path, PathBuf};

@@ -88,6 +88,8 @@ pub const HISTORY_PRELOAD_LIMIT: u32 = 50;
 pub const BASH_INTEGRATION_RELATIVE_PATH: &str = "terminal/bash-integration.sh";
 /// 仅供 Bash 启动脚本读取并随即清除的脱敏历史载荷。
 pub const ENV_TERMINAL_HISTORY: &str = "STABLEDGE_TERMINAL_HISTORY_B64";
+/// macOS / Linux：Bash 启动脚本据此静默切换工作目录并随即清除（M7，不往 PTY 写 `cd` 行）。
+pub const ENV_TERMINAL_CWD: &str = "STABLEDGE_TERMINAL_CWD";
 /// Git Bash / MSYS2 的 /etc/profile 认这个变量：设了就留在启动目录，不在登录时 `cd "$HOME"`。
 /// 其它 bash 不认，设了也无影响。
 pub const ENV_CHERE_INVOKING: &str = "CHERE_INVOKING";

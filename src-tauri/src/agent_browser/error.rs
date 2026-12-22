@@ -11,13 +11,13 @@ pub enum AgentBrowserError {
     NoTarget(String),
     /// 入参不合法（URL / scheme / thread_id 等）。
     Validation(String),
-    /// 当前平台不支持原生快照 / 原生求值（仅 Windows 落地原生路径，其它平台构造
-    /// 本变体；Windows 编译时它不被构造，故按平台允许 dead_code）。
-    #[cfg_attr(windows, allow(dead_code))]
+    /// 当前平台不支持原生快照 / 原生求值；已覆盖两者的平台（Windows、macOS）允许本变体未被构造。
+    #[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
     Unsupported(String),
     /// 目标内嵌 WebView 尚未就绪。
     WebviewNotReady(String),
-    /// 原生操作超时。
+    /// 原生操作超时；仅未落地原生求值的平台允许本变体未被构造。
+    #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
     Timeout(u64),
     /// 其它执行错误。
     Internal(String),

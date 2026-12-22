@@ -222,6 +222,10 @@ const metrics = await stabledgePlugin.services.invoke(
 | `SYSTEM_METRICS_SAMPLE_FAILED` | 系统采样失败；`retryable: true` | 下个周期再取 |
 | `PLUGIN_HOST_SERVICE_FAILED` | 宿主内部出错（读插件注册表或授权失败等），和调用参数无关 | 保留上一次的数据，稍后再试 |
 
+`host.system_metrics` 只有 Windows 实现，macOS 上固定返回不可重试的
+`SYSTEM_METRICS_UNSUPPORTED`；跨平台插件不要把它当作可用能力，`platforms` 也不要因此只写
+`windows-x86_64`。
+
 `services.invoke` 不是任意 Tauri command、任意 Rust 函数或 Worker operation 转发器。新增
 Host Service 属平台能力变更，必须先更新 registry/schema、权限、typed DTO 和 Host 测试。
 

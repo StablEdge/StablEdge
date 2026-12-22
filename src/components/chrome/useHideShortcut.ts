@@ -13,7 +13,7 @@ import {
 /** 与 `index.css` 中极简态规则对应。 */
 export const CLEAN_MODE_CLASS = "se-clean-mode";
 
-/** 窗口级 Ctrl+H：最小化，或隐去全部界面只留磨砂背景（再按一次 / Esc / 双击恢复）。 */
+/** 窗口级隐藏快捷键（Windows Ctrl+H / macOS ⌃⌘H，见 `hideShortcutCombo`）：最小化，或隐去全部界面只留磨砂背景（再按一次 / Esc / 双击恢复）。 */
 export function useHideShortcut() {
   const setPref = useUiPreferences((s) => s.set);
   const [cleanMode, setCleanMode] = useState(false);

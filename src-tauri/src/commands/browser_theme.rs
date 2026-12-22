@@ -7,7 +7,8 @@
 //! 改写网站 DOM 样式或 `<meta name="color-scheme">`。
 //!
 //! 边界（best-effort，见 review log）：Windows/WebView2 可原生影响 CSS/JS 的系统
-//! 主题偏好；其它平台或老 WebView2 版本回退到 JS shim，纯 CSS 媒体查询可能不受影响。
+//! 主题偏好；macOS 尝试设置 WKWebView 对应 NSView appearance；其它平台、老 WebView2
+//! 版本或原生调用失败时回退到 JS shim，纯 CSS 媒体查询可能不受影响。
 //!
 //! 原生底色（WebView2 `DefaultBackgroundColor`）不跟主题：网页的 html/body 没给背景时
 //! Chromium 露出的正是这层底色，深色底会透进本来白底的站点（11-22 Pinterest 部分区域变黑）。
@@ -73,7 +74,8 @@ pub fn webview_background_color(dark: bool) -> tauri::webview::Color {
 /// 在支持的平台上设置 WebView 原生 `prefers-color-scheme` 主题偏好。
 ///
 /// Windows WebView2 通过 `Profile.PreferredColorScheme` 影响站点原生系统主题判断；
-/// 失败只记录 warning，调用方仍可继续执行 JS shim 兜底。
+/// macOS 对 WKWebView/NSView 设置 appearance。失败只记录 warning，调用方仍可继续
+/// 执行 JS shim 兜底。
 pub fn apply_native_theme(webview: &tauri::Webview, dark: bool) -> Result<(), String> {
     #[cfg(windows)]
     {
@@ -103,11 +105,52 @@ pub fn apply_native_theme(webview: &tauri::Webview, dark: bool) -> Result<(), St
             .map_err(|e| e.to_string())
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        webview
+            .with_webview(move |platform| {
+                let result = unsafe { apply_macos_appearance(&platform, dark) };
+                if let Err(e) = result {
+                    tracing::warn!(
+                        target: "stabledge::browser_theme",
+                        error = %e,
+                        "set WKWebView appearance failed"
+                    );
+                }
+            })
+            .map_err(|e| e.to_string())
+    }
+
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (webview, dark);
         Ok(())
     }
+}
+
+#[cfg(target_os = "macos")]
+unsafe fn apply_macos_appearance(
+    platform: &tauri::webview::PlatformWebview,
+    dark: bool,
+) -> Result<(), String> {
+    use objc2_app_kit::{
+        NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
+        NSView,
+    };
+
+    let raw = platform.inner().cast::<NSView>();
+    let view = raw
+        .as_ref()
+        .ok_or_else(|| "WKWebView/NSView pointer is null".to_string())?;
+    let name = if dark {
+        NSAppearanceNameDarkAqua
+    } else {
+        NSAppearanceNameAqua
+    };
+    let appearance = NSAppearance::appearanceNamed(name)
+        .ok_or_else(|| "NSAppearance::appearanceNamed returned nil".to_string())?;
+    view.setAppearance(Some(&appearance));
+    Ok(())
 }
 
 /// 生成把 `dark` 主题偏好同步到当前页面的 JS 兜底脚本。

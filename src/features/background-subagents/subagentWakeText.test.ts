@@ -85,6 +85,37 @@ describe("subagentWakeText", () => {
     expect(parseSubagentWake(questions)).toHaveLength(1);
   });
 
+  it("parses headings whose title spans several lines or has backticks", () => {
+    const wake = [
+      `${SUBAGENT_WAKE_MARKER}以下是你之前派到后台的子代理的结论（系统送达，不是用户的新消息）：`,
+      "### operator「再看一下\n`parseSubagentWake` 的」· 完成 · 用时 1:05\nworker_id: w4\n\n已修复",
+      "### researcher「调研\n\t多行」提问\nworker_id: w5\n\n要继续吗？",
+      "请结合这些结论继续：还在做的事接着做；全部完成时给用户一个整合后的答复。",
+    ].join("\n\n");
+    expect(parseSubagentWake(wake)).toEqual([
+      {
+        name: "operator",
+        title: "再看一下 `parseSubagentWake` 的",
+        status: "done",
+        elapsed: "1:05",
+        body: "已修复",
+        terminal: false,
+      },
+      {
+        name: "researcher",
+        title: "调研 多行",
+        status: "question",
+        elapsed: "",
+        body: "要继续吗？",
+        terminal: false,
+      },
+    ]);
+  });
+
+  it("returns no entries for unrecognized blocks", () => {
+    expect(parseSubagentWake(`${SUBAGENT_WAKE_MARKER}说明\n\n### 不是标题\n\n正文`)).toEqual([]);
+  });
+
   // 真实数据：派活描述含换行，截断后的标题跨行，旧实现逐行匹配解析出 0 条，提示条变成空灰条。
   it("parses titles that span several lines", () => {
     const question = [

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from app.agent.prompts import shell_runtime_rules
@@ -16,7 +18,9 @@ def test_rule_absent_when_switch_off(monkeypatch: pytest.MonkeyPatch, remote: bo
     monkeypatch.setattr(schedule_constants, "SCHEDULE_TOOLS_ENABLED", False)
     rules = get_shell_runtime_rules(remote_workspace=remote)
     assert _SCHEDULE_MARKER not in rules
-    assert rules == (shell_runtime_rules._REMOTE_RULES if remote else shell_runtime_rules._LOCAL_RULES)
+    # macOS 分支：本地规则按 sys.platform 取 POSIX 版（保护清单 §51）；Windows 上仍是 _LOCAL_RULES。
+    local = shell_runtime_rules._LOCAL_RULES if sys.platform == "win32" else shell_runtime_rules._LOCAL_RULES_POSIX
+    assert rules == (shell_runtime_rules._REMOTE_RULES if remote else local)
 
 
 @pytest.mark.parametrize("remote", [False, True])

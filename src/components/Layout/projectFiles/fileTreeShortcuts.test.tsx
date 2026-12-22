@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { FileMenuHandlers } from "./FileContextMenu";
-import { matchShortcut, runTreeShortcut } from "./fileTreeShortcuts";
+import { matchShortcut, runTreeShortcut, shortcutLabel } from "./fileTreeShortcuts";
 import { changeDirectoryCommand } from "./treeIntegrations";
 
 function key(init: Partial<KeyboardEvent> & { target?: EventTarget }): KeyboardEvent {
@@ -32,6 +32,37 @@ describe("文件树快捷键", () => {
     expect(matchShortcut(key({ key: "F2" }))).toBe("rename");
     const input = document.createElement("input");
     expect(matchShortcut(key({ key: "Delete", target: input }))).toBeNull();
+  });
+
+  it("Windows：删除只认 Delete，Ctrl / ⌘ 都算主修饰键（行为不变）", () => {
+    expect(matchShortcut(key({ key: "Delete" }), false)).toBe("delete");
+    expect(matchShortcut(key({ key: "Backspace", metaKey: true }), false)).toBeNull();
+    expect(matchShortcut(key({ key: "Backspace", ctrlKey: true }), false)).toBeNull();
+    expect(matchShortcut(key({ code: "KeyC", ctrlKey: true }), false)).toBe("copy");
+    expect(matchShortcut(key({ code: "KeyC", metaKey: true }), false)).toBe("copy");
+    expect(shortcutLabel("delete", false)).toBe("Delete");
+    expect(shortcutLabel("copyRelativePath", false)).toBe("Ctrl+Shift+Alt+C");
+  });
+
+  it("macOS：⌘⌫ 删除（Delete 仍可用），主修饰键只认 ⌘，提示用符号", () => {
+    expect(matchShortcut(key({ key: "Backspace", metaKey: true }), true)).toBe("delete");
+    expect(matchShortcut(key({ key: "Delete" }), true)).toBe("delete");
+    expect(matchShortcut(key({ key: "Backspace" }), true)).toBeNull();
+    expect(matchShortcut(key({ code: "KeyC", metaKey: true }), true)).toBe("copy");
+    expect(matchShortcut(key({ code: "KeyC", ctrlKey: true }), true)).toBeNull();
+    expect(shortcutLabel("delete", true)).toBe("⌘⌫");
+    expect(shortcutLabel("copyPath", true)).toBe("⌥⇧C");
+  });
+
+  it("macOS：输入框 / 重命名编辑态里的 ⌘⌫ 不拦截", () => {
+    const input = document.createElement("input");
+    expect(matchShortcut(key({ key: "Backspace", metaKey: true, target: input }), true)).toBeNull();
+    const editable = document.createElement("div");
+    editable.contentEditable = "true";
+    Object.defineProperty(editable, "isContentEditable", { value: true });
+    expect(
+      matchShortcut(key({ key: "Backspace", metaKey: true, target: editable }), true),
+    ).toBeNull();
   });
 
   it("删除作用于全部选中项；没有选中时粘贴到根目录", () => {

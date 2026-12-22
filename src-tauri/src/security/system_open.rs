@@ -72,14 +72,51 @@ pub(crate) fn open_path(path: &Path) -> io::Result<()> {
     open_path_with(path, launch_path)
 }
 
+/// 系统设置深链允许的前缀（mac 分支专属，保护清单 §51）：只给宿主写死的「打开隐私 / 通知设置」目标用。
+const SETTINGS_LINK_PREFIXES: [&str; 2] = ["x-apple.systempreferences:", "ms-settings:"];
+
+/// 打开系统设置的固定深链（`x-apple.systempreferences:…` / `ms-settings:…`）。只收 `'static` 常量，
+/// 前缀不在白名单、含引号或空白时拒绝；不走 [`open_url`] 是因为这些 scheme 不是 http(s)。
+pub(crate) fn open_settings_link(target: &'static str) -> Result<(), SystemBrowserError> {
+    open_settings_link_with(target, launch_url)
+}
+
+fn open_settings_link_with<F>(target: &str, launch: F) -> Result<(), SystemBrowserError>
+where
+    F: FnOnce(&str) -> io::Result<()>,
+{
+    let Some(prefix) = SETTINGS_LINK_PREFIXES.iter().find(|p| target.starts_with(**p)) else {
+        let scheme = target.split(':').next().unwrap_or_default();
+        return Err(SystemBrowserError::UnsupportedScheme(scheme.to_owned()));
+    };
+    if target.len() == prefix.len()
+        || target.len() > MAX_URL_LEN
+        || target.chars().any(|c| FORBIDDEN_URL_CHARS.contains(&c) || c.is_control())
+    {
+        return Err(SystemBrowserError::UnsafeCharacter);
+    }
+    launch(target).map_err(SystemBrowserError::Launch)
+}
+
+/// macOS 通知设置面板的深链（mac 分支专属，保护清单 §36）。
+#[cfg(target_os = "macos")]
+const MACOS_NOTIFICATION_SETTINGS_URI: &str =
+    "x-apple.systempreferences:com.apple.Notifications-Settings.extension";
+
 /// 打开系统的通知设置页，返回有没有发起。地址是写死的常量，不收调用方输入，所以不走
-/// [`open_url`] 的 http / https 校验。只有 Windows 有这样的页面地址，其它平台返回 `Ok(false)`。
+/// [`open_url`] 的 http / https 校验。Windows 与 macOS（mac 分支）有这样的页面地址，其它平台返回 `Ok(false)`。
 pub(crate) fn open_notification_settings() -> io::Result<bool> {
     #[cfg(target_os = "windows")]
     {
         launch_url(WINDOWS_NOTIFICATION_SETTINGS_URI).map(|()| true)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        open_settings_link(MACOS_NOTIFICATION_SETTINGS_URI)
+            .map(|()| true)
+            .map_err(|error| io::Error::other(error.to_string()))
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Ok(false)
     }

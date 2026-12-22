@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "ปิดตามปกติ",
   "lastExit.reason.user_exit": "ผู้ใช้ปิดเอง",
   "lastExit.reason.tray_exit": "ปิดจากเมนูถาดระบบ",
+  "lastExit.reason.tray_exitMac": "ปิดจากไอคอนในแถบเมนู",
   "lastExit.reason.relaunch": "แอปเริ่มใหม่",
   "lastExit.reason.update_restart": "เริ่มใหม่หลังติดตั้งอัปเดต",
   "lastExit.reason.panic": "โปรแกรมค้าง",

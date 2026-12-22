@@ -4,11 +4,13 @@ import type {
   TerminalStatus,
 } from "../../generated/commands";
 import { formatDate, getLocale } from "../../i18n";
+import { isMacOS } from "../../platform/os";
 import { tEditor } from "../../i18n/t";
 
 function userShellLabel(shell: TerminalShellKind): string {
   if (shell === "cmd") return "CMD";
-  if (shell === "bash") return "Bash";
+  // macOS 本地用户终端实际起的是 zsh（宿主 `terminal/zsh_integration.rs`），shell 枚举仍是 bash。
+  if (shell === "bash") return isMacOS() ? "zsh" : "Bash";
   return "PowerShell";
 }
 

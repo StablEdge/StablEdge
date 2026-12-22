@@ -96,7 +96,7 @@ impl PairingLedger {
     /// 按最近敲门时间倒序列出，界面直接照序渲染。
     pub fn list(&self) -> Vec<PendingPeer> {
         let mut entries = self.entries.clone();
-        entries.sort_by(|a, b| b.last_seen_at.cmp(&a.last_seen_at));
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.last_seen_at));
         entries
     }
 

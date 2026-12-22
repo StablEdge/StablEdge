@@ -1,7 +1,25 @@
-import type { DOMAttributes, ReactNode } from "react";
+import type { CSSProperties, DOMAttributes, ReactNode } from "react";
+import { isMacOS } from "../../../platform/os";
 import { APP_ZOOM_ATTR, APP_ZOOM_OWNER } from "../../../shared/appZoomOwner";
 import type { ZoomPanState } from "./useZoomPan";
-import { VIEWPORT_PADDING, zoomPercent } from "./zoomPanMath";
+import { VIEWPORT_PADDING, zoomPercent, type FittedSize, type Size } from "./zoomPanMath";
+
+/**
+ * 居中层尺寸。其它平台：不小于测得的视口。macOS（§45）：只给图片 + 留白，铺满交给
+ * `min-h-full min-w-full`——横向滚动条占掉的高度、分栏的小数像素都由百分比自己扣掉，图片没贴边时
+ * 不会多出一条纵向滚动条。
+ */
+function centerBoxStyle(
+  fitted: FittedSize | null,
+  viewport: Size,
+  mac: boolean,
+): CSSProperties | undefined {
+  if (!fitted) return undefined;
+  const width = fitted.boundsWidth + VIEWPORT_PADDING;
+  const height = fitted.boundsHeight + VIEWPORT_PADDING;
+  if (mac) return { width, height };
+  return { width: Math.max(viewport.width, width), height: Math.max(viewport.height, height) };
+}
 
 export interface ZoomPanCanvasProps {
   view: ZoomPanState;
@@ -56,14 +74,7 @@ export function ZoomPanCanvas({
         <div
           {...backdropHandlers}
           className="flex min-h-full min-w-full items-center justify-center p-4"
-          style={
-            fittedSize
-              ? {
-                  width: Math.max(viewportSize.width, fittedSize.boundsWidth + VIEWPORT_PADDING),
-                  height: Math.max(viewportSize.height, fittedSize.boundsHeight + VIEWPORT_PADDING),
-                }
-              : undefined
-          }
+          style={centerBoxStyle(fittedSize, viewportSize, isMacOS())}
         >
           <div
             className="relative shrink-0"

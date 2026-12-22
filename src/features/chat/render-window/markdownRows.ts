@@ -1,3 +1,4 @@
+import { splitLinesKeepEol } from "../../../shared/text/splitLinesKeepEol";
 import { CHAT_MARKDOWN_ROW_CHAR_LIMIT } from "./constants";
 
 /**
@@ -6,7 +7,8 @@ import { CHAT_MARKDOWN_ROW_CHAR_LIMIT } from "./constants";
  */
 export function splitMarkdownRenderRows(content: string): string[] {
   if (content.length <= CHAT_MARKDOWN_ROW_CHAR_LIMIT) return [content];
-  const lines = content.split(/(?<=\n)/);
+  // 不用 split(/(?<=\n)/)：macOS 12 自带 WebKit 15.x 不支持正则 lookbehind。
+  const lines = splitLinesKeepEol(content);
   const rows: string[] = [];
   let current = "";
   let inFence = false;

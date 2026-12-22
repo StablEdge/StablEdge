@@ -1,7 +1,8 @@
 //! 工作区窗口 WebView2 进程异常结束时记一条退出原因事件（`crash::record_event`）。
 //!
 //! 只监听承载应用前端的工作区窗口（`main` / `workspace-*`）：浏览器标签加载第三方网页，
-//! 其渲染进程崩溃不代表应用异常。macOS 上 WKWebView 没有对应事件，插件为空实现。
+//! 其渲染进程崩溃不代表应用异常。macOS 见 `webview_process_watch_macos.rs`（WebContent 进程退出后
+//! 同样「重载一次 → 再来就弹提示框」，保护清单 §96）；其余平台为空实现。
 //!
 //! 主窗口在时间窗内多次报 `render_process_unresponsive` 时自动重载（判定见
 //! `renderer_unresponsive`）；重载后照常走 `on_page_load` 记一条 `webview_reload`。
@@ -234,5 +235,14 @@ fn watch<R: Runtime>(webview: &Webview<R>) {
     imp::watch(webview);
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+#[path = "webview_process_watch_macos.rs"]
+mod macos;
+
+#[cfg(target_os = "macos")]
+fn watch<R: Runtime>(webview: &Webview<R>) {
+    macos::watch(webview);
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn watch<R: Runtime>(_webview: &Webview<R>) {}

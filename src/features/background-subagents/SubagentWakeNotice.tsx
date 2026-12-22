@@ -80,7 +80,18 @@ export function SubagentWakeNotice({
   midRound = false,
   omitKeys,
 }: SubagentWakeNoticeProps) {
-  const entries = parseSubagentWake(text).filter((entry) => !omitKeys?.has(wakeEntryKey(entry)));
+  const parsed = parseSubagentWake(text);
+  if (parsed.length === 0) {
+    // 解析不出条目（格式变了等）：直接渲染原文，绝不留一条空提示条（mac 分支兜底）。
+    return (
+      <NoticeStrip testId="subagent-wake-notice" segmentId={segmentId}>
+        <div data-testid="subagent-wake-raw" className="text-caption">
+          <ChatMarkdown content={text} />
+        </div>
+      </NoticeStrip>
+    );
+  }
+  const entries = parsed.filter((entry) => !omitKeys?.has(wakeEntryKey(entry)));
   if (entries.length === 0) return null;
   return (
     <NoticeStrip testId="subagent-wake-notice" segmentId={segmentId}>

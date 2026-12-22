@@ -9,15 +9,16 @@ pub use super::generated_protocol::errors::*;
 
 pub const PLUGIN_HOST_SERVICE_DENIED: &str = "PLUGIN_HOST_SERVICE_DENIED";
 pub const PLUGIN_HOST_SERVICE_NOT_FOUND: &str = "PLUGIN_HOST_SERVICE_NOT_FOUND";
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub const PLUGIN_HOST_SERVICE_FAILED: &str = "PLUGIN_HOST_SERVICE_FAILED";
 pub const SYSTEM_METRICS_SERVICE_ID: &str = "host.system_metrics";
 pub const SYSTEM_METRICS_METHOD_SAMPLE: &str = "sample";
-#[cfg(target_os = "windows")]
+// macOS 采样见 commands/system_metrics_macos.rs（保护清单 §87）。
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub const SYSTEM_METRICS_SAMPLE_FAILED: &str = "SYSTEM_METRICS_SAMPLE_FAILED";
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub const SYSTEM_METRICS_UNSUPPORTED: &str = "SYSTEM_METRICS_UNSUPPORTED";
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub const SYSTEM_METRICS_UNSUPPORTED_MESSAGE: &str =
     "system metrics are not supported on this platform";
 

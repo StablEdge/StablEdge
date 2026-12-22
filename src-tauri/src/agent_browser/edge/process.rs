@@ -43,6 +43,13 @@ const STDERR_TAIL_BYTES: usize = 2000;
 const FALLBACK_SUFFIX: &str = ".retry";
 /// 屏外真实窗口的位置（Windows 虚拟桌面坐标范围之外）。
 pub const OFFSCREEN_POSITION: (i32, i32) = (-32000, -32000);
+/// 本平台能否把真实浏览器窗口藏到用户看不见的地方。
+///
+/// macOS 上不能：Cocoa 会把窗口坐标钳回可见区域，也没有 Windows 那种把窗口从任务栏
+/// 摘掉的 `WS_EX_TOOLWINDOW` 手段（[`hide_windows_of_pid`] 在非 Windows 是 no-op）。
+/// 于是「屏外窗口」在 macOS 上等于当着用户的面弹一扇浏览器窗口抢焦点——宁可反爬失败，
+/// 也不打断用户，所以本平台只用 headless。
+pub const OFFSCREEN_WINDOW_SUPPORTED: bool = !cfg!(target_os = "macos");
 /// 默认视口。
 pub const WINDOW_SIZE: (u32, u32) = (1280, 800);
 
@@ -62,8 +69,14 @@ pub struct EdgeProcess {
     pub profile_dir: PathBuf,
     pub pid: u32,
     child: EdgeChild,
-    _job: Option<crate::process::windows_job::KillOnDropJob>,
+    _job: Option<EdgeJob>,
 }
+
+#[cfg(not(target_os = "macos"))]
+type EdgeJob = crate::process::windows_job::KillOnDropJob;
+/// macOS 没有 Job Object（保护清单 §51）：占位类型，恒为 `None`。
+#[cfg(target_os = "macos")]
+type EdgeJob = super::launcher::NoJob;
 
 impl std::fmt::Debug for EdgeProcess {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -257,6 +270,11 @@ pub fn build_args(profile_dir: &Path, mode: EdgeMode) -> Vec<String> {
         LOGGING_SWITCH.to_string(),
         LOG_VERBOSITY_SWITCH.to_string(),
     ];
+    // macOS：用的是用户自己的浏览器二进制，启动时会去钥匙串取「Chrome / Edge Safe Storage」，
+    // 可能弹授权框；改用进程内假钥匙串。agent profile 是独立目录，无副作用（M3）。
+    if cfg!(target_os = "macos") {
+        args.push("--use-mock-keychain".to_string());
+    }
     match mode {
         EdgeMode::Headless => args.insert(0, "--headless=new".to_string()),
         EdgeMode::WindowedOffscreen => {

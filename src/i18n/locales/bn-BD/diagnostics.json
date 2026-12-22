@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "স্বাভাবিকভাবে বন্ধ",
   "lastExit.reason.user_exit": "ব্যবহারকারী বন্ধ করেছেন",
   "lastExit.reason.tray_exit": "ট্রে মেনু থেকে বন্ধ",
+  "lastExit.reason.tray_exitMac": "মেনু বারের আইকন থেকে বন্ধ",
   "lastExit.reason.relaunch": "অ্যাপ আবার চালু",
   "lastExit.reason.update_restart": "আপডেট ইনস্টলের পর পুনরায় চালু",
   "lastExit.reason.panic": "প্রোগ্রাম ক্র্যাশ",

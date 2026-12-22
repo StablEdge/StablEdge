@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => os.mac }));
+
+afterEach(() => {
+  os.mac = false;
+});
 import type { XlsxSelection } from "../interaction/selectionTypes";
 import {
   buildXlsxMenu,
@@ -74,6 +81,16 @@ describe("右键菜单内容", () => {
       find(find(buildXlsxMenu(ctx), "pasteSpecial")!.children!, "pasteFormats")!;
     expect(sub(baseCtx).disabled).toBe(true);
     expect(sub({ ...baseCtx, hasCopySource: true }).disabled).toBe(false);
+  });
+
+  it("快捷键提示：Windows Ctrl+C / Delete，macOS ⌘C / ⌦", () => {
+    const shortcuts = () => {
+      const menu = buildXlsxMenu(baseCtx);
+      return ["cut", "copy", "paste", "clear"].map((id) => find(menu, id)?.shortcut);
+    };
+    expect(shortcuts()).toEqual(["Ctrl+X", "Ctrl+C", "Ctrl+V", "Delete"]);
+    os.mac = true;
+    expect(shortcuts()).toEqual(["⌘X", "⌘C", "⌘V", "⌦"]);
   });
 
   it("只读只剩复制", () => {

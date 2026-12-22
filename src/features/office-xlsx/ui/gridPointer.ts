@@ -1,8 +1,9 @@
 /**
  * 网格的指针输入（设计 §3.6）：按中筛选按钮且有 onFilterButton 时只交给它；否则先问
  * interceptPointerDown，没人接管就按命中位置改选区，拖动时 dispatch drag；拖出视口边缘时自动滚动。
- * 右键交 onContextMenu。
+ * 右键交 onContextMenu。macOS 上 ⌃+左键等同右键（系统随后发 contextmenu），按下时同样只聚焦、不改选区。
  */
+import { isMacOS } from "../../../platform/os";
 import { hitFilterButton } from "../canvas/filterButtons";
 import { hitTest, type XlsxHitPoint } from "../canvas/viewport";
 import type { XlsxGridRenderer } from "../canvas/gridRenderer";
@@ -64,6 +65,17 @@ function downAction(hit: XlsxHit, e: PointerEvent): XlsxSelectionAction {
   return { type: "click", pos, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
 }
 
+/**
+ * 这次按下是否当右键：右键本身；macOS 上再加 ⌃+左键（系统把它当右键，随后发 contextmenu）。
+ * Windows 口径不变：Ctrl+左键仍是左键（归 Ctrl 多选）。
+ */
+export function isContextPress(
+  e: Pick<MouseEvent, "button" | "ctrlKey">,
+  mac: boolean = isMacOS(),
+): boolean {
+  return e.button === SECONDARY_BUTTON || (mac && e.button === PRIMARY_BUTTON && e.ctrlKey);
+}
+
 /** 视口边缘的自动滚动量（逻辑像素）。 */
 function edgeScroll(deps: XlsxPointerDeps, x: number, y: number): { dx: number; dy: number } {
   const view = deps.renderer.view;
@@ -121,7 +133,7 @@ export function attachGridPointer(target: HTMLElement, deps: XlsxPointerDeps): (
   const down = (e: PointerEvent) => {
     const at = locate(deps, e);
     if (!at) return;
-    if (e.button === SECONDARY_BUTTON) {
+    if (isContextPress(e)) {
       deps.focusEditor();
       return;
     }

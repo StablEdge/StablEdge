@@ -15,6 +15,14 @@ export interface AgentBrowserSettings {
   /** 「询问」模式下已按站点记住选择的数量。 */
   rememberedSites: number;
   backend: AgentBrowserBackend;
+  /** CDP 后端实际启动的浏览器（如 `Google Chrome`）；其它后端为 `null`。 */
+  engineName: string | null;
+  /** 当前后端能否与内嵌浏览器同步 Cookie（macOS 的 CDP 后端暂为 `false`）。 */
+  cookieSyncSupported: boolean;
+  /** 「询问」档能否提供「本机 Edge 登录态」来源（macOS 为 `false`）。 */
+  systemEdgeImportSupported: boolean;
+  /** 「不共享」时独立身份能否跨重启保留（macOS 14 以下的内置 WebKit 为 `false`）。 */
+  isolatedIdentityPersistent: boolean;
   profileDir: string;
   activeSessions: number;
 }

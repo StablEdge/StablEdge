@@ -19,7 +19,12 @@ export default defineConfig({
           name: "node",
           globals: true,
           environment: "node",
-          include: ["src/**/*.test.ts", "office-worker/**/*.test.mjs", "scripts/i18n-*.test.mjs"],
+          include: [
+            "src/**/*.test.ts",
+            "office-worker/**/*.test.mjs",
+            "postcss/**/*.test.mjs",
+            "scripts/i18n-*.test.mjs",
+          ],
           exclude: ["**/node_modules/**"],
         },
       },

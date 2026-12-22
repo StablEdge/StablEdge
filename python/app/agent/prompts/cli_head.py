@@ -11,6 +11,10 @@
   字符时会被改写，模型需要一个不经 shim 的写法；路径放在每行最后，超长时先被截掉的是它；
 - 合计超过 :data:`CLI_INDEX_MAX_CHARS` 时截掉末尾条目并注明省略了几个。
 
+macOS / Linux（mac 分支）：shim 是无扩展名的 ``#!/bin/sh`` + ``exec``（宿主 ``cli/shim_macos.rs``），参数原样透传，
+没有 cmd 的二次解释；说明改用 :data:`_CLI_USAGE_NOTE_POSIX`（按 bash / zsh 正常加引号）。Windows 文案
+:data:`_CLI_USAGE_NOTE_WINDOWS` 与 domode 逐字一致。按 ``sys.platform`` 在导入时定稿，进程内不变，head 不会因此重发。
+
 宿主不可用（端口为 0）或本轮不是 Agent 模式（与 tool_search 的 CLI 条目共用
 :func:`app.cli.visibility.cli_visible`）时 ``applies`` 为假、本轮不出值；取数失败时网关沿用上次成功的结果，
 都没有时取值为空串（从未出过该键时不写任何东西），绝不让这一轮失败。
@@ -18,6 +22,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -41,7 +46,7 @@ IDENTITY_CLI_NOTE_ZH = (
     "写操作（发消息、审批、改工单、非 GET 的 api 调用等）每次都会弹确认卡，不要加 --yes / -y 跳过 CLI 自己的确认；"
     "外部会话（IM 渠道、远程控制、外部任务）里这些 CLI 不可用，也不要尝试；不要读、打印或转发 CLI 的令牌和配置文件。"
 )
-CLI_USAGE_NOTE = (
+_CLI_USAGE_NOTE_WINDOWS = (
     "These are the local command-line tools the user registered on this computer. "
     f"Run them only through the {TERMINAL_TOOL_NAME} tool, using the invocation shown; "
     "every command goes through the user's shell authorization level and may need approval, "
@@ -55,6 +60,29 @@ CLI_USAGE_NOTE = (
     "tool_search keywords also find these CLIs. "
     f"{IDENTITY_CLI_NOTE_ZH}"
 )
+#: macOS / Linux（mac 分支）：按名字调用经 ``#!/bin/sh`` shim 的 ``exec``，参数不会被再解释一次。
+_CLI_USAGE_NOTE_POSIX = (
+    "These are the local command-line tools the user registered on this computer. "
+    f"Run them only through the {TERMINAL_TOOL_NAME} tool, using the invocation shown; "
+    "every command goes through the user's shell authorization level and may need approval, "
+    "exactly like any other terminal command. "
+    f"Where secret env names are listed, inject them with {TERMINAL_TOOL_NAME}'s secret_env parameter "
+    f"(manage them with the {SECRET_ENV_TOOL_NAME} tool); never ask for or print their values. "
+    "npx entries download the pinned package on first use. "
+    "If a name is not found, run the listed path instead (quote it if it contains spaces). "
+    "Arguments reach the tool unchanged; quote them as you normally would in bash / zsh. "
+    "When a task involves a service or platform, check this list first; "
+    "tool_search keywords also find these CLIs. "
+    f"{IDENTITY_CLI_NOTE_ZH}"
+)
+
+
+def _usage_note_for(platform: str) -> str:
+    """按平台取说明：Windows 是 domode 原文，其余是 POSIX 版。"""
+    return _CLI_USAGE_NOTE_WINDOWS if platform == "win32" else _CLI_USAGE_NOTE_POSIX
+
+
+CLI_USAGE_NOTE = _usage_note_for(sys.platform)
 _SEPARATOR = ": "
 _RUN_LABEL = "run `{invocation}`"
 _ENV_LABEL = "secret env: {names}"

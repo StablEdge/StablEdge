@@ -41,6 +41,9 @@ pub(crate) fn run_exit_cleanup(state: Option<&AppState>) {
     #[cfg(feature = "focus-screen")]
     crate::focus::wallpaper::restore_now();
     crate::team_sync::push_stop();
+    // 合盖继续工作（mac 分支，保护清单 §47）：告诉后台助手恢复睡眠（进程退出后连接断开，助手也会自己恢复）。
+    #[cfg(feature = "gui")]
+    crate::lid_awake::shutdown();
     if let Some(state) = state {
         stop_background(state);
     }

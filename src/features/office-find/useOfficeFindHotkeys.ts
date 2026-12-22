@@ -5,17 +5,21 @@
  *
  * Ctrl+H 在窗口级是「隐藏窗口」（components/chrome/useHideShortcut），它先拿到按键：声明了替换的
  * 编辑器根节点带 OFFICE_FIND_REPLACE_ATTR，窗口级用 ownsOfficeReplaceShortcut 判断后让位。
- * macOS 上 Cmd+H 是系统的「隐藏」，不让位，替换在 macOS 上只能点开关。
+ * macOS 上 Cmd+H 是系统的「隐藏」，不让位；替换在 macOS 上改用 ⌥⌘F（同 Pages / Xcode 的「查找并替换」），
+ * 下一个 / 上一个除 F3 / Shift+F3 外再认 ⌘G / ⇧⌘G（macOS 通用的「查找下一个」）。保护清单：Office ⌘ 适配。
  *
  * 挂在根节点的捕获阶段：先于画布 / 正文自己的按键处理。工作区级的 Ctrl+F 分发
  * （workspace-search/dispatch）遇到 Office 编辑器内的事件会让位，不会同时打开对话查找。
  * 查找条内的 Enter / Esc / Alt+C / Alt+W 由 OfficeFindBar 自己处理，这里不管。
  */
 import { useEffect, useRef, type RefObject } from "react";
+import { isMacOS } from "../../platform/os";
 import {
   CODE_REPLACE,
+  CODE_REPLACE_MAC,
   KEY_F3,
   KEY_FIND,
+  KEY_FIND_NEXT_MAC,
   OFFICE_FIND_PREFILL_MAX_CHARS,
   OFFICE_FIND_REPLACE_ATTR,
 } from "./constants";
@@ -39,8 +43,9 @@ export interface OfficeFindHotkeyHandlers {
   disabled?: boolean;
 }
 
+/** 保留旧名供调用方使用；统一走 platform/os 的判定。 */
 export function isMacPlatform(): boolean {
-  return typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
+  return isMacOS();
 }
 
 export function isOfficeFindOpenShortcut(event: KeyboardEvent, isMac = isMacPlatform()): boolean {
@@ -48,10 +53,21 @@ export function isOfficeFindOpenShortcut(event: KeyboardEvent, isMac = isMacPlat
   return mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === KEY_FIND;
 }
 
-/** 打开替换：Ctrl+H（只认 Ctrl，macOS 上不生效）。按物理键位认，和窗口级 Ctrl+H 同口径。 */
+/**
+ * 打开替换：Windows Ctrl+H（只认 Ctrl）；macOS ⌥⌘F（⌘H 是系统「隐藏」，⌃H 不合 mac 习惯）。
+ * 都按物理键位认：⌥ 会把 key 变成「ƒ」之类的字符，只有 code 稳定。
+ */
 export function isOfficeReplaceShortcut(event: KeyboardEvent, isMac = isMacPlatform()): boolean {
+  if (isMac) {
+    return (
+      event.metaKey &&
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      event.code === CODE_REPLACE_MAC
+    );
+  }
   return (
-    !isMac &&
     event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&
@@ -65,14 +81,23 @@ export function isOfficeReplaceShortcut(event: KeyboardEvent, isMac = isMacPlatf
  * 是就让位，不拦、不阻止默认行为，交给编辑器根节点上的监听。
  */
 export function ownsOfficeReplaceShortcut(event: KeyboardEvent, isMac = isMacPlatform()): boolean {
-  if (!isOfficeReplaceShortcut(event, isMac)) return false;
+  // 只关乎 Windows 的 Ctrl+H；macOS 的替换键不和「隐藏窗口」撞，窗口级不必让位。
+  if (isMac || !isOfficeReplaceShortcut(event, false)) return false;
   const target = event.target as Element | null;
   if (!target || typeof target.closest !== "function") return false;
   return target.closest(`[${OFFICE_FIND_REPLACE_ATTR}]`) !== null;
 }
 
-export function isOfficeFindStepShortcut(event: KeyboardEvent): boolean {
-  return event.key === KEY_F3 && !event.ctrlKey && !event.metaKey && !event.altKey;
+/** 下一个 / 上一个（带 Shift）：F3；macOS 上再认 ⌘G（不带 ⌃ / ⌥）。 */
+export function isOfficeFindStepShortcut(event: KeyboardEvent, isMac = isMacPlatform()): boolean {
+  if (event.key === KEY_F3 && !event.ctrlKey && !event.metaKey && !event.altKey) return true;
+  return (
+    isMac &&
+    event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === KEY_FIND_NEXT_MAC
+  );
 }
 
 /** 根节点内选中的文字，可用于预填；多行、过长或不在根节点内返回 null。 */

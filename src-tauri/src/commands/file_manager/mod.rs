@@ -46,6 +46,9 @@ pub(crate) mod cloud_drive;
 pub(crate) mod cloud_open;
 #[cfg(feature = "gui")]
 pub(crate) mod external_editor;
+/// macOS 文件剪贴板（NSPasteboard file URL，清单 §78 / §79）。
+#[cfg(all(target_os = "macos", feature = "gui"))]
+mod fs_clipboard_macos;
 pub(crate) mod fs_dispatch;
 #[cfg(feature = "gui")]
 pub(crate) mod fs_local;
@@ -66,6 +69,8 @@ mod open_handlers_win;
 mod shell_icon;
 #[cfg(feature = "gui")]
 pub(crate) mod system_app;
+#[cfg(target_os = "macos")]
+mod system_app_macos;
 mod thumbnail;
 mod types;
 

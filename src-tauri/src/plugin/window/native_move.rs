@@ -3,6 +3,7 @@
 //! 位置和大小一起变时必须**一次**改完：以前先 `set_size` 再 `set_position`，中间那一帧窗口
 //! 左上角不动、往右下长，锚在右下角的内容（桌宠贴视口右下）先跳过去再跳回来，右键弹菜单、
 //! 收起时就闪一下。Windows 上对 hwnd 调一次 `SetWindowPos`，不改层级、不抢焦点。
+//! macOS 上对 NSWindow 调一次 `setFrame:display:`（`native_move_macos.rs`，§94）。
 //! 其他平台没有这条通路，保留两步写法。只改位置时一直是一次调用。
 
 #[cfg(feature = "gui")]
@@ -85,7 +86,16 @@ fn set_bounds(window: &Window, origin: Point, size: PxSize) -> Result<(), Serial
     Ok(())
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+#[path = "native_move_macos.rs"]
+mod macos;
+
+#[cfg(target_os = "macos")]
+fn set_bounds(window: &Window, origin: Point, size: PxSize) -> Result<(), SerializableError> {
+    macos::set_bounds(window, origin, size)
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn set_bounds(window: &Window, origin: Point, size: PxSize) -> Result<(), SerializableError> {
     #[cfg(feature = "gui")]
     use tauri::{PhysicalSize, Size};

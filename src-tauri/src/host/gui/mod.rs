@@ -9,7 +9,7 @@ use std::sync::{Arc, OnceLock};
 use tauri::AppHandle;
 
 pub mod events;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))] // mac 分支 §63
 pub mod lock_gate;
 pub mod paths;
 pub(crate) mod startup;
@@ -34,10 +34,10 @@ static GUI_APP: OnceLock<AppHandle> = OnceLock::new();
 ///    setup 不再往下走；锁不可用时照常启动；
 /// 4. 沙箱启动目录登记（`security::sandbox::register_startup_dirs_from_host`）必须在本函数之后。
 ///
-/// 非 Windows 还没有宿主锁，总是返回 `true`。
+/// Windows / macOS 以外还没有宿主锁，总是返回 `true`。
 pub fn attach_at_startup(app: &AppHandle) -> bool {
     install(app);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     if let super::lock::AcquireOutcome::Held { holder } = super::lock::acquire_at_startup() {
         lock_gate::refuse(app, &holder);
         return false;
@@ -46,8 +46,8 @@ pub fn attach_at_startup(app: &AppHandle) -> bool {
 }
 
 /// 会话标记之前调：纯终端宿主 `stabledge-host` 正拿着宿主锁时让位（说明框 + 75 退出），返回
-/// `true`，setup 直接返回、不开会话（理由见 [`lock_gate`]）。非 Windows 还没有宿主锁，总是 `false`。
-#[cfg(windows)]
+/// `true`，setup 直接返回、不开会话（理由见 [`lock_gate`]）。Windows / macOS 以外还没有宿主锁，总是 `false`。
+#[cfg(any(windows, target_os = "macos"))]
 pub fn yield_to_terminal_host(app: &AppHandle) -> bool {
     if !super::lock::terminal_host_holding() {
         return false;
@@ -57,8 +57,8 @@ pub fn yield_to_terminal_host(app: &AppHandle) -> bool {
     true
 }
 
-/// 非 Windows 还没有宿主锁：从不让位。
-#[cfg(not(windows))]
+/// Windows / macOS 以外还没有宿主锁：从不让位。
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn yield_to_terminal_host(_app: &AppHandle) -> bool {
     false
 }

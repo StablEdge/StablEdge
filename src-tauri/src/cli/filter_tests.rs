@@ -68,6 +68,10 @@ const EXPECTED_INVOCATIONS: &[&str] = &[
 
 /// 有 shim 的条目给条目名；和内置命令同名（不生成 shim）时退回登记路径的文件名；没有路径时用条目名。
 #[test]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "Windows 语义：退回文件名；mac 退回绝对路径，见 shim_macos_tests.rs"
+)]
 fn invocation_is_shim_name_file_name_name_or_npx() {
     let tools = if cfg!(windows) { "C:\\tools" } else { "/tools" };
     let mut plain = entry("lark", true, CliToolStatus::Installed);
@@ -89,6 +93,10 @@ fn predicate_is_enabled_and_installed_or_on_demand() {
 }
 
 #[test]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "Windows 语义：git 退回文件名；mac 退回绝对路径，见 shim_macos_tests.rs"
+)]
 fn command_and_index_paths_agree_on_the_same_registry() {
     let dir = tempfile::tempdir().expect("tempdir");
     let mut entries = mixed();

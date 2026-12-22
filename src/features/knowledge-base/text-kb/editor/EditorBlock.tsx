@@ -12,6 +12,7 @@ import type { CodeBlock, DocBlock } from "./blockTypes";
 import { isLockedBlock } from "./blockOps";
 import { InlineEditable, type FocusRequest, type InlineEditableHandlers } from "./InlineEditable";
 import { BULLET_GLYPH, LIST_INDENT_PX, LOCKED_ICON_SIZE } from "./editorUiConstants";
+import { localizeModKeyText } from "../../../../i18n/modKey";
 
 export interface EditorBlockProps extends InlineEditableHandlers {
   block: DocBlock;
@@ -121,7 +122,7 @@ function CodeEditor({ block, ...h }: { block: CodeBlock } & Omit<EditorBlockProp
         onFocus={() => h.onFocus(block.id)}
         onKeyDown={onKeyDown}
         aria-label={t("text.editor.codeBlock")}
-        title={t("text.editor.codeExitHint")}
+        title={localizeModKeyText(t("text.editor.codeExitHint"))}
         className="block w-full resize-none overflow-hidden bg-transparent px-3 py-2 font-mono text-caption text-fg outline-none"
       />
     </div>

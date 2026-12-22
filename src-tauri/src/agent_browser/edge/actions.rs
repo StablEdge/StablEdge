@@ -299,8 +299,16 @@ impl BrowserBackend for EdgeCdpBackend {
         })
     }
 
+    /// Windows：与内嵌 WebView2 经 `CookieManager` 双向同步。
+    ///
+    /// macOS 图形版：与内嵌 WKWebView 的 `WKHTTPCookieStore` 双向同步（`cookies::webkit`，mac 分支 §74）。
+    /// 纯终端宿主没有内嵌浏览器，如实返回 `false`，设置页据此标注「暂不支持」（M3）。
     fn supports_cookie_sync(&self) -> bool {
-        true
+        !cfg!(target_os = "macos") || cfg!(feature = "gui")
+    }
+
+    fn engine_name(&self) -> Option<String> {
+        Some(super::locate::product_name_for_exe(&self.exe).to_string())
     }
 
     fn supports_isolated_profile(&self) -> bool {

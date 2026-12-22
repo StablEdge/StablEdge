@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "정상 종료",
   "lastExit.reason.user_exit": "사용자가 종료",
   "lastExit.reason.tray_exit": "트레이 메뉴에서 종료",
+  "lastExit.reason.tray_exitMac": "메뉴 막대 아이콘에서 종료",
   "lastExit.reason.relaunch": "앱 다시 시작",
   "lastExit.reason.update_restart": "업데이트 설치 후 다시 시작",
   "lastExit.reason.panic": "앱 충돌",

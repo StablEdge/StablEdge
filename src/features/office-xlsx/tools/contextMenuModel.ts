@@ -1,9 +1,12 @@
 /**
  * 右键菜单的内容（稿 3、4）：按点在哪（格子 / 行号 / 列头）和选区算出菜单项，纯函数。
  * 文案只给 i18n 键和参数；行列范围由组件按语言拼成「5～8」「C～E」。
+ * 快捷键提示按平台拼：Windows `Ctrl+C` / `Delete`（不变），macOS `⌘C` / `⌦`（清除内容认的是向前删除 Delete 键，
+ * ⌫ 是清空后开始输入，见 interaction/editKeys）。
  */
 import type { XlsxSpan } from "../../../generated/commands";
-import { modShortcut } from "../../../i18n/modKey";
+import { formatShortcutCombo } from "../../../i18n/modKey";
+import { editShortcut } from "../../../shared/ui/editMenu/constants";
 import type { XlsxCellPos } from "../interaction/selectionTypes";
 import { colSpanOf, rowSpanOf, spanCount, type XlsxIndexSpan } from "./toolOps";
 import {
@@ -37,7 +40,7 @@ function clipboardItems(ctx: XlsxMenuContext): XlsxMenuEntry[] {
     "copy",
     { key: `${K}copy` },
     {
-      shortcut: modShortcut(CLIPBOARD_KEY.copy),
+      shortcut: editShortcut(CLIPBOARD_KEY.copy),
       action: { type: "clipboard", command: "copy" },
     },
   );
@@ -48,7 +51,7 @@ function clipboardItems(ctx: XlsxMenuContext): XlsxMenuEntry[] {
       "cut",
       { key: `${K}cut` },
       {
-        shortcut: modShortcut(CLIPBOARD_KEY.cut),
+        shortcut: editShortcut(CLIPBOARD_KEY.cut),
         action: { type: "clipboard", command: "cut" },
       },
     ),
@@ -58,7 +61,7 @@ function clipboardItems(ctx: XlsxMenuContext): XlsxMenuEntry[] {
       "paste",
       { key: `${K}paste` },
       {
-        shortcut: modShortcut(CLIPBOARD_KEY.paste),
+        shortcut: editShortcut(CLIPBOARD_KEY.paste),
         action: { type: "clipboard", command: "paste" },
       },
     ),
@@ -142,7 +145,7 @@ const clearItem = (): XlsxMenuItem =>
     "clear",
     { key: `${K}clearContents` },
     {
-      shortcut: "Delete",
+      shortcut: formatShortcutCombo({ key: "Delete" }),
       action: { type: "clearContents" },
     },
   );

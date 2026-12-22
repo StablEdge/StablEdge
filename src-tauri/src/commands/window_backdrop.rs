@@ -307,24 +307,55 @@ fn apply_native(window: &Window, dark: bool, build: u32) -> WindowBackdropStatus
     }
 }
 
+/// 把窗口上**所有**背板层（vibrancy 与液态玻璃）藏起来。
+///
+/// 进岛时任何一层露出来都会在小球四周铺出一块磨砂矩形，所以是「全部」。只隐藏不摘除：
+/// 0.4.5 在这里 `removeFromSuperview`，释放后 AppKit 仍引用旧视图而崩溃（保护清单 §37）。
 #[cfg(target_os = "macos")]
-pub(crate) fn apply(window: &Window, _dark: bool) -> WindowBackdropStatus {
-    use window_vibrancy::{
-        apply_vibrancy, clear_vibrancy, NSVisualEffectMaterial, NSVisualEffectState,
-    };
+pub(crate) fn clear_all(window: &Window) {
+    super::window_glass::hide_all(window);
+}
 
+/// macOS：`dark` 不再忽略——记下来供 [`reapply`] 用，并按 App 主题设窗口外观（M1，
+/// 见 `window_appearance` 模块头）；「窗口背景 = 纯色」时只清不套（M2）。
+#[cfg(target_os = "macos")]
+pub(crate) fn apply(window: &Window, dark: bool) -> WindowBackdropStatus {
+    use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState};
+
+    super::window_appearance::remember_dark(dark);
+    super::window_appearance::sync_window(window);
+    // 背板层只显隐不摘除（保护清单 §37）：每种层至多建一次，明暗由窗口外观驱动、
+    // 背板视图自己跟着变。0.4.5 每次都「摘掉再插」，切「液态玻璃」、闲置时系统自动换外观后
+    // 崩在 AppKit 约束更新 / 鼠标事件里（引用已释放的旧视图）。
     if super::window_form::backdrop_suppressed() {
-        let _ = clear_vibrancy(window);
+        clear_all(window);
         return WindowBackdropStatus::unavailable("suppressed", None);
     }
-    match apply_vibrancy(
-        window,
-        NSVisualEffectMaterial::Sidebar,
-        Some(NSVisualEffectState::Active),
-        None,
-    ) {
+    if !super::window_appearance::vibrancy_enabled_for(window) {
+        clear_all(window);
+        return WindowBackdropStatus::unavailable(REASON_STYLE_SOLID, None);
+    }
+    // 液态玻璃档：系统支持就显示 NSGlassEffectView；不支持 / 失败退回下面的 vibrancy。
+    if super::window_appearance::glass_enabled_for(window) {
+        match super::window_glass::show_glass(window, dark) {
+            Ok(()) => return WindowBackdropStatus::applied("glass"),
+            Err(error) => {
+                tracing::info!(target: "window_backdrop", %error, "liquid glass unavailable, falling back to vibrancy");
+            }
+        }
+    }
+    let created = super::window_glass::show_vibrancy(window, || {
+        apply_vibrancy(
+            window,
+            NSVisualEffectMaterial::Sidebar,
+            Some(NSVisualEffectState::Active),
+            None,
+        )
+        .map_err(|error| error.to_string())
+    });
+    match created {
         Ok(()) => WindowBackdropStatus::applied("vibrancy"),
-        Err(error) => WindowBackdropStatus::unavailable("apply_failed", Some(error.to_string())),
+        Err(error) => WindowBackdropStatus::unavailable("apply_failed", Some(error)),
     }
 }
 
@@ -366,7 +397,10 @@ pub(crate) fn trace(status: &WindowBackdropStatus) {
 pub(crate) fn reapply(window: &Window) {
     #[cfg(target_os = "windows")]
     let dark = BACKDROP_DARK.load(std::sync::atomic::Ordering::Relaxed);
-    #[cfg(not(target_os = "windows"))]
+    // macOS：与 Windows 的 `BACKDROP_DARK` 一样记住最近一次 App 明暗（M1）。
+    #[cfg(target_os = "macos")]
+    let dark = super::window_appearance::last_dark();
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let dark = false;
     let status = apply(window, dark);
     trace(&status);

@@ -14,6 +14,7 @@ fn url_of(path: &std::path::Path) -> String {
 // ── URL → 路径 ──────────────────────────────────────────────
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Windows 盘符路径用例；mac 见 tests_macos.rs（保护清单 §51）")]
 fn accepts_plain_drive_paths_and_whatwg_normalisations() {
     let expected = PathBuf::from(r"C:\dir\a.txt");
     for raw in [
@@ -34,6 +35,7 @@ fn accepts_plain_drive_paths_and_whatwg_normalisations() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Windows 盘符路径用例；mac 见 tests_macos.rs（保护清单 §51）")]
 fn dot_dot_never_survives_conversion() {
     let path = file_url_to_path("file:///C:/a/../../../Windows/win.ini").unwrap();
     assert!(!path.components().any(|c| c == Component::ParentDir));
@@ -41,6 +43,7 @@ fn dot_dot_never_survives_conversion() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Windows 语义：mac 上 file:///a.txt 是合法绝对路径；见 tests_macos.rs（保护清单 §51）")]
 fn rejects_hosts_device_paths_and_relative_forms() {
     for raw in [
         "file://server/share/a.txt",
@@ -78,6 +81,7 @@ fn rejects_device_paths_hidden_behind_slashes_encoding_or_whitespace() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Windows 盘符路径用例；mac 见 tests_macos.rs（保护清单 §51）")]
 fn drive_prefix_check_rejects_device_namespace_and_unc() {
     assert!(check_drive_prefix(Path::new(r"C:\dir\a.txt")).is_ok());
     assert!(check_drive_prefix(Path::new(r"\\?\C:\dir\a.txt")).is_ok());

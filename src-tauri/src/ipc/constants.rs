@@ -305,6 +305,7 @@ pub mod events {
     ///
     /// payload: `FsWatchChangedPayload`（`fs_watch::types`）；只发给登记该根的窗口。
     pub const FS_WATCH_CHANGED: &str = "fs_watch_changed";
+    pub use super::lid_awake_events::*; // 合盖继续工作（mac 分支专属，保护清单 §47），见该子模块。
     pub use super::{auth_events::*, settings_events::*}; // 登录会话、Agent 偏好事件，见各子模块。
     pub use super::{cli_events::*, issue_ext_events::*, team_events::*, voice_events::*}; // CLI、外部任务平台、团队、听写事件。
     pub use super::{collab_events::*, plugin_window_events::*}; // 协作收件箱、插件独立窗口事件。
@@ -390,6 +391,7 @@ pub mod events {
         ("ISSUE_INTAKE_CHANGED", ISSUE_INTAKE_CHANGED),
         ("SYNC_DOMAIN_UPDATED", SYNC_DOMAIN_UPDATED),
         ("FS_WATCH_CHANGED", FS_WATCH_CHANGED),
+        ("LID_AWAKE_STATUS_CHANGED", LID_AWAKE_STATUS_CHANGED),
         ("PLUGIN_SURFACE_MESSAGE", PLUGIN_SURFACE_MESSAGE),
         ("PLUGIN_WINDOW_WEB_NAVIGATED", PLUGIN_WINDOW_WEB_NAVIGATED),
         ("INBOX_CHANGED", INBOX_CHANGED),
@@ -473,6 +475,7 @@ pub mod browser_acting_events; // Agent 操作用户标签的指示条事件，c
 pub mod browser_login_status; // browser `login` 的结果状态，codegen 只生成 Python。
 pub mod cli_events; // 本地 CLI 登记与推荐目录登录事件，自带 ALL，codegen 并入 events。
 mod collab_events;
+mod lid_awake_events; // 合盖继续工作（mac 分支专属），常量在上方 events::ALL 里登记。
 pub mod issue_ext_events; // 外部任务平台事件，自带 ALL，codegen 并入 events。
 pub mod plugin_window_events; // 插件窗口事件；中继两条自带 RELAY_ALL，codegen 并入 events。
 pub mod routes;

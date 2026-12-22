@@ -1,5 +1,7 @@
 import { Redo2, Undo2 } from "../../../../../shared/ui/icons";
 import { useTranslation } from "react-i18next";
+import { localizeShortcutText } from "../../../../../i18n/modKey";
+import { isMacOS } from "../../../../../platform/os";
 import type { PptxHistoryControls } from "../history/usePptxHistory";
 import { NavButton } from "./OfficeRibbon";
 
@@ -16,14 +18,14 @@ export function PptxHistoryButtons({ history }: { history: PptxHistoryControls }
       <NavButton
         onClick={() => void history.undo()}
         disabled={!history.canUndo || history.busy}
-        title={t("office.docx.history.undoTitle")}
+        title={localizeShortcutText(t("office.docx.history.undoTitle"))}
       >
         <Undo2 size={ICON_SIZE} aria-hidden />
       </NavButton>
       <NavButton
         onClick={() => void history.redo()}
         disabled={!history.canRedo || history.busy}
-        title={t("office.docx.history.redoTitle")}
+        title={t(isMacOS() ? "office.docx.history.redoTitleMac" : "office.docx.history.redoTitle")}
       >
         <Redo2 size={ICON_SIZE} aria-hidden />
       </NavButton>

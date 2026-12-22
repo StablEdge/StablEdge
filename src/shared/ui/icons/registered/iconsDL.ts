@@ -66,6 +66,7 @@ export const Italic = themedIcon("Italic", L.Italic);
 export const Kanban = themedIcon("Kanban", L.Kanban);
 export const KeyRound = themedIcon("KeyRound", L.KeyRound);
 export const Keyboard = themedIcon("Keyboard", L.Keyboard);
+export const Laptop = themedIcon("Laptop", L.Laptop);
 export const Layers = themedIcon("Layers", L.Layers);
 export const LayoutDashboard = themedIcon("LayoutDashboard", L.LayoutDashboard);
 export const LayoutGrid = themedIcon("LayoutGrid", L.LayoutGrid);

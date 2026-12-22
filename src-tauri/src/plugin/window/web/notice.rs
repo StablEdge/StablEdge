@@ -60,10 +60,8 @@ impl WebContext {
 
     fn current_url(&self) -> Option<Url> {
         let webview = self.app.get_webview(&self.webview_label)?;
-        webview
-            .url()
-            .ok()
-            .filter(|url| url.scheme() == policy::WEB_SCHEME)
+        // 不能直接 `webview.url()`：mac 上没加载过页面的 WebView 会在主线程 panic 退出（清单 §49）。
+        crate::webview_url::current(&webview).filter(|url| url.scheme() == policy::WEB_SCHEME)
     }
 
     fn emit(&self, url: &Url, blocked: bool) {

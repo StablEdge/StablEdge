@@ -33,6 +33,12 @@ describe("ActivityIndicator", () => {
     expect(box.querySelector(".bg-brand-500")).not.toBeNull();
   });
 
+  it("圆环在方格内居中（m-auto），方格被撑高时也与蓝点同心", () => {
+    render(<ActivityIndicator running unread runningLabel="正在运行" />);
+    const ring = screen.getByRole("img", { name: "正在运行" });
+    expect(ring).toHaveClass("absolute", "inset-0", "m-auto");
+  });
+
   it("只需要处理：红色转圈，title / aria-label 用介入文案", () => {
     render(
       <ActivityIndicator

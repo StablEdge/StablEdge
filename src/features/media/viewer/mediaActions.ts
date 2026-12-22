@@ -10,6 +10,7 @@ import { pickSaveFilePath, type DialogFilter } from "../../../platform/dialog";
 import { CommandError, invokeCmd } from "../../../platform/invoke";
 import { deliverPathsToChat } from "../../../platform/localFileDrag";
 import { logger } from "../../../platform/log";
+import { isMacOS } from "../../../platform/os";
 import { getLocalFileUrl } from "../../../utils/localFileUrl";
 import { useSystemReminderStore, type SystemReminderTone } from "../../system-reminders";
 import {
@@ -133,11 +134,26 @@ export async function saveMediaAs(item: MediaItem): Promise<string | null> {
   }
 }
 
-/** 复制图片到剪贴板（PNG，Q12）。 */
+async function loadPngBlob(item: MediaItem): Promise<Blob> {
+  return dataUrlToBlob(await toPngDataUrl(await loadMediaSrc(item)));
+}
+
+/**
+ * 复制图片到剪贴板（PNG，Q12）。
+ *
+ * macOS：应用里 WKWebView 的 `clipboard.write`（`ClipboardItem`）一律被拒（NotAllowedError），
+ * 手势内同步发出（§44 的做法）也一样，所以改由宿主经 NSPasteboard 写入（保护清单 §61）：
+ * 这里只负责转 PNG，base64 交给 `clipboard_write_image`。Windows（WebView2）维持原来的先取后写。
+ */
 export async function copyMediaImage(item: MediaItem): Promise<boolean> {
   try {
-    const png = await toPngDataUrl(await loadMediaSrc(item));
-    await navigator.clipboard.write([new ClipboardItem({ [MEDIA_PNG_MIME]: dataUrlToBlob(png) })]);
+    if (isMacOS()) {
+      const png = await toPngDataUrl(await loadMediaSrc(item));
+      await invokeCmd(CMD.CLIPBOARD_WRITE_IMAGE, { base64Png: base64OfDataUrl(png) });
+    } else {
+      const png = await loadPngBlob(item);
+      await navigator.clipboard.write([new ClipboardItem({ [MEDIA_PNG_MIME]: png })]);
+    }
     notify("copied", "info", t("mediaViewer.imageCopied"));
     return true;
   } catch (error) {

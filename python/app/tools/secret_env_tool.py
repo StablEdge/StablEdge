@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sys
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal, TypeVar
 from uuid import uuid4
@@ -173,14 +174,28 @@ async def _request(names: list[str], description: str, overwrite: bool = False, 
             "本对话第一次注入时会请用户确认一次。"
         )
     if status == SECRET_ENV_SAVED:
-        refs = "、".join(f"$env:{name}" for name in names)
-        return (
-            f"用户已保存 {', '.join(names)}{_existing_note(existing)}（值未经过你）。执行命令时传 "
-            f"terminal(action='execute', secret_env={names!r}, ...)，命令里用 {refs}（PowerShell）"
-            "或 %NAME%（CMD）引用；SSH 远端用 $NAME（sh）或 $env:NAME（Windows PowerShell），"
-            "每台主机第一次使用需用户确认；不要把值打印出来。"
-        ) + await _saved_group(names)
+        return _saved_message(names, existing) + await _saved_group(names)
     return f"用户拒绝录入 {', '.join(names)}{_existing_note(existing)}。不要再次索取，改用其它方式或向用户说明限制。"
+
+
+def _saved_message(names: list[str], existing: list[str] | None = None) -> str:
+    """录入成功后的引用说明：Windows 给 PowerShell / CMD 写法（原文），macOS / Linux 给 bash / zsh。"""
+    note = _existing_note(existing or [])
+    if sys.platform != "win32":
+        refs = "、".join(f'"${name}"' for name in names)
+        return (
+            f"用户已保存 {', '.join(names)}{note}（值未经过你）。执行命令时传 "
+            f"terminal(action='execute', secret_env={names!r}, ...)，命令里用 {refs}（bash / zsh）"
+            "引用；SSH 远端按远端 shell 语法引用（sh 用 $NAME，Windows 远端用 PowerShell 写法），"
+            "每台主机第一次使用需用户确认；不要把值打印出来。"
+        )
+    refs = "、".join(f"$env:{name}" for name in names)
+    return (
+        f"用户已保存 {', '.join(names)}{note}（值未经过你）。执行命令时传 "
+        f"terminal(action='execute', secret_env={names!r}, ...)，命令里用 {refs}（PowerShell）"
+        "或 %NAME%（CMD）引用；SSH 远端用 $NAME（sh）或 $env:NAME（Windows PowerShell），"
+        "每台主机第一次使用需用户确认；不要把值打印出来。"
+    )
 
 
 async def _delete(names: list[str]) -> str:
@@ -287,6 +302,24 @@ async def secret_env(
         logger.warning("secret_env %s failed: %s", action, error)
         return f"[error] {error}"
     return f"不支持的 action：{action}"
+
+
+#: 工具说明里的 Windows 引用写法 → macOS / Linux（bash / zsh）。Windows 上原文不动。
+_WINDOWS_REF_DOC = (
+    "reference it in the command as ``$env:OPENAI_API_KEY`` (PowerShell) or ``%OPENAI_API_KEY%`` (CMD);"
+)
+_POSIX_REF_DOC = 'reference it in the command as ``"$OPENAI_API_KEY"`` (bash / zsh);'
+
+#: Windows 原文（测试用来核对替换锚点仍然存在）。
+_SECRET_ENV_DESCRIPTION_WINDOWS = secret_env.description
+
+
+def _posix_description(description: str) -> str:
+    return description.replace(_WINDOWS_REF_DOC, _POSIX_REF_DOC)
+
+
+if sys.platform != "win32":
+    secret_env.description = _posix_description(_SECRET_ENV_DESCRIPTION_WINDOWS)
 
 
 ALL_SECRET_ENV_TOOLS = [secret_env]

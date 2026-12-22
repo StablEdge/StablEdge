@@ -7,6 +7,7 @@ import type {
 import { requireAccountScopeToken } from "./accountScope";
 import { CMD } from "./commands";
 import { invokeCmd } from "./invoke";
+import { notifyLocalModeGranted } from "./systemPrivacy";
 import type { PluginWorkerServicePolicyGrant } from "./pluginServicePolicyCommands";
 import type {
   GlobalWorkerManifest,
@@ -81,6 +82,9 @@ export function grantWorkerPolicy(
     workerId,
     policy,
     granted,
+  }).then(() => {
+    // macOS：本电脑模式还需要系统层的辅助功能 / 屏幕录制授权，见 systemPrivacy.ts。
+    if (policy === "unrestricted" && granted) notifyLocalModeGranted(pluginId);
   });
 }
 

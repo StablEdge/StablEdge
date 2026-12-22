@@ -1,5 +1,8 @@
 import { fireEvent, render } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => os.mac }));
 
 import type { XlsxSheetObject } from "../../../generated/commands";
 import { initialSelection } from "../interaction/selectionModel";
@@ -109,5 +112,27 @@ describe("XlsxObjectSelection", () => {
     fireEvent.keyDown(frame, { key: "Escape" });
     expect(actions.filter((a) => a.type === "set")).toHaveLength(2);
     expect(actions.every((a) => a.type === "set" && a.selection.object === null)).toBe(true);
+  });
+
+  describe("删除键提示（macOS 写 ⌫）", () => {
+    afterEach(() => {
+      os.mac = false;
+    });
+
+    it("Windows 仍用原词条", () => {
+      const label = (frame: HTMLElement) => frame.getAttribute("aria-label") ?? "";
+      expect(label(setup().frame)).not.toMatch(/⌫|frameMac/);
+      expect(label(setup(true, false).frame)).not.toMatch(/⌫|DeleteOnlyMac/);
+    });
+
+    it("macOS 换 *Mac 词条，Backspace 同样删除", () => {
+      os.mac = true;
+      const label = (frame: HTMLElement) => frame.getAttribute("aria-label") ?? "";
+      expect(label(setup().frame)).toMatch(/⌫|frameMac/);
+      const { frame, runOps } = setup(true, false);
+      expect(label(frame)).toMatch(/⌫|frameDeleteOnlyMac/);
+      fireEvent.keyDown(frame, { key: "Backspace" });
+      expect(runOps).toHaveBeenCalledTimes(1);
+    });
   });
 });

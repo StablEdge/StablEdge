@@ -6,7 +6,10 @@ import { LastExitSection } from "./LastExitSection";
 const mocks = vi.hoisted(() => ({
   invokeCommand: vi.fn(),
   invokeCmd: vi.fn(),
+  mac: false,
 }));
+
+vi.mock("../../../../platform/os", () => ({ isMacOS: () => mocks.mac }));
 
 vi.mock("../../../../platform/invoke", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../platform/invoke")>()),
@@ -46,6 +49,7 @@ describe("LastExitSection", () => {
   beforeEach(() => {
     mocks.invokeCommand.mockReset();
     mocks.invokeCmd.mockReset();
+    mocks.mac = false;
   });
 
   it("shows time, reason and location of an abnormal previous exit", async () => {
@@ -89,10 +93,25 @@ describe("LastExitSection", () => {
     });
     render(<LastExitSection />);
 
-    expect(await screen.findByText(/lastExit\.normal/)).toHaveTextContent(
-      "lastExit.reason.tray_exit",
-    );
+    const line = await screen.findByText(/lastExit\.normal/);
+    expect(line).toHaveTextContent("lastExit.reason.tray_exit");
+    expect(line).not.toHaveTextContent("tray_exitMac");
     expect(screen.getByText("lastExit.statusTitle")).toBeInTheDocument();
+  });
+
+  it("macOS 上「托盘退出」说成菜单栏图标，其它原因不变", async () => {
+    mocks.mac = true;
+    withCommandResults({
+      previous: { ...panicEnd, reason: "tray_exit", location: null, payload: null },
+      abnormal: false,
+      incidents: [{ ...panicEnd, kind: "incident", reason: "renderer_crash", location: null }],
+    });
+    render(<LastExitSection />);
+
+    expect(await screen.findByText(/lastExit\.normal/)).toHaveTextContent(
+      "lastExit.reason.tray_exitMac",
+    );
+    expect(screen.getByText(/lastExit\.reason\.renderer_crash/)).toBeInTheDocument();
   });
 
   it("packs logs and shows where the zip was saved", async () => {

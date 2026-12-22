@@ -3,7 +3,8 @@
  * 只在文件面板内有焦点时生效，输入框 / 编辑区里的按键不拦截。
  */
 import type { KeyboardEvent } from "react";
-import { getModKeyLabel } from "../../../i18n/modKey";
+import { formatShortcutCombo } from "../../../i18n/modKey";
+import { isMacOS } from "../../../platform/os";
 import type { FileMenuHandlers } from "./fileMenuHandlers";
 import type { MenuTarget } from "./useFileContextMenu";
 
@@ -35,15 +36,27 @@ const COMBOS: Record<FileTreeShortcut, KeyCombo> = {
   delete: { key: "Delete" },
 };
 
-export function shortcutLabel(shortcut: FileTreeShortcut): string {
-  const combo = COMBOS[shortcut];
-  return [combo.mod && getModKeyLabel(), combo.shift && "Shift", combo.alt && "Alt", combo.key]
-    .filter(Boolean)
-    .join("+");
+/**
+ * macOS 专属（合并 domode 时保留，见 macos-merge-protection-checklist「M4」）：
+ * Mac 键盘的 delete 键发出的是 `Backspace`，按 VS Code / 访达习惯用 ⌘⌫ 删除；
+ * 外接键盘或 fn+delete 发出的 `Delete` 仍然有效。第一项用作菜单里的提示。
+ */
+const MAC_EXTRA_COMBOS: Partial<Record<FileTreeShortcut, KeyCombo[]>> = {
+  delete: [{ key: "Backspace", mod: true }, COMBOS.delete],
+};
+
+function combosFor(shortcut: FileTreeShortcut, mac: boolean): KeyCombo[] {
+  return (mac && MAC_EXTRA_COMBOS[shortcut]) || [COMBOS[shortcut]];
 }
 
-function matches(event: KeyboardEvent, combo: KeyCombo): boolean {
-  const mod = event.ctrlKey || event.metaKey;
+export function shortcutLabel(shortcut: FileTreeShortcut, mac: boolean = isMacOS()): string {
+  const combo = combosFor(shortcut, mac)[0];
+  return formatShortcutCombo(combo, mac);
+}
+
+function matches(event: KeyboardEvent, combo: KeyCombo, mac: boolean): boolean {
+  // macOS 上主修饰键只认 ⌘：Ctrl+C / Ctrl+X 在 mac 上不是复制 / 剪切。
+  const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey || event.metaKey;
   if (Boolean(combo.mod) !== mod) return false;
   if (Boolean(combo.shift) !== event.shiftKey) return false;
   if (Boolean(combo.alt) !== event.altKey) return false;
@@ -57,10 +70,13 @@ function isTextInput(target: EventTarget | null): boolean {
   return target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA";
 }
 
-export function matchShortcut(event: KeyboardEvent): FileTreeShortcut | null {
+export function matchShortcut(
+  event: KeyboardEvent,
+  mac: boolean = isMacOS(),
+): FileTreeShortcut | null {
   if (isTextInput(event.target)) return null;
   const hit = (Object.keys(COMBOS) as FileTreeShortcut[]).find((name) =>
-    matches(event, COMBOS[name]),
+    combosFor(name, mac).some((combo) => matches(event, combo, mac)),
   );
   return hit ?? null;
 }

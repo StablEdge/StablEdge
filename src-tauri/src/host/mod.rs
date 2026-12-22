@@ -40,7 +40,7 @@ pub mod events;
 #[cfg(feature = "gui")]
 pub mod gui;
 pub mod headless;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))] // mac 分支 §63：macOS 的锁是 flock
 pub mod lock;
 pub mod oauth_flow;
 pub mod paths;

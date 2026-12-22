@@ -3,8 +3,18 @@ import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIND_CAPSULE_EXIT_MS } from "../conversation-find/constants";
 import type { OfficeFindBarProps } from "./OfficeFindBar";
+import { officeFindKeyHints } from "./constants";
 import { isOfficeFindCompact } from "./useOfficeFindCompact";
-import { useOfficeFindHotkeys, type OfficeFindHotkeyHandlers } from "./useOfficeFindHotkeys";
+import {
+  isOfficeFindStepShortcut,
+  isOfficeReplaceShortcut,
+  ownsOfficeReplaceShortcut,
+  useOfficeFindHotkeys,
+  type OfficeFindHotkeyHandlers,
+} from "./useOfficeFindHotkeys";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../platform/os", () => ({ isMacOS: () => os.mac }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -55,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  os.mac = false;
 });
 
 describe("OfficeFindBar", () => {
@@ -148,6 +159,41 @@ describe("OfficeFindBar", () => {
     expect(screen.queryByTestId("office-find-bar")).toBeNull();
   });
 
+  it("快捷键提示：Windows 原样，macOS 用菜单符号", () => {
+    expect(officeFindKeyHints(false)).toEqual({
+      next: "Enter / F3",
+      prev: "Shift+Enter / Shift+F3",
+      close: "Esc",
+      matchCase: "Alt+C",
+      wholeWord: "Alt+W",
+      replace: "Enter",
+      replaceAll: "Ctrl+Alt+Enter",
+      openReplace: "Ctrl+H",
+    });
+    expect(officeFindKeyHints(true)).toEqual({
+      next: "↩ / ⌘G",
+      prev: "⇧↩ / ⇧⌘G",
+      close: "Esc",
+      matchCase: "⌥C",
+      wholeWord: "⌥W",
+      replace: "↩",
+      replaceAll: "⌃⌥↩",
+      openReplace: "⌥⌘F",
+    });
+  });
+
+  it("macOS：按钮悬停提示显示 mac 快捷键；⌥C（key=ç）按 code 认仍生效", () => {
+    os.mac = true;
+    const props = makeProps();
+    render(<OfficeFindBar {...props} />);
+    expect(screen.getByLabelText("office.find.next").getAttribute("title")).toContain("⌘G");
+    expect(screen.getByLabelText("office.find.matchCase").getAttribute("title")).toContain("⌥C");
+    fireEvent.keyDown(input(), { key: "ç", code: "KeyC", altKey: true });
+    fireEvent.keyDown(input(), { key: "∑", code: "KeyW", altKey: true });
+    expect(props.onToggleMatchCase).toHaveBeenCalledTimes(1);
+    expect(props.onToggleWholeWord).toHaveBeenCalledTimes(1);
+  });
+
   it("容器窄于阈值才紧凑", () => {
     expect(isOfficeFindCompact(0)).toBe(false);
     expect(isOfficeFindCompact(400)).toBe(true);
@@ -214,6 +260,46 @@ describe("useOfficeFindHotkeys", () => {
     fireEvent.keyDown(screen.getByTestId("canvas"), { key: "F3", shiftKey: true });
     expect(opened.onNext).toHaveBeenCalledTimes(1);
     expect(opened.onPrev).toHaveBeenCalledTimes(1);
+  });
+
+  it("下一个 / 替换的判定：Windows 口径不变，macOS 加 ⌘G / ⇧⌘G、替换用 ⌥⌘F", () => {
+    const ev = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
+    expect(isOfficeFindStepShortcut(ev({ key: "F3" }), false)).toBe(true);
+    expect(isOfficeFindStepShortcut(ev({ key: "g", metaKey: true }), false)).toBe(false);
+    expect(isOfficeFindStepShortcut(ev({ key: "g", metaKey: true }), true)).toBe(true);
+    expect(isOfficeFindStepShortcut(ev({ key: "G", metaKey: true, shiftKey: true }), true)).toBe(
+      true,
+    );
+    expect(isOfficeFindStepShortcut(ev({ key: "g", ctrlKey: true }), true)).toBe(false);
+    expect(isOfficeFindStepShortcut(ev({ key: "F3" }), true)).toBe(true);
+
+    const ctrlH = ev({ key: "h", code: "KeyH", ctrlKey: true });
+    const optCmdF = ev({ key: "ƒ", code: "KeyF", metaKey: true, altKey: true });
+    expect(isOfficeReplaceShortcut(ctrlH, false)).toBe(true);
+    expect(isOfficeReplaceShortcut(optCmdF, false)).toBe(false);
+    expect(isOfficeReplaceShortcut(ctrlH, true)).toBe(false);
+    expect(isOfficeReplaceShortcut(optCmdF, true)).toBe(true);
+    expect(
+      isOfficeReplaceShortcut(ev({ key: "F", code: "KeyF", metaKey: true, shiftKey: true }), true),
+    ).toBe(false);
+    // 窗口级「隐藏」让位只关乎 Windows 的 Ctrl+H
+    expect(ownsOfficeReplaceShortcut(optCmdF, true)).toBe(false);
+  });
+
+  it("macOS：⌘G / ⇧⌘G 在查找条打开时跳转，⌥⌘F 打开替换", () => {
+    os.mac = true;
+    const handlers = { ...hotkeyHandlers(true), onOpenReplace: vi.fn() };
+    render(<HotkeyHost handlers={handlers} />);
+    const canvas = screen.getByTestId("canvas");
+    fireEvent.keyDown(canvas, { key: "g", code: "KeyG", metaKey: true });
+    fireEvent.keyDown(canvas, { key: "G", code: "KeyG", metaKey: true, shiftKey: true });
+    expect(handlers.onNext).toHaveBeenCalledTimes(1);
+    expect(handlers.onPrev).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(canvas, { key: "h", code: "KeyH", ctrlKey: true });
+    expect(handlers.onOpenReplace).not.toHaveBeenCalled();
+    fireEvent.keyDown(canvas, { key: "ƒ", code: "KeyF", metaKey: true, altKey: true });
+    expect(handlers.onOpenReplace).toHaveBeenCalledWith(null);
+    expect(handlers.onOpen).not.toHaveBeenCalled();
   });
 
   it("根节点外的按键不处理", () => {

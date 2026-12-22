@@ -3,6 +3,7 @@
  * 与查找条同一族样式，贴在查找条正下方、右对齐，不占布局。
  *
  * 按键：Enter 替换当前命中，Ctrl+Alt+Enter 全部替换，Esc 关闭查找，Alt+C / Alt+W 切开关。
+ * 这些键按修饰位 + e.code 认，macOS 上同样生效（⌥C 的 key 是「ç」，所以不能按 key 认）；提示见 officeFindKeyHints。
  */
 import { useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,9 +19,8 @@ import {
   OFFICE_FIND_BAR_WIDTH_PX,
   OFFICE_FIND_EDGE_GAP_PX,
   OFFICE_FIND_ICON_SIZE,
-  OFFICE_FIND_KEY_HINT_REPLACE,
-  OFFICE_FIND_KEY_HINT_REPLACE_ALL,
   OFFICE_FIND_ROW_GAP_PX,
+  officeFindKeyHints,
 } from "./constants";
 import { OfficeFindButton } from "./OfficeFindBarParts";
 
@@ -28,7 +28,7 @@ export interface OfficeFindReplaceProps {
   /** 替换行是否展开（查找条上的开关控制）。 */
   expanded: boolean;
   onToggleExpanded: () => void;
-  /** 打开替换的快捷键提示（Windows 上是 Ctrl+H）；没有快捷键为 null。 */
+  /** 打开替换的快捷键提示（Windows 上是 Ctrl+H，macOS 上是 ⌥⌘F）；没有快捷键为 null。 */
   toggleShortcut?: string | null;
   value: string;
   onValueChange: (value: string) => void;
@@ -60,6 +60,7 @@ export function OfficeFindReplaceRow(props: OfficeFindReplaceRowProps) {
   const { t } = useTranslation("editor");
   const inputRef = useRef<HTMLInputElement>(null);
   const tip = (label: string, keys: string) => t("office.find.withShortcut", { label, keys });
+  const hints = officeFindKeyHints();
   const replaceLabel = t("office.find.replaceOne");
   const replaceAllLabel = t("office.find.replaceAll");
 
@@ -126,7 +127,7 @@ export function OfficeFindReplaceRow(props: OfficeFindReplaceRowProps) {
       </span>
       <OfficeFindButton
         label={replaceLabel}
-        title={props.replaceDisabledReason ?? tip(replaceLabel, OFFICE_FIND_KEY_HINT_REPLACE)}
+        title={props.replaceDisabledReason ?? tip(replaceLabel, hints.replace)}
         onClick={props.onReplace}
         disabled={!props.canReplace}
       >
@@ -134,7 +135,7 @@ export function OfficeFindReplaceRow(props: OfficeFindReplaceRowProps) {
       </OfficeFindButton>
       <OfficeFindButton
         label={replaceAllLabel}
-        title={tip(replaceAllLabel, OFFICE_FIND_KEY_HINT_REPLACE_ALL)}
+        title={tip(replaceAllLabel, hints.replaceAll)}
         onClick={props.onReplaceAll}
         disabled={!props.canReplaceAll}
       >

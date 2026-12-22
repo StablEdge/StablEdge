@@ -13,6 +13,7 @@ import { CMD } from "./commands";
 import { EVENT } from "./events";
 import { requireAccountScopeToken } from "./accountScope";
 import { isWindowsHost } from "./hostPlatform";
+import { isMacOS } from "./os";
 import { Channel, invokeCmd } from "./invoke";
 import { listenHostEventInWindow, type UnlistenFn } from "./listen";
 import type {
@@ -52,9 +53,12 @@ function toBytes(body: ScreenshotByteBody): Uint8Array {
   return Uint8Array.from(body);
 }
 
-/** 本平台是否支持截图（只有 Windows 为 true）；false 时输入框不显示按钮。 */
+/**
+ * 本平台是否支持截图；false 时输入框不显示按钮。macOS 用系统 `screencapture` 框选（mac 分支，
+ * 保护清单 §70）。
+ */
 export function isScreenshotSupported(): boolean {
-  return isWindowsHost();
+  return isWindowsHost() || isMacOS();
 }
 
 /** 当前窗口是不是截图框选窗口（label 前缀 `screenshot-overlay-`）。 */

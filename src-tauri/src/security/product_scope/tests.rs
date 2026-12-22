@@ -16,12 +16,16 @@ struct DevLayout {
 
 fn dev_layout() -> DevLayout {
     let tmp = tempdir().expect("tempdir");
-    let repo = tmp.path().join("stabledge_desktop");
+    // 根先规范化：macOS 的 tempdir 在 /var/folders（symlink 到 /private/var），而
+    // `blocking_root` 内部一律 `norm`。尚未创建的路径（app.exe / src）canonicalize
+    // 失败会原样保留 /var，与 scope 里的 /private/var 前缀比较必然失配。
+    let root = norm(tmp.path());
+    let repo = root.join("stabledge_desktop");
     let exe_dir = repo
         .join(TAURI_CRATE_DIR)
         .join(CARGO_TARGET_DIR)
         .join("debug");
-    let app_config = tmp.path().join("config").join(APP_CONFIG_DIR);
+    let app_config = root.join("config").join(APP_CONFIG_DIR);
     std::fs::create_dir_all(&exe_dir).unwrap();
     std::fs::create_dir_all(repo.join("plugin").join("com.example.demo")).unwrap();
     std::fs::create_dir_all(&app_config).unwrap();

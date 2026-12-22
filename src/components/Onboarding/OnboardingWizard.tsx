@@ -5,6 +5,11 @@ import { isLegacySharedKbPath, pickKnowledgeBasePath } from "../../platform/dial
 import { resolveOnboardingKbPath } from "./onboardingKbPath";
 import { useConfigStore, type AccessScope } from "../../stores/configStore";
 import { useTapDataStore } from "../../stores/tapDataStore";
+import { useUiPreferences } from "../../stores/uiPreferencesStore";
+import {
+  PREF_KEY_NOTIFICATION_PROMPTED,
+  PREF_KEY_NOTIFICATION_PROMPTED_AT,
+} from "../../features/notification-permission";
 import { DEFAULT_PROFILE_ID } from "../../components/editor/profileConfig";
 import {
   MeOnboardingModelStep,
@@ -14,6 +19,7 @@ import { Shield, ChevronRight, ChevronLeft, Check, Loader2 } from "../../shared/
 import { CustomTitlebar } from "../chrome/CustomTitlebar";
 import { StepPaths } from "./steps/StepPaths";
 import { StepScope } from "./steps/StepScope";
+import { StepNotification } from "./steps/StepNotification";
 import { StepConfirm } from "./steps/StepConfirm";
 import { ONBOARDING_STEPS } from "./onboardingSteps";
 
@@ -82,6 +88,10 @@ export function OnboardingWizard() {
       await useTapDataStore.getState().load();
       // 首页推荐站点仍按画像分组，但不再让用户在安装时挑：统一登记默认画像。
       useTapDataStore.getState().registerProfile(DEFAULT_PROFILE_ID);
+      // 向导里已经问过通知授权，别让老用户弹窗紧接着再问一遍。
+      const prefs = useUiPreferences.getState();
+      prefs.set(PREF_KEY_NOTIFICATION_PROMPTED, "1");
+      prefs.set(PREF_KEY_NOTIFICATION_PROMPTED_AT, new Date().toISOString());
     } catch (e) {
       setError(String(e));
     } finally {
@@ -131,6 +141,7 @@ export function OnboardingWizard() {
               />
             )}
             {stepId === "scope" && <StepScope scope={scope} onScopeChange={setScope} />}
+            {stepId === "notification" && <StepNotification />}
             {stepId === "model" && <MeOnboardingModelStep onSummaryChange={setModelSummary} />}
             {stepId === "confirm" && (
               <StepConfirm

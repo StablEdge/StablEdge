@@ -56,6 +56,14 @@ pub async fn mobile_ack(
     let frame = if ok {
         Frame::ack_ok(&frame_id, body.unwrap_or_default())
     } else {
+        // 失败回执写进日志（正式包也有），否则手机上报错时电脑这边无从查起（mac 分支）。
+        tracing::warn!(
+            device_id = %device_id,
+            frame_id = %frame_id,
+            code = code.as_deref().unwrap_or("failed"),
+            message = message.as_deref().unwrap_or_default(),
+            "mobile companion request failed"
+        );
         let mut frame = Frame::ack_err(
             &frame_id,
             code.as_deref().unwrap_or("failed"),

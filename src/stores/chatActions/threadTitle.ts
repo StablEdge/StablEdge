@@ -5,6 +5,7 @@ import { sidecarPostJson } from "../../platform/sidecar";
 import { useModelStore } from "../modelStore";
 import { isChatCapable, type ChatModel } from "../modelCatalog";
 import { DEFAULT_THREAD_TITLE } from "./threadConstants";
+import { stripSpacesExceptBetweenAlnum } from "../../shared/text/stripSpacesExceptBetweenAlnum";
 
 /** 侧栏按可用宽度省略显示，完整标题悬停可见；上限只防止模型输出整段话。 */
 const GENERATED_TITLE_LIMITS = { chars: 30, words: 12 };
@@ -68,7 +69,8 @@ export function normalizeGeneratedThreadTitle(
     return stripped.split(" ").slice(0, limits.words).join(" ");
   }
   // 去掉中日韩文字旁的空格，只保留两个拉丁词 / 数字之间的空格（「查下 claude code」→「查下claude code」）。
-  const compact = stripped.replace(/\s+(?![A-Za-z0-9])|(?<![A-Za-z0-9])\s+/g, "");
+  // 不用含 lookbehind 的正则（macOS 12 自带 WebKit 15.x 不支持），等价实现见 stripSpacesExceptBetweenAlnum。
+  const compact = stripSpacesExceptBetweenAlnum(stripped);
   return Array.from(compact).slice(0, limits.chars).join("");
 }
 

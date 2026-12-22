@@ -58,6 +58,10 @@ fn only_safe_names_get_a_shim() {
 }
 
 #[test]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "Windows 语义：.cmd 内容；mac 的 POSIX shim 见 shim_macos_tests.rs"
+)]
 fn content_is_marker_setlocal_call_and_exit_code() {
     let body = content(Path::new(r"C:\Tools 50%\a&b\tool.exe"));
     assert_eq!(
@@ -104,6 +108,10 @@ fn redetected_path_rewrites_the_shim() {
 }
 
 #[test]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "Windows 语义：退回文件名；mac 退回绝对路径，见 shim_macos_tests.rs"
+)]
 fn ineligible_entries_get_no_shim() {
     let (user, tools) = (tempdir().unwrap(), tempdir().unwrap());
     let cli_bin = cli_bin_dir(user.path());

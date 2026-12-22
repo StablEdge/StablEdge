@@ -179,7 +179,8 @@ fn empty_service_is_refused_before_listing() {
     assert!(store.deleted().is_empty());
 }
 
-#[cfg(not(windows))]
+// macOS 有真实钥匙串实现（§93），单测不能去碰本机钥匙串，桩用例只在其余平台跑。
+#[cfg(not(any(windows, target_os = "macos")))]
 #[test]
 fn non_windows_stub_reports_listing_failure() {
     assert!(matches!(SystemCredentials.list(), Err(PurgeError::List(_))));

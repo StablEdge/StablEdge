@@ -12,6 +12,21 @@ const key = (k: string, extra: Partial<EditKeyInput> = {}): EditKeyInput => ({
 });
 
 describe("decideEditKey", () => {
+  it("Windows：Alt 组合不算打字（原口径）", () => {
+    expect(decideEditKey(key("c", { altKey: true }), "ready", false)).toBeNull();
+    expect(decideEditKey(key("@", { altKey: true, ctrlKey: true }), "ready", false)).toBeNull();
+  });
+
+  it("macOS：⌥ 打出的单个字符（不带 ⌘ / ⌃）开始编辑并放行字符", () => {
+    const begin = { type: "begin", keep: false, preventDefault: false };
+    expect(decideEditKey(key("@", { altKey: true }), "ready", true)).toEqual(begin);
+    expect(decideEditKey(key("ç", { altKey: true }), "ready", true)).toEqual(begin);
+    expect(decideEditKey(key("ç", { altKey: true, metaKey: true }), "ready", true)).toBeNull();
+    expect(decideEditKey(key("c", { altKey: true, ctrlKey: true }), "ready", true)).toBeNull();
+    expect(decideEditKey(key("ArrowDown", { altKey: true }), "ready", true)).toBeNull();
+    expect(decideEditKey(key("Dead", { altKey: true }), "ready", true)).toBeNull();
+  });
+
   it("组字期间什么都不拦", () => {
     expect(decideEditKey(key("Enter", { isComposing: true }), "enter")).toBeNull();
     expect(decideEditKey(key("a", { keyCode: 229 }), "ready")).toBeNull();

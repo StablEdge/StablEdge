@@ -15,12 +15,18 @@ use crate::security::error::SecurityError;
 use portable_pty::{native_pty_system, Child, ChildKiller, PtyPair, PtySize};
 use std::io::Write as _;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
 const READER_CHUNK_BYTES: usize = 8 * 1024;
 /// CMD 的可选初始业务命令在 shell 就绪后再写入；终端初始化不走此通道。
 const CMD_BOOTSTRAP_DELAY_MS: u64 = 400;
+/// portable-pty 的 killer 在 Unix 上只发一次 SIGHUP、不升级；交互式 bash 还在跑
+/// rcfile 时收到的 SIGHUP 会丢，shell 便一直活着（关掉的终端留下 bash 进程）。
+/// 宽限期过后仍未被回收就补 SIGKILL。
+#[cfg(unix)]
+const KILL_ESCALATE_AFTER_MS: u64 = 500;
 type SharedWriter = Arc<StdMutex<Option<Box<dyn std::io::Write + Send>>>>;
 
 /// 关会话（kill / 空闲回收 / 删除对话 / 账号切换 / 宿主退出）时是否连同 shell 派生的
@@ -54,6 +60,10 @@ pub(super) fn pty_size(rows: u16, cols: u16) -> PtySize {
 }
 
 /// 开 PTY 并起 shell 子进程（阶段一）。
+// 8 个参数：PTY 初始尺寸（rows/cols）在 0.4.0 加入后越过 clippy 默认阈值 7。
+// 这些参数分属安全边界（resource_dir / user_root / cwd）、shell 选择与终端尺寸
+// 三组，包成结构体会多出一层只服务于本函数的类型，收益不抵可读性损失。
+#[allow(clippy::too_many_arguments)]
 pub(super) fn spawn(
     resource_dir: &Path,
     user_root: &Path,
@@ -131,13 +141,16 @@ impl LocalLaunch {
             }
         }
 
-        spawn_monitor(shared, self.child);
+        let reaped = Arc::new(AtomicBool::new(false));
+        spawn_monitor(shared, self.child, reaped.clone());
 
         Box::new(LocalPtyBackend {
             writer: self.writer,
             killer: StdMutex::new(self.killer),
             tree: self.tree,
             pty: StdMutex::new(self.pair),
+            process_id: self.process_id,
+            reaped,
         })
     }
 }
@@ -150,6 +163,11 @@ struct LocalPtyBackend {
     tree: ProcessTree,
     /// 保活 PTY（master/slave），并供 `resize` 同步终端尺寸到内核。
     pty: StdMutex<PtyPair>,
+    #[cfg_attr(not(unix), allow(dead_code))]
+    process_id: Option<u32>,
+    /// 监控任务 `wait` 返回（子进程已回收）后置位；未回收的 pid 不会被系统复用。
+    #[cfg_attr(not(unix), allow(dead_code))]
+    reaped: Arc<AtomicBool>,
 }
 
 impl TerminalBackend for LocalPtyBackend {
@@ -181,6 +199,17 @@ impl TerminalBackend for LocalPtyBackend {
         // 再结束整棵树；收编失败时后者是空操作，即旧行为。
         if let Ok(mut killer) = self.killer.lock() {
             let _ = killer.kill();
+        }
+        #[cfg(unix)]
+        if let Some(pid) = self.process_id {
+            let reaped = self.reaped.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(KILL_ESCALATE_AFTER_MS));
+                if !reaped.load(Ordering::SeqCst) {
+                    // SAFETY: 只发信号，不涉及内存；pid 尚未被 wait 回收，仍属于该子进程。
+                    unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) };
+                }
+            });
         }
         self.tree.terminate();
     }
@@ -217,12 +246,17 @@ fn respond_to_terminal_queries(bytes: &[u8], writer: &SharedWriter) {
     }
 }
 
-fn spawn_monitor(shared: Arc<SessionShared>, mut child: Box<dyn Child + Send + Sync>) {
+fn spawn_monitor(
+    shared: Arc<SessionShared>,
+    mut child: Box<dyn Child + Send + Sync>,
+    reaped: Arc<AtomicBool>,
+) {
     tokio::task::spawn_blocking(move || {
         let (status, code) = match child.wait() {
             Ok(s) => (TerminalStatus::Exited, Some(s.exit_code() as i32)),
             Err(_) => (TerminalStatus::Failed, None),
         };
+        reaped.store(true, Ordering::SeqCst);
         finish_session(&shared, status, code);
     });
 }

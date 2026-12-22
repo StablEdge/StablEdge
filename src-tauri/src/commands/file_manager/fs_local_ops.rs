@@ -223,7 +223,13 @@ pub(super) fn read_clipboard_file_paths() -> std::io::Result<Vec<PathBuf>> {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+/// macOS：读 NSPasteboard 里的 file URL（访达「拷贝」的文件，清单 §79）。
+#[cfg(target_os = "macos")]
+pub(super) fn read_clipboard_file_paths() -> std::io::Result<Vec<PathBuf>> {
+    super::fs_clipboard_macos::read_file_paths()
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub(super) fn read_clipboard_file_paths() -> std::io::Result<Vec<PathBuf>> {
     Ok(Vec::new())
 }
@@ -292,12 +298,30 @@ pub(super) fn default_browser_executable() -> Option<PathBuf> {
     exe.is_file().then_some(exe)
 }
 
-#[cfg(not(target_os = "windows"))]
+/// macOS：与 Windows 同理，`.html` 的关联程序可能是编辑器。按 `https` 的处理程序找到默认
+/// 浏览器 `.app`，执行 `open -a <App> <path>`；找不到时退回 `open <path>`（`.html` 的关联程序）。
+#[cfg(target_os = "macos")]
+pub(super) fn open_in_default_browser(path: &Path) -> std::io::Result<()> {
+    use super::system_app::{default_browser_app, open_in_browser_args};
+    let browser = default_browser_app();
+    std::process::Command::new("open")
+        .args(open_in_browser_args(browser.as_deref(), path))
+        .spawn()?;
+    Ok(())
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub(super) fn open_in_default_browser(path: &Path) -> std::io::Result<()> {
     crate::security::open_path(path)
 }
 
-#[cfg(not(target_os = "windows"))]
+/// macOS：写 NSPasteboard file URL（清单 §78）。
+#[cfg(target_os = "macos")]
+pub(super) fn copy_path_to_clipboard(path: &Path) -> std::io::Result<()> {
+    super::fs_clipboard_macos::write_file_urls(&[path])
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub(super) fn copy_path_to_clipboard(_path: &Path) -> std::io::Result<()> {
     Err(std::io::Error::new(
         std::io::ErrorKind::Unsupported,

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  合盖继续工作后台助手的 LaunchDaemon 定义（保护清单 §47）。打包时经 tauri.macos.conf.json 的
+  bundle.macOS.files 放到 StablEdge.app/Contents/Library/LaunchDaemons/，App 用
+  SMAppService.daemonServiceWithPlistName("<bundle id>.lidhelper.plist") 注册。
+  Label / MachServices 必须是 "<bundle id>.lidhelper"（助手与 App 都按 bundle id 推出这个名字）；
+  内部版在 tauri.internal.macos.conf.json 里换成 com.agent-desktop.app.internal.lidhelper 一份。
+  RunAtLoad：开机先跑一次，把上次异常留下的「睡眠被关」复位；KeepAlive 只在非正常退出时拉起。
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.agent-desktop.app.lidhelper</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/stabledge-lid-helper</string>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>com.agent-desktop.app</string>
+	</array>
+	<key>MachServices</key>
+	<dict>
+		<key>com.agent-desktop.app.lidhelper</key>
+		<true/>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Background</string>
+</dict>
+</plist>

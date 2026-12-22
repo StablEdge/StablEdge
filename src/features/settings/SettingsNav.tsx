@@ -9,6 +9,8 @@ import {
   type SettingsPageId,
 } from "./navigation";
 import { SETTINGS_GROUP_ICONS } from "./settingsPages";
+import { formatShortcutCombo } from "../../i18n/modKey";
+import { isMacOS } from "../../platform/os";
 
 /** 导航项公共样式：选中只换底色、图标转主色，不描边、不加阴影。 */
 const NAV_ITEM_CLASS =
@@ -116,7 +118,8 @@ export function SettingsNav({
             </button>
           ) : (
             <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-micro text-fg-subtle">
-              {t("search.shortcut")}
+              {/* macOS 搜索快捷键是 ⌘F；词条写死「Ctrl F」，Windows 原样显示。 */}
+              {isMacOS() ? formatShortcutCombo({ key: "F", mod: true }) : t("search.shortcut")}
             </kbd>
           )}
         </div>

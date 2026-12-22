@@ -1,14 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Tauri 打包 macOS .app 时把本文件合并进生成的 Info.plist（只追加这里列出的键）。
-  NSUserNotificationAlertStyle = alert：通知默认用「提醒」样式，常驻到用户处理，并显示「查看」「关闭」按钮。
-  这是应用级默认值，只在首次授权通知时生效；用户可在 系统设置 › 通知 › StablEdge 里改回横幅。
-  dev（未打包、借用终端身份）下不生效。
+  macOS 权限用途描述。tauri-bundler 打包 .app 时会把本文件合并进生成的
+  Contents/Info.plist。
+
+  这些字符串**会原样出现在系统权限弹窗里**，是用户决定是否授权时唯一能看到的解释，
+  因此要讲清「用来做什么」而不是「需要什么权限」。缺少对应 key 时 macOS 直接拒绝
+  请求（不弹窗、不报错），功能会静默失效。
 -->
 <plist version="1.0">
 <dict>
-  <key>NSUserNotificationAlertStyle</key>
-  <string>alert</string>
+	<!--
+	  Apple Events：
+	  - agent_browser::system_browser 用 AppleScript 问用户的浏览器（Safari / Chrome / Edge …）
+	    要当前页的地址、标题与正文，只读；
+	  - Agent 经终端 osascript 按用户要求操作照片 / 日历 / 提醒事项 / 通讯录 / 备忘录 / 邮件 / 访达
+	    （授权向导的可选分组，commands/system_privacy_apps.rs，mac 分支清单 §36）。
+	  系统弹框里只有一段说明，两种用途都要讲到。
+	-->
+	<key>NSAppleEventsUsageDescription</key>
+	<string>当你说「这个网页」「当前页」时，StablEdge 需要向浏览器读取正在浏览的页面；当你让 Agent 处理照片、日程、提醒、联系人、备忘录、邮件或访达中的文件时，StablEdge 需要按你的要求操作对应的 App。</string>
+	<!--
+	  TCC 受保护位置：Agent 文件工具、终端与 sidecar 子进程访问项目工作区之外的
+	  文件时由系统按 App 归属弹窗。缺 key 时直接 EPERM，App 也不会出现在
+	  「隐私与安全性 › 文件与文件夹」里，用户无处授权（Windows 无此层，故只在 macOS 复现）。
+	  门禁：src/platform/macosInfoPlist.test.ts。
+	-->
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>StablEdge 需要访问「桌面」文件夹，以便 Agent 按你的要求读取或保存桌面上的文件。</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>StablEdge 需要访问「文稿」文件夹，以便 Agent 按你的要求读取或保存其中的文件。</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>StablEdge 需要访问「下载」文件夹，以便 Agent 读取你下载的文件或把产出保存到这里。</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>StablEdge 需要访问移动硬盘、U 盘等可移除卷上的文件，以便 Agent 按你的要求读取或保存。</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>StablEdge 需要访问网络共享卷上的文件，以便 Agent 按你的要求读取或保存。</string>
+	<key>NSFileProviderDomainUsageDescription</key>
+	<string>StablEdge 需要访问 iCloud 云盘等云存储文件夹中的文件，以便 Agent 按你的要求读取或保存。</string>
+	<!--
+	  语音听写（commands/voice_input，cpal 经 CoreAudio 采麦克风）：缺这条时 App 一打开麦克风就被 TCC
+	  直接终止；签名包另需 entitlements.plist 的 device.audio-input。mac 分支清单 §52。
+	-->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>StablEdge 需要使用麦克风，以便在你点击输入框的麦克风按钮时把语音转写成文字。</string>
+	<!--
+	  通知默认用「提醒」样式（常驻到用户处理，显示按钮）；只在首次授权通知时生效，
+	  用户可在 系统设置 › 通知 › StablEdge 改回横幅。dev（未打包）下不生效。0.4.5 合并自 domode。
+	-->
+	<key>NSUserNotificationAlertStyle</key>
+	<string>alert</string>
 </dict>
 </plist>

@@ -2,7 +2,11 @@
 //! 用原 profile 兜底启动之前，必须先把它们结束并等它们真正退出，否则新进程会撞上
 //! ProcessSingleton，被当成「同 profile 已有实例」移交退出。
 
+#[cfg(windows)]
 use crate::process::windows_job::KillOnDropJob;
+// macOS 没有 Job：mac 的启动器返回的 Job 恒为 `None`，这里只为类型对齐（mac 分支，保护清单 §62）。
+#[cfg(target_os = "macos")]
+use super::launcher::NoJob as KillOnDropJob;
 use std::time::{Duration, Instant};
 
 /// 兜底启动前等残留进程退出的上限；超时照样启动，只记 warn。
@@ -69,7 +73,7 @@ pub async fn reap(leftover: Option<Box<dyn Leftover>>, budget: Duration) -> bool
     true
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

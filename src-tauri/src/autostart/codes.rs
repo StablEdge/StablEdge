@@ -7,5 +7,6 @@
 pub const AUTOSTART_READ_FAILED: &str = "AUTOSTART_READ_FAILED";
 /// 写入 / 删除开机启动项失败，或取不到当前可执行文件路径。
 pub const AUTOSTART_WRITE_FAILED: &str = "AUTOSTART_WRITE_FAILED";
-/// 当前平台暂不支持开机启动（macOS 尚未实现）。Windows 构建不会发出（两种平台都引用，见 `set`）。
+/// 当前平台暂不支持开机启动（Windows / macOS 以外）。Windows、macOS 构建不会发出。
+#[cfg_attr(any(windows, target_os = "macos"), allow(dead_code))]
 pub const AUTOSTART_UNSUPPORTED: &str = "AUTOSTART_UNSUPPORTED";

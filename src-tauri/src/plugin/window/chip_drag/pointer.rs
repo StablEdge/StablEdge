@@ -21,6 +21,14 @@ pub(crate) struct PointerSnapshot {
 }
 
 /// 窗口客户区几何；任一项取不到返回 `None`（按「判断不了」处理）。
+/// macOS 换算单位不同，见 `pointer_macos.rs`（mac 分支，保护清单 §62）。
+#[cfg(target_os = "macos")]
+pub(crate) fn client_area(window: &Window) -> Option<ClientArea> {
+    imp::client_area(window)
+}
+
+/// 窗口客户区几何；任一项取不到返回 `None`（按「判断不了」处理）。
+#[cfg(not(target_os = "macos"))]
 pub(crate) fn client_area(window: &Window) -> Option<ClientArea> {
     let position = window.inner_position().ok()?;
     let size = window.inner_size().ok()?;
@@ -34,6 +42,27 @@ pub(crate) fn client_area(window: &Window) -> Option<ClientArea> {
     })
 }
 
+// macOS 实现（mac 分支，保护清单 §62）。
+#[cfg(target_os = "macos")]
+#[path = "pointer_macos.rs"]
+mod imp;
+
+// 其它平台（Linux）还没有实现：读光标即报不可用，SDK 降级为按钮。
+#[cfg(not(any(windows, target_os = "macos")))]
+mod imp {
+    use super::{PointerSnapshot, SerializableError, Window};
+    use crate::plugin::window::chip_drag::errors;
+
+    pub(super) fn read() -> Result<PointerSnapshot, SerializableError> {
+        Err(errors::pointer_unavailable("unsupported platform"))
+    }
+
+    pub(super) fn root_of(_window: &Window) -> usize {
+        0
+    }
+}
+
+#[cfg(windows)]
 mod imp {
     use windows::Win32::Foundation::{HWND, POINT};
     use windows::Win32::UI::Input::KeyboardAndMouse::{

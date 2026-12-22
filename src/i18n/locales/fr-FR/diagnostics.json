@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "Fermeture normale",
   "lastExit.reason.user_exit": "Fermeture par l'utilisateur",
   "lastExit.reason.tray_exit": "Fermeture depuis le menu de la zone de notification",
+  "lastExit.reason.tray_exitMac": "Fermeture depuis l'icône de la barre des menus",
   "lastExit.reason.relaunch": "Redémarrage de l'application",
   "lastExit.reason.update_restart": "Redémarrage après installation d'une mise à jour",
   "lastExit.reason.panic": "Plantage du programme",

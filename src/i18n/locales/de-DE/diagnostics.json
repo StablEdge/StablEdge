@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "Normales Beenden",
   "lastExit.reason.user_exit": "Beendet durch den Benutzer",
   "lastExit.reason.tray_exit": "Beendet über das Infobereichsmenü",
+  "lastExit.reason.tray_exitMac": "Beendet über das Symbol in der Menüleiste",
   "lastExit.reason.relaunch": "Anwendung neu gestartet",
   "lastExit.reason.update_restart": "Neustart nach Installation eines Updates",
   "lastExit.reason.panic": "Programmabsturz",

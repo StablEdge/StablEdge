@@ -8,7 +8,7 @@
   "entries": [
     {
       "path": "src/platform/commands.ts",
-      "lines": 4505,
+      "lines": 4551,
       "tier": "hard"
     },
     {
@@ -29,6 +29,11 @@
     {
       "path": "src-tauri/src/runtime.rs",
       "lines": 918,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/commands/window.rs",
+      "lines": 823,
       "tier": "hard"
     },
     {
@@ -72,12 +77,12 @@
       "tier": "hard"
     },
     {
-      "path": "src-tauri/src/commands/browser_credential/store.rs",
-      "lines": 561,
+      "path": "src-tauri/src/plugin/manifest/tests.rs",
+      "lines": 563,
       "tier": "hard"
     },
     {
-      "path": "src-tauri/src/plugin/manifest/tests.rs",
+      "path": "src-tauri/src/commands/browser_credential/store.rs",
       "lines": 561,
       "tier": "hard"
     },
@@ -88,7 +93,7 @@
     },
     {
       "path": "src-tauri/src/mobile/server.rs",
-      "lines": 548,
+      "lines": 550,
       "tier": "hard"
     },
     {
@@ -107,8 +112,18 @@
       "tier": "hard"
     },
     {
+      "path": "src/features/mobile-companion/mobileBridge.test.ts",
+      "lines": 530,
+      "tier": "hard"
+    },
+    {
       "path": "src-tauri/src/ipc/constants.rs",
-      "lines": 523,
+      "lines": 526,
+      "tier": "hard"
+    },
+    {
+      "path": "src-tauri/src/commands/voice_input/mic_permission.rs",
+      "lines": 510,
       "tier": "hard"
     },
     {
@@ -142,7 +157,17 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/commands/window_form/mod.rs",
+      "lines": 497,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/ai_runtime/install.rs",
+      "lines": 496,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/fs_local_ops.rs",
       "lines": 496,
       "tier": "assess"
     },
@@ -159,6 +184,11 @@
     {
       "path": "python/app/skills/registry.py",
       "lines": 491,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/system_browser/macos_firefox.rs",
+      "lines": 490,
       "tier": "assess"
     },
     {
@@ -182,16 +212,6 @@
       "tier": "assess"
     },
     {
-      "path": "src/features/mobile-companion/mobileBridge.test.ts",
-      "lines": 486,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/commands/window.rs",
-      "lines": 485,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/enterprise_skills/store.rs",
       "lines": 483,
       "tier": "assess"
@@ -212,6 +232,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/agent_browser/backend/webkit_hidden.rs",
+      "lines": 481,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/plugin_events.rs",
       "lines": 481,
       "tier": "assess"
@@ -222,13 +247,13 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/window_form/mod.rs",
-      "lines": 480,
+      "path": "src/components/Skills/SkillDetailModal.tsx",
+      "lines": 477,
       "tier": "assess"
     },
     {
-      "path": "src/components/Skills/SkillDetailModal.tsx",
-      "lines": 477,
+      "path": "src-tauri/src/observability.rs",
+      "lines": 476,
       "tier": "assess"
     },
     {
@@ -259,11 +284,6 @@
     {
       "path": "src/features/mobile-companion/mobileBridge.ts",
       "lines": 473,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/commands/file_manager/fs_local_ops.rs",
-      "lines": 472,
       "tier": "assess"
     },
     {
@@ -312,6 +332,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/cli/shim_macos_tests.rs",
+      "lines": 462,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/issues/sync/tests/feishu_project_intake_tests.rs",
       "lines": 462,
       "tier": "assess"
@@ -332,6 +357,11 @@
       "tier": "assess"
     },
     {
+      "path": "src/components/Chat/useChatScroll.ts",
+      "lines": 458,
+      "tier": "assess"
+    },
+    {
       "path": "src/features/knowledge-plugins/PluginManagerSection.tsx",
       "lines": 458,
       "tier": "assess"
@@ -343,6 +373,11 @@
     },
     {
       "path": "src/components/Layout/projectFiles/CompositeFileColumns.tsx",
+      "lines": 456,
+      "tier": "assess"
+    },
+    {
+      "path": "src/platform/events.ts",
       "lines": 456,
       "tier": "assess"
     },
@@ -372,11 +407,6 @@
       "tier": "assess"
     },
     {
-      "path": "src/platform/events.ts",
-      "lines": 452,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/ai_runtime.rs",
       "lines": 451,
       "tier": "assess"
@@ -397,6 +427,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/plugin/pack/tests.rs",
+      "lines": 447,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/commands/data_recovery/merge_db.rs",
       "lines": 446,
       "tier": "assess"
@@ -407,8 +442,8 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/plugin/pack/tests.rs",
-      "lines": 445,
+      "path": "python/app/tools/test_delegate.py",
+      "lines": 444,
       "tier": "assess"
     },
     {
@@ -422,6 +457,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/codegen.rs",
+      "lines": 440,
+      "tier": "assess"
+    },
+    {
       "path": "python/app/agent/context/test_background_compact.py",
       "lines": 439,
       "tier": "assess"
@@ -432,18 +472,13 @@
       "tier": "assess"
     },
     {
-      "path": "src/components/Chat/useChatScroll.ts",
+      "path": "src-tauri/src/agent_browser/capture.rs",
       "lines": 435,
       "tier": "assess"
     },
     {
       "path": "src/features/office-xlsx/model/xlsxModel.ts",
       "lines": 435,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/codegen.rs",
-      "lines": 433,
       "tier": "assess"
     },
     {
@@ -483,6 +518,11 @@
     },
     {
       "path": "src/components/Chat/ChatQuestionNav.test.tsx",
+      "lines": 429,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/mac-permissions/MacPermissionsModal.tsx",
       "lines": 429,
       "tier": "assess"
     },
@@ -547,6 +587,16 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/focus/capture/macos.rs",
+      "lines": 421,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/system_edge.rs",
+      "lines": 420,
+      "tier": "assess"
+    },
+    {
       "path": "src/stores/authStore.accountSwitch.test.ts",
       "lines": 420,
       "tier": "assess"
@@ -564,11 +614,6 @@
     {
       "path": "src-tauri/src/security/identity_scope.rs",
       "lines": 418,
-      "tier": "assess"
-    },
-    {
-      "path": "python/app/tools/test_delegate.py",
-      "lines": 417,
       "tier": "assess"
     },
     {
@@ -632,6 +677,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/commands/window_backdrop.rs",
+      "lines": 411,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/security/server/routes/memory.rs",
       "lines": 410,
       "tier": "assess"
@@ -643,6 +693,11 @@
     },
     {
       "path": "python/app/api/agent/message_builder.py",
+      "lines": 409,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/shell_tool.py",
       "lines": 409,
       "tier": "assess"
     },
@@ -659,6 +714,11 @@
     {
       "path": "src/components/editor/office/pptx/model/pptxOoxmlStyle.ts",
       "lines": 409,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/desktop_notification/mod.rs",
+      "lines": 408,
       "tier": "assess"
     },
     {
@@ -757,6 +817,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/git_worktree/sandbox/branches.rs",
+      "lines": 397,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/security/text_encoding_stream_tests.rs",
       "lines": 397,
       "tier": "assess"
@@ -764,11 +829,6 @@
     {
       "path": "src/features/chat/ChatThreadView.tsx",
       "lines": 397,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/git_worktree/sandbox/branches.rs",
-      "lines": 396,
       "tier": "assess"
     },
     {
@@ -832,12 +892,22 @@
       "tier": "assess"
     },
     {
+      "path": "src/stores/themeStore.ts",
+      "lines": 391,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/channel/lifecycle.rs",
       "lines": 390,
       "tier": "assess"
     },
     {
       "path": "src-tauri/src/issues/tests/ext_cli_adapter_tests.rs",
+      "lines": 390,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/process/child_reaper_macos.rs",
       "lines": 390,
       "tier": "assess"
     },
@@ -858,6 +928,11 @@
     },
     {
       "path": "src-tauri/src/security/server/routes/browser_tool.rs",
+      "lines": 388,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/terminal/mod.rs",
       "lines": 388,
       "tier": "assess"
     },
@@ -942,6 +1017,11 @@
       "tier": "assess"
     },
     {
+      "path": "src/components/Chat/chatCards/AskQuestionCard.tsx",
+      "lines": 380,
+      "tier": "assess"
+    },
+    {
       "path": "src/features/messages/approval/ApprovalDetail.test.tsx",
       "lines": 380,
       "tier": "assess"
@@ -957,7 +1037,7 @@
       "tier": "assess"
     },
     {
-      "path": "src/components/Chat/chatCards/AskQuestionCard.tsx",
+      "path": "src-tauri/src/commands/window_appearance.rs",
       "lines": 379,
       "tier": "assess"
     },
@@ -972,8 +1052,13 @@
       "tier": "assess"
     },
     {
-      "path": "python/app/tools/shell_tool.py",
-      "lines": 378,
+      "path": "src-tauri/src/agent_browser/edge/actions.rs",
+      "lines": 377,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/browser_tab/lifecycle.rs",
+      "lines": 377,
       "tier": "assess"
     },
     {
@@ -982,12 +1067,12 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/window_backdrop.rs",
+      "path": "src-tauri/src/issues/tests/ext_cli_gitlab_mr_tests.rs",
       "lines": 377,
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/issues/tests/ext_cli_gitlab_mr_tests.rs",
+      "path": "src-tauri/src/lid_awake/macos/mod.rs",
       "lines": 377,
       "tier": "assess"
     },
@@ -1007,17 +1092,17 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/agent_browser/cookies/webkit.rs",
+      "lines": 376,
+      "tier": "assess"
+    },
+    {
       "path": "python/app/knowledge/test_reading.py",
       "lines": 375,
       "tier": "assess"
     },
     {
       "path": "python/app/agent/nodes/test_agent_node_background_compact.py",
-      "lines": 374,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/agent_browser/system_edge.rs",
       "lines": 374,
       "tier": "assess"
     },
@@ -1037,12 +1122,22 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/agent_browser/edge/locate.rs",
+      "lines": 372,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/agent_browser/service/tests.rs",
       "lines": 372,
       "tier": "assess"
     },
     {
       "path": "src-tauri/src/channel/cli_plugin.rs",
+      "lines": 372,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/file_manager/system_app.rs",
       "lines": 372,
       "tier": "assess"
     },
@@ -1112,11 +1207,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/agent_browser/edge/actions.rs",
-      "lines": 369,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/issues/sync/tests/external_comment_tests.rs",
       "lines": 369,
       "tier": "assess"
@@ -1137,6 +1227,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/macos_login_path.rs",
+      "lines": 368,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/state/sidecar_runtime/tests.rs",
       "lines": 368,
       "tier": "assess"
@@ -1148,6 +1243,11 @@
     },
     {
       "path": "python/app/agent/context/test_project_instructions.py",
+      "lines": 366,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/terminal.rs",
       "lines": 366,
       "tier": "assess"
     },
@@ -1222,6 +1322,16 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/commands/browser_tab/create.rs",
+      "lines": 362,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/desktop_notification/macos.rs",
+      "lines": 362,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/issues/sync/tests/adopt_flow_tests.rs",
       "lines": 362,
       "tier": "assess"
@@ -1237,7 +1347,7 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/browser_tab/lifecycle.rs",
+      "path": "src-tauri/src/agent_browser/edge/process.rs",
       "lines": 361,
       "tier": "assess"
     },
@@ -1289,6 +1399,11 @@
     {
       "path": "src-tauri/src/security/rule_proposal/tests.rs",
       "lines": 357,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/agent_browser/system_browser/macos.rs",
+      "lines": 356,
       "tier": "assess"
     },
     {
@@ -1362,6 +1477,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/cli/service.rs",
+      "lines": 353,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/plugin/host_net/tests.rs",
       "lines": 353,
       "tier": "assess"
@@ -1377,12 +1497,7 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/terminal.rs",
-      "lines": 352,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/observability.rs",
+      "path": "src-tauri/src/agent_browser/service/sharing.rs",
       "lines": 352,
       "tier": "assess"
     },
@@ -1492,7 +1607,7 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/cli/service.rs",
+      "path": "src-tauri/src/commands/browser_identity.rs",
       "lines": 349,
       "tier": "assess"
     },
@@ -1528,6 +1643,11 @@
     },
     {
       "path": "src-tauri/src/sync/push/tests/loop_tests.rs",
+      "lines": 349,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/terminal/shell_integration.rs",
       "lines": 349,
       "tier": "assess"
     },
@@ -1608,11 +1728,6 @@
     },
     {
       "path": "python/app/agent/orchestrator.py",
-      "lines": 345,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/agent_browser/service/sharing.rs",
       "lines": 345,
       "tier": "assess"
     },
@@ -1702,11 +1817,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/agent_browser/edge/process.rs",
-      "lines": 343,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/issues/platform/ext_writeback.rs",
       "lines": 343,
       "tier": "assess"
@@ -1739,11 +1849,6 @@
     {
       "path": "src/components/Layout/workspaceSidebar/ChatSidebar.tsx",
       "lines": 343,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/commands/browser_identity.rs",
-      "lines": 342,
       "tier": "assess"
     },
     {
@@ -1892,11 +1997,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/terminal/shell_integration.rs",
-      "lines": 339,
-      "tier": "assess"
-    },
-    {
       "path": "src/features/island/islandAutoCollapse.test.ts",
       "lines": 339,
       "tier": "assess"
@@ -1923,6 +2023,11 @@
     },
     {
       "path": "src/features/editor/pending-edits/pendingEditLookup.test.tsx",
+      "lines": 338,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/settings/navigation.ts",
       "lines": 338,
       "tier": "assess"
     },
@@ -2013,6 +2118,11 @@
     },
     {
       "path": "src-tauri/src/security/thread_scope.rs",
+      "lines": 335,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/terminal/bootstrap.rs",
       "lines": 335,
       "tier": "assess"
     },
@@ -2172,6 +2282,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/commands/browser_theme.rs",
+      "lines": 330,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/security/server/routes/project_instructions/remote_find.rs",
       "lines": 330,
       "tier": "assess"
@@ -2232,7 +2347,7 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/browser_tab/create.rs",
+      "path": "src-tauri/src/commands/window_workspace.rs",
       "lines": 328,
       "tier": "assess"
     },
@@ -2292,6 +2407,16 @@
       "tier": "assess"
     },
     {
+      "path": "src/app/shell/AppShell.tsx",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src/components/Chat/useBubbleEditSession.ts",
+      "lines": 327,
+      "tier": "assess"
+    },
+    {
       "path": "src/components/Layout/workspaceSidebar/WorkspaceDrawer.test.tsx",
       "lines": 327,
       "tier": "assess"
@@ -2309,6 +2434,11 @@
     {
       "path": "src/features/settings/tabs/memory-prompts/PromptOverrideSection.test.tsx",
       "lines": 327,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/autostart/mod.rs",
+      "lines": 326,
       "tier": "assess"
     },
     {
@@ -2338,6 +2468,11 @@
     },
     {
       "path": "python/app/tools/delegate_dialog.py",
+      "lines": 325,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/secret_env_tool.py",
       "lines": 325,
       "tier": "assess"
     },
@@ -2502,6 +2637,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/agent_browser/edge/antibot.rs",
+      "lines": 321,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/issues/intake/decide.rs",
       "lines": 321,
       "tier": "assess"
@@ -2562,13 +2702,13 @@
       "tier": "assess"
     },
     {
-      "path": "src/features/settings/navigation.ts",
+      "path": "src/features/updates/updateStore.notify.test.ts",
       "lines": 320,
       "tier": "assess"
     },
     {
-      "path": "src/features/updates/updateStore.notify.test.ts",
-      "lines": 320,
+      "path": "python/app/tools/delegate_contracts.py",
+      "lines": 319,
       "tier": "assess"
     },
     {
@@ -2602,11 +2742,6 @@
       "tier": "assess"
     },
     {
-      "path": "src/components/Chat/useBubbleEditSession.ts",
-      "lines": 319,
-      "tier": "assess"
-    },
-    {
       "path": "src/components/Layout/AppGitStatusBar.test.tsx",
       "lines": 319,
       "tier": "assess"
@@ -2618,6 +2753,11 @@
     },
     {
       "path": "python/app/knowledge/reading.py",
+      "lines": 318,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/mod.rs",
       "lines": 318,
       "tier": "assess"
     },
@@ -2657,6 +2797,11 @@
       "tier": "assess"
     },
     {
+      "path": "src-tauri/src/security/fs_guard/tests/decision.rs",
+      "lines": 317,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/security/skill_install/remote.rs",
       "lines": 317,
       "tier": "assess"
@@ -2677,12 +2822,12 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/commands/window_workspace.rs",
+      "path": "src-tauri/src/mobile/business/view/approval_ability.rs",
       "lines": 316,
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/mobile/business/view/approval_ability.rs",
+      "path": "src-tauri/src/security/product_scope/tests.rs",
       "lines": 316,
       "tier": "assess"
     },
@@ -2703,6 +2848,11 @@
     },
     {
       "path": "src/features/island/islandController.ts",
+      "lines": 316,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-xlsx/tools/contextMenu.test.ts",
       "lines": 316,
       "tier": "assess"
     },
@@ -2767,7 +2917,7 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/terminal/mod.rs",
+      "path": "src/features/skill-install/SkillInstallPanel.tsx",
       "lines": 314,
       "tier": "assess"
     },
@@ -2867,11 +3017,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/security/product_scope/tests.rs",
-      "lines": 312,
-      "tier": "assess"
-    },
-    {
       "path": "src-tauri/src/storage/db/enterprise_skill_schema.rs",
       "lines": 312,
       "tier": "assess"
@@ -2897,7 +3042,17 @@
       "tier": "assess"
     },
     {
+      "path": "python/app/tools/cli_install.py",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
       "path": "src-tauri/src/commands/cicd.rs",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src-tauri/src/commands/system_metrics.rs",
       "lines": 311,
       "tier": "assess"
     },
@@ -2933,6 +3088,16 @@
     },
     {
       "path": "src/features/issues/IssueCreateDialog.tsx",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/office-find/OfficeFindBar.test.tsx",
+      "lines": 311,
+      "tier": "assess"
+    },
+    {
+      "path": "src/features/updates/updateFollowUp.test.ts",
       "lines": 311,
       "tier": "assess"
     },
@@ -2987,11 +3152,6 @@
       "tier": "assess"
     },
     {
-      "path": "src-tauri/src/security/fs_guard/tests/decision.rs",
-      "lines": 309,
-      "tier": "assess"
-    },
-    {
       "path": "src/features/agent-team/officeScreens.tsx",
       "lines": 309,
       "tier": "assess"
@@ -3019,6 +3179,11 @@
     {
       "path": "src/stores/streamHandlers/streamDefinition.test.ts",
       "lines": 309,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_delegate_dialog.py",
+      "lines": 308,
       "tier": "assess"
     },
     {
@@ -3077,7 +3242,7 @@
       "tier": "assess"
     },
     {
-      "path": "src/app/shell/AppShell.tsx",
+      "path": "src-tauri/src/screenshot/mac/hotkey/carbon.rs",
       "lines": 307,
       "tier": "assess"
     },
@@ -3093,11 +3258,6 @@
     },
     {
       "path": "python/app/llm/engine.py",
-      "lines": 306,
-      "tier": "assess"
-    },
-    {
-      "path": "python/app/tools/test_delegate_dialog.py",
       "lines": 306,
       "tier": "assess"
     },
@@ -3132,6 +3292,11 @@
       "tier": "assess"
     },
     {
+      "path": "src/platform/storage.ts",
+      "lines": 306,
+      "tier": "assess"
+    },
+    {
       "path": "python/app/agent/context/compact.py",
       "lines": 305,
       "tier": "assess"
@@ -3148,11 +3313,6 @@
     },
     {
       "path": "python/app/tools/pdf_tool.py",
-      "lines": 305,
-      "tier": "assess"
-    },
-    {
-      "path": "src-tauri/src/agent_browser/capture.rs",
       "lines": 305,
       "tier": "assess"
     },
@@ -3284,6 +3444,11 @@
     {
       "path": "src/stores/chatActions/sendModelGate.test.ts",
       "lines": 303,
+      "tier": "assess"
+    },
+    {
+      "path": "python/app/tools/test_pdfium_compat.py",
+      "lines": 302,
       "tier": "assess"
     },
     {

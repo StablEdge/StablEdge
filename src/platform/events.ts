@@ -175,6 +175,8 @@ export const EVENT = {
     SYNC_DOMAIN_UPDATED: HOST_EVENT.SYNC_DOMAIN_UPDATED,
     /** 监听中的项目目录有变化（去抖合并后一批，只发给登记该根的窗口），详见 §2.46。 */
     FS_WATCH_CHANGED: HOST_EVENT.FS_WATCH_CHANGED,
+    /** macOS 合盖继续工作的状态变了（全窗口广播），详见 §2.77。 */
+    LID_AWAKE_STATUS_CHANGED: HOST_EVENT.LID_AWAKE_STATUS_CHANGED,
     ...THREAD_HOST_EVENT, // 对话级事件（安全档、主从关联），见 threadEvents.ts。
     ...BROWSER_ACTING_HOST_EVENT, // Agent 操作用户标签的指示条事件，见 browserActingEvents.ts。
     ...AUTH_HOST_EVENT, // 登录会话失效（他处改密等），见 authEvents.ts。
@@ -236,6 +238,7 @@ import type {
   SyncDomainUpdatedPayload,
   PluginSurfaceMessagePayload,
   FsWatchChangedPayload,
+  LidAwakeStatus,
   WindowThreadOwner,
 } from "../generated/commands";
 
@@ -445,6 +448,7 @@ export interface HostEventPayloadMap
   [EVENT.HOST.THREAD_ERROR_NOTICE_CHANGED]: ThreadErrorNoticeChangedPayload;
   [EVENT.HOST.SYNC_DOMAIN_UPDATED]: SyncDomainUpdatedPayload;
   [EVENT.HOST.FS_WATCH_CHANGED]: FsWatchChangedPayload;
+  [EVENT.HOST.LID_AWAKE_STATUS_CHANGED]: LidAwakeStatus;
   [EVENT.HOST.PLUGIN_SURFACE_MESSAGE]: PluginSurfaceMessagePayload;
 }
 

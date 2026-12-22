@@ -26,12 +26,12 @@ import { clearOwnerFindRanges, setOwnerFindRanges } from "../../conversation-fin
 import { OFFICE_EDITOR_ATTR } from "../../office-save/constants";
 import {
   OFFICE_FIND_HIGHLIGHT_OWNER_PREFIX,
-  OFFICE_FIND_KEY_HINT_OPEN_REPLACE,
   OFFICE_FIND_RECOUNT_DEBOUNCE_MS,
+  officeFindKeyHints,
 } from "../constants";
 import type { OfficeFindBarProps } from "../OfficeFindBar";
 import { capCount } from "../officeFindMatch";
-import { isMacPlatform, useOfficeFindHotkeys } from "../useOfficeFindHotkeys";
+import { useOfficeFindHotkeys } from "../useOfficeFindHotkeys";
 import { sameFindQuery, useOfficeFindState, type OfficeFindQuery } from "../useOfficeFindState";
 import {
   DOCX_FIND_AREA,
@@ -262,7 +262,8 @@ export function useDocxFind({
     replace: replace.props
       ? {
           ...replace.props,
-          toggleShortcut: isMacPlatform() ? null : OFFICE_FIND_KEY_HINT_OPEN_REPLACE,
+          // Windows Ctrl+H；macOS ⌥⌘F（⌘H 是系统「隐藏」）。
+          toggleShortcut: officeFindKeyHints().openReplace,
         }
       : undefined,
   };

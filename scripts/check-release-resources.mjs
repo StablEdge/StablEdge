@@ -21,6 +21,10 @@
  *      占位说明 README.md 时不算带了运行时，不要求。
  * 扫描 src-tauri/ 与 scripts/ 下的 tauri.conf.json、tauri.*.conf.json（*.example 除外）。
  * 与构建渠道无关，任何渠道都执行；挂在 `npm run check:release` 链上。
+ *
+ * mac 分支专属（保护清单 §55）：在 darwin 上另把主配置与 tauri.macos.conf.json 按 tauri 的 JSON merge patch
+ * 合并成 mac 实际打包的资源集，再按 BUNDLED_LICENSE_RULES 加 MACOS_BUNDLED_LICENSE_RULES 查一遍许可文件。
+ * 其它平台（含 domode 的用例，不传 platform）行为不变。
  */
 
 import fs from "node:fs";
@@ -107,6 +111,42 @@ export const BUNDLED_LICENSE_RULES = Object.freeze([
     placeholders: RUNTIME_PLACEHOLDER_FILES,
   },
 ]);
+
+/**
+ * macOS 布局（mac 分支专属，保护清单 §14 / §55）：tauri.macos.conf.json 把 Windows 的 `resources/ripgrep/` 置 null，
+ * 改把 `resources/ripgrep-macos/`（官方 ripgrep 通用二进制，同样静态编入 PCRE2，`rg --version` 有 `+pcre2`）映射到
+ * `ripgrep/`，所以 mac 包须带齐同一组许可文件。mac 的便携 git / Node.js / Python 仍用上面三个目录（覆盖配置
+ * 没改它们的映射），沿用原规则；`resources/git-macos/` 只有本项目自写的 gitconfig，不是第三方内容，不设规则；
+ * `resources/ffmpeg-macos/` 由 check-release-ffmpeg 的 darwin 分支查。
+ */
+export const MACOS_PLATFORM = "darwin";
+export const TAURI_MACOS_CONFIG_FILE_NAME = "tauri.macos.conf.json";
+export const MACOS_RIPGREP_RESOURCE_DIR = `${TAURI_DIR_NAME}/resources/ripgrep-macos`;
+export const MACOS_BUNDLED_LICENSE_RULES = Object.freeze([
+  {
+    name: "ripgrep（macOS）",
+    dir: MACOS_RIPGREP_RESOURCE_DIR,
+    files: RIPGREP_LICENSE_FILES,
+    placeholders: [],
+  },
+]);
+
+/**
+ * tauri 合并平台配置的方式（RFC 7396 JSON merge patch）：对象逐键递归，值为 null 删除该键，其它值直接替换。
+ * @param {unknown} target
+ * @param {unknown} patch
+ * @returns {unknown}
+ */
+export function mergeTauriConfig(target, patch) {
+  const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!isObject(patch)) return patch;
+  const out = isObject(target) ? { ...target } : {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) delete out[key];
+    else out[key] = mergeTauriConfig(out[key], value);
+  }
+  return out;
+}
 
 /** 违规类别（写进报错）。 */
 export const REASON_PROBE = "探针（office-worker/probes）";
@@ -202,10 +242,10 @@ function coverageIssues(entries, resolved, desktopRoot, tauriDir) {
  * 一份配置带了某条规则的目录里的内容时，这条规则的全部许可文件必须一起进包；没带则不要求。
  * 只带了占位文件不算带了内容。
  */
-function bundledLicenseIssues(resolved, desktopRoot) {
+function bundledLicenseIssues(resolved, desktopRoot, rules = BUNDLED_LICENSE_RULES) {
   const sources = new Set(resolved.map((r) => toPosix(path.relative(desktopRoot, r.source))));
   const issues = [];
-  for (const rule of BUNDLED_LICENSE_RULES) {
+  for (const rule of rules) {
     const placeholders = new Set(rule.placeholders.map((name) => `${rule.dir}/${name}`));
     const bundled = [...sources].some((rel) => isUnder(rel, rule.dir) && !placeholders.has(rel));
     if (!bundled) continue;
@@ -264,11 +304,41 @@ function configIssues(configPath, desktopRoot, tauriDir) {
 }
 
 /**
+ * mac 分支专属：主配置合并 tauri.macos.conf.json 后（= mac 实际打包的资源）的许可文件问题。
+ * 没有覆盖配置或读不了时返回空（主配置本身的问题已由逐份检查报出）。
+ */
+function macosMergedLicenseIssues(desktopRoot, tauriDir) {
+  const mainPath = path.join(tauriDir, TAURI_MAIN_CONFIG_FILE_NAME);
+  const overlayPath = path.join(tauriDir, TAURI_MACOS_CONFIG_FILE_NAME);
+  if (!fs.existsSync(mainPath) || !fs.existsSync(overlayPath)) return [];
+  let merged;
+  try {
+    merged = mergeTauriConfig(
+      JSON.parse(fs.readFileSync(mainPath, "utf-8")),
+      JSON.parse(fs.readFileSync(overlayPath, "utf-8")),
+    );
+  } catch {
+    return [];
+  }
+  const resolved = readResourceEntries(merged).flatMap((entry) =>
+    resolveResourceEntry(entry, tauriDir),
+  );
+  const label = `${TAURI_DIR_NAME}/${TAURI_MAIN_CONFIG_FILE_NAME} + ${TAURI_MACOS_CONFIG_FILE_NAME}（macOS 合并后）`;
+  const rules = [...BUNDLED_LICENSE_RULES, ...MACOS_BUNDLED_LICENSE_RULES];
+  return bundledLicenseIssues(resolved, desktopRoot, rules).map((issue) => `${label} ${issue}`);
+}
+
+/**
  * 执行检查；不直接退出进程，便于测试。
- * @param {{ desktopRoot?: string; configDirs?: string[] }} [opts]
+ * `platform` 缺省按 Windows（domode 的用例不传）；命令行入口传 `process.platform`，darwin 上加查 mac 合并配置。
+ * @param {{ desktopRoot?: string; configDirs?: string[]; platform?: string }} [opts]
  * @returns {{ exitCode: number; lines: string[] }}
  */
-export function runReleaseResourcesCheck({ desktopRoot = DESKTOP_ROOT, configDirs } = {}) {
+export function runReleaseResourcesCheck({
+  desktopRoot = DESKTOP_ROOT,
+  configDirs,
+  platform = "win32",
+} = {}) {
   const tauriDir = path.join(desktopRoot, TAURI_DIR_NAME);
   const configs = findTauriConfigs(
     configDirs ?? [tauriDir, path.join(desktopRoot, SCRIPTS_DIR_NAME)],
@@ -278,6 +348,7 @@ export function runReleaseResourcesCheck({ desktopRoot = DESKTOP_ROOT, configDir
     issues.push(`找不到主配置 ${TAURI_DIR_NAME}/${TAURI_MAIN_CONFIG_FILE_NAME}`);
   }
   for (const configPath of configs) issues.push(...configIssues(configPath, desktopRoot, tauriDir));
+  if (platform === MACOS_PLATFORM) issues.push(...macosMergedLicenseIssues(desktopRoot, tauriDir));
   if (issues.length === 0) {
     return {
       exitCode: 0,
@@ -296,7 +367,7 @@ export function runReleaseResourcesCheck({ desktopRoot = DESKTOP_ROOT, configDir
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { exitCode, lines } = runReleaseResourcesCheck();
+  const { exitCode, lines } = runReleaseResourcesCheck({ platform: process.platform });
   for (const line of lines) (exitCode === 0 ? console.log : console.error)(line);
   process.exit(exitCode);
 }

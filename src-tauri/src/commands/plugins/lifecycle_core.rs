@@ -286,6 +286,11 @@ async fn uninstall_steps(
         crate::plugin::purge_data::purge_plugin_data_dir(&data).map_err(|_| {
             SerializableError::retryable("PLUGIN_UNINSTALL_FAILED", "插件数据删除失败")
         })?;
+        // macOS：网页窗口的登录态在 WebKit 的持久 store 里，不在上面的目录中（保护清单 §88）。
+        #[cfg(all(target_os = "macos", feature = "gui"))]
+        if let Ok(web) = layout::plugin_web_data_dir(&state.plugin_data_dir(), plugin_id) {
+            crate::plugin::window::web::platform_macos::forget_store(&web);
+        }
     }
     Ok(())
 }

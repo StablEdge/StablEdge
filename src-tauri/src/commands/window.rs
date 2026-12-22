@@ -26,7 +26,37 @@ use crate::commands::window_close_policy::exit_with;
 use crate::commands::window_geometry::{
     trace_window_geometry, PHASE_LOCK_AFTER, PHASE_LOCK_BEFORE, PHASE_UNLOCK_AFTER,
 };
-use tauri::{LogicalSize, Size, Window};
+use tauri::{LogicalSize, Manager, Runtime, Size, WebviewWindowBuilder, Window};
+
+/// 按平台为**运行期创建**的子窗口（`WebviewWindowBuilder`）统一应用窗口装饰策略，
+/// 与主窗口 `tauri.conf.json` / `tauri.macos.conf.json` 保持一致：
+///
+/// - **macOS** → 保留原生装饰（`decorations(true)`）并采用 `Overlay` 标题栏 +
+///   隐藏标题，使系统在左上角渲染原生"红/黄/绿"交通灯按钮；标题栏背景透明，
+///   网页内容延伸至顶端，由前端 `CustomTitlebar` 提供拖拽区（`start_dragging`）。
+/// - **其它平台** → 无系统装饰（`decorations(false)`），由前端 `CustomTitlebar`
+///   自绘最小化 / 最大化 / 关闭按钮。
+///
+/// 调用方：`commands::window_workspace` 新建工作区窗口。所有运行期窗口都必须经过
+/// 这里——macOS 侧漏掉 Overlay 标题栏就没有原生交通灯，而前端 `CustomTitlebar` 在
+/// macOS 上不画自绘按钮，窗口会连关闭按钮都没有。
+#[cfg(target_os = "macos")]
+pub(crate) fn apply_native_window_chrome<'a, R: Runtime, M: Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    builder
+        .decorations(true)
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+}
+
+/// 见 [`apply_native_window_chrome`]（macOS 版）总览：非 macOS 平台保持无系统装饰。
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn apply_native_window_chrome<'a, R: Runtime, M: Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    builder.decorations(false)
+}
 
 /// `window` 域的 `SerializableError.code` 常量。
 ///
@@ -112,17 +142,25 @@ pub fn window_close(window: Window) -> CommandResult<()> {
 }
 
 /// 主窗口托盘图标 id（创建 / 更新都通过它定位，避免重复创建）。
+#[cfg(not(target_os = "macos"))]
 const TRAY_ID: &str = "main-tray";
 /// 托盘「显示/隐藏」切换菜单项 id（文案随主窗口可见性变化）。
+#[cfg(not(target_os = "macos"))]
 const TRAY_MENU_TOGGLE: &str = "tray_toggle";
 /// 托盘菜单项 id：退出。
+#[cfg(not(target_os = "macos"))]
 const TRAY_MENU_EXIT: &str = "tray_exit";
 /// 宿主 setup 阶段的默认菜单文案（前端加载后会按 UI 语言刷新）；`{app}` 换成品牌显示名。
+#[cfg(not(target_os = "macos"))]
 const TRAY_DEFAULT_SHOW: &str = "显示主窗口";
+#[cfg(not(target_os = "macos"))]
 const TRAY_DEFAULT_HIDE: &str = "隐藏";
+// macOS 菜单栏托盘不用这套文案（保护清单），只剩 `brand` 单测引用。
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) const TRAY_DEFAULT_EXIT: &str = "退出 {app}";
 
 /// 前端下发的托盘菜单文案缓存；菜单刷新时按主窗口可见性选用 show / hide。
+#[cfg(not(target_os = "macos"))]
 #[derive(Clone)]
 pub(crate) struct TrayLabelCache {
     show: String,
@@ -130,6 +168,7 @@ pub(crate) struct TrayLabelCache {
     exit: String,
 }
 
+#[cfg(not(target_os = "macos"))]
 fn tray_label_cache() -> &'static std::sync::Mutex<TrayLabelCache> {
     static CACHE: std::sync::OnceLock<std::sync::Mutex<TrayLabelCache>> =
         std::sync::OnceLock::new();
@@ -142,6 +181,7 @@ fn tray_label_cache() -> &'static std::sync::Mutex<TrayLabelCache> {
     })
 }
 
+#[cfg(not(target_os = "macos"))]
 fn store_tray_labels(show: String, hide: String, exit: String) {
     if let Ok(mut guard) = tray_label_cache().lock() {
         guard.show = show;
@@ -150,6 +190,7 @@ fn store_tray_labels(show: String, hide: String, exit: String) {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 pub(crate) fn snapshot_tray_labels() -> TrayLabelCache {
     tray_label_cache()
         .lock()
@@ -161,11 +202,13 @@ pub(crate) fn snapshot_tray_labels() -> TrayLabelCache {
         })
 }
 
+#[cfg(not(target_os = "macos"))]
 fn main_window_is_visible(app: &tauri::AppHandle) -> bool {
     super::window_workspace::any_workspace_window_visible(app)
 }
 
 /// 从托盘恢复主窗口：显示 + 取消最小化 + 聚焦，并刷新菜单为「隐藏」。
+#[cfg(not(target_os = "macos"))]
 pub(crate) fn restore_main_window_from_tray(app: &tauri::AppHandle) {
     // 岛形态下「恢复窗口」就是把岛弹出来；显示/隐藏菜单仍按窗口可见性刷新。
     if !super::window_form::reveal_island(app) {
@@ -176,6 +219,7 @@ pub(crate) fn restore_main_window_from_tray(app: &tauri::AppHandle) {
 }
 
 /// 隐藏主窗口到托盘，并刷新菜单为「显示主窗口」。
+#[cfg(not(target_os = "macos"))]
 fn hide_main_window_to_tray(app: &tauri::AppHandle) {
     super::window_workspace::hide_workspace_windows(app);
     let labels = snapshot_tray_labels();
@@ -183,6 +227,7 @@ fn hide_main_window_to_tray(app: &tauri::AppHandle) {
 }
 
 /// 构建托盘右键菜单：主窗口可见 →「隐藏」；已收起 →「显示主窗口」；另有「退出」。
+#[cfg(not(target_os = "macos"))]
 fn build_tray_menu(
     app: &tauri::AppHandle,
     labels: &TrayLabelCache,
@@ -199,6 +244,7 @@ fn build_tray_menu(
 }
 
 /// 在事件循环线程调度托盘创建 / 菜单刷新。
+#[cfg(not(target_os = "macos"))]
 fn schedule_main_tray(
     app: &tauri::AppHandle,
     show_label: String,
@@ -216,6 +262,7 @@ fn schedule_main_tray(
 }
 
 /// 主线程：托盘已存在则更新菜单，否则新建。供 setup / 命令共用。
+#[cfg(not(target_os = "macos"))]
 pub(crate) fn ensure_main_tray_on_main_thread(
     app: &tauri::AppHandle,
     labels: &TrayLabelCache,
@@ -232,6 +279,7 @@ pub(crate) fn ensure_main_tray_on_main_thread(
 /// 进程启动时安装常驻托盘（setup 主线程直接调用，不依赖前端）。
 ///
 /// 前端随后可用 [`window_ensure_tray`] 按 UI 语言刷新菜单文案；图标始终保留。
+#[cfg(not(target_os = "macos"))]
 pub fn install_resident_tray(app: &tauri::AppHandle) {
     store_tray_labels(
         TRAY_DEFAULT_SHOW.into(),
@@ -249,6 +297,8 @@ pub fn install_resident_tray(app: &tauri::AppHandle) {
 /// - 主窗口可见：右键第一项为 `hide_label`（隐藏到托盘）。
 /// - 主窗口已收起：右键第一项为 `show_label`（显示主窗口）。
 /// - 菜单 `exit_label`：退出应用。
+///
+/// macOS 为 no-op：菜单栏托盘走 [`window_macos_ensure_tray`]，不创建 `main-tray`。
 #[tauri::command]
 #[specta::specta]
 pub fn window_ensure_tray(
@@ -257,14 +307,23 @@ pub fn window_ensure_tray(
     hide_label: String,
     exit_label: String,
 ) -> CommandResult<()> {
-    const OP: &str = "window_ensure_tray";
-    schedule_main_tray(&app, show_label, hide_label, exit_label)
-        .map_err(|e| step_err(OP, "run_on_main_thread", e))
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (app, show_label, hide_label, exit_label);
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        const OP: &str = "window_ensure_tray";
+        schedule_main_tray(&app, show_label, hide_label, exit_label)
+            .map_err(|e| step_err(OP, "run_on_main_thread", e))
+    }
 }
 
 /// 把主窗口隐藏到系统托盘（桌面右下角）。
 ///
 /// 隐藏后刷新托盘菜单为「显示主窗口」，便于再从托盘恢复。
+/// macOS：仅隐藏窗口（菜单栏托盘已由 [`window_macos_ensure_tray`] 常驻）。
 #[tauri::command]
 #[specta::specta]
 pub fn window_hide_to_tray(
@@ -276,22 +335,33 @@ pub fn window_hide_to_tray(
 ) -> CommandResult<()> {
     const OP: &str = "window_hide_to_tray";
 
-    store_tray_labels(show_label, hide_label, exit_label);
-    window.hide().map_err(|e| step_err(OP, "hide", e))?;
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (app, show_label, hide_label, exit_label);
+        // 全屏时先退出全屏再隐藏（保护清单 §67）。
+        super::window_hide_macos::hide_window(&window).map_err(|e| step_err(OP, "hide", e))
+    }
 
-    let app_for_menu = app.clone();
-    app.run_on_main_thread(move || {
-        let labels = snapshot_tray_labels();
-        if let Err(e) = ensure_main_tray_on_main_thread(&app_for_menu, &labels) {
-            tracing::error!("failed to refresh tray menu after hide: {e}");
-        }
-    })
-    .map_err(|e| step_err(OP, "run_on_main_thread", e))?;
+    #[cfg(not(target_os = "macos"))]
+    {
+        store_tray_labels(show_label, hide_label, exit_label);
+        window.hide().map_err(|e| step_err(OP, "hide", e))?;
 
-    Ok(())
+        let app_for_menu = app.clone();
+        app.run_on_main_thread(move || {
+            let labels = snapshot_tray_labels();
+            if let Err(e) = ensure_main_tray_on_main_thread(&app_for_menu, &labels) {
+                tracing::error!("failed to refresh tray menu after hide: {e}");
+            }
+        })
+        .map_err(|e| step_err(OP, "run_on_main_thread", e))?;
+
+        Ok(())
+    }
 }
 
 /// 构建主窗口托盘图标（菜单 + 事件回调）。只在主线程、且托盘尚不存在时调用。
+#[cfg(not(target_os = "macos"))]
 fn build_main_tray(
     app: &tauri::AppHandle,
     menu: tauri::menu::Menu<tauri::Wry>,
@@ -328,6 +398,268 @@ fn build_main_tray(
         builder = builder.icon(icon.clone());
     }
     crate::brand::apply_tray_tooltip(&builder.build(app)?);
+    Ok(())
+}
+
+// ── macOS 系统菜单栏常驻托盘 ─────────────────────────────────────────────
+// 与 Windows/Linux 的常驻托盘（`main-tray`，`install_resident_tray` 启动即挂）
+// 语义分治：macOS **不**安装 `main-tray`，改用本菜单栏托盘（SE 模板图标）。
+// 左键单击切换主窗口显隐；右键菜单提供「显示主窗口」/「退出」。点红色交通灯
+// （关闭窗口）由 `lib.rs` 的 `WindowEvent::CloseRequested` 拦截为隐藏而非退出，
+// 真正退出只能经本托盘右键菜单「退出」。
+
+/// macOS 常驻菜单栏托盘 id（与 Windows 的 `main-tray` 区分，避免相互移除）。
+#[cfg(target_os = "macos")]
+const MACOS_TRAY_ID: &str = "macos-menubar-tray";
+/// macOS 常驻托盘菜单项 id。
+#[cfg(target_os = "macos")]
+const MACOS_TRAY_MENU_SHOW: &str = "macos_tray_show";
+#[cfg(target_os = "macos")]
+const MACOS_TRAY_MENU_EXIT: &str = "macos_tray_exit";
+/// 「合盖继续工作」勾选项（保护清单 §47）与其下的只读状态行。
+#[cfg(target_os = "macos")]
+const MACOS_TRAY_MENU_LID: &str = "macos_tray_lid";
+#[cfg(target_os = "macos")]
+const MACOS_TRAY_MENU_LID_STATUS: &str = "macos_tray_lid_status";
+
+/// 托盘菜单文案（宿主不做 i18n，全由前端下发）。重建菜单时从这里取。
+#[cfg(target_os = "macos")]
+#[derive(Default)]
+struct MacosTrayLabels {
+    show: String,
+    exit: String,
+    lid: Option<MacosTrayLid>,
+}
+
+#[cfg(target_os = "macos")]
+struct MacosTrayLid {
+    label: String,
+    status: Option<String>,
+    checked: bool,
+}
+
+#[cfg(target_os = "macos")]
+fn macos_tray_labels() -> std::sync::MutexGuard<'static, MacosTrayLabels> {
+    static LABELS: std::sync::OnceLock<std::sync::Mutex<MacosTrayLabels>> =
+        std::sync::OnceLock::new();
+    LABELS
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// 按当前文案拼菜单：显示主窗口 — [✓ 合盖继续工作 / 状态行] — 退出。
+#[cfg(target_os = "macos")]
+fn macos_tray_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
+
+    let labels = macos_tray_labels();
+    let menu = Menu::new(app)?;
+    let show_item = MenuItem::with_id(app, MACOS_TRAY_MENU_SHOW, &labels.show, true, None::<&str>)?;
+    menu.append(&show_item)?;
+    if let Some(lid) = &labels.lid {
+        let separator: &dyn IsMenuItem<tauri::Wry> = &PredefinedMenuItem::separator(app)?;
+        menu.append(separator)?;
+        let item = CheckMenuItem::with_id(
+            app,
+            MACOS_TRAY_MENU_LID,
+            &lid.label,
+            true,
+            lid.checked,
+            None::<&str>,
+        )?;
+        menu.append(&item)?;
+        if let Some(status) = lid.status.as_deref().filter(|s| !s.is_empty()) {
+            let line =
+                MenuItem::with_id(app, MACOS_TRAY_MENU_LID_STATUS, status, false, None::<&str>)?;
+            menu.append(&line)?;
+        }
+        let separator: &dyn IsMenuItem<tauri::Wry> = &PredefinedMenuItem::separator(app)?;
+        menu.append(separator)?;
+    }
+    let exit_item = MenuItem::with_id(app, MACOS_TRAY_MENU_EXIT, &labels.exit, true, None::<&str>)?;
+    menu.append(&exit_item)?;
+    Ok(menu)
+}
+
+/// 按当前文案重建托盘菜单（托盘还没建时什么也不做，建的时候会用上最新文案）。
+#[cfg(target_os = "macos")]
+fn refresh_macos_tray_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
+    let Some(tray) = app.tray_by_id(MACOS_TRAY_ID) else {
+        return Ok(());
+    };
+    tray.set_menu(Some(macos_tray_menu(app)?))
+}
+
+/// 托盘勾选「合盖继续工作」：在后台线程切换（登记助手可能耗时）。成功后状态变化经
+/// `lid_awake_status_changed` 广播，前端再用 `window_macos_tray_lid` 下发新文案；失败时按旧文案
+/// 重建菜单，把系统自动翻转的勾选恢复回来。
+#[cfg(target_os = "macos")]
+fn toggle_lid_awake_from_tray(app: &tauri::AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(error) = crate::lid_awake::toggle() {
+            tracing::warn!(%error, "lid-awake: tray toggle failed");
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                let _ = refresh_macos_tray_menu(&handle);
+            });
+        }
+    });
+}
+
+/// 切换窗口显隐（菜单栏托盘左键），与 Windows 托盘的「隐藏 / 显示主窗口」同语义：
+/// 任一工作区窗口可见 → 全部隐藏（`orderOut:`）；都已隐藏 → 全部显示并把最近聚焦的那个
+/// 拉到前台（`makeKeyAndOrderFront:` + 激活应用）。
+#[cfg(target_os = "macos")]
+fn toggle_main_window_visibility(app: &tauri::AppHandle) {
+    if super::window_workspace::any_workspace_window_visible(app) {
+        super::window_workspace::hide_workspace_windows(app);
+    } else {
+        show_main_window(app);
+    }
+}
+
+/// 恢复窗口（菜单栏托盘右键「显示主窗口」、点程序坞图标），对应 Windows 的
+/// `restore_main_window_from_tray`：岛形态下弹出岛，否则显示全部工作区窗口。
+#[cfg(target_os = "macos")]
+pub(crate) fn show_main_window(app: &tauri::AppHandle) {
+    if !super::window_form::reveal_island(app) {
+        super::window_workspace::reveal_workspace_windows(app);
+    }
+}
+
+/// `tray_exit` 等共用代码按 Windows 的名字调用；macOS 上就是 [`show_main_window`]。
+#[cfg(target_os = "macos")]
+pub(crate) fn restore_main_window_from_tray(app: &tauri::AppHandle) {
+    show_main_window(app);
+}
+
+/// 加载常驻菜单栏托盘图标（SE 标识模板图，随菜单栏明暗自适应）。
+#[cfg(target_os = "macos")]
+fn macos_tray_icon() -> Option<tauri::image::Image<'static>> {
+    let png = include_bytes!("../../icons/tray-macos-template.png");
+    let dyn_img = image::load_from_memory_with_format(png, image::ImageFormat::Png).ok()?;
+    let rgba = dyn_img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    Some(tauri::image::Image::new_owned(rgba.into_raw(), w, h))
+}
+
+/// 构建 macOS 常驻菜单栏托盘（图标 + 菜单 + 事件回调）。只在主线程调用。
+#[cfg(target_os = "macos")]
+fn build_macos_menubar_tray(
+    app: &tauri::AppHandle,
+    show_label: &str,
+    exit_label: &str,
+) -> tauri::Result<()> {
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+    {
+        let mut labels = macos_tray_labels();
+        labels.show = show_label.to_string();
+        labels.exit = exit_label.to_string();
+    }
+    let menu = macos_tray_menu(app)?;
+
+    let mut builder = TrayIconBuilder::with_id(MACOS_TRAY_ID)
+        .menu(&menu)
+        // 右键弹菜单；左键留给显隐切换（不弹菜单）。
+        .show_menu_on_left_click(false)
+        // 模板图：仅取 alpha 形状，由系统按菜单栏明暗渲染黑/白。
+        .icon_as_template(true)
+        .tooltip(crate::product::DISPLAY_NAME)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            MACOS_TRAY_MENU_SHOW => show_main_window(app),
+            // 与 Windows 托盘同走 `tray_exit`：先问前端有没有未保存的文件，3 秒没回话照旧退出。
+            MACOS_TRAY_MENU_EXIT => super::tray_exit::request_tray_exit(app),
+            MACOS_TRAY_MENU_LID => toggle_lid_awake_from_tray(app),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                toggle_main_window_visibility(tray.app_handle());
+            }
+        });
+    if let Some(icon) = macos_tray_icon() {
+        builder = builder.icon(icon);
+    }
+    builder.build(app)?;
+    Ok(())
+}
+
+/// 确保 macOS 系统菜单栏常驻 SE 托盘图标存在（幂等）。
+///
+/// 前端在启动早期（登录前后均可）按当前 UI 语言下发 `show_label` / `exit_label`
+/// 调用一次即可；托盘常驻直到应用退出，主窗口显示 / 隐藏都保持。宿主不做 i18n。
+///
+/// 非 macOS 平台为 no-op（Windows/Linux 的关闭行为走 `window_hide_to_tray`
+/// 的按需托盘）。me-mac 上绑定名单与 handler 同一条链，带 specta；前端仍经
+/// `invokeCommand<void>` 调用。
+#[tauri::command]
+#[specta::specta]
+pub fn window_macos_ensure_tray(
+    app: tauri::AppHandle,
+    show_label: String,
+    exit_label: String,
+) -> CommandResult<()> {
+    #[cfg(target_os = "macos")]
+    {
+        const OP: &str = "window_macos_ensure_tray";
+        if app.tray_by_id(MACOS_TRAY_ID).is_some() {
+            // 已建：只在文案变了（切换界面语言）时重建菜单。
+            let changed = {
+                let mut labels = macos_tray_labels();
+                let changed = labels.show != show_label || labels.exit != exit_label;
+                labels.show = show_label;
+                labels.exit = exit_label;
+                changed
+            };
+            if changed {
+                refresh_macos_tray_menu(&app).map_err(|e| op_err(OP, e))?;
+            }
+            return Ok(());
+        }
+        build_macos_menubar_tray(&app, &show_label, &exit_label).map_err(|e| op_err(OP, e))?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (&app, &show_label, &exit_label);
+    }
+    Ok(())
+}
+
+/// 设置菜单栏托盘里的「合盖继续工作」勾选项（macOS 专属，保护清单 §47）。
+///
+/// `label` 为空字符串 = 不显示该项（本机不支持）；`status_line` 是勾选项下的灰色状态行，
+/// 空 = 不显示。文案全由前端按 UI 语言下发；点击勾选项由宿主直接切换。
+/// 非 macOS no-op。
+#[tauri::command]
+#[specta::specta]
+pub fn window_macos_tray_lid(
+    app: tauri::AppHandle,
+    label: String,
+    status_line: String,
+    checked: bool,
+) -> CommandResult<()> {
+    #[cfg(target_os = "macos")]
+    {
+        const OP: &str = "window_macos_tray_lid";
+        macos_tray_labels().lid = (!label.is_empty()).then(|| MacosTrayLid {
+            label,
+            status: (!status_line.is_empty()).then_some(status_line),
+            checked,
+        });
+        refresh_macos_tray_menu(&app).map_err(|e| op_err(OP, e))?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (&app, &label, &status_line, checked);
+    }
     Ok(())
 }
 
@@ -444,6 +776,12 @@ pub fn window_unlock_size(
 #[specta::specta]
 pub fn window_get_system_theme(window: Window) -> CommandResult<String> {
     const OP: &str = "window_get_system_theme";
+    // macOS：窗口外观已按 App 主题设置（`window_appearance`），只能读应用级
+    // `NSApp.effectiveAppearance` 才是系统真实主题，否则「跟随系统」会读回 App 主题。
+    #[cfg(target_os = "macos")]
+    if let Some(theme) = super::window_appearance::system_theme_wire() {
+        return Ok(theme.to_string());
+    }
     let theme = window.theme().map_err(|e| op_err(OP, e))?;
     Ok(theme_wire_value(theme).to_string())
 }

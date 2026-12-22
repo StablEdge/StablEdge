@@ -94,10 +94,15 @@ fn outside_and_private_paths_get_the_text_file_wording() {
 #[test]
 fn case_variants_and_verbatim_prefixes_do_not_bypass_the_private_rule() {
     let l = layout();
+    // APFS 默认不区分大小写，大写变体在 mac 上同样指向私有文件，照常断言。
     let upper = l.root.join(".STABLEDGE").join("config.json");
     assert_same_denial(&l.guard, &s(&upper), PRIVATE_WORDING);
-    let verbatim = format!(r"\\?\{}", s(&l.secret));
-    assert_same_denial(&l.guard, &verbatim, PRIVATE_WORDING);
+    // `\\?\` 免解析前缀只在 Windows 有意义；mac 上它是相对路径，会在形态检查就被拒（保护清单 §51）。
+    #[cfg(not(target_os = "macos"))]
+    {
+        let verbatim = format!(r"\\?\{}", s(&l.secret));
+        assert_same_denial(&l.guard, &verbatim, PRIVATE_WORDING);
+    }
 }
 
 /// 设备命名空间 / UNC 写法即使指向工作区内的文件也拒，且在判定（canonicalize）之前拒。

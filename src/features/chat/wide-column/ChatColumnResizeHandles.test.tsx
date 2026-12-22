@@ -1,6 +1,9 @@
 import { useRef } from "react";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const os = vi.hoisted(() => ({ mac: false }));
+vi.mock("../../../platform/os", () => ({ isMacOS: () => os.mac }));
 import { useThemeStore } from "../../../stores/themeStore";
 import { setChatColumnCustomWidth } from "../../../stores/chatColumnWidthActions";
 import { CHAT_SCROLL_ROOT_ATTR } from "../system-turn/constants";
@@ -187,6 +190,24 @@ describe("ChatColumnResizeHandles：手柄条上的滚轮转给消息列表", ()
     fireEvent.wheel(handle, { deltaY: 120, ctrlKey: true });
     expect(scroller.scrollTop).toBe(0);
     expect(wheels).toHaveLength(0);
+  });
+
+  it("Windows 上 Win(meta) + 滚轮照常转", () => {
+    const { scroller, handle } = renderWithScroller();
+    fireEvent.wheel(handle, { deltaY: 120, metaKey: true });
+    expect(scroller.scrollTop).toBe(120);
+  });
+
+  it("macOS 上 ⌘ + 滚轮（缩放）不转", () => {
+    os.mac = true;
+    try {
+      const { scroller, wheels, handle } = renderWithScroller();
+      fireEvent.wheel(handle, { deltaY: 120, metaKey: true });
+      expect(scroller.scrollTop).toBe(0);
+      expect(wheels).toHaveLength(0);
+    } finally {
+      os.mac = false;
+    }
   });
 });
 

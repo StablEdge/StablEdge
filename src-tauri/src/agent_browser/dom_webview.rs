@@ -4,13 +4,14 @@
 //! `{ ok, value | error }` 信封对象，WebView2 把它序列化成 JSON 经完成回调回传，不触发
 //! 任何页面导航。信封的生成与解析是后端无关的，留在 [`super::dom`]。
 //!
-//! 平台边界：带返回值求值当前仅 Windows 落地；其它平台返回明确「不支持」错误，不静默吞掉。
+//! 平台边界：带返回值求值在 Windows WebView2 与 macOS WKWebView（mac 分支）落地；其它平台返回明确
+//! 「不支持」错误，不静默吞掉。
 
 use super::dom::js_string;
 use super::{AgentBrowserError, DOM_RESULT_MAX_CHARS};
 
 /// 原生求值完成的等待上限。
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 const EVAL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// 生成「向输入框写入文本并派发 input/change」的脚本（fire-and-forget）。
@@ -74,13 +75,103 @@ pub fn evaluate(webview: &tauri::Webview, script: String) -> Result<String, Agen
     {
         evaluate_windows(webview, script)
     }
-    #[cfg(not(windows))]
+    // mac 分支专属：WKWebView evaluateJavaScript（保护清单 agent 浏览器节；0.4.6 合并从 dom.rs 移来）。
+    #[cfg(target_os = "macos")]
+    {
+        evaluate_macos(webview, script)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (webview, script);
         Err(AgentBrowserError::Unsupported(
-            "内置浏览器原生 JS 求值当前仅支持 Windows（WebView2 ExecuteScript）".to_string(),
+            "内置浏览器原生 JS 求值当前仅支持 Windows（WebView2 ExecuteScript）与 macOS（WKWebView evaluateJavaScript）".to_string(),
         ))
     }
+}
+
+#[cfg(target_os = "macos")]
+fn evaluate_macos(webview: &tauri::Webview, script: String) -> Result<String, AgentBrowserError> {
+    use std::sync::mpsc;
+
+    let (tx, rx) = mpsc::channel::<Result<String, String>>();
+    webview
+        .with_webview(move |platform| {
+            let result = unsafe { evaluate_macos_inner(&platform, &script) };
+            let _ = tx.send(result);
+        })
+        .map_err(|e| AgentBrowserError::Internal(format!("with_webview failed: {e}")))?;
+
+    match rx.recv_timeout(EVAL_TIMEOUT) {
+        Ok(Ok(json)) => Ok(json),
+        Ok(Err(msg)) => Err(AgentBrowserError::Internal(format!(
+            "WKWebView evaluateJavaScript failed: {msg}"
+        ))),
+        Err(_) => Err(AgentBrowserError::Timeout(EVAL_TIMEOUT.as_secs())),
+    }
+}
+
+/// # Safety
+/// 仅可在 `with_webview` 派发的主线程闭包内调用：`platform.inner()` 必须是当前
+/// WebView 对应的有效 `WKWebView*`，且本函数会泵当前主线程 run loop 驱动异步
+/// completion block 返回。
+#[cfg(target_os = "macos")]
+unsafe fn evaluate_macos_inner(
+    platform: &tauri::webview::PlatformWebview,
+    script: &str,
+) -> Result<String, String> {
+    use block2::RcBlock;
+    use objc2::runtime::AnyObject;
+    use objc2_foundation::{NSDate, NSDefaultRunLoopMode, NSError, NSRunLoop, NSString};
+    use objc2_web_kit::WKWebView;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::time::{Duration, Instant};
+
+    let raw = platform.inner().cast::<WKWebView>();
+    let webview = raw
+        .as_ref()
+        .ok_or_else(|| "WKWebView pointer is null".to_string())?;
+    let js = NSString::from_str(&super::dom::wrap_for_macos(script));
+    let result_slot: Rc<RefCell<Option<Result<String, String>>>> = Rc::new(RefCell::new(None));
+    let result_capture = result_slot.clone();
+
+    let handler = RcBlock::new(move |value: *mut AnyObject, error: *mut NSError| {
+        let next = if let Some(error) = unsafe { error.as_ref() } {
+            Err(error.localizedDescription().to_string())
+        } else if let Some(value) = unsafe { value.as_ref() } {
+            value
+                .downcast_ref::<NSString>()
+                .map(|s| s.to_string())
+                .ok_or_else(|| {
+                    "WKWebView evaluateJavaScript returned a non-string result".to_string()
+                })
+        } else {
+            Err("WKWebView evaluateJavaScript returned nil".to_string())
+        };
+        *result_capture.borrow_mut() = Some(next);
+    });
+
+    webview.evaluateJavaScript_completionHandler(&js, Some(&handler));
+
+    let run_loop = NSRunLoop::currentRunLoop();
+    let deadline = Instant::now() + EVAL_TIMEOUT;
+    while result_slot.borrow().is_none() {
+        if Instant::now() >= deadline {
+            return Err(format!(
+                "WKWebView evaluateJavaScript timed out after {}s",
+                EVAL_TIMEOUT.as_secs()
+            ));
+        }
+        let until = NSDate::dateWithTimeIntervalSinceNow(0.01);
+        run_loop.runMode_beforeDate(NSDefaultRunLoopMode, &until);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+
+    let result = result_slot
+        .borrow_mut()
+        .take()
+        .expect("result slot was checked above");
+    result
 }
 
 #[cfg(windows)]

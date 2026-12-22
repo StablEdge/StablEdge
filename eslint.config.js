@@ -142,6 +142,33 @@ const NO_CJK_IN_JSX = [
   },
 ];
 
+/**
+ * 禁止正则 lookbehind `(?<=…)` / `(?<!…)`：macOS 12 自带 WebKit 15.x（Safari < 16.4）不支持，
+ * Vite/esbuild 又无法降级（只会改成 `new RegExp("…")`），运行到就抛 SyntaxError；写在模块顶层会
+ * 让整个首屏 JS 挂掉（灰屏）。测试文件与 src/test 目录豁免（可保留旧正则作为参考实现）。
+ * 注意 flat config 中同一规则会被后出现的配置整体覆盖，所有 src 下的 no-restricted-syntax
+ * 配置都必须展开它。
+ */
+const LOOKBEHIND_MESSAGE =
+  "禁止正则 lookbehind (?<= / (?<!：macOS 12 自带 WebKit 15.x（Safari < 16.4）不支持，运行时抛 SyntaxError 导致灰屏；请改写为无 lookbehind 的等价实现。";
+const LOOKBEHIND_RE = "/\\(\\?<[=!]/";
+const NO_REGEX_LOOKBEHIND = [
+  {
+    selector: `Literal[regex.pattern=${LOOKBEHIND_RE}]`,
+    message: LOOKBEHIND_MESSAGE,
+  },
+  ...["NewExpression", "CallExpression"].flatMap((kind) => [
+    {
+      selector: `${kind}[callee.name='RegExp'] > Literal.arguments:first-child[value=${LOOKBEHIND_RE}]`,
+      message: LOOKBEHIND_MESSAGE,
+    },
+    {
+      selector: `${kind}[callee.name='RegExp'] > TemplateLiteral.arguments:first-child > TemplateElement[value.raw=${LOOKBEHIND_RE}]`,
+      message: LOOKBEHIND_MESSAGE,
+    },
+  ]),
+];
+
 export default tseslint.config(
   // 全局忽略：dist / 构建脚本生成物 / 第三方资源。
   {
@@ -285,7 +312,7 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "warn",
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "no-restricted-imports": ["error", RESTRICTED_SOURCE_IMPORTS],
-      "no-restricted-syntax": ["error", ...NO_LITERAL_FIRST_ARG],
+      "no-restricted-syntax": ["error", ...NO_LITERAL_FIRST_ARG, ...NO_REGEX_LOOKBEHIND],
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
@@ -362,6 +389,19 @@ export default tseslint.config(
     },
   },
 
+  // 测试辅助目录（src/test 等）：豁免 lookbehind 禁令，其余 no-restricted-syntax 门禁保持。
+  {
+    files: [
+      "src/**/test/**/*.{ts,tsx}",
+      "src/**/tests/**/*.{ts,tsx}",
+      "src/**/__tests__/**/*.{ts,tsx}",
+    ],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error", ...NO_LITERAL_FIRST_ARG],
+    },
+  },
+
   // M5+：已迁移目录启用 JSX 中文 error 门禁。
   {
     files: [
@@ -388,7 +428,12 @@ export default tseslint.config(
     ],
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", ...NO_LITERAL_FIRST_ARG, ...NO_CJK_IN_JSX],
+      "no-restricted-syntax": [
+        "error",
+        ...NO_LITERAL_FIRST_ARG,
+        ...NO_CJK_IN_JSX,
+        ...NO_REGEX_LOOKBEHIND,
+      ],
     },
   },
 

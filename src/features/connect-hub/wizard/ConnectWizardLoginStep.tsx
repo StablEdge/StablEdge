@@ -20,7 +20,11 @@ import type {
 } from "../../../generated/commands";
 import { InlineAlert } from "../../../shared/ui/InlineAlert";
 import { RingSpinner } from "../../../shared/ui/RingSpinner";
-import { CLI_IMPORT_TEXT, type ImportFallback } from "../../git-actions/forgeCliImport";
+import {
+  CLI_IMPORT_TEXT,
+  cliImportHintKey,
+  type ImportFallback,
+} from "../../git-actions/forgeCliImport";
 import {
   githubCredentialLabel,
   githubSyncCredential,
@@ -165,7 +169,7 @@ export function ConnectWizardLoginStep({
               </HubButton>
             </div>
             {cli.tool ? (
-              <p className="text-caption text-fg-subtle">{t(CLI_IMPORT_TEXT[cli.tool].hint)}</p>
+              <p className="text-caption text-fg-subtle">{t(cliImportHintKey(cli.tool))}</p>
             ) : null}
             <ForgeCliImportExtras
               cli={cli}

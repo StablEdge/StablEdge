@@ -183,6 +183,18 @@ pub fn rebase_out_of_worktree(overlay: &WorktreeOverlay, path: &Path) -> Option<
     Some(overlay.origin_root.join(rest))
 }
 
+/// `path` 是否落在 `root` 之下：先词法比对；比不上时再按规范化路径比一次。git 报的是
+/// realpath（macOS 的 `/var` → `/private/var`、软链进来的项目目录），用户 / 窗口给的根可能
+/// 不是。Windows 上词法比对即命中，行为不变。只用于非热路径（列根、放行判断）。
+fn under_root(path: &Path, root: &Path) -> bool {
+    strip_root(path, root).is_some()
+        || root
+            .canonicalize()
+            .ok()
+            .zip(path.canonicalize().ok())
+            .is_some_and(|(root, path)| strip_root(&path, &root).is_some())
+}
+
 fn strip_root(path: &Path, root: &Path) -> Option<PathBuf> {
     let mut child = strip_unc_prefix(path).components();
     for expected in strip_unc_prefix(root).components() {

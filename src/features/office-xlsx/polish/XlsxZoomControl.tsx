@@ -5,6 +5,8 @@
 import { Minus, Plus } from "../../../shared/ui/icons";
 import { useTranslation } from "react-i18next";
 
+import { isMacOS } from "../../../platform/os";
+
 import {
   XLSX_ZOOM_DEFAULT,
   XLSX_ZOOM_MAX,
@@ -24,6 +26,10 @@ const BUTTON =
 export function XlsxZoomControl({ zoom, onZoom }: XlsxZoomControlProps) {
   const { t } = useTranslation("editor");
   const percent = zoomPercent(zoom);
+  // macOS 上表格获得焦点时 ⌘= / ⌘- 缩放表格（useXlsxZoom），提示随之换成 mac 写法。
+  const mac = isMacOS();
+  const outLabel = t(mac ? "office.xlsxPolish.zoom.outMac" : "office.xlsxPolish.zoom.out");
+  const inLabel = t(mac ? "office.xlsxPolish.zoom.inMac" : "office.xlsxPolish.zoom.in");
   return (
     <div
       className="flex items-center gap-1"
@@ -33,8 +39,8 @@ export function XlsxZoomControl({ zoom, onZoom }: XlsxZoomControlProps) {
       <button
         type="button"
         className={BUTTON}
-        aria-label={t("office.xlsxPolish.zoom.out")}
-        title={t("office.xlsxPolish.zoom.out")}
+        aria-label={outLabel}
+        title={outLabel}
         disabled={zoom <= XLSX_ZOOM_MIN}
         onClick={() => onZoom(stepZoom(zoom, -1))}
       >
@@ -54,8 +60,8 @@ export function XlsxZoomControl({ zoom, onZoom }: XlsxZoomControlProps) {
       <button
         type="button"
         className={BUTTON}
-        aria-label={t("office.xlsxPolish.zoom.in")}
-        title={t("office.xlsxPolish.zoom.in")}
+        aria-label={inLabel}
+        title={inLabel}
         disabled={zoom >= XLSX_ZOOM_MAX}
         onClick={() => onZoom(stepZoom(zoom, 1))}
       >

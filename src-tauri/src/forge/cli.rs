@@ -81,7 +81,12 @@ pub async fn run(
     cleared_env: &[&str],
     extra_env: &[(&str, &str)],
 ) -> Result<CliOutput, CliRunError> {
+    #[cfg(not(target_os = "macos"))]
     let mut cmd = tokio::process::Command::new(program);
+    // macOS：从访达 / 程序坞启动时进程 PATH 只有系统目录，按合并了登录 shell PATH 的搜索路径
+    // 找到 gh / glab 的绝对路径来启动，子进程也拿这份 PATH（保护清单 §55）。
+    #[cfg(target_os = "macos")]
+    let mut cmd = crate::macos_login_path::tokio_command(program).await;
     cmd.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

@@ -8,7 +8,8 @@
  * - 对象数据取会话布局 objects（布局失效、会话重开后重取）；hidden 的不画，按 z 从下到上。
  * - 点对象 → dispatch selectObject；选中的对象交给 renderObjectSelection（批 4 的 XlsxObjectSelection），
  *   没传时画一个只读细框。selectable 为 false（大表只读入口）时只显示、不接指针。
- * - 对象上的滚轮转给网格滚动（按 deltaMode 折像素；Ctrl+滚轮留给批 4 的缩放，冒泡到根元素）。
+ * - 对象上的滚轮转给网格滚动（按 deltaMode 折像素；Ctrl+滚轮留给批 4 的缩放，冒泡到根元素；
+ *   macOS 上 ⌘+滚轮同样是缩放，不转）。
  */
 import {
   useEffect,
@@ -20,6 +21,7 @@ import {
   type WheelEvent,
 } from "react";
 import type { XlsxSheetObject } from "../../../generated/commands";
+import { isZoomWheel } from "../../../shared/localZoomInput";
 import type { XlsxSessionHandle } from "../data/xlsxSessionClient";
 import { XLSX_PRIMARY_BUTTON } from "../polish/constants";
 import type { XlsxGridApi, XlsxRect } from "./gridTypes";
@@ -136,7 +138,7 @@ export function XlsxCanvasObjectLayer({
   const { zoom, selected } = snap;
 
   const onWheel = (e: WheelEvent) => {
-    if (e.ctrlKey) return;
+    if (isZoomWheel(e)) return;
     const z = api.viewport()?.zoom ?? zoom;
     const pos = api.scrollPosition();
     api.scrollTo(

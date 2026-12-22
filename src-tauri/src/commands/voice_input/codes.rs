@@ -51,6 +51,10 @@ pub const VOICE_INPUT_DEVICE_CLOSED: &str = "VOICE_INPUT_DEVICE_CLOSED";
 pub const VOICE_INPUT_SAMPLE_FORMAT_UNSUPPORTED: &str = "VOICE_INPUT_SAMPLE_FORMAT_UNSUPPORTED";
 /// 处理跟不上采集，为免录音缺段已停止。
 pub const VOICE_INPUT_BUFFER_OVERFLOW: &str = "VOICE_INPUT_BUFFER_OVERFLOW";
+/// 系统没有允许本应用使用麦克风（macOS 隐私与安全性 › 麦克风被拒 / 受限，或没在授权框里允许）。
+/// 只在 macOS 报出，见 `voice_input::mic_permission`。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub const VOICE_INPUT_PERMISSION_DENIED: &str = "VOICE_INPUT_PERMISSION_DENIED";
 
 // ── 听写转写（宿主 → DAB） ──
 /// 录音编码成上传格式失败。

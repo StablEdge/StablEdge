@@ -99,6 +99,7 @@
   "lastExit.reason.normal": "正常終了",
   "lastExit.reason.user_exit": "ユーザーによる終了",
   "lastExit.reason.tray_exit": "トレイメニューから終了",
+  "lastExit.reason.tray_exitMac": "メニューバーのアイコンから終了",
   "lastExit.reason.relaunch": "アプリの再起動",
   "lastExit.reason.update_restart": "更新のインストール後に再起動",
   "lastExit.reason.panic": "プログラムがクラッシュ",

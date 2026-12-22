@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatShortcut,
+  formatShortcutCombo,
   getModKeyLabel,
+  localizeModKeyText,
+  localizeShortcutText,
   MOD_KEY,
   modKeyDefaultVariables,
   modShortcut,
@@ -55,5 +58,59 @@ describe("modKey", () => {
     const mac = await render(MAC);
     expect(mac.t("send")).toBe("⌘+Enter sends it");
     expect(mac.t("send", { mod: "X" })).toBe("X+Enter sends it");
+  });
+});
+
+describe("localizeShortcutText", () => {
+  it("Windows 原样返回", () => {
+    expect(localizeShortcutText("撤销（Ctrl+Z）", false)).toBe("撤销（Ctrl+Z）");
+    expect(localizeShortcutText("Rückgängig (Strg+Z)", false)).toBe("Rückgängig (Strg+Z)");
+  });
+
+  it("macOS 把 Ctrl+字母 组合换成菜单写法，其它词不动", () => {
+    expect(localizeShortcutText("撤销（Ctrl+Z）", true)).toBe("撤销（⌘Z）");
+    expect(localizeShortcutText("Rückgängig (Strg+Z)", true)).toBe("Rückgängig (⌘Z)");
+    expect(localizeShortcutText("Press Ctrl+Z to undo.", true)).toBe("Press ⌘Z to undo.");
+    expect(localizeShortcutText("Ctrl+Y or Ctrl+Shift+Z", true)).toBe("⌘Y or ⇧⌘Z");
+    expect(localizeShortcutText("查找和替换（Ctrl+F）", true)).toBe("查找和替换（⌘F）");
+    expect(localizeShortcutText("Ctrl+Enter 保存", true)).toBe("Ctrl+Enter 保存");
+    expect(localizeShortcutText("Ctrl 键", true)).toBe("Ctrl 键");
+  });
+});
+
+describe("formatShortcutCombo", () => {
+  it("Windows：Ctrl+Shift+Alt+Key，与原有文案写法一致", () => {
+    expect(formatShortcutCombo({ key: "H", mod: true }, false)).toBe("Ctrl+H");
+    expect(formatShortcutCombo({ key: "C", mod: true, shift: true, alt: true }, false)).toBe(
+      "Ctrl+Shift+Alt+C",
+    );
+    expect(formatShortcutCombo({ key: "F", shift: true, alt: true }, false)).toBe("Shift+Alt+F");
+    expect(formatShortcutCombo({ key: "Delete" }, false)).toBe("Delete");
+    expect(formatShortcutCombo({ key: "F2" }, false)).toBe("F2");
+  });
+
+  it("macOS：按 ⌃⌥⇧⌘ 顺序拼符号，不加 +，特殊键用符号", () => {
+    expect(formatShortcutCombo({ key: "H", ctrl: true, meta: true }, true)).toBe("⌃⌘H");
+    expect(formatShortcutCombo({ key: "c", mod: true, shift: true, alt: true }, true)).toBe("⌥⇧⌘C");
+    expect(formatShortcutCombo({ key: "F", shift: true, alt: true }, true)).toBe("⌥⇧F");
+    expect(formatShortcutCombo({ key: "Backspace", mod: true }, true)).toBe("⌘⌫");
+    expect(formatShortcutCombo({ key: "Z", mod: true, shift: true }, true)).toBe("⇧⌘Z");
+    expect(formatShortcutCombo({ key: "F2" }, true)).toBe("F2");
+  });
+});
+
+describe("localizeModKeyText", () => {
+  it("Windows 原样返回", () => {
+    expect(localizeModKeyText("Ctrl + Enter 提交", false)).toBe("Ctrl + Enter 提交");
+    expect(localizeModKeyText("Strg+Eingabe", false)).toBe("Strg+Eingabe");
+  });
+
+  it("macOS 把 Ctrl / Strg 换成 ⌘，不动其它词", () => {
+    expect(localizeModKeyText("Ctrl + Enter 提交", true)).toBe("⌘ + Enter 提交");
+    expect(localizeModKeyText("写点备注…（Ctrl+Enter 保存）", true)).toBe(
+      "写点备注…（⌘+Enter 保存）",
+    );
+    expect(localizeModKeyText("Strg+Umschalt+N öffnet", true)).toBe("⌘+Umschalt+N öffnet");
+    expect(localizeModKeyText("Ctrl 键", true)).toBe("Ctrl 键");
   });
 });

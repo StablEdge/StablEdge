@@ -66,6 +66,8 @@ export function ActivityIndicator({
         />
       )}
       {ring === "running" && (
+        // RING_POSITION_CLASS 含 m-auto：圆环在方格里居中而不是贴顶。macOS WKWebView 上项目抽屉标题行里
+        // 这个方格会被撑高（与右侧「+」按钮同高），贴顶的圆环就比居中的蓝点高约 2pt。
         <RingSpinner
           size={INDICATOR_SIZE_PX}
           label={runningLabel}

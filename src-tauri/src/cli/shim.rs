@@ -10,6 +10,9 @@
 //! - shim 首行是 [`SHIM_MARKER`]。同步时只删除、覆盖带这个标记的 `.cmd`，用户自己放进来的文件不动；
 //! - 内容为 UTF-8、CRLF；`%` 写成 `%%`，`setlocal DisableDelayedExpansion` 让 `!` 原样保留，退出码原样透传。
 //!   参数经 `%*` 交给目标程序：cmd 会再解释一次参数里未加引号的 `& | < > ^`，见 docs 里的已知限制。
+//! - macOS（mac 分支）：文件名、内容、认领与写入换成 [`super::shim_macos`] 的 POSIX 版本（无扩展名、
+//!   `#!/bin/sh` + `exec`、0755），由下面几处 `cfg(target_os = "macos")` 选用；Windows 专用的常量与写入函数在 mac 上不用。
+#![cfg_attr(target_os = "macos", allow(dead_code))]
 
 use super::filter::is_available;
 use super::store;
@@ -21,7 +24,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// shim 首行标记：带这个标记的文件才由我们管理（覆盖、删除）。
+#[cfg(not(target_os = "macos"))]
 pub const SHIM_MARKER: &str = "@rem stabledge-cli-shim";
+#[cfg(target_os = "macos")]
+#[cfg_attr(not(test), allow(unused_imports))] // mac 上只有测试经 shim:: 取用
+pub use super::shim_macos::SHIM_MARKER;
 /// shim 的扩展名（cmd 与 PowerShell 都按 PATHEXT 认 `.cmd`）。
 pub const SHIM_EXTENSION: &str = "cmd";
 const SHIM_SETLOCAL: &str = "@setlocal DisableDelayedExpansion";
@@ -30,7 +37,10 @@ const LINE_END: &str = "\r\n";
 const PERCENT: &str = "%";
 const PERCENT_ESCAPED: &str = "%%";
 /// 目标路径里出现就不生成：引号会提前结束 `@"<路径>"`，控制字符会拆行。
+#[cfg(not(target_os = "macos"))]
 const UNSAFE_TARGET_CHARS: &[char] = &['"', '\r', '\n', '\0'];
+#[cfg(target_os = "macos")]
+use super::shim_macos::UNSAFE_TARGET_CHARS;
 /// Windows 保留设备名（不分大小写，带任何扩展名都算）。
 const DEVICE_NAMES: &[&str] = &["con", "prn", "aux", "nul", "conin$", "conout$"];
 /// 带一位数字后缀的设备名前缀：COM0-9、LPT0-9。
@@ -77,6 +87,7 @@ pub fn eligible(entry: &CliToolEntry) -> bool {
 }
 
 /// shim 文件内容：标记行、关延迟展开、调用目标、透传退出码。
+#[cfg(not(target_os = "macos"))]
 pub fn content(target: &Path) -> String {
     let quoted = target
         .display()
@@ -93,6 +104,16 @@ pub fn content(target: &Path) -> String {
         .map(|line| format!("{line}{LINE_END}"))
         .collect()
 }
+#[cfg(target_os = "macos")]
+pub use super::shim_macos::content;
+
+/// shim 文件名：`<name>.cmd`。
+#[cfg(not(target_os = "macos"))]
+fn shim_file_name(name: &str) -> String {
+    format!("{name}.{SHIM_EXTENSION}")
+}
+#[cfg(target_os = "macos")]
+use super::shim_macos::shim_file_name;
 
 /// 应有的 shim：小写文件名 → (文件名, 内容)。Windows 文件名不分大小写，同名只取登记表里的第一条。
 pub fn plan(entries: &[CliToolEntry], cli_bin: &Path) -> BTreeMap<String, (String, String)> {
@@ -108,7 +129,7 @@ pub fn plan(entries: &[CliToolEntry], cli_bin: &Path) -> BTreeMap<String, (Strin
             tracing::warn!(name = %entry.name, "no CLI shim: registered path is inside cli-bin");
             continue;
         }
-        let file_name = format!("{}.{SHIM_EXTENSION}", entry.name);
+        let file_name = shim_file_name(&entry.name);
         let key = file_name.to_ascii_lowercase();
         if wanted.contains_key(&key) {
             tracing::warn!(name = %entry.name, "no CLI shim: name differs only in case");
@@ -120,6 +141,7 @@ pub fn plan(entries: &[CliToolEntry], cli_bin: &Path) -> BTreeMap<String, (Strin
 }
 
 /// 文件是不是我们生成的 shim（首行是标记）。
+#[cfg(not(target_os = "macos"))]
 fn is_ours(path: &Path) -> bool {
     std::fs::read_to_string(path)
         .ok()
@@ -127,11 +149,38 @@ fn is_ours(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+#[cfg(target_os = "macos")]
+use super::shim_macos::is_ours;
+
+/// 参与清理判断的文件：扩展名是 `.cmd`。
+#[cfg(not(target_os = "macos"))]
+fn is_shim_file(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case(SHIM_EXTENSION))
+}
+#[cfg(target_os = "macos")]
+use super::shim_macos::is_shim_file;
+
 fn write_atomic(path: &Path, content: &str) -> std::io::Result<()> {
     let tmp = path.with_extension(format!("{SHIM_EXTENSION}.tmp"));
     std::fs::write(&tmp, content)?;
     std::fs::rename(&tmp, path)
 }
+
+/// 写入缺失或内容变了的 shim；同名的用户文件不动。
+#[cfg(not(target_os = "macos"))]
+fn refresh(path: &Path, file_name: &str, body: &str) -> std::io::Result<()> {
+    match std::fs::read_to_string(path) {
+        Ok(current) if current == *body => Ok(()),
+        Ok(_) if !is_ours(path) => {
+            tracing::warn!(file = %file_name, "no CLI shim: a user file with this name exists");
+            Ok(())
+        }
+        _ => write_atomic(path, body),
+    }
+}
+#[cfg(target_os = "macos")]
+use super::shim_macos::refresh;
 
 /// 让 `cli_bin` 与登记表一致：删掉不再需要的我方 shim，写入缺失或内容变了的 shim。
 pub fn sync_dir(cli_bin: &Path, entries: &[CliToolEntry]) -> std::io::Result<()> {
@@ -142,9 +191,7 @@ pub fn sync_dir(cli_bin: &Path, entries: &[CliToolEntry]) -> std::io::Result<()>
     std::fs::create_dir_all(cli_bin)?;
     for item in std::fs::read_dir(cli_bin)? {
         let path = item?.path();
-        let is_cmd = path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case(SHIM_EXTENSION));
+        let is_cmd = is_shim_file(&path);
         let file = path
             .file_name()
             .map(|f| f.to_string_lossy().to_ascii_lowercase());
@@ -154,15 +201,7 @@ pub fn sync_dir(cli_bin: &Path, entries: &[CliToolEntry]) -> std::io::Result<()>
         }
     }
     for (file_name, body) in wanted.values() {
-        let path = cli_bin.join(file_name);
-        match std::fs::read_to_string(&path) {
-            Ok(current) if current == *body => continue,
-            Ok(_) if !is_ours(&path) => {
-                tracing::warn!(file = %file_name, "no CLI shim: a user file with this name exists");
-                continue;
-            }
-            _ => write_atomic(&path, body)?,
-        }
+        refresh(&cli_bin.join(file_name), file_name, body)?;
     }
     Ok(())
 }
@@ -185,5 +224,5 @@ pub fn sync_registered(user_root: &Path) {
 /// shim 文件的完整路径；只有测试用，非测试构建里会是未用项。
 #[cfg(test)]
 pub fn shim_path(user_root: &Path, name: &str) -> std::path::PathBuf {
-    cli_bin_dir(user_root).join(format!("{name}.{SHIM_EXTENSION}"))
+    cli_bin_dir(user_root).join(shim_file_name(name))
 }

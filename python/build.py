@@ -20,6 +20,8 @@ import build_extras
 from app.flavor import is_me_build
 from connector_app.self_check import RUNTIME_MODULES as CONNECTOR_RUNTIME_MODULES
 from connector_app.self_check import SELF_CHECK_FLAG as CONNECTOR_SELF_CHECK_FLAG
+from macos_skill_overlay import apply_macos_overlay
+from pdfium_compat_build import CompatBuildError, stage_for_pyinstaller
 
 VENV_DIR = Path(__file__).parent / "build_venv"
 REQ_FILE = Path(__file__).parent / "requirements-build.txt"
@@ -206,10 +208,17 @@ def build_sidecar(venv_python: str, target: str, extras: build_extras.Extras) ->
             skills_staging,
             ignore=shutil.ignore_patterns(*SKILL_BUNDLE_EXCLUDES),
         )
+        if platform.system() == "Darwin":
+            # macOS 专属（保护清单 §52）：内置 stabledge 手册里的 Windows 专属说明改写成 mac 版。
+            changed = apply_macos_overlay(skills_staging)
+            print(f"macOS skill overlay: {len(changed)} files rewritten")
         print(f"Bundling {sum(1 for _ in skills_staging.rglob('*') if _.is_file())} skill files")
 
         team_modules = team_hidden_imports()
         cmd = sidecar_command(venv_python, output_name, skills_staging, extras, team_modules=team_modules)
+        if platform.system() == "Darwin":
+            # 入口脚本必须在最后：兼容版参数插在它前面。
+            cmd[-1:-1] = macos12_pdfium_compat_args(Path(staging_root) / "pdfium-compat", venv_python, target)
         print(f"Building sidecar: {output_name} ({'me' if is_me_build() else 'team'} flavor)")
         subprocess.run(cmd, check=True)
 
@@ -218,6 +227,21 @@ def build_sidecar(venv_python: str, target: str, extras: build_extras.Extras) ->
 
         run_self_check(output_name, TEAM_SELF_CHECK_FLAG, "Sidecar team routes")
     print(f"Output: src-tauri/binaries/{output_name}")
+
+
+def macos12_pdfium_compat_args(staging: Path, venv_python: str, target: str) -> list[str]:
+    """macOS 专属（保护清单 §40）：把 macOS 12 兼容版 pypdfium2 额外收进 sidecar。
+
+    主版本仍由 hook 收进 PYZ，macOS 13+ 行为不变；兼容版只在 macOS 12 上由
+    `app.tools.pdfium_compat` 接管导入。PyInstaller 不能交叉打包，按 sidecar 的目标（即本机）架构取 wheel。
+    """
+    arch = target.split("-", 1)[0]
+    try:
+        args = stage_for_pyinstaller(staging, arch, venv_python)
+    except CompatBuildError as e:
+        raise SystemExit(f"macOS 12 兼容版 pypdfium2 准备失败：{e}") from e
+    print(f"Bundling macOS 12 compat pypdfium2 ({arch})")
+    return args
 
 
 def build_connector(venv_python: str, target: str) -> None:

@@ -173,17 +173,17 @@ pub(crate) fn validate_unattended(graph: &TaskGraph) -> Result<(), String> {
                     return Err(format!("agent 节点 {} 缺少工具白名单", id));
                 }
             }
-            TaskNode::Script { id, config } => {
+            TaskNode::Script { id, config }
                 if config
                     .scope_dir
                     .as_deref()
                     .map(str::trim)
                     .unwrap_or("")
-                    .is_empty()
-                {
-                    return Err(format!("script 节点 {} 缺少 scopeDir", id));
-                }
+                    .is_empty() =>
+            {
+                return Err(format!("script 节点 {} 缺少 scopeDir", id));
             }
+            TaskNode::Script { .. } => {}
             TaskNode::ImageGen { id, .. } => {
                 return Err(format!("定时任务不得含媒体生成节点（image_gen: {}）", id));
             }

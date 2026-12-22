@@ -10,6 +10,7 @@ import {
 import { LogBundleSavedNotice, useLogBundleExport } from "../../../diagnostics/log-bundle";
 import { formatDateTime, getLocale } from "../../../../i18n";
 import { logger } from "../../../../platform/log";
+import { isMacOS } from "../../../../platform/os";
 import { InlineAlert } from "../../../../shared/ui/InlineAlert";
 import { RingSpinner } from "../../../../shared/ui/RingSpinner";
 import { SettingsActionButton, SettingsControlRow, SettingsSection } from "../../ui/SettingsRows";
@@ -27,6 +28,11 @@ const REASON_KEY: Record<ExitReason, string> = {
   renderer_crash: "lastExit.reason.renderer_crash",
   renderer_stall: "lastExit.reason.renderer_stall",
 };
+
+/** macOS 没有「托盘」，对应的是菜单栏图标；其余原因与 Windows 同一词条。 */
+function exitReasonKey(reason: ExitReason, mac: boolean = isMacOS()): string {
+  return mac && reason === "tray_exit" ? "lastExit.reason.tray_exitMac" : REASON_KEY[reason];
+}
 
 function formatAt(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -66,7 +72,7 @@ export function LastExitSection() {
 
   const previous = status?.previous ?? null;
   const abnormal = status?.abnormal ?? false;
-  const reasonText = previous ? t(REASON_KEY[previous.reason]) : null;
+  const reasonText = previous ? t(exitReasonKey(previous.reason)) : null;
   const description = (() => {
     if (loadFailed) return t("lastExit.loadFailed");
     if (!status) return t("lastExit.loading");
@@ -111,7 +117,7 @@ export function LastExitSection() {
               <li key={`${incident.at}-${incident.reason}`} className="break-all">
                 {t("lastExit.incident", {
                   time: formatAt(incident.at) ?? "",
-                  reason: t(REASON_KEY[incident.reason]),
+                  reason: t(exitReasonKey(incident.reason)),
                   place: recordPlace(incident) ?? t("lastExit.unknownPlace"),
                 })}
               </li>

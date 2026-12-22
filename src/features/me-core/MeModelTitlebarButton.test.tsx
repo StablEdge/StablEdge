@@ -65,10 +65,11 @@ describe("引导页步骤", () => {
     vi.resetModules();
     vi.stubEnv("VITE_STABLEDGE_FLAVOR", "me");
     const me = await import("../../components/Onboarding/onboardingSteps");
-    expect(me.ONBOARDING_STEPS).toEqual(["paths", "scope", "model", "confirm"]);
+    // mac 分支在「访问范围」后多一步「系统通知授权」（保护清单 §36）。
+    expect(me.ONBOARDING_STEPS).toEqual(["paths", "scope", "notification", "model", "confirm"]);
     vi.unstubAllEnvs();
     vi.resetModules();
     const team = await import("../../components/Onboarding/onboardingSteps");
-    expect(team.ONBOARDING_STEPS).toEqual(["paths", "scope", "confirm"]);
+    expect(team.ONBOARDING_STEPS).toEqual(["paths", "scope", "notification", "confirm"]);
   });
 });

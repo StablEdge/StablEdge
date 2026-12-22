@@ -376,6 +376,8 @@ async fn handle_frame(device_id: &str, ws: &mut Link, frame: Frame) -> bool {
                 )
                 .await;
             }
+            // 与 commands::mobile_ack 的失败告警按 frame_id 对照，查得出是哪类请求失败。
+            tracing::debug!(kind = %frame.kind, frame_id = %frame.id, "mobile companion request received");
             let mut body = frame.body;
             if let Err(missing) = upload::resolve_attachments(device_id, &mut body) {
                 let message = format!("attachment {missing} was not uploaded");

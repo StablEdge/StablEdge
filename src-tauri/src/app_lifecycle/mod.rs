@@ -35,6 +35,17 @@ use tauri_plugin_window_state::StateFlags;
 /// 会话标记与浏览器 profile 冷启动迁移在 `setup_app` 开头，第二实例进不去。
 pub(crate) fn boot() {
     startup_steps::run_boot();
+
+    // macOS：内置 git 没有 credential helper，进程级指向随包 gitconfig（打开 osxkeychain）。
+    // 必须在 Tauri / Tokio 线程起来之前设置环境变量。保护清单 §16。
+    // 放在步骤表之外，不改 domode 的 `BOOT_STEPS` 顺序与其用例。
+    #[cfg(target_os = "macos")]
+    crate::macos_git_config::install();
+
+    // macOS：从访达 / 程序坞启动时进程 PATH 只有系统目录。后台线程预先解析登录 shell 的 PATH，
+    // 不阻塞启动；放在上面的 set_var 之后（解析线程会起子进程、读环境）。保护清单 §55。
+    #[cfg(target_os = "macos")]
+    crate::macos_login_path::prewarm();
 }
 
 /// 除命令注册外的 Builder 装配：插件、`setup`、全局菜单事件与窗口事件。

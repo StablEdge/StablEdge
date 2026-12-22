@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE_KEY } from "../../platform/storage";
 import {
   isAutoUpdateEnabled,
+  isBackgroundUpdateSupported,
   setAutoUpdateEnabled,
   subscribeAutoUpdatePreference,
 } from "./autoUpdatePreference";
@@ -17,6 +18,11 @@ describe("autoUpdatePreference", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("后台下载只在非 macOS 上支持（宿主 update_staging 只实现了 Windows）", () => {
+    expect(isBackgroundUpdateSupported(false)).toBe(true);
+    expect(isBackgroundUpdateSupported(true)).toBe(false);
   });
 
   it("没设置过时默认开启", () => {

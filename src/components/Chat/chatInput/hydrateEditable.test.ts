@@ -43,6 +43,18 @@ describe("hydrateEditable", () => {
     expect(el.textContent).toContain("# pdf 标题");
   });
 
+  it("行首、紧挨着的多个 chip 与前导文本都正确还原（无 lookbehind 实现）", () => {
+    const el = document.createElement("div");
+
+    hydrateEditable(el, "#pdf @alice,#pdf)@alice 尾", { skills: ["pdf"], mentions: ["alice"] });
+
+    expect(el.querySelectorAll("[data-skill-name]")).toHaveLength(2);
+    expect(el.querySelectorAll("[data-mention-user]")).toHaveLength(2);
+    expect(el.textContent).toContain(" 尾");
+    expect(el.textContent).toContain(",");
+    expect(el.textContent).toContain(")");
+  });
+
   it("从片段 metadata 读出 hints，非字符串项忽略", () => {
     expect(
       chipHintsFromMetadata({ explicitSkills: ["pdf", 3, ""], mentionUsers: "alice" }),

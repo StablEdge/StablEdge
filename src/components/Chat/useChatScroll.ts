@@ -24,6 +24,14 @@ import {
   saveThreadViewport,
   takeThreadViewport,
 } from "../../features/chat/keep-alive";
+import { isMacOS } from "../../platform/os";
+
+/**
+ * macOS 触控板：每个 wheel 事件只滚几像素，流式中从底部往上滑永远落在「接近底部」的 30px 容差里：
+ * 上滑不锁、scroll 事件又解锁、内容一长 ResizeObserver 就贴回底部，表现为高频来回抽动、时不时弹回最底。
+ * mac 上只要是往上的 wheel（含惯性）就退出跟随，且上滑意图窗口内不按几何解锁。保护清单 §69。
+ */
+const MAC_TRACKPAD_UPWARD_LOCK = isMacOS();
 
 /** 用户滚动输入（滚轮 / 触摸 / 按键 / 松开指针）之后，多久内的 scroll 事件仍算用户所为。 */
 const USER_SCROLL_INTENT_WINDOW_MS = 400;
@@ -168,6 +176,8 @@ export function useChatScroll({
 
     // 最近一次真实用户滚动输入的时间；按住指针（拖滚动条 / 拖选文字）期间视为持续输入。
     let lastUserInputAt = Number.NEGATIVE_INFINITY;
+    // 最近一次往上的 wheel（只在 mac 上用，§69）。
+    let lastUpwardWheelAt = Number.NEGATIVE_INFINITY;
     let pointerDown = false;
     // 用户一动就交还滚动：导航定位的持有作废，之后照几何规则锁定或解锁。
     const markUserInput = () => {
@@ -191,6 +201,12 @@ export function useChatScroll({
       if (isNearBottom(m)) {
         // 持有期间的 scroll 是定位自己引起的（用户输入会先撤销持有），落在底部容差内也不解锁。
         if (navHold.active() || clamped) return;
+        // mac 触控板正在往上滑：还在容差内也不解锁，否则会被贴回底部（§69）。
+        if (
+          MAC_TRACKPAD_UPWARD_LOCK &&
+          performance.now() - lastUpwardWheelAt < USER_SCROLL_INTENT_WINDOW_MS
+        )
+          return;
         if (autoScrollLockedRef.current)
           chatTrace("scroll.unlock", { reason: "scroll-event", ...m });
         autoScrollLockedRef.current = false;
@@ -205,6 +221,13 @@ export function useChatScroll({
 
     const onWheel = (e: WheelEvent) => {
       markUserInput();
+      if (MAC_TRACKPAD_UPWARD_LOCK && e.deltaY < 0) {
+        lastUpwardWheelAt = performance.now();
+        if (!autoScrollLockedRef.current)
+          chatTrace("scroll.lock", { reason: "wheel-up-mac", ...metrics() });
+        autoScrollLockedRef.current = true;
+        return;
+      }
       const atBottom = isNearBottom(metrics());
       if (e.deltaY > 0 && atBottom && autoScrollLockedRef.current) resumeFollowing();
       else if (shouldLockForWheel(e.deltaY, atBottom)) autoScrollLockedRef.current = true;

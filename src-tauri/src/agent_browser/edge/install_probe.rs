@@ -1,5 +1,8 @@
 //! 读 Edge 安装现场：EdgeUpdate 在注册表里记的版本状态、可执行文件自带的文件版本。
 //! 只读，不改注册表也不碰 Edge 进程；读不到一律当「没有」处理，诊断不能让启动更脆。
+//!
+//! 注册表与版本资源只有 Windows 有；macOS 上两项一律读不到（mac 分支，保护清单 §62）。
+#![cfg_attr(not(windows), allow(dead_code))]
 
 use std::path::Path;
 
@@ -30,7 +33,14 @@ impl UpdateClientState {
     }
 }
 
+/// 非 Windows 没有 EdgeUpdate 注册表（mac 分支）。
+#[cfg(not(windows))]
+pub fn read_update_client_state() -> UpdateClientState {
+    UpdateClientState::default()
+}
+
 /// 依次查 HKLM 32 位视图、HKLM 原生视图、HKCU，取第一处有值的。
+#[cfg(windows)]
 pub fn read_update_client_state() -> UpdateClientState {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 
@@ -53,10 +63,18 @@ pub fn read_update_client_state() -> UpdateClientState {
 }
 
 /// 可执行文件资源里的文件版本（`a.b.c.d`）；没有版本资源或读失败为 `None`。
+#[cfg(windows)]
 pub fn exe_file_version(exe: &Path) -> Option<String> {
     win::file_version(exe)
 }
 
+/// 非 Windows 没有 PE 版本资源（mac 分支）。
+#[cfg(not(windows))]
+pub fn exe_file_version(_exe: &Path) -> Option<String> {
+    None
+}
+
+#[cfg(windows)]
 mod win {
     use std::os::windows::ffi::OsStrExt;
     use std::path::Path;

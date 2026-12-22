@@ -97,13 +97,27 @@ pub async fn terminal_create(
             }
         }
     };
+    // macOS / Linux 只支持本地 Bash：PowerShell / CMD 是 Windows 专属，非 Windows
+    // 平台一律强制 Bash 并丢弃 Windows shell command line，避免前端误传
+    // `power_shell` / `cmd` 时去起不存在的 `powershell.exe` / `cmd.exe` 导致
+    // 「创建终端无效」。Windows 上尊重前端选择（缺省回退平台默认）。
+    let (shell, shell_command_line) = if cfg!(target_os = "windows") {
+        (
+            shell.unwrap_or_else(TerminalShellKind::default_for_platform),
+            shell_command_line,
+        )
+    } else {
+        (TerminalShellKind::Bash, None)
+    };
     let info = state
         .terminal
         .create_sized(
             CreateParams {
                 owner: TerminalOwner::User,
                 kind,
-                shell: shell.unwrap_or_else(TerminalShellKind::default_for_platform),
+                // `shell` 已在上方按平台收敛为具体值（非 Windows 强制 Bash），
+                // 此处不再回退平台默认。
+                shell,
                 shell_command_line,
                 command: command.unwrap_or_default(),
                 cwd: resolved_cwd,

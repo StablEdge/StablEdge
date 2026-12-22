@@ -33,6 +33,20 @@ fn same_prefix(path: &str, root: &str) -> bool {
     }
 }
 
+/// 规范化 `path` 最近的已存在祖先再拼回其余部分（文件可能已被删除）。
+fn canonical_existing(path: &Path) -> Option<std::path::PathBuf> {
+    let mut tail = Vec::new();
+    let mut cur = path;
+    loop {
+        if let Ok(mut out) = cur.canonicalize() {
+            out.extend(tail.iter().rev());
+            return Some(out);
+        }
+        tail.push(cur.file_name()?);
+        cur = cur.parent()?;
+    }
+}
+
 /// 把前端传来的绝对路径换成相对仓库根的路径（保留原始大小写）；越界或含 `..` 时拒绝。
 ///
 /// 文件可能已被删除，只做词法比较，不 `canonicalize`。
@@ -48,11 +62,23 @@ pub(super) fn relative_path(root: &Path, file: &str) -> Result<String, GitStatus
         normalize(&root.to_string_lossy()),
         normalize(&canonical.to_string_lossy()),
     ];
-    let path = normalize(file);
-    let rel = candidates
-        .iter()
-        .find(|prefix| same_prefix(&path, &format!("{prefix}/")))
-        .map(|prefix| path[prefix.len() + 1..].to_string())
+    let lexical = normalize(file);
+    let strip = |path: &str| {
+        candidates
+            .iter()
+            .find(|prefix| same_prefix(path, &format!("{prefix}/")))
+            .map(|prefix| path[prefix.len() + 1..].to_string())
+    };
+    // 词法比对不上时（macOS 的 `/var` ↔ `/private/var`、软链进来的项目目录），把文件最近的
+    // 已存在祖先规范化后再比一次；含 `..` 的路径不走这条，越界判断仍按词法。
+    let rel = strip(&lexical)
+        .or_else(|| {
+            if lexical.split('/').any(|part| part == "..") {
+                return None;
+            }
+            canonical_existing(Path::new(file))
+                .and_then(|p| strip(&normalize(&p.to_string_lossy())))
+        })
         .ok_or_else(invalid)?;
     if rel.is_empty() || rel.split('/').any(|part| part == ".." || part.is_empty()) {
         return Err(invalid());

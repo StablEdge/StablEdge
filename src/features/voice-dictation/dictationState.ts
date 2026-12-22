@@ -171,6 +171,8 @@ export function dictationErrorKey(code: string | null): string {
     case ERROR_CODE.VOICE_INPUT_DEVICE_CONFIG_FAILED:
     case ERROR_CODE.VOICE_INPUT_DEVICE_START_FAILED:
       return "voiceInput.error.microphone";
+    case ERROR_CODE.VOICE_INPUT_PERMISSION_DENIED:
+      return "voiceInput.error.permissionDenied";
     case ERROR_CODE.VOICE_ASR_UNAUTHORIZED:
       return "voiceInput.error.signedOut";
     case ERROR_CODE.VOICE_ASR_UNAVAILABLE:

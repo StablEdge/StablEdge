@@ -21,6 +21,11 @@ use std::time::Duration;
 mod lock_windows;
 #[cfg(windows)]
 pub use lock_windows::{probe_host_lock, HostLock};
+// mac 分支（§63）：macOS 用 flock 实现同名接口；Linux 线仍留给后续的 lock_unix.rs。
+#[cfg(target_os = "macos")]
+mod lock_macos;
+#[cfg(target_os = "macos")]
+pub use lock_macos::{probe_host_lock, HostLock};
 
 #[cfg(test)]
 #[path = "host_runtime/tests.rs"]
@@ -147,12 +152,16 @@ pub enum LockProbe {
 
 /// 只读地探一下锁：不存在就回 [`LockProbe::Missing`]，**不建文件**；存在时用共享锁试一下、
 /// 拿到立刻放掉，不影响任何一方。其余失败（权限等）原样返回，由调用方决定怎么算。
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub fn probe_shared(path: &Path) -> std::io::Result<LockProbe> {
     if !path.is_file() {
         return Ok(LockProbe::Missing);
     }
-    match lock_windows::probe_existing(path) {
+    #[cfg(windows)]
+    let probed = lock_windows::probe_existing(path);
+    #[cfg(target_os = "macos")]
+    let probed = lock_macos::probe_existing(path);
+    match probed {
         Ok(true) => Ok(LockProbe::Held),
         Ok(false) => Ok(LockProbe::Free),
         // 判断之后、打开之前文件被删：同「不存在」。
